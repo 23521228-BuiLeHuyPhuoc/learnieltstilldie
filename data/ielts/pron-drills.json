@@ -3,27 +3,27 @@
   "note": "Tự soạn cho Trạm học. IPA theo giọng Anh chuẩn (BrE, kiểu từ điển Cambridge/Oxford). Giọng đọc là Kokoro trên máy; AI và máy chép lời chỉ gợi ý chỗ nghe chưa rõ, không chấm phát âm chính xác. Đợt 6.0: mỗi nhóm có nguồn.",
   "groups": [
     {
-      "id": "cuoi", "sources": [{ "label": "Disney & Le (2024), Languages 9(10): người Việt bỏ âm /s z/ cuối từ khi nói tiếng Anh", "url": "https://www.mdpi.com/2226-471X/9/10/327" }, { "label": "Pham (2025), Pázmány Papers 3(1): biến thể âm /p t k/ cuối từ khi người Việt nói tiếng Anh", "url": "https://real.mtak.hu/235165" }],
+      "id": "cuoi", "level": {"cefr":"B2","band":[6,6.5],"why":"Tiêu chí Pronunciation band 6: một số từ hoặc âm còn sai, đôi khi gây khó hiểu"}, "sources": [{ "label": "Disney & Le (2024), Languages 9(10): người Việt bỏ âm /s z/ cuối từ khi nói tiếng Anh", "url": "https://www.mdpi.com/2226-471X/9/10/327" }, { "label": "Pham (2025), Pázmány Papers 3(1): biến thể âm /p t k/ cuối từ khi người Việt nói tiếng Anh", "url": "https://real.mtak.hu/235165" }],
       "title": "Âm cuối",
       "desc_vi": "Âm tắc cuối /p t k/ trong tiếng Việt không bật hơi, và nghiên cứu ghi nhận người Việt hay nuốt hoặc đổi âm cuối khi nói tiếng Anh. Nuốt âm cuối là người nghe hiểu thành từ khác: \"tight\" mất /t/ nghe như \"tie\", \"cats\" mất /s/ nghe như \"cat\". Luyện: nghe cặp từ, chọn đúng từ, rồi nói rõ âm cuối."
     },
     {
-      "id": "s", "sources": [{ "label": "Oxford Learner's Dictionaries: hậu tố -s (cách đọc)", "url": "https://www.oxfordlearnersdictionaries.com/definition/english/s_4" }, { "label": "Disney & Le (2024), Languages 9(10): người Việt bỏ âm /s z/ cuối từ khi nói tiếng Anh", "url": "https://www.mdpi.com/2226-471X/9/10/327" }],
+      "id": "s", "level": {"cefr":"B2","band":[6,6.5],"why":"Tiêu chí Pronunciation band 6: một số từ hoặc âm còn sai, đôi khi gây khó hiểu"}, "sources": [{ "label": "Oxford Learner's Dictionaries: hậu tố -s (cách đọc)", "url": "https://www.oxfordlearnersdictionaries.com/definition/english/s_4" }, { "label": "Disney & Le (2024), Languages 9(10): người Việt bỏ âm /s z/ cuối từ khi nói tiếng Anh", "url": "https://www.mdpi.com/2226-471X/9/10/327" }],
       "title": "Đuôi -s, -es",
       "desc_vi": "Âm cuối của từ gốc là /s z ʃ ʒ tʃ dʒ/ thì đuôi đọc /ɪz/. Âm cuối là âm vô thanh /p t k f θ/ thì đọc /s/. Còn lại (nguyên âm và âm hữu thanh) đọc /z/. Xét theo âm, không theo chữ."
     },
     {
-      "id": "ed", "sources": [{ "label": "Oxford Learner's Dictionaries: hậu tố -ed (cách đọc)", "url": "https://www.oxfordlearnersdictionaries.com/definition/english/ed_3" }, { "label": "Cambridge Grammar: quá khứ đơn (cách đọc đuôi -ed)", "url": "https://dictionary.cambridge.org/grammar/british-grammar/past-simple-i-worked" }],
+      "id": "ed", "level": {"cefr":"B2","band":[6,6.5],"why":"Tiêu chí Pronunciation band 6: một số từ hoặc âm còn sai, đôi khi gây khó hiểu"}, "sources": [{ "label": "Oxford Learner's Dictionaries: hậu tố -ed (cách đọc)", "url": "https://www.oxfordlearnersdictionaries.com/definition/english/ed_3" }, { "label": "Cambridge Grammar: quá khứ đơn (cách đọc đuôi -ed)", "url": "https://dictionary.cambridge.org/grammar/british-grammar/past-simple-i-worked" }],
       "title": "Đuôi -ed",
       "desc_vi": "Từ gốc tận cùng bằng âm /t/ hoặc /d/ thì đuôi đọc /ɪd/, thêm một âm tiết. Âm cuối là âm vô thanh /p k f s ʃ tʃ θ/ thì đọc /t/. Còn lại đọc /d/. Rất hay gặp khi tả biểu đồ: increased /t/, declined /d/, fluctuated /ɪd/."
     },
     {
-      "id": "nhan", "sources": [{ "label": "Oxford Learner's Dictionaries: tra IPA từng từ", "url": "https://www.oxfordlearnersdictionaries.com/" }],
+      "id": "nhan", "level": {"cefr":"B2","band":[6,6.5],"why":"Tiêu chí Pronunciation band 6: một số từ hoặc âm còn sai, đôi khi gây khó hiểu"}, "sources": [{ "label": "Oxford Learner's Dictionaries: tra IPA từng từ", "url": "https://www.oxfordlearnersdictionaries.com/" }],
       "title": "Trọng âm từ",
       "desc_vi": "Nhấn sai âm tiết làm người nghe khó nhận ra từ. Họ từ hay đổi trọng âm: ECOnomy nhưng ecoNOMic. Một số từ hai âm tiết là danh từ thì nhấn đầu, là động từ thì nhấn sau: a REcord, to reCORD."
     },
     {
-      "id": "cap", "sources": [{ "label": "Oxford Learner's Dictionaries: tra IPA từng từ", "url": "https://www.oxfordlearnersdictionaries.com/" }],
+      "id": "cap", "level": {"cefr":"B2","band":[6,6.5],"why":"Tiêu chí Pronunciation band 6: một số từ hoặc âm còn sai, đôi khi gây khó hiểu"}, "sources": [{ "label": "Oxford Learner's Dictionaries: tra IPA từng từ", "url": "https://www.oxfordlearnersdictionaries.com/" }],
       "title": "Cặp âm dễ nhầm",
       "desc_vi": "Nguyên âm dài và ngắn (sheep/ship), /θ/ với /s/ và /t/ (think/sink, three/tree), /ʃ/ với /s/ (she/see), /v/ với /b/ (vote/boat). Nghe cặp từ, chọn đúng từ máy đọc."
     }

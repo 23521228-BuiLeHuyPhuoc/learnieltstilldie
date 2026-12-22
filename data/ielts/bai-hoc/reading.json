@@ -1,0 +1,1204 @@
+{
+ "lessons": [
+  {
+   "id": "r-paraphrase",
+   "skill": "reading",
+   "title": "Nhận ra cùng một ý viết bằng từ khác",
+   "lead": "Câu hỏi Reading ít khi chép lại chữ trong bài. Bạn tìm ý, không tìm đúng chữ.",
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "B2 First Handbook: chọn đáp án theo nghĩa, không theo chữ giống nhau"
+   },
+   "sections": [
+    {
+     "h": "Bốn kiểu đổi thường gặp",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Kiểu",
+         "Trong bài",
+         "Trong câu hỏi"
+        ],
+        "rows": [
+         [
+          "Từ đồng nghĩa",
+          "The **cost** of housing **soared**.",
+          "House **prices rose sharply**."
+         ],
+         [
+          "Đổi từ loại",
+          "Farmers **rely** on rain.",
+          "their **reliance** on rain"
+         ],
+         [
+          "Nói ngược",
+          "Few people **objected**.",
+          "**Most** people **accepted** it."
+         ],
+         [
+          "Cụ thể thành khái quát",
+          "They grew **wheat, rice and maize**.",
+          "They grew **cereal crops**."
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Từ nào giữ nguyên thì tìm trước",
+     "blocks": [
+      {
+       "p": "Tên riêng, năm, con số và thuật ngữ thường không đổi. Quét mắt tìm những chữ đó để biết đoạn nào, rồi đọc kỹ câu quanh nó."
+      }
+     ]
+    },
+    {
+     "h": "Cẩn thận chữ giống mà ý khác",
+     "blocks": [
+      {
+       "read": [
+        "Sales of electric bikes doubled in 2019, although most buyers still used a car for long journeys."
+       ]
+      },
+      {
+       "wrong": [
+        {
+         "wrong": "Most buyers stopped using their cars.",
+         "right": "Most buyers kept using a car for some trips.",
+         "why": "Có đủ chữ most buyers và car nhưng ý ngược lại."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "Câu nào cùng ý với đoạn trên?",
+     "text": "Hardly any visitors objected when the park introduced an entry fee.",
+     "options": [
+      "Visitors did not know about the new fee.",
+      "Most visitors complained about the new fee.",
+      "Few visitors complained about the new fee."
+     ],
+     "answer": [
+      "Few visitors complained about the new fee."
+     ],
+     "why": "Hardly any visitors objected = few complained."
+    },
+    {
+     "type": "mcq",
+     "q": "Câu nào cùng ý?",
+     "text": "The bridge opened three years behind schedule.",
+     "options": [
+      "The bridge took longer to build than planned.",
+      "The bridge was finished early.",
+      "The bridge cost more than planned."
+     ],
+     "answer": [
+      "The bridge took longer to build than planned."
+     ],
+     "why": "Three years behind schedule là chậm so với kế hoạch. Đoạn không nói về tiền."
+    },
+    {
+     "type": "mcq",
+     "q": "Cụm nào khái quát được “buses, trams and trains”?",
+     "options": [
+      "road vehicles",
+      "private transport",
+      "public transport"
+     ],
+     "answer": [
+      "public transport"
+     ],
+     "why": "Tàu không chạy trên đường bộ, và cả ba đều là giao thông công cộng."
+    },
+    {
+     "type": "mcq",
+     "q": "Câu nào cùng ý?",
+     "text": "The town’s dependence on tourism is considerable.",
+     "options": [
+      "Tourism is becoming less important to the town.",
+      "The town depends heavily on tourism.",
+      "Tourists live in the town."
+     ],
+     "answer": [
+      "The town depends heavily on tourism."
+     ],
+     "why": "Depend → dependence: chỉ đổi từ loại."
+    },
+    {
+     "type": "mcq",
+     "q": "Câu nào KHÔNG cùng ý với đoạn?",
+     "text": "The birds head south before winter sets in.",
+     "options": [
+      "The birds leave when it gets cold.",
+      "The birds are absent in winter.",
+      "The birds are found only in winter."
+     ],
+     "answer": [
+      "The birds are found only in winter."
+     ],
+     "why": "Đoạn nói chim đi trước mùa đông, nên mùa đông không có chim."
+    },
+    {
+     "type": "gap",
+     "q": "Trong bài: “Production fell by half.” Câu hỏi: “Production dropped by ___ per cent.”",
+     "answer": [
+      "50",
+      "fifty"
+     ],
+     "why": "Một nửa là 50%."
+    },
+    {
+     "type": "gap",
+     "q": "Trong bài: “The method is not without risks.” Nghĩa là: The method ___ some risks.",
+     "answer": [
+      "has",
+      "carries",
+      "involves",
+      "poses",
+      "presents"
+     ],
+     "why": "Not without = có. Hai lần phủ định thành khẳng định."
+    },
+    {
+     "type": "mcq",
+     "q": "Muốn tìm nhanh đoạn trả lời câu “When did Dr Mora begin her study of glaciers?”, quét chữ nào trước?",
+     "options": [
+      "study",
+      "begin",
+      "Mora"
+     ],
+     "answer": [
+      "Mora"
+     ],
+     "why": "Tên riêng gần như không bị đổi. Begin và study có thể thành started, research."
+    }
+   ],
+   "go": {
+    "label": "Luyện đọc theo dạng câu",
+    "href": "#/ielts/doc"
+   },
+   "sources": [
+    {
+     "label": "Cambridge English: B2 First Handbook for teachers",
+     "url": "https://www.cambridgeenglish.org/pt/Images/167791-b2-first-handbook.pdf"
+    },
+    {
+     "label": "IDP: tìm từ khóa khi đọc lướt và đọc quét",
+     "url": "https://ielts.idp.com/prepare/article-how-to-skim-scan-for-keywords"
+    },
+    {
+     "label": "British Council: skimming và scanning",
+     "url": "https://takeielts.britishcouncil.org/blog/skimming-and-scanning-ielts-reading-tips"
+    }
+   ]
+  },
+  {
+   "id": "r-y-chinh",
+   "skill": "reading",
+   "title": "Tách ý chính khỏi chi tiết",
+   "lead": "Ý chính trùm được cả đoạn. Một câu đúng với đoạn nhưng chỉ nói về một chi tiết thì chưa phải ý chính.",
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "B2 First Handbook: phần đọc kiểm main idea, gist và detail"
+   },
+   "sections": [
+    {
+     "h": "Hỏi hai câu",
+     "blocks": [
+      {
+       "list": [
+        "Đoạn này nói **về cái gì**?",
+        "Tác giả nói **điều gì** về nó?"
+       ]
+      },
+      {
+       "p": "Ghép hai câu trả lời lại là ý chính. Ý chính hay nằm ở câu đầu, nhưng cũng có khi ở câu cuối hoặc sau chữ **but**, **however**."
+      }
+     ]
+    },
+    {
+     "h": "Đọc thử",
+     "blocks": [
+      {
+       "read": [
+        "For decades, engineers assumed that wider roads would end traffic jams. Yet several cities that added lanes saw queues return within a few years. The extra space encouraged people to drive more often and live further from work. **Building more road, in other words, can create the very traffic it is meant to remove.**"
+       ]
+      },
+      {
+       "list": [
+        "Về cái gì: mở rộng đường.",
+        "Điều gì: có thể tạo thêm xe chứ không bớt kẹt.",
+        "Chi tiết: queues returned within a few years, live further from work."
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Bẫy tiêu đề đoạn",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "Tiêu đề: Living further from work",
+         "right": "Tiêu đề: Why wider roads may not reduce traffic",
+         "why": "Câu đầu chỉ là một chi tiết trong đoạn."
+        },
+        {
+         "wrong": "Tiêu đề: The history of road building",
+         "right": "Tiêu đề: Why wider roads may not reduce traffic",
+         "why": "Đoạn có nhắc for decades nhưng không kể lịch sử làm đường."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "Ý chính của đoạn là gì?",
+     "text": "Urban beekeeping has grown quickly, and many people assume it helps wild insects. Researchers are less sure. Honeybees kept in large numbers can compete with wild bees for the same flowers. In districts with few gardens, adding hives may therefore do more harm than good.",
+     "options": [
+      "Some districts have few gardens.",
+      "City beekeeping may not benefit wild bees.",
+      "Urban beekeeping has grown quickly."
+     ],
+     "answer": [
+      "City beekeeping may not benefit wild bees."
+     ],
+     "why": "Hai câu kia đúng nhưng chỉ là bối cảnh và chi tiết."
+    },
+    {
+     "type": "mcq",
+     "q": "Từ nào báo ý chính sắp ngược với điều nhiều người nghĩ?",
+     "text": "Urban beekeeping has grown quickly, and many people assume it helps wild insects. Researchers are less sure. Honeybees kept in large numbers can compete with wild bees for the same flowers. In districts with few gardens, adding hives may therefore do more harm than good.",
+     "options": [
+      "for the same flowers",
+      "Researchers are less sure.",
+      "many people assume"
+     ],
+     "answer": [
+      "Researchers are less sure."
+     ],
+     "why": "Many people assume nêu niềm tin phổ biến, câu sau mới là hướng của tác giả."
+    },
+    {
+     "type": "mcq",
+     "q": "Tiêu đề nào hợp nhất?",
+     "text": "A nap of around twenty minutes can restore attention without leaving a person drowsy. Longer naps let the brain enter deep sleep, and waking from this stage often brings a period of confusion. Those who need to work straight after resting should set an alarm.",
+     "options": [
+      "How deep sleep repairs the brain",
+      "Why short naps work better",
+      "Choosing the right alarm clock"
+     ],
+     "answer": [
+      "Why short naps work better"
+     ],
+     "why": "Đoạn so ngủ ngắn với ngủ dài và nghiêng về ngủ ngắn."
+    },
+    {
+     "type": "mcq",
+     "q": "Chi tiết nào hỗ trợ ý chính?",
+     "text": "A nap of around twenty minutes can restore attention without leaving a person drowsy. Longer naps let the brain enter deep sleep, and waking from this stage often brings a period of confusion. Those who need to work straight after resting should set an alarm.",
+     "options": [
+      "Everyone needs an alarm.",
+      "Waking from deep sleep often causes confusion.",
+      "Naps are popular at work."
+     ],
+     "answer": [
+      "Waking from deep sleep often causes confusion."
+     ],
+     "why": "Đây là lý do ngủ dài kém hơn. Hai câu kia không có trong đoạn."
+    },
+    {
+     "type": "mcq",
+     "q": "Ý chính của đoạn là gì?",
+     "text": "The first public libraries in the region opened in market towns, where readers already gathered once a week. Farmers would exchange a book after selling their goods. Only later, when bus services improved, did libraries open in the villages.",
+     "options": [
+      "Farmers were the keenest readers.",
+      "Bus services improved in the region.",
+      "Libraries opened first where people already met."
+     ],
+     "answer": [
+      "Libraries opened first where people already met."
+     ],
+     "why": "Đoạn giải thích vì sao thư viện mở ở thị trấn có chợ trước."
+    },
+    {
+     "type": "mcq",
+     "q": "Tiêu đề “How buses changed farming” sai ở đâu?",
+     "text": "The first public libraries in the region opened in market towns, where readers already gathered once a week. Farmers would exchange a book after selling their goods. Only later, when bus services improved, did libraries open in the villages.",
+     "options": [
+      "Quá dài",
+      "Chỉ bám một chi tiết và thêm ý đoạn không nói",
+      "Trùng với câu đầu đoạn"
+     ],
+     "answer": [
+      "Chỉ bám một chi tiết và thêm ý đoạn không nói"
+     ],
+     "why": "Xe buýt chỉ được nhắc để giải thích lúc thư viện tới làng."
+    },
+    {
+     "type": "mcq",
+     "q": "Đoạn văn có câu “However, recent tests tell a different story.” Ý chính thường nằm ở đâu?",
+     "options": [
+      "Trước câu này",
+      "Sau câu này",
+      "Ở tiêu đề của bài"
+     ],
+     "answer": [
+      "Sau câu này"
+     ],
+     "why": "However báo hướng mới, tác giả thường phát triển phần sau."
+    }
+   ],
+   "go": {
+    "label": "Luyện đọc theo dạng câu",
+    "href": "#/ielts/doc"
+   },
+   "sources": [
+    {
+     "label": "Cambridge English: B2 First Handbook for teachers",
+     "url": "https://www.cambridgeenglish.org/pt/Images/167791-b2-first-handbook.pdf"
+    },
+    {
+     "label": "British Council: skimming và scanning",
+     "url": "https://takeielts.britishcouncil.org/blog/skimming-and-scanning-ielts-reading-tips"
+    },
+    {
+     "label": "British Council: bài luyện Matching headings",
+     "url": "https://takeielts.britishcouncil.org/sites/default/files/reading_matching_headings_.pdf"
+    }
+   ]
+  },
+  {
+   "id": "r-quy-chieu",
+   "skill": "reading",
+   "title": "This, they, such: chữ này chỉ cái gì?",
+   "lead": "Nhiều câu hỏi đúng hay sai phụ thuộc vào việc bạn hiểu it, they, this trỏ về đâu. Tìm danh từ gần nhất hợp số và hợp nghĩa.",
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "B2 First Handbook: phần đọc kiểm reference, như đại từ trỏ về đâu"
+   },
+   "sections": [
+    {
+     "h": "Hai bước",
+     "blocks": [
+      {
+       "list": [
+        "Xem **số**: it, this, that đi với số ít; they, these, those đi với số nhiều.",
+        "Thay danh từ vào câu, đọc lại xem **có nghĩa** không."
+       ]
+      },
+      {
+       "read": [
+        "Glass bottles were heavier than plastic ones, but **they** could be refilled dozens of times."
+       ]
+      },
+      {
+       "p": "They là số nhiều. Glass bottles hay plastic ones? Chỉ glass bottles mới hợp nghĩa vì câu đang nêu điểm bù lại của chai thủy tinh."
+      }
+     ]
+    },
+    {
+     "h": "This chỉ cả một ý",
+     "blocks": [
+      {
+       "read": [
+        "The factory switched to night shifts. **This** cut its electricity bill."
+       ]
+      },
+      {
+       "p": "This không trỏ về factory mà trỏ về việc chuyển sang ca đêm."
+      }
+     ]
+    },
+    {
+     "h": "Such, the former, which",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "Some birds hide thousands of seeds. **Such behaviour** requires a good memory.",
+         "vi": "Such behaviour = việc giấu hạt."
+        },
+        {
+         "en": "The team used drones and satellites; **the latter** covered a wider area.",
+         "vi": "The latter = satellites."
+        },
+        {
+         "en": "Prices fell, **which** surprised analysts.",
+         "vi": "Which = việc giá giảm."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "They chỉ ai hoặc cái gì?",
+     "text": "The museum dims the lights around the oldest paintings because they fade easily, even when visitors stay only a few minutes.",
+     "options": [
+      "the visitors",
+      "the lights",
+      "the paintings"
+     ],
+     "answer": [
+      "the paintings"
+     ],
+     "why": "Tranh mới bị phai màu."
+    },
+    {
+     "type": "mcq",
+     "q": "This chỉ điều gì?",
+     "text": "Villagers planted willows along the river. This held the soil in place during floods.",
+     "options": [
+      "con sông",
+      "đất",
+      "việc trồng cây dọc sông"
+     ],
+     "answer": [
+      "việc trồng cây dọc sông"
+     ],
+     "why": "Trồng cây mới giữ được đất."
+    },
+    {
+     "type": "mcq",
+     "q": "It chỉ cái gì?",
+     "text": "A thin coating protects the steel from sea air, but it has to be renewed every few years.",
+     "options": [
+      "the sea air",
+      "the steel",
+      "the coating"
+     ],
+     "answer": [
+      "the coating"
+     ],
+     "why": "Lớp phủ phải được làm lại vài năm một lần."
+    },
+    {
+     "type": "mcq",
+     "q": "The latter chỉ cái gì?",
+     "text": "Historians compared written records with oral histories and found the latter surprisingly accurate.",
+     "options": [
+      "written records",
+      "historians",
+      "oral histories"
+     ],
+     "answer": [
+      "oral histories"
+     ],
+     "why": "Thứ nhắc sau trong hai thứ."
+    },
+    {
+     "type": "mcq",
+     "q": "Those chỉ ai?",
+     "text": "Residents welcomed the new line, although those living near the station complained about noise.",
+     "options": [
+      "tất cả cư dân",
+      "các nhà ga",
+      "những người sống gần nhà ga"
+     ],
+     "answer": [
+      "những người sống gần nhà ga"
+     ],
+     "why": "Those living near = những người sống gần."
+    },
+    {
+     "type": "mcq",
+     "q": "Which chỉ điều gì?",
+     "text": "Temperatures dropped suddenly, which killed many of the young plants.",
+     "options": [
+      "việc nhiệt độ giảm đột ngột",
+      "các loài cây",
+      "nhiệt độ"
+     ],
+     "answer": [
+      "việc nhiệt độ giảm đột ngột"
+     ],
+     "why": "Which ở đây nhắc lại cả mệnh đề trước."
+    },
+    {
+     "type": "mcq",
+     "q": "Such schemes chỉ loại nào?",
+     "text": "In some countries, shoppers get a small payment for every bottle they return. Such schemes have cut litter sharply.",
+     "options": [
+      "các chương trình trả tiền cho người mang chai tới",
+      "các nhà máy làm chai",
+      "các siêu thị"
+     ],
+     "answer": [
+      "các chương trình trả tiền cho người mang chai tới"
+     ],
+     "why": "Such = loại vừa tả ở câu trước."
+    },
+    {
+     "type": "mcq",
+     "q": "Đoạn viết: “Teachers rated the software higher than pupils did.” Did thay cho gì?",
+     "options": [
+      "used the teachers",
+      "rated the software",
+      "were higher"
+     ],
+     "answer": [
+      "rated the software"
+     ],
+     "why": "Did thay cho cụm động từ rated the software."
+    }
+   ],
+   "go": {
+    "label": "Luyện đọc theo dạng câu",
+    "href": "#/ielts/doc"
+   },
+   "sources": [
+    {
+     "label": "Cambridge English: B2 First Handbook for teachers",
+     "url": "https://www.cambridgeenglish.org/pt/Images/167791-b2-first-handbook.pdf"
+    },
+    {
+     "label": "British Council LearnEnglish: avoiding repetition in a text",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/c1/avoiding-repetition-text"
+    },
+    {
+     "label": "Cambridge Grammar: substitution",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/substitution"
+    }
+   ]
+  },
+  {
+   "id": "r-doan-nghia",
+   "skill": "reading",
+   "title": "Đoán nghĩa từ lạ từ câu xung quanh",
+   "lead": "Bài đọc nào cũng có từ bạn chưa gặp. Câu xung quanh thường cho đủ manh mối để làm tiếp mà không cần từ điển.",
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "B2 First Handbook: phần đọc kiểm meaning from context"
+   },
+   "sections": [
+    {
+     "h": "Năm loại manh mối",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Manh mối",
+         "Dấu hiệu",
+         "Ví dụ"
+        ],
+        "rows": [
+         [
+          "Định nghĩa",
+          "dấu gạch ngang, **or**, **known as**",
+          "a **scree** – a slope of loose stones"
+         ],
+         [
+          "Ví dụ",
+          "**such as**, **including**",
+          "**raptors** such as eagles and hawks"
+         ],
+         [
+          "Trái nghĩa",
+          "**but**, **unlike**, **whereas**",
+          "unlike his **garrulous** brother, he said little"
+         ],
+         [
+          "Nguyên nhân, kết quả",
+          "**so**, **because**",
+          "The soil was **barren**, so nothing grew."
+         ],
+         [
+          "Cấu tạo từ",
+          "tiền tố, hậu tố",
+          "**un**inhabit**able**: không ở được"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Đoán tới đâu là đủ",
+     "blocks": [
+      {
+       "p": "Thường chỉ cần biết từ đó **tốt hay xấu**, **tăng hay giảm**, **người hay vật**. Đủ để trả lời thì đi tiếp."
+      }
+     ]
+    },
+    {
+     "h": "Lỗi cần tránh",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "Thấy từ lạ là dừng lại nghĩ một phút",
+         "right": "Đọc hết câu và câu sau rồi mới đoán",
+         "why": "Manh mối hay nằm ở phía sau."
+        },
+        {
+         "wrong": "Đoán theo chữ giống tiếng Việt hay từ đã biết: sensible = nhạy cảm",
+         "right": "Kiểm lại bằng câu: a sensible decision = quyết định hợp lý",
+         "why": "Nhiều từ nhìn quen mà nghĩa khác."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "Arid gần nghĩa với từ nào?",
+     "text": "The region is so arid that some villages see no rain for two years.",
+     "options": [
+      "crowded",
+      "cold",
+      "dry"
+     ],
+     "answer": [
+      "dry"
+     ],
+     "why": "Hầu như không mưa nên đất khô."
+    },
+    {
+     "type": "mcq",
+     "q": "Frugal gần nghĩa với từ nào?",
+     "text": "Unlike his brother, who spent freely, Tomas was frugal and saved most of his wages.",
+     "options": [
+      "generous",
+      "careful with money",
+      "wealthy"
+     ],
+     "answer": [
+      "careful with money"
+     ],
+     "why": "Unlike his brother, who spent freely nên frugal là ngược lại."
+    },
+    {
+     "type": "mcq",
+     "q": "Pigments là gì?",
+     "text": "Cave artists ground up pigments such as red ochre and charcoal to colour the walls.",
+     "options": [
+      "dụng cụ vẽ",
+      "loại vải",
+      "chất tạo màu"
+     ],
+     "answer": [
+      "chất tạo màu"
+     ],
+     "why": "Red ochre và charcoal là chất dùng để có màu."
+    },
+    {
+     "type": "mcq",
+     "q": "Dwindled mang nghĩa nào?",
+     "text": "The herd, once two thousand strong, had dwindled to fewer than a hundred.",
+     "options": [
+      "tăng nhanh",
+      "giảm dần",
+      "giữ nguyên"
+     ],
+     "answer": [
+      "giảm dần"
+     ],
+     "why": "Từ hai nghìn còn chưa tới một trăm."
+    },
+    {
+     "type": "mcq",
+     "q": "Nocturnal nghĩa là gì?",
+     "text": "The animals are nocturnal: they sleep through the day and feed after dark.",
+     "options": [
+      "ăn cỏ",
+      "sống dưới nước",
+      "hoạt động ban đêm"
+     ],
+     "answer": [
+      "hoạt động ban đêm"
+     ],
+     "why": "Ngủ ngày và ra ngoài khi trời tối."
+    },
+    {
+     "type": "mcq",
+     "q": "Unprecedented gần nghĩa với cụm nào?",
+     "text": "The flood was unprecedented. Nothing like it had ever been recorded.",
+     "options": [
+      "bị dự báo sai",
+      "không đáng kể",
+      "chưa từng xảy ra"
+     ],
+     "answer": [
+      "chưa từng xảy ra"
+     ],
+     "why": "Un + precedent: không có tiền lệ. Câu sau nói chưa từng ghi nhận."
+    },
+    {
+     "type": "mcq",
+     "q": "Manh mối nào giúp đoán scarce?",
+     "text": "Last spring, clean water became scarce in the village, so families had to share.",
+     "options": [
+      "so families had to share",
+      "in the village",
+      "last spring"
+     ],
+     "answer": [
+      "so families had to share"
+     ],
+     "why": "Phải chia nhau vì khan hiếm."
+    },
+    {
+     "type": "mcq",
+     "q": "Câu “The committee was lukewarm about the plan, and nobody offered to help.” Lukewarm cho thấy thái độ gì?",
+     "options": [
+      "ít hào hứng",
+      "rất ủng hộ",
+      "giận dữ"
+     ],
+     "answer": [
+      "ít hào hứng"
+     ],
+     "why": "Không ai xung phong giúp nên họ không mặn mà."
+    }
+   ],
+   "go": {
+    "label": "Luyện đọc theo dạng câu",
+    "href": "#/ielts/doc"
+   },
+   "sources": [
+    {
+     "label": "Cambridge English: B2 First Handbook for teachers",
+     "url": "https://www.cambridgeenglish.org/pt/Images/167791-b2-first-handbook.pdf"
+    },
+    {
+     "label": "Cambridge Grammar: word formation",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/word-formation_2"
+    }
+   ]
+  },
+  {
+   "id": "r-muc-do",
+   "skill": "reading",
+   "title": "All, most, may: chữ nhỏ làm sai cả câu",
+   "lead": "Nhiều câu True, False, Not Given khác bài đúng một chữ chỉ mức độ. So kỹ phạm vi, tần suất và mức chắc chắn trước khi chọn.",
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7.5
+    ],
+    "why": "C1 Advanced Handbook: phân biệt được các ý, kết quả hay lý do trông gần giống nhau"
+   },
+   "sections": [
+    {
+     "h": "Ba nhóm chữ cần soi",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Nhóm",
+         "Mạnh",
+         "Nhẹ hơn"
+        ],
+        "rows": [
+         [
+          "Số lượng",
+          "**all, every, none, only**",
+          "**most, many, some, few**"
+         ],
+         [
+          "Tần suất",
+          "**always, never**",
+          "**often, sometimes, rarely**"
+         ],
+         [
+          "Chắc chắn",
+          "**will, prove, cause**",
+          "**may, suggest, be linked to**"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "So bài với câu hỏi",
+     "blocks": [
+      {
+       "read": [
+        "Most of the islanders speak two languages."
+       ]
+      },
+      {
+       "list": [
+        "All the islanders speak two languages. → **False**: most nghĩa là không phải tất cả.",
+        "Some islanders speak two languages. → **True**: most thì chắc chắn có some.",
+        "The islanders learn both languages at school. → **Not Given**: bài không nói học ở đâu."
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Có liên hệ khác với gây ra",
+     "blocks": [
+      {
+       "read": [
+        "People who walk to work are less likely to be overweight."
+       ]
+      },
+      {
+       "wrong": [
+        {
+         "wrong": "Walking to work causes weight loss. → True",
+         "right": "Walking to work causes weight loss. → Not Given",
+         "why": "Bài chỉ nói hai thứ đi cùng nhau, không nói cái nào gây ra cái nào."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "Every museum in the city is free.",
+     "text": "Nearly all museums in the city are free, though a few still charge for entry.",
+     "options": [
+      "True",
+      "False",
+      "Not Given"
+     ],
+     "answer": [
+      "False"
+     ],
+     "why": "A few still charge nghĩa là không phải mọi bảo tàng đều miễn phí."
+    },
+    {
+     "type": "mcq",
+     "q": "The medicine may help some patients sleep.",
+     "text": "In the trial, several patients slept better after taking the medicine.",
+     "options": [
+      "True",
+      "False",
+      "Not Given"
+     ],
+     "answer": [
+      "True"
+     ],
+     "why": "Several patients slept better khớp với may help some."
+    },
+    {
+     "type": "mcq",
+     "q": "Coffee causes headaches.",
+     "text": "Researchers found a link between heavy coffee drinking and headaches, but could not explain it.",
+     "options": [
+      "True",
+      "False",
+      "Not Given"
+     ],
+     "answer": [
+      "Not Given"
+     ],
+     "why": "Bài chỉ nói có liên hệ. Không có câu nào nói coffee gây ra hay không gây ra."
+    },
+    {
+     "type": "mcq",
+     "q": "The birds never nest near people.",
+     "text": "The birds usually avoid humans, although they occasionally nest on rooftops.",
+     "options": [
+      "True",
+      "False",
+      "Not Given"
+     ],
+     "answer": [
+      "False"
+     ],
+     "why": "Occasionally nest on rooftops trái với never."
+    },
+    {
+     "type": "mcq",
+     "q": "Only children were allowed to enter the competition.",
+     "text": "The competition was open to anyone, but most of the entries came from children.",
+     "options": [
+      "True",
+      "False",
+      "Not Given"
+     ],
+     "answer": [
+      "False"
+     ],
+     "why": "Open to anyone trái với only children."
+    },
+    {
+     "type": "mcq",
+     "q": "The older bridge is safer than the new one.",
+     "text": "The older bridge, painted green, stands beside a new one built in 2012.",
+     "options": [
+      "True",
+      "False",
+      "Not Given"
+     ],
+     "answer": [
+      "Not Given"
+     ],
+     "why": "Bài so tuổi và màu, không so độ an toàn."
+    },
+    {
+     "type": "mcq",
+     "q": "Bài viết “The findings suggest that music improves memory.” Câu nào nói quá mức của bài?",
+     "options": [
+      "The findings prove that music improves memory.",
+      "The findings indicate that music may improve memory.",
+      "According to the findings, music might help memory."
+     ],
+     "answer": [
+      "The findings prove that music improves memory."
+     ],
+     "why": "Prove mạnh hơn suggest."
+    },
+    {
+     "type": "mcq",
+     "q": "“Few of the letters survive.” nghĩa là gì?",
+     "options": [
+      "Không còn lá thư nào",
+      "Còn khá nhiều lá thư",
+      "Còn rất ít lá thư"
+     ],
+     "answer": [
+      "Còn rất ít lá thư"
+     ],
+     "why": "Few nghiêng về ý hầu như không còn, nhưng vẫn khác none."
+    }
+   ],
+   "go": {
+    "label": "Luyện đọc theo dạng câu",
+    "href": "#/ielts/doc"
+   },
+   "sources": [
+    {
+     "label": "Cambridge English: C1 Advanced Handbook for teachers",
+     "url": "https://www.cambridgeenglish.org/images/167804-c1-advanced-handbook.pdf"
+    },
+    {
+     "label": "IDP: các dạng câu Reading",
+     "url": "https://ielts.idp.com/prepare/article-ielts-reading-question-types"
+    },
+    {
+     "label": "Cambridge Grammar: few, a few, little, a little",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/little-a-little-few-a-few"
+    }
+   ]
+  },
+  {
+   "id": "r-quan-diem",
+   "skill": "reading",
+   "title": "Ai đang nói: tác giả hay người được trích?",
+   "lead": "Dạng Yes, No, Not Given hỏi quan điểm của tác giả. Trong bài có thể có thêm ý của người khác mà tác giả không đồng tình.",
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7.5
+    ],
+    "why": "C1 Advanced Handbook: phần đọc kiểm quan điểm và thái độ, phân biệt các quan điểm gần giống nhau"
+   },
+   "sections": [
+    {
+     "h": "Dấu hiệu ý của người khác",
+     "blocks": [
+      {
+       "list": [
+        "**Critics argue / Some claim / According to** …",
+        "**It is often said that** … (rồi thường tới **but**, **yet**)",
+        "**supposedly**, **so-called**: tác giả tỏ ý nghi ngờ"
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Dấu hiệu ý của tác giả",
+     "blocks": [
+      {
+       "list": [
+        "Từ đánh giá: **unfortunately**, **rightly**, **a serious mistake**, **surprisingly**",
+        "Câu khẳng định sau **but**, **in fact**, **in reality**",
+        "**should**, **must**, **needs to**"
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Đọc thử",
+     "blocks": [
+      {
+       "read": [
+        "Supporters claim that the dam will end water shortages for good. This seems optimistic. Rainfall in the valley has fallen for thirty years, and a dam cannot store rain that does not arrive."
+       ]
+      },
+      {
+       "p": "Ý của người ủng hộ: đập sẽ chấm dứt thiếu nước. Ý của tác giả: **This seems optimistic**, tức là chưa chắc."
+      },
+      {
+       "wrong": [
+        {
+         "wrong": "The writer believes the dam will solve the shortage. → Yes",
+         "right": "The writer believes the dam will solve the shortage. → No",
+         "why": "Câu đó là của supporters, tác giả nghi ngờ."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "The writer thinks zoos have no useful role.",
+     "text": "It is often said that zoos are outdated. In fact, several species survive today only because zoos bred them. That does not excuse small cages, which no modern zoo should still be using.",
+     "options": [
+      "Yes",
+      "No",
+      "Not Given"
+     ],
+     "answer": [
+      "No"
+     ],
+     "why": "In fact, several species survive … cho thấy tác giả thấy sở thú có ích."
+    },
+    {
+     "type": "mcq",
+     "q": "The writer thinks small cages are unacceptable.",
+     "text": "It is often said that zoos are outdated. In fact, several species survive today only because zoos bred them. That does not excuse small cages, which no modern zoo should still be using.",
+     "options": [
+      "Yes",
+      "No",
+      "Not Given"
+     ],
+     "answer": [
+      "Yes"
+     ],
+     "why": "No modern zoo should still be using là đánh giá của tác giả."
+    },
+    {
+     "type": "mcq",
+     "q": "The writer thinks zoo tickets are too expensive.",
+     "text": "It is often said that zoos are outdated. In fact, several species survive today only because zoos bred them. That does not excuse small cages, which no modern zoo should still be using.",
+     "options": [
+      "Yes",
+      "No",
+      "Not Given"
+     ],
+     "answer": [
+      "Not Given"
+     ],
+     "why": "Đoạn không nhắc tới giá vé."
+    },
+    {
+     "type": "mcq",
+     "q": "The writer agrees with the economists’ criticism.",
+     "text": "Some economists have called the scheme a waste of money. Their figures, however, ignore the savings made by hospitals, and these were considerable.",
+     "options": [
+      "Yes",
+      "No",
+      "Not Given"
+     ],
+     "answer": [
+      "No"
+     ],
+     "why": "However, ignore the savings: tác giả chỉ ra chỗ thiếu của họ."
+    },
+    {
+     "type": "mcq",
+     "q": "The scheme saved hospitals a large amount.",
+     "text": "Some economists have called the scheme a waste of money. Their figures, however, ignore the savings made by hospitals, and these were considerable.",
+     "options": [
+      "Yes",
+      "No",
+      "Not Given"
+     ],
+     "answer": [
+      "Yes"
+     ],
+     "why": "These were considerable: khoản tiết kiệm đáng kể."
+    },
+    {
+     "type": "mcq",
+     "q": "Câu nào là ý của tác giả, không phải ý được trích?",
+     "options": [
+      "Surprisingly, few cities have copied this idea.",
+      "According to the mayor, the idea has failed.",
+      "Critics argue that the idea is too costly."
+     ],
+     "answer": [
+      "Surprisingly, few cities have copied this idea."
+     ],
+     "why": "Surprisingly là lời đánh giá của người viết."
+    },
+    {
+     "type": "mcq",
+     "q": "“The so-called miracle diet has no evidence behind it.” Tác giả có thái độ gì?",
+     "options": [
+      "nghi ngờ",
+      "ủng hộ",
+      "trung lập"
+     ],
+     "answer": [
+      "nghi ngờ"
+     ],
+     "why": "So-called tỏ ý không tin tên gọi đó."
+    },
+    {
+     "type": "mcq",
+     "q": "Đoạn mở bằng “Many parents believe screens harm children.” Muốn biết tác giả nghĩ gì, tìm chỗ nào?",
+     "options": [
+      "Câu sau but, yet, in fact hoặc câu có từ đánh giá",
+      "Tên của các nhà nghiên cứu",
+      "Câu đầu đoạn"
+     ],
+     "answer": [
+      "Câu sau but, yet, in fact hoặc câu có từ đánh giá"
+     ],
+     "why": "Many parents believe là ý của phụ huynh."
+    }
+   ],
+   "go": {
+    "label": "Luyện đọc theo dạng câu",
+    "href": "#/ielts/doc"
+   },
+   "sources": [
+    {
+     "label": "Cambridge English: C1 Advanced Handbook for teachers",
+     "url": "https://www.cambridgeenglish.org/images/167804-c1-advanced-handbook.pdf"
+    },
+    {
+     "label": "IDP: các dạng câu Reading",
+     "url": "https://ielts.idp.com/prepare/article-ielts-reading-question-types"
+    },
+    {
+     "label": "ielts.org: định dạng bài Reading Academic",
+     "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-reading"
+    }
+   ]
+  }
+ ]
+}

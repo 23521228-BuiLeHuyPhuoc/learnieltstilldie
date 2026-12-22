@@ -152,6 +152,27 @@ function markDuplicates(fileStat) {
   });
 }
 
+// Đáp án và dạng câu khai sẵn trong các de.json (Core.ieltsManifestReads). Chỉ đọc đúng <thư mục sách>/de.json, nhớ theo giờ sửa
+// file để khỏi quét cả thư mục sách mỗi lần web hỏi. File hỏng thì bỏ qua (lần quét thư viện đã báo lỗi file đó).
+const READS_CACHE = { sig: '', data: null };
+function manifestReads(rootDir) {
+  const none = { key: {}, types: {} };
+  let dirs;
+  try { dirs = fs.readdirSync(rootDir, { withFileTypes: true }); } catch (e) { return none; }
+  const files = [];
+  dirs.forEach(d => {
+    if (d.name.startsWith('.') || SKIP_DIRS.has(d.name.toLowerCase())) return;
+    const full = path.join(rootDir, d.name, 'de.json');
+    try { const st = fs.statSync(full); if (st.isFile() && st.size <= MANIFEST_MAX) files.push({ full, sig: full + '|' + st.size + '|' + st.mtimeMs }); } catch (e) { /* thư mục không có de.json */ }
+  });
+  const sig = files.map(f => f.sig).join('\n');
+  if (READS_CACHE.data && READS_CACHE.sig === sig) return READS_CACHE.data;
+  const list = files.map(f => { try { return JSON.parse(fs.readFileSync(f.full, 'utf8').replace(/^\uFEFF/, '')); } catch (e) { return null; } });
+  READS_CACHE.sig = sig;
+  READS_CACHE.data = Core.ieltsManifestReads(list);
+  return READS_CACHE.data;
+}
+
 // Quét thư mục đề Cambridge thành danh sách sách (mỗi thư mục con cấp 1 là 1 cuốn; file đặt ở gốc vào "Thư mục gốc").
 function scanLibrary(rootDir) {
   const dir = String(rootDir || '').trim();
@@ -242,5 +263,6 @@ module.exports = {
   safeResolveFile,
   parseRangeHeader,
   scanLibrary,
+  manifestReads,
   guessTestAudio: Core.ieltsGuessAudio,
 };

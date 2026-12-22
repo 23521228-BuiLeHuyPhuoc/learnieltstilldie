@@ -121,6 +121,45 @@ const noLevel = [];   // bài học chưa có căn cứ để xếp độ khó: 
   }
 }
 
+// ---------- 22/12: bài kỹ năng IELTS tự soạn (data/ielts/bai-hoc) ----------
+let nSkillLessons = 0, nSkillQs = 0;
+{
+  const GL = require('../server/grammar-lessons.js');
+  const sdir = path.join(ROOT, 'data', 'ielts', 'bai-hoc');
+  const files = fs.existsSync(sdir) ? fs.readdirSync(sdir).filter(f => f.endsWith('.json') && f !== 'muc-luc.json') : [];
+  files.filter(f => !GL.SKILLS.includes(f.replace('.json', ''))).forEach(f => err('ielts/bai-hoc/' + f, 'tên file phải là một trong ' + GL.SKILLS.join(', ')));
+  const docs = GL.SKILLS.map(s => s + '.json').filter(f => files.includes(f)).map(file => ({ file, lessons: (load('data/ielts/bai-hoc/' + file) || {}).lessons || [] }));
+  docs.forEach(({ file, lessons }) => lessons.forEach(l => {
+    const lbl = 'ielts/bai-hoc/' + file + ' · ' + (l && l.id);
+    GL.skillLessonProblems(l).forEach(p => err(lbl, p));
+    if (l && l.skill !== file.replace('.json', '')) err(lbl, 'skill không khớp tên file');
+    checkSources(lbl, l && l.sources);
+    if (l && !l.level) noLevel.push(l.id);
+    ((l && l.practice) || []).forEach((q, i) => {
+      (q.answer || []).forEach(a => { if (!C.grammarLessonOk(q, a)) err(lbl, 'câu ' + (i + 1) + ': bộ chấm không nhận đáp án "' + a + '"'); });
+      (q.options || []).filter(o => !(q.answer || []).includes(o)).forEach(o => { if (C.grammarLessonOk(q, o)) err(lbl, 'câu ' + (i + 1) + ': bộ chấm nhận nhầm "' + o + '"'); });
+    });
+    nSkillLessons++; nSkillQs += ((l && l.practice) || []).length;
+  }));
+  if (docs.length) {
+    const built = GL.buildSkillIndex(docs);
+    built.problems.forEach(p => err('ielts/bai-hoc', p));
+    const idx = load('data/ielts/bai-hoc/muc-luc.json');
+    if (idx && JSON.stringify(idx) !== JSON.stringify(built.index)) err('ielts/bai-hoc/muc-luc.json', 'mục lục cũ, chạy lại node scripts/build-bai-ngu-phap.js');
+  }
+  // Bài đọc theo dạng đề, bài chiến thuật, sổ lỗi, nhóm phát âm: có nhãn độ khó đúng khoảng, hoặc noLevel ghi vì sao chưa có
+  const oldLevel = (file, xs) => (xs || []).forEach((l, i) => {
+    const lbl = file + '#' + ((l && l.id) || i);
+    if (l && l.level) GL.levelProblems(l.level).forEach(p => err(lbl, p));
+    else if (l && typeof l.noLevel === 'string' && l.noLevel.trim()) noLevel.push(l.id);
+    else err(lbl, 'thiếu level (nhãn độ khó), hoặc noLevel ghi lý do chưa có căn cứ');
+  });
+  oldLevel('data/ielts/lessons.json', (load('data/ielts/lessons.json') || {}).lessons);
+  oldLevel('data/ielts/lr-strategies.json', (load('data/ielts/lr-strategies.json') || {}).strategies);
+  oldLevel('data/ielts/error-lessons.json', (load('data/ielts/error-lessons.json') || {}).lessons);
+  oldLevel('data/ielts/pron-drills.json', (load('data/ielts/pron-drills.json') || {}).groups);
+}
+
 // ---------- 20/12: đề tự soạn (data/ielts/tu-soan) và ngân hàng câu vá lỗi ----------
 // Mỗi câu phải chỉ đúng chỗ chứa đáp án; bài dựa trên sự kiện thật phải ghi nơi đối chiếu (facts).
 const FACT_HOSTS = ['en.wikipedia.org', 'journals.plos.org', 'doi.org', 'croptrust.org', 'devonwildlifetrust.org', 'britannica.com'];

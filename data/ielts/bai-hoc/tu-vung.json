@@ -1,0 +1,815 @@
+{
+ "lessons": [
+  {
+   "id": "tv-tinh-tu-danh-tu",
+   "skill": "tu-vung",
+   "title": "Tính từ nào đi với danh từ nào",
+   "lead": "Heavy rain chứ không phải strong rain. Học cả cụm tính từ + danh từ thì viết nhanh và ít sai hơn học từng từ.",
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7
+    ],
+    "why": "Tiêu chí LR band 7: “awareness of style and collocation”"
+   },
+   "sections": [
+    {
+     "h": "Nói mức độ lớn",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Danh từ",
+         "Tính từ hay đi cùng"
+        ],
+        "rows": [
+         [
+          "rain, traffic",
+          "**heavy**"
+         ],
+         [
+          "evidence, argument, link",
+          "**strong**"
+         ],
+         [
+          "shortage, problem, damage",
+          "**serious**, **severe**"
+         ],
+         [
+          "range, variety",
+          "**wide**"
+         ],
+         [
+          "rise, fall, increase",
+          "**sharp**, **steep**, **rapid**"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Nói mức độ nhỏ",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "There is only **a slight difference** between the two groups."
+        },
+        {
+         "en": "The plan has **little chance** of success."
+        },
+        {
+         "en": "**A small minority** of residents objected."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Tra cụm khi chưa chắc",
+     "blocks": [
+      {
+       "p": "Mở mục từ của **danh từ** trong từ điển Cambridge hoặc Oxford rồi xem ví dụ. Danh từ mới là từ quyết định tính từ đi cùng."
+      }
+     ]
+    },
+    {
+     "h": "Lỗi cần tránh",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "strong rain",
+         "right": "heavy rain",
+         "why": "Rain đi với heavy."
+        },
+        {
+         "wrong": "big evidence",
+         "right": "strong evidence",
+         "why": "Evidence đi với strong, clear."
+        },
+        {
+         "wrong": "The traffic is very strong at five.",
+         "right": "The traffic is very heavy at five.",
+         "why": "Traffic đi với heavy."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "___ traffic delayed the buses.",
+     "options": [
+      "Large",
+      "Heavy",
+      "Strong"
+     ],
+     "answer": [
+      "Heavy"
+     ],
+     "why": "Heavy traffic."
+    },
+    {
+     "type": "mcq",
+     "q": "There is ___ evidence that sleep helps memory.",
+     "options": [
+      "tall",
+      "heavy",
+      "strong"
+     ],
+     "answer": [
+      "strong"
+     ],
+     "why": "Strong evidence."
+    },
+    {
+     "type": "mcq",
+     "q": "The school offers a ___ range of sports.",
+     "options": [
+      "heavy",
+      "tall",
+      "wide"
+     ],
+     "answer": [
+      "wide"
+     ],
+     "why": "A wide range of."
+    },
+    {
+     "type": "mcq",
+     "q": "The region faces a ___ shortage of nurses.",
+     "options": [
+      "steep",
+      "wide",
+      "severe"
+     ],
+     "answer": [
+      "severe"
+     ],
+     "why": "A severe shortage."
+    },
+    {
+     "type": "mcq",
+     "q": "There was a ___ rise in prices after the flood.",
+     "options": [
+      "sharp",
+      "strong",
+      "heavy"
+     ],
+     "answer": [
+      "sharp"
+     ],
+     "why": "A sharp rise."
+    },
+    {
+     "type": "gap",
+     "q": "Only a small ___ of voters supported the idea. (thiểu số)",
+     "answer": [
+      "minority"
+     ],
+     "why": "A small minority of."
+    },
+    {
+     "type": "mcq",
+     "q": "Cụm nào không tự nhiên?",
+     "options": [
+      "a heavy difference",
+      "heavy snow",
+      "thick fog"
+     ],
+     "answer": [
+      "a heavy difference"
+     ],
+     "why": "Difference đi với big, slight, significant."
+    },
+    {
+     "type": "fix",
+     "q": "Strong rain damaged the crops.",
+     "answer": [
+      "Heavy rain damaged the crops."
+     ],
+     "why": "Rain đi với heavy."
+    }
+   ],
+   "go": {
+    "label": "Ôn từ vựng IELTS theo chủ đề",
+    "href": "#/ielts/tu-vung"
+   },
+   "sources": [
+    {
+     "label": "Cambridge Grammar: collocation",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/collocation_2"
+    },
+    {
+     "label": "Cambridge Dictionary: collocations với rain",
+     "url": "https://dictionary.cambridge.org/collocation/english/rain"
+    },
+    {
+     "label": "ielts.org: Writing band descriptors (bản 05/2023)",
+     "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf"
+    }
+   ]
+  },
+  {
+   "id": "tv-dong-tu-danh-tu",
+   "skill": "tu-vung",
+   "title": "Động từ đi với danh từ trong bài luận",
+   "lead": "Raise awareness, meet demand, play a role: những cụm này dùng lại được ở rất nhiều đề Task 2.",
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7
+    ],
+    "why": "Tiêu chí LR band 7: “awareness of style and collocation”"
+   },
+   "sections": [
+    {
+     "h": "Nhóm theo việc cần nói",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Cần nói",
+         "Cụm"
+        ],
+        "rows": [
+         [
+          "gây vấn đề",
+          "**pose** a problem, **cause** damage"
+         ],
+         [
+          "xử lý",
+          "**tackle** a problem, **find** a solution, **take** action"
+         ],
+         [
+          "đóng góp",
+          "**play** a role **in**, **make** a contribution **to**"
+         ],
+         [
+          "đáp ứng",
+          "**meet** demand, **meet** the needs **of**"
+         ],
+         [
+          "nâng nhận thức",
+          "**raise** awareness **of**"
+         ],
+         [
+          "bỏ công",
+          "**make** an effort **to**, **spend** time V-ing"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Trong câu",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "Schools **play a key role in** teaching children about money."
+        },
+        {
+         "en": "Local farms can no longer **meet demand**."
+        },
+        {
+         "en": "The campaign **raised awareness of** road safety."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Make hay do",
+     "blocks": [
+      {
+       "list": [
+        "**make**: a decision, a mistake, progress, an effort, a difference",
+        "**do**: research, homework, damage, business"
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỗi cần tránh",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "do a mistake",
+         "right": "make a mistake",
+         "why": "Mistake đi với make."
+        },
+        {
+         "wrong": "play a role on",
+         "right": "play a role in",
+         "why": "Giới từ đúng là in."
+        },
+        {
+         "wrong": "raise the awareness people",
+         "right": "raise people’s awareness of the issue",
+         "why": "Awareness of + vấn đề."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "gap",
+     "q": "Parents play an important role ___ language learning.",
+     "answer": [
+      "in"
+     ],
+     "why": "Play a role in."
+    },
+    {
+     "type": "mcq",
+     "q": "New houses are needed to ___ demand.",
+     "options": [
+      "make",
+      "do",
+      "meet"
+     ],
+     "answer": [
+      "meet"
+     ],
+     "why": "Meet demand."
+    },
+    {
+     "type": "mcq",
+     "q": "The posters aim to ___ awareness of water safety.",
+     "options": [
+      "rise",
+      "grow up",
+      "raise"
+     ],
+     "answer": [
+      "raise"
+     ],
+     "why": "Raise awareness. Rise không có tân ngữ."
+    },
+    {
+     "type": "mcq",
+     "q": "The government must ___ action quickly.",
+     "options": [
+      "make",
+      "do",
+      "take"
+     ],
+     "answer": [
+      "take"
+     ],
+     "why": "Take action."
+    },
+    {
+     "type": "gap",
+     "q": "Volunteers ___ a real contribution to the project. (thì hiện tại)",
+     "answer": [
+      "make"
+     ],
+     "why": "Make a contribution to."
+    },
+    {
+     "type": "fix",
+     "q": "Scientists have made a lot of research on sleep.",
+     "answer": [
+      "Scientists have done a lot of research on sleep.",
+      "Scientists have carried out a lot of research on sleep.",
+      "Scientists have conducted a lot of research on sleep."
+     ],
+     "why": "Do research, carry out research."
+    },
+    {
+     "type": "fix",
+     "q": "Everyone does mistakes.",
+     "answer": [
+      "Everyone makes mistakes."
+     ],
+     "why": "Make a mistake."
+    },
+    {
+     "type": "gap",
+     "q": "The storm ___ serious damage to the harbour. (quá khứ của do)",
+     "answer": [
+      "did"
+     ],
+     "why": "Do damage to; cause damage cũng đúng nhưng đề yêu cầu do."
+    }
+   ],
+   "go": {
+    "label": "Ôn từ vựng IELTS theo chủ đề",
+    "href": "#/ielts/tu-vung"
+   },
+   "sources": [
+    {
+     "label": "Cambridge Grammar: collocation",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/collocation_2"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: demand (meet demand)",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/demand_1"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: raise (raise awareness)",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/raise_1"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: problem (pose, tackle)",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/problem_1"
+    }
+   ]
+  },
+  {
+   "id": "tv-de-nham",
+   "skill": "tu-vung",
+   "title": "Cặp từ dễ nhầm trong bài viết",
+   "lead": "Affect và effect, rise và raise: nhầm một chữ là sai cả ngữ pháp. Nhìn xem câu cần động từ hay danh từ, có tân ngữ hay không.",
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "Tiêu chí LR band 6: còn lỗi chính tả và dạng từ nhưng vẫn hiểu được"
+   },
+   "sections": [
+    {
+     "h": "Bốn cặp",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Cặp",
+         "Phân biệt"
+        ],
+        "rows": [
+         [
+          "**affect** / **effect**",
+          "affect là động từ, effect là danh từ: It **affects** sleep. It has an **effect on** sleep."
+         ],
+         [
+          "**rise** / **raise**",
+          "rise không có tân ngữ, raise có: Prices **rose**. They **raised** prices."
+         ],
+         [
+          "**economic** / **economical**",
+          "economic: thuộc kinh tế. economical: tiết kiệm."
+         ],
+         [
+          "**fewer** / **less**",
+          "fewer + đếm được số nhiều, less + không đếm được"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Dạng của rise và raise",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "rise – **rose** – **risen**: The figure **has risen** since 2010."
+        },
+        {
+         "en": "raise – **raised** – **raised**: The council **raised** taxes."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỗi cần tránh",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "Noise effects concentration.",
+         "right": "Noise affects concentration.",
+         "why": "Cần động từ."
+        },
+        {
+         "wrong": "The price was risen last year.",
+         "right": "The price rose last year.",
+         "why": "Rise không dùng ở bị động."
+        },
+        {
+         "wrong": "Less people use cash.",
+         "right": "Fewer people use cash.",
+         "why": "People đếm được."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "Poor sleep can ___ your memory.",
+     "options": [
+      "effect",
+      "affection",
+      "affect"
+     ],
+     "answer": [
+      "affect"
+     ],
+     "why": "Sau can cần động từ."
+    },
+    {
+     "type": "mcq",
+     "q": "The new law had little ___ on prices.",
+     "options": [
+      "affecting",
+      "effect",
+      "affect"
+     ],
+     "answer": [
+      "effect"
+     ],
+     "why": "Sau little cần danh từ."
+    },
+    {
+     "type": "mcq",
+     "q": "Rents have ___ by 10% this year.",
+     "options": [
+      "risen",
+      "raised",
+      "rose"
+     ],
+     "answer": [
+      "risen"
+     ],
+     "why": "Không có tân ngữ: have risen."
+    },
+    {
+     "type": "mcq",
+     "q": "The company ___ salaries last month.",
+     "options": [
+      "rose",
+      "raised",
+      "risen"
+     ],
+     "answer": [
+      "raised"
+     ],
+     "why": "Có tân ngữ salaries."
+    },
+    {
+     "type": "mcq",
+     "q": "The country faces serious ___ problems, including high unemployment.",
+     "options": [
+      "economy’s",
+      "economic",
+      "economical"
+     ],
+     "answer": [
+      "economic"
+     ],
+     "why": "Economic: thuộc về kinh tế."
+    },
+    {
+     "type": "mcq",
+     "q": "Small cars are more ___ because they use less fuel.",
+     "options": [
+      "economic",
+      "economy",
+      "economical"
+     ],
+     "answer": [
+      "economical"
+     ],
+     "why": "Economical: tiết kiệm."
+    },
+    {
+     "type": "fix",
+     "q": "There are less buses at night.",
+     "answer": [
+      "There are fewer buses at night."
+     ],
+     "why": "Buses đếm được."
+    },
+    {
+     "type": "fix",
+     "q": "The government rose the retirement age.",
+     "answer": [
+      "The government raised the retirement age.",
+      "The government has raised the retirement age."
+     ],
+     "why": "Có tân ngữ nên dùng raise."
+    }
+   ],
+   "go": {
+    "label": "Ôn từ vựng IELTS theo chủ đề",
+    "href": "#/ielts/tu-vung"
+   },
+   "sources": [
+    {
+     "label": "Cambridge Grammar: affect or effect?",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/affect-or-effect"
+    },
+    {
+     "label": "Cambridge Grammar: raise or rise?",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/raise-or-rise"
+    },
+    {
+     "label": "Cambridge Grammar: less or fewer?",
+     "url": "https://dictionary.cambridge.org/us/grammar/british-grammar/less-or-fewer"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: economic / economical (mục Which Word?)",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/economic"
+    }
+   ]
+  },
+  {
+   "id": "tv-ho-tu",
+   "skill": "tu-vung",
+   "title": "Đổi một từ sang bốn dạng",
+   "lead": "Học benefit thì học luôn beneficial và beneficiary. Biết cả họ từ giúp bạn paraphrase nhanh và điền đúng dạng.",
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "Tiêu chí LR band 6: “There are some errors in spelling and/or word formation”"
+   },
+   "sections": [
+    {
+     "h": "Đuôi hay gặp",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Cần",
+         "Đuôi",
+         "Ví dụ"
+        ],
+        "rows": [
+         [
+          "danh từ",
+          "-tion, -ment, -ness, -ity",
+          "pollu**tion**, employ**ment**, aware**ness**, equal**ity**"
+         ],
+         [
+          "tính từ",
+          "-al, -ful, -less, -ive, -able",
+          "environment**al**, harm**ful**, use**less**, effect**ive**"
+         ],
+         [
+          "trạng từ",
+          "-ly",
+          "rapid**ly**, significant**ly**"
+         ],
+         [
+          "động từ",
+          "-ise/-ize, -en, en-",
+          "modern**ise**, wid**en**, **en**courage"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Nhìn vị trí để biết cần dạng nào",
+     "blocks": [
+      {
+       "list": [
+        "Sau **the, a, this, their** và trước **of**: danh từ.",
+        "Trước danh từ, hoặc sau **be, become, seem**: tính từ.",
+        "Bổ nghĩa cho động từ hoặc tính từ: trạng từ."
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỗi cần tránh",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "Exercise is benefit for everyone.",
+         "right": "Exercise is beneficial for everyone.",
+         "why": "Sau is cần tính từ."
+        },
+        {
+         "wrong": "Prices rose significant.",
+         "right": "Prices rose significantly.",
+         "why": "Bổ nghĩa cho rose nên cần trạng từ."
+        },
+        {
+         "wrong": "The develop of the city was slow.",
+         "right": "The development of the city was slow.",
+         "why": "Sau the, trước of là danh từ."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "gap",
+     "q": "The ___ of new schools took ten years. (construct)",
+     "answer": [
+      "construction"
+     ],
+     "why": "Sau the, trước of cần danh từ."
+    },
+    {
+     "type": "gap",
+     "q": "Cycling is ___ to health. (benefit)",
+     "answer": [
+      "beneficial"
+     ],
+     "why": "Sau is cần tính từ."
+    },
+    {
+     "type": "gap",
+     "q": "The population has grown ___. (rapid)",
+     "answer": [
+      "rapidly"
+     ],
+     "why": "Bổ nghĩa cho grown."
+    },
+    {
+     "type": "gap",
+     "q": "Many species are under threat because of ___ damage. (environment)",
+     "answer": [
+      "environmental"
+     ],
+     "why": "Trước danh từ damage cần tính từ."
+    },
+    {
+     "type": "gap",
+     "q": "The new law aims to ___ people to recycle. (courage)",
+     "answer": [
+      "encourage"
+     ],
+     "why": "Sau to cần động từ: encourage."
+    },
+    {
+     "type": "fix",
+     "q": "The success of the plan depends on careful prepare.",
+     "answer": [
+      "The success of the plan depends on careful preparation.",
+      "The success of the plan depends on preparing carefully."
+     ],
+     "why": "Sau careful cần danh từ."
+    },
+    {
+     "type": "mcq",
+     "q": "Paraphrase “People are aware of the risks” bằng danh từ.",
+     "options": [
+      "There is awarely of the risks.",
+      "There is awareness of the risks.",
+      "There is aware of the risks."
+     ],
+     "answer": [
+      "There is awareness of the risks."
+     ],
+     "why": "Aware → awareness."
+    },
+    {
+     "type": "gap",
+     "q": "Employees complained about ___ conditions. (safe, nghĩa ngược lại)",
+     "answer": [
+      "unsafe"
+     ],
+     "why": "Un- đảo nghĩa: unsafe conditions."
+    }
+   ],
+   "go": {
+    "label": "Ôn từ vựng IELTS theo chủ đề",
+    "href": "#/ielts/tu-vung"
+   },
+   "sources": [
+    {
+     "label": "Cambridge Grammar: word formation",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/word-formation_2"
+    },
+    {
+     "label": "Cambridge Grammar: suffixes",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/suffixes"
+    },
+    {
+     "label": "ielts.org: Writing band descriptors (bản 05/2023)",
+     "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf"
+    }
+   ]
+  }
+ ]
+}

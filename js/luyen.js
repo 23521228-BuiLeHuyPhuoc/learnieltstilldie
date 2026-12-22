@@ -219,7 +219,7 @@ window.TramLuyen = function (K) {
     return a.concat(b).sort((x, y) => y.t - x.t).slice(0, max).map(histRow).join('');
   }
   const ownHistItem = x => ({ t: x.t, href: '#/ielts/de/ket-qua/' + encodeURIComponent(x.id), name: C.ieltsRunName(x), day: x.day, raw: x.raw, total: x.total, band: null, own: true });
-  const histRow = x => `<a class="ly-row" href="${esc(x.href)}"><div class="ly-row-t"><b>${esc(x.name)}</b><span>${viDate(x.day)}${x.own ? ' · đề tự soạn' : ''}</span></div><span class="badge soft">${x.raw}/${x.total}${x.band !== null ? ' · band ' + bt(x.band) : ''}</span><span class="chev">${I('chevron-right')}</span></a>`;
+  const histRow = x => `<a class="ly-row" href="${esc(x.href)}"><div class="ly-row-t"><b>${esc(x.name)}</b><span>${viDate(x.day)}${x.own ? ' · đề tự soạn' : ''}</span></div><span class="badge soft">${x.total ? x.raw + '/' + x.total : 'chưa chấm'}${x.band !== null ? ' · band ' + bt(x.band) : ''}</span><span class="chev">${I('chevron-right')}</span></a>`;
   const ownHistHtml = max => st().ownRuns.slice().sort((a, b) => b.t - a.t).slice(0, max || 15).map(ownHistItem).map(histRow).join('');
 
   // ---------- Viết, Nói ----------
@@ -775,12 +775,14 @@ window.TramLuyen = function (K) {
     const ownBoxes = sk => C.srsBoxCounts(Object.keys(ie.ownReview).filter(key => { const r = ie.ownRuns.find(x => x.id === key.split('#')[0]); return r && r.skill === sk; }).map(key => ie.ownReview[key]));
     const prefixed = (obj, pre) => C.srsBoxCounts(Object.keys(obj).filter(key => key.indexOf(pre) === 0).map(key => obj[key]));
     const add = (...xs) => xs.reduce((a, b) => a.map((v, i) => v + ((b && b[i]) || 0)), [0, 0, 0, 0, 0, 0]);
-    return [
+    const groups = [
       { skill: 'listening', items: book.filter(x => x.skill === 'listening').concat(own.filter(x => x.skill === 'listening'), C.ieltsNgheReviewList(ie, k).map(x => Object.assign({ sub: 'Nghe chép' }, x))), boxes: add(bookBoxes('listening'), ownBoxes('listening'), C.ieltsNgheBoxes(ie)) },
       { skill: 'reading', items: book.filter(x => x.skill === 'reading').concat(own.filter(x => x.skill === 'reading'), C.ieltsRReviewList(ie, k)), boxes: add(bookBoxes('reading'), ownBoxes('reading'), C.ieltsRBoxes(ie)) },
       { skill: 'writing', items: ws.filter(x => x.skill === 'writing').map(x => Object.assign({ sub: 'Viết lại đúng đề này' }, x)).concat(C.ieltsSentReviewList(ie, k).map(x => Object.assign({ sub: 'Viết câu' }, x))), boxes: add(prefixed(ie.wsReview, 'w:'), C.ieltsSentReviewBoxes(ie)) },
       { skill: 'speaking', items: ws.filter(x => x.skill === 'speaking').map(x => Object.assign({ sub: 'Nói lại đúng đề này' }, x)).concat(C.ieltsPronReviewList(ie, null, k).map(x => Object.assign({ title: 'Câu phát âm cần nói lại', sub: 'Phát âm', href: '#/ielts/phat-am/on' }, x))), boxes: add(prefixed(ie.wsReview, 's:'), C.ieltsPronBoxes(ie)) },
     ];
+    // 22/12: bài học kỹ năng tới hạn đứng cùng kỹ năng của nó
+    return groups.map(g => { const b = K.lessonReview ? K.lessonReview(g.skill, k) : null; return b ? Object.assign(g, { items: g.items.concat(b.items), boxes: add(g.boxes, b.boxes) }) : g; });
   }
   function viewReview() {
     const ie = st(), k = today();
