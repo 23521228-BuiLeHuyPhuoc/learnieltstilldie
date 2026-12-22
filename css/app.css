@@ -9954,3 +9954,12 @@ button.cvd-dot {
 
 /* Đường dẫn thư mục dài trong đoạn văn (trang Nghe chép…) được xuống dòng, không làm tràn ngang trên điện thoại */
 p code { overflow-wrap: anywhere; }
+/* 22/12: Ngữ pháp và Cài đặt gập theo nhóm để không phải cuộn dài */
+.g-sum { margin: var(--sp-4) 0 var(--sp-2); }
+.grammar-groups { gap: var(--sp-2); }
+summary.grammar-group-head { min-height: 48px; background: none; border-bottom: 0; }
+.grammar-group[open] > summary.grammar-group-head { background: var(--surface-2); border-bottom: 1px solid var(--border); }
+summary.grammar-group-head > .i { color: var(--muted); transition: transform var(--dur) var(--ease); }
+.grammar-group[open] > summary > .i { transform: rotate(180deg); }
+.set-fold { border-top: 0; border-bottom: 1px solid var(--border); }
+.set-fold[open] > :not(summary) { margin-bottom: var(--sp-4); }

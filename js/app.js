@@ -3043,7 +3043,7 @@
     ieltsScan().then(scan => {
       const box = $('#iePronGuide');
       if (!box || location.hash !== myHash || !scan) return;
-      box.innerHTML = pd.groups.map(g => { const h = ieGuideHtml(scan.books, 'p-' + g.id); return h ? `<div class="section-title">${I('book-open')}Sách cho nhóm ${esc(g.title)}</div>${h}` : ''; }).join('');
+      box.innerHTML = pd.groups.map(g => { const h = ieGuideHtml(scan.books, 'p-' + g.id); return h ? `<details class="pg-fold"><summary><h2>${I('book-open')}Sách cho nhóm ${esc(g.title)}</h2>${I('chevron-down')}</summary>${h}</details>` : ''; }).join('');
     }).catch(() => {});
   }
   const pronTitle = it => (it.kind === 'pair' ? it.a.w + ' / ' + it.b.w : it.w + (it.pos ? ' (' + it.pos + ')' : ''));
@@ -9293,9 +9293,40 @@
 
   // Trang dài: mỗi tiêu đề .section-title ngay trong trang thành một dòng bấm mới mở. Khối đang mở được nhớ khi trang vẽ lại.
   const FOLD_OPEN = new Set();
-  function foldSections(pageId) {
+  // Cài đặt: gom các ô của biểu mẫu thành nhóm gập (nhóm bắt đầu từ ô có tên cho sẵn); nút Lưu luôn ở ngoài
+  const SET_GROUPS = [
+    ['Kỳ thi và sách', '[name="ieltsDate"]'], ['Khóa luận', '[name="thesisDate"]'], ['Kế hoạch mỗi ngày', '[name="vocabMinutes"]'],
+    ['AI và chatbot sửa app', '[name="modelFast"]'], ['Công cụ chấm code', '[name="gppPath"]'], ['Dự án phỏng vấn theo code', '.proj-cfg-wrap'],
+  ];
+  function foldSettingsForm() {
+    const f = $('#setForm');
+    if (!f) return;
+    const kids = Array.from(f.children), last = kids[kids.length - 1], boxes = [];
+    let cur = null;
+    kids.forEach(el => {
+      const g = SET_GROUPS.find(x => el.matches(x[1]) || el.querySelector(x[1]));
+      if (g) {
+        const key = 'cai-dat-o|' + g[0];
+        if (!FOLD_SEEN.has(key) && g[0] === 'Kế hoạch mỗi ngày') FOLD_OPEN.add(key);
+        FOLD_SEEN.add(key);
+        cur = document.createElement('details');
+        cur.className = 'pg-fold set-fold';
+        cur.open = FOLD_OPEN.has(key);
+        cur.innerHTML = `<summary><h2>${esc(g[0])}</h2>${I('chevron-down')}</summary>`;
+        cur.addEventListener('toggle', function () { if (this.open) FOLD_OPEN.add(key); else FOLD_OPEN.delete(key); });
+        boxes.push([g[0], cur]);
+      }
+      if (cur && el !== last) cur.appendChild(el);
+    });
+    boxes.sort((a, b) => (b[0] === 'Kế hoạch mỗi ngày') - (a[0] === 'Kế hoạch mỗi ngày')).forEach(x => f.insertBefore(x[1], last));
+  }
+  // openN: số phần đầu mở sẵn ở lần vào trang đầu tiên; sau đó giữ đúng phần người học đã mở, đã gập
+  const FOLD_SEEN = new Set();
+  function foldSections(pageId, openN) {
     const root = view.querySelector('.page');
     if (!root) return;
+    if (openN && !FOLD_SEEN.has(pageId)) Array.from(root.children).filter(el => el.classList.contains('section-title')).slice(0, openN).forEach(h => FOLD_OPEN.add(pageId + '|' + h.textContent.trim()));
+    FOLD_SEEN.add(pageId);
     Array.from(root.children).filter(el => el.classList.contains('section-title')).forEach(h => {
       const key = pageId + '|' + h.textContent.trim();
       const box = document.createElement('details');
@@ -14366,22 +14397,20 @@
         const ents = list.map(t => ({ t, st: C.grammarEntry(t, S.grammar, k) }));
         const dueN = ents.filter(x => priMap.has(x.t.id) || x.st.priority || (Number(x.st.n) > 0 && x.st.due <= k)).length;
         const newN = ents.filter(x => !(Number(x.st.n) > 0)).length;
-        return `<div class="card grammar-group">
-          <div class="grammar-group-head"><b>${esc(g)}</b><span class="spacer"></span>${dueN ? `<span class="badge warn">${dueN} cần ôn</span>` : ''}${newN ? `<span class="badge soft">${newN} chưa luyện</span>` : ''}<span class="badge soft">${list.length} chủ điểm</span></div>
+        const open = !!query || !!selGroup || mode !== 'all' || FOLD_OPEN.has('ngu-phap|' + g);
+        return `<details class="card grammar-group" data-ggroup="${esc(g)}"${open ? ' open' : ''}>
+          <summary class="grammar-group-head"><b>${esc(g)}</b><span class="spacer"></span>${dueN ? `<span class="badge warn">${dueN} cần ôn</span>` : ''}${newN ? `<span class="badge soft">${newN} chưa luyện</span>` : ''}<span class="badge soft">${list.length} chủ điểm</span>${I('chevron-down')}</summary>
           ${list.map(t => renderGrammarRow(t, k, priMap)).join('')}
-        </div>`;
+        </details>`;
       }).join('');
+      if (!query && !selGroup && mode === 'all') el.querySelectorAll('[data-ggroup]').forEach(d => d.addEventListener('toggle', () => { const key = 'ngu-phap|' + d.dataset.ggroup; if (d.open) FOLD_OPEN.add(key); else FOLD_OPEN.delete(key); }));
     }
 
     view.innerHTML = page(`
       ${head('Ngữ pháp', 'Mở một chủ điểm là học ngay trên web: giải thích, ví dụ, bài tập tự chấm. Đúng từ 2/3 số câu thì lên hộp, tới hạn web nhắc ôn lại.', 'IELTS Academic')}
       ${renderTodayHereCard('grammar')}
-      <div class="grid cols-3">
-        <div class="card stat"><div class="k">${I('book-open')}Tổng chủ điểm</div><div class="v">${gs.total}</div><div class="s">Từ sheet + bổ sung</div></div>
-        <div class="card stat"><div class="k">${I('clock')}Cần ôn hôm nay</div><div class="v">${gs.review}</div><div class="s">${gs.fresh ? 'Còn ' + gs.fresh + ' chủ điểm chưa luyện' : gs.priorityCount ? gs.priorityCount + ' chủ điểm ưu tiên từ lỗi gần đây' : 'Theo lịch Leitner hằng ngày'}</div></div>
-        <div class="card stat"><div class="k">${I('trophy')}Đã vững (hộp 4–5)</div><div class="v">${gs.mastered}</div>
-          <div class="boxes">${[1, 2, 3, 4, 5].map(b => `<div title="Hộp ${b}: ${gs.boxes[b]} chủ điểm"><i class="b${b}" style="height:${Math.max(4, Math.round((40 * gs.boxes[b]) / maxBox))}px"></i><span>${b}</span></div>`).join('')}</div></div>
-      </div>
+      <p class="g-sum"><b>${gs.total - gs.fresh}</b>/${gs.total} chủ điểm đã luyện, <b>${gs.review}</b> cần ôn hôm nay, <b>${gs.mastered}</b> đã vững (hộp 4–5)</p>
+      ${boxStripHtml(C.srsBoxCounts(topics.map(t => C.grammarEntry(t, S.grammar, k)).filter(e => Number(e.n) > 0)))}
       <div class="section-title">${I('zap')}Luyện phản xạ nhanh</div>
       <a class="card game-card" href="#/ngu-phap/sua-loi">
         <span class="gicon">${I('zap', 'i-lg')}</span>
@@ -16576,6 +16605,7 @@
       }).join('') : '<div class="empty">Chưa nộp bài DSA nào.</div>'}</div>`;
     view.innerHTML = page(`${head('Lịch sử', 'Mọi bài IELTS, ngữ pháp, buổi phỏng vấn và bài DSA đã nộp, kèm điểm và nhận xét.', 'Khác')}
       ${SPACE === 'career' ? jobHtml + ieHtml : ieHtml + jobHtml}`);
+    foldSections('lich-su', 2);
     view.onclick = e => {
       const iv = e.target.closest('[data-iv]');
       if (iv) { e.preventDefault(); const p = S.interviews.find(x => x.id === iv.dataset.iv); if (p) showSavedInterview(p); }
@@ -27900,6 +27930,8 @@
         <li>Phỏng vấn dựa trên thẻ kiến thức có nguồn chính thức; AI hỏi vặn theo câu bạn vừa trả lời nên không buổi nào giống buổi nào.</li>
         <li>Thấy câu sai thì bấm Báo sai, mọi báo cáo nằm trong <code>data/user/reports.json</code> để sửa. Thấy nội dung tĩnh lỗi thời thì bấm Báo lỗi thời để AI sửa ngay.</li>
       </ul></div>`);
+    foldSettingsForm();
+    foldSections('cai-dat');
     let dead = false;
     onCleanup(() => { dead = true; });
     async function loadContentLog() {

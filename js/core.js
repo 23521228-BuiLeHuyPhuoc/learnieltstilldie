@@ -5691,7 +5691,7 @@
           minutes: IELTS_SKILLS[ieSkill].minutes + 10,
         } : {
           id: 'ielts', kind: 'ielts', group: 'ielts',
-          label: 'IELTS ' + IELTS_SKILLS[ieSkill].label + ': làm ' + n + ' ' + dose.today.unit + ' trong sách',
+          label: ieltsLRStepLabel(dose),
           detail: '', target: n, progress: 0, xp: Math.min(80, n * (ieSkill === 'reading' ? 40 : 30)), href: '#/ielts/tiep-theo',
           suggestedKind: ieSkill, unit: dose.today.unit, minutes: dose.today.minutes,
         };
