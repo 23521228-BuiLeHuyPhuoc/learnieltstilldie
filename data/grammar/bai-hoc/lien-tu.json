@@ -4,6 +4,7 @@
  "topics": ["nguyen-nhan-because-vs-because-of"],
  "title": "Because và because of",
  "lead": "Cả hai đều nêu lý do. Because đi với một mệnh đề, because of đi với danh từ.",
+ "level": {"cefr": "A2", "why": "British Council xếp ở A1–A2; EGP: because ở A1"},
  "sections": [
   { "h": "Nhìn phần đứng sau", "blocks": [
     {"table":{"head":["Từ nối","Theo sau là","Ví dụ"],"rows":[["**because**","chủ ngữ + động từ","We stayed home because **it rained**."],["**because of**, **due to**","danh từ hoặc cụm danh từ","We stayed home because of **the rain**."]]}}
@@ -42,6 +43,7 @@
  "topics": ["nhuong-bo-although-vs-despite"],
  "title": "Although, even though, despite, in spite of",
  "lead": "Bốn từ nối cùng nói “mặc dù”. Although và even though đi với mệnh đề, despite và in spite of đi với danh từ hoặc V-ing.",
+ "level": {"cefr": "B2", "why": "English Grammar Profile: despite the fact that ở B2; although ở B1"},
  "sections": [
   { "h": "Nhìn phần đứng sau", "blocks": [
     {"table":{"head":["Từ nối","Theo sau là","Ví dụ"],"rows":[["**although, even though**","chủ ngữ + động từ","Although **it was raining**, we went out."],["**despite, in spite of**","danh từ, đại từ hoặc V-ing","Despite **the rain**, we went out."]]}}
@@ -79,6 +81,7 @@
  "topics": ["muc-dich-to-v-vs-so-that"],
  "title": "Nói mục đích: to, in order to, so that",
  "lead": "Cùng một người làm cả hai việc thì dùng to + động từ. Cần nêu chủ ngữ thứ hai thì dùng so that + mệnh đề.",
+ "level": {"cefr": "B1", "why": "English Grammar Profile: so that ở B1; to chỉ mục đích ở A2"},
  "sections": [
   { "h": "To, in order to, so as to + động từ", "blocks": [
     {"ex":[{"en":"I left early **to avoid** the traffic.","vi":"Tui đi sớm, tui tránh kẹt xe: cùng một người."},{"en":"The city widened the road **in order to reduce** delays."},{"en":"She spoke slowly **so as to be** understood."}]},
@@ -117,6 +120,7 @@
  "topics": ["cau-truc-so-that-such-that"],
  "title": "So… that và such… that",
  "lead": "Cả hai nghĩa là “đến nỗi”. So đi với tính từ hoặc trạng từ, such đi với cụm có danh từ.",
+ "level": {"cefr": "B1", "why": "English Grammar Profile: so … that và such a ở B1"},
  "sections": [
   { "h": "Công thức", "blocks": [
     {"table":{"head":["Mẫu","Ví dụ"],"rows":[["**so** + tính từ / trạng từ + that","The test was **so difficult that** many failed."],["**such** + a/an + tính từ + danh từ + that","It was **such a difficult test that** many failed."],["**such** + tính từ + danh từ số nhiều / không đếm được + that","They were **such noisy neighbours that** we moved."],["**so** + much / many / little / few + danh từ + that","There were **so many people that** we couldn’t get in."]]}}
@@ -151,6 +155,7 @@
  "topics": ["bo-sung-lien-ket-y-bai-luan"],
  "title": "Nối ý trong bài luận: because, so, therefore, however",
  "lead": "Có hai loại từ nối. Một loại nối hai mệnh đề trong cùng một câu. Loại kia đứng ở câu sau và cần dấu chấm hoặc chấm phẩy trước nó.",
+ "level": {"cefr": "B1", "why": "English Grammar Profile: therefore, furthermore, otherwise để nối ý ở B1; however, so ở A2"},
  "sections": [
   { "h": "Hai loại từ nối", "blocks": [
     {"table":{"head":["Loại","Từ","Cách viết"],"rows":[["**nối trong một câu**","and, but, so, because, although","Rents are high, **so** many people share flats."],["**nối hai câu**","however, therefore, as a result, moreover, in addition","Rents are high. **Therefore,** many people share flats."]]}}

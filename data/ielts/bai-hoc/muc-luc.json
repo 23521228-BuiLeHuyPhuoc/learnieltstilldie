@@ -1,0 +1,244 @@
+{
+ "lessons": [
+  {
+   "id": "w-viet-lai-de",
+   "file": "writing.json",
+   "skill": "writing",
+   "title": "Viết lại câu đề ở mở bài Task 1",
+   "n": 8,
+   "min": 7,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "Tiêu chí LR band 6: vốn từ đủ dùng cho đề, nghĩa rõ dù chọn từ chưa thật chính xác"
+   }
+  },
+  {
+   "id": "w-xu-huong-by-to",
+   "file": "writing.json",
+   "skill": "writing",
+   "title": "Tả xu hướng: by, to, of, in, at",
+   "n": 9,
+   "min": 8,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "Tiêu chí TA band 6: chọn thông tin phù hợp và có số liệu đi kèm"
+   }
+  },
+  {
+   "id": "w-so-sanh-so-lieu",
+   "file": "writing.json",
+   "skill": "writing",
+   "title": "So sánh số liệu có trọng tâm",
+   "n": 9,
+   "min": 8,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "EGP: twice as … as ở B2; tiêu chí TA yêu cầu so sánh số liệu, không chỉ liệt kê"
+   }
+  },
+  {
+   "id": "w-overview",
+   "file": "writing.json",
+   "skill": "writing",
+   "title": "Viết overview Task 1",
+   "n": 8,
+   "min": 7,
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7
+    ],
+    "why": "Tiêu chí TA band 7: “presents a clear overview”; band 6 mới ở mức có overview liên quan"
+   }
+  },
+  {
+   "id": "w-phan-nhom",
+   "file": "writing.json",
+   "skill": "writing",
+   "title": "Nhóm số liệu trước khi viết thân bài",
+   "n": 8,
+   "min": 7,
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7
+    ],
+    "why": "Tiêu chí TA band 7: “the data are appropriately categorised”"
+   }
+  },
+  {
+   "id": "w-lap-truong",
+   "file": "writing.json",
+   "skill": "writing",
+   "title": "Nêu lập trường rõ từ mở bài",
+   "n": 8,
+   "min": 7,
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7
+    ],
+    "why": "Tiêu chí TR band 7: “A clear and developed position is presented”"
+   }
+  },
+  {
+   "id": "w-phat-trien-y",
+   "file": "writing.json",
+   "skill": "writing",
+   "title": "Câu chủ đề và cách phát triển ý",
+   "n": 8,
+   "min": 8,
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7
+    ],
+    "why": "Tiêu chí TR band 7: “Main ideas are extended and supported”"
+   }
+  },
+  {
+   "id": "w-de-dat",
+   "file": "writing.json",
+   "skill": "writing",
+   "title": "Viết dè dặt cho đúng mức",
+   "n": 9,
+   "min": 8,
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7.5
+    ],
+    "why": "Bài mẫu band 7.5 trên ielts.org được giám khảo khen “softening” (They tend to, This appears to be)"
+   }
+  },
+  {
+   "id": "w-nguyen-nhan",
+   "file": "writing.json",
+   "skill": "writing",
+   "title": "Giải thích nguyên nhân cho có lý",
+   "n": 9,
+   "min": 8,
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7
+    ],
+    "why": "Tiêu chí TR band 7: ý chính được mở rộng và có lý lẽ đi kèm"
+   }
+  },
+  {
+   "id": "w-gioi-han",
+   "file": "writing.json",
+   "skill": "writing",
+   "title": "Chỉ ra giới hạn của một lập luận",
+   "n": 9,
+   "min": 8,
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7.5,
+     8
+    ],
+    "why": "Tiêu chí TR band 7 còn trừ lỗi khái quát quá mức (“over-generalise”), band 8 đòi ý được phát triển tốt"
+   }
+  },
+  {
+   "id": "w-nhuong-bo",
+   "file": "writing.json",
+   "skill": "writing",
+   "title": "Nhượng bộ rồi phản bác",
+   "n": 8,
+   "min": 7,
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     8
+    ],
+    "why": "British Council xếp although, much as, whereas ở C1; tiêu chí TR band 7 cần lập trường rõ và được phát triển"
+   }
+  },
+  {
+   "id": "w-chuyen-y",
+   "file": "writing.json",
+   "skill": "writing",
+   "title": "Chuyển ý mà không lệ thuộc Firstly, Secondly",
+   "n": 8,
+   "min": 7,
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7
+    ],
+    "why": "Tiêu chí CC band 7: từ nối dùng linh hoạt; band 6 còn máy móc"
+   }
+  },
+  {
+   "id": "w-quy-chieu",
+   "file": "writing.json",
+   "skill": "writing",
+   "title": "This, such, those, do so: nhắc lại mà không lặp từ",
+   "n": 9,
+   "min": 8,
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7
+    ],
+    "why": "Tiêu chí CC band 7: “reference and substitution is used flexibly”; British Council xếp bài này ở C1"
+   }
+  },
+  {
+   "id": "w-danh-tu-hoa",
+   "file": "writing.json",
+   "skill": "writing",
+   "title": "Đổi động từ thành cụm danh từ",
+   "n": 9,
+   "min": 8,
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     8
+    ],
+    "why": "EGP xếp nominalisation để viết trang trọng ở C1; tiêu chí GRA band 7 cần nhiều cấu trúc phức"
+   }
+  },
+  {
+   "id": "w-van-phong",
+   "file": "writing.json",
+   "skill": "writing",
+   "title": "Giữ giọng văn trang trọng vừa đủ",
+   "n": 9,
+   "min": 7,
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7
+    ],
+    "why": "Tiêu chí LR band 7: “awareness of style and collocation”"
+   }
+  }
+ ]
+}

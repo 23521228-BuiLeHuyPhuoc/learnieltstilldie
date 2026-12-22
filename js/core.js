@@ -756,6 +756,7 @@
       sentences: Array.isArray(r.sentences) ? r.sentences.filter(x => x && x.id && x.phrase && typeof x.phrase.text === 'string' && Array.isArray(x.texts)) : [],
       sentReview: obj(r.sentReview),
       errPractice: obj(r.errPractice),
+      baiHoc: obj(r.baiHoc),   // 22/12: hộp ôn bài kỹ năng (data/ielts/bai-hoc) { [mã bài]: { box, due, day, last, n, ok, total, best } }
       // Đợt 4a: buổi nói nhiều Part { id, t, day, kind 'daily'|'mock', setId, topic, ids: [id bài từng Part theo thứ tự] }
       sMocks: Array.isArray(r.sMocks) ? r.sMocks.filter(x => x && x.id && Array.isArray(x.ids) && (x.kind === 'daily' || x.kind === 'mock')) : [],
       // Đợt 4b: bài nghe đã chia câu { [id]: clip }, hộp ôn 'd:<bài>:<câu>' / 'sh:<bài>:<câu>', nhật ký lượt nghe (400 lượt gần nhất)
@@ -7383,6 +7384,52 @@
     });
     const ok = log.filter(x => x.ok).length;
     return Object.assign({ ok, blank: log.filter(x => !x.user).length, log }, { result: grammarSessionOutcome(ok, qs.length || 1) });
+  }
+
+  // ---------- Bài kỹ năng (data/ielts/bai-hoc, 22/12): cùng cách chấm và xếp hộp với bài ngữ pháp ----------
+  // Mỗi bài mỗi ngày tính điểm một lần. Từ 2/3 số câu đúng thì lên hộp, đúng hết ngay lần đầu thì vào thẳng hộp 3.
+  function skillLessonRecord(ielts, id, ok, total, today) {
+    const st = normalizeIelts(ielts), k = today || dayKey(), prev = st.baiHoc[id];
+    if (!id || (prev && prev.day === k)) return { ielts: st, entry: prev || null, prev: prev || null, counted: false };
+    const o = grammarSessionOutcome(ok, total).outcome;
+    const srs = srsRecord(prev, o === 'up' ? (ok >= total ? 5 : 4) : o === 'hold' ? 3 : 2, k);
+    const pct = Math.round((100 * ok) / Math.max(1, total));
+    const entry = Object.assign(srs, { ok, total, best: Math.max(pct, (prev && Number(prev.best)) || 0) });
+    return { ielts: Object.assign({}, st, { baiHoc: Object.assign({}, st.baiHoc, { [id]: entry }) }), entry, prev: prev || null, counted: true };
+  }
+  // 'chua' chưa học · 'den-han' tới hạn ôn · 'con-yeu' đang ở hộp 1 · 'nho' đã học, chưa tới hạn
+  function skillLessonState(entry, today) {
+    if (!entry || !entry.box) return 'chua';
+    return srsReviewReason(entry, today) || 'nho';
+  }
+  // Bài đã học cần ôn: đến hạn trước, rồi hộp thấp trước
+  function skillLessonReview(ielts, lessons, today) {
+    const map = normalizeIelts(ielts).baiHoc;
+    return (lessons || []).filter(l => l && map[l.id]).map(l => ({ lesson: l, srs: map[l.id], reason: srsReviewReason(map[l.id], today) })).filter(x => x.reason).sort(srsSort);
+  }
+  // Khối lượng bài học còn lại để chia lịch. ix: { grammar: mục lục bài ngữ pháp, skill: mục lục bài kỹ năng, strategies: [bài chiến thuật], ws: [bài Writing/Speaking],
+  // errors: [bài sổ lỗi], pron: [câu phát âm], units: [unit trong Tủ sách { key: mã sách, n: số unit }] }. Thiếu mục nào thì bỏ dòng đó. minPer là số phút cho một đơn vị.
+  function lessonWorkload(state, ix) {
+    const s = state || {}, x = ix || {}, ie = normalizeIelts(s.ielts), g = s.grammar && typeof s.grammar === 'object' ? s.grammar : {};
+    const avg = (ls, d) => { const m = ls.map(l => Number(l.min)).filter(n => n > 0); return m.length ? Math.round(m.reduce((a, b) => a + b, 0) / m.length) : d; };
+    const out = [];
+    const add = (id, label, unit, xs, isDone, minPer, href) => { if (Array.isArray(xs) && xs.length) out.push({ id, label, unit, total: xs.length, done: xs.filter(isDone).length, minPer, href }); };
+    const gl = x.grammar && Array.isArray(x.grammar.lessons) ? x.grammar.lessons : [], gt = (x.grammar && x.grammar.topics) || {};
+    // Bài gắn nhiều chủ điểm: học một lần là các chủ điểm cùng lên lịch, nên có một chủ điểm đã luyện là bài đã học
+    const seen = new Set(Object.keys(gt).filter(t => g[t] && Number(g[t].n) > 0).map(t => gt[t]));
+    add('ngu-phap', 'Bài ngữ pháp', 'bài', gl, l => seen.has(l.id), avg(gl, 12), '#/ngu-phap');
+    const sk = x.skill && Array.isArray(x.skill.lessons) ? x.skill.lessons : [];
+    [['writing', 'Bài kỹ năng Viết'], ['speaking', 'Bài kỹ năng Nói'], ['reading', 'Bài kỹ năng Đọc'], ['listening', 'Bài kỹ năng Nghe'], ['phat-am', 'Bài phát âm'], ['tu-vung', 'Bài cách dùng từ']].forEach(([k, label]) => {
+      const ls = sk.filter(l => l.skill === k);
+      add('ky-nang-' + k, label, 'bài', ls, l => !!ie.baiHoc[l.id], avg(ls, 12), '#/ielts/bai-hoc?ky-nang=' + k);
+    });
+    // Bài chiến thuật, bài Writing/Speaking theo dạng đề và unit sách là bài đọc: đã đọc thì tính xong
+    add('chien-thuat', 'Bài chiến thuật Nghe, Đọc', 'bài', x.strategies, l => !!ie.readStrategies[l.id], 10, '#/ielts/chien-thuat');
+    add('dang-de', 'Bài theo dạng đề Viết, Nói', 'bài', x.ws, l => !!ie.readStrategies[l.id], 12, '#/ielts/bai-hoc');
+    add('so-loi', 'Bài sửa lỗi hay gặp', 'bài', x.errors, l => !!ie.errPractice[l.id], 8, '#/ielts/so-loi');
+    add('phat-am-cau', 'Câu luyện phát âm', 'câu', x.pron, i => !!ie.pronReview['p:' + i.id], 1, '#/ielts/phat-am');
+    add('unit-sach', 'Unit trong Tủ sách', 'unit', x.units, u => !!ie.units[ieltsUnitId(u.key, u.n)], 30, '#/ielts/sach');
+    return out;
   }
 
   // Điểm từng câu ngữ pháp: đúng trọn 1đ, đúng cấu trúc/đúng một phần +0,5đ, sai 0đ.
@@ -14427,6 +14474,7 @@
     ieltsBankWorkload,
 
     // [bai-hoc]
+    skillLessonRecord, skillLessonState, skillLessonReview, lessonWorkload,
 
     // [ke-hoach]
     PLAN_SECTION_LABEL, planSectionOf, planSections,

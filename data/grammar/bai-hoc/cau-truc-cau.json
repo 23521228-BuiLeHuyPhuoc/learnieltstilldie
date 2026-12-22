@@ -7,6 +7,7 @@
       ],
       "title": "There is, there are: nói có cái gì ở đâu",
       "lead": "Học xong bài này bạn không còn viết **There have many people**.",
+      "level": {"cefr": "A1", "why": "English Grammar Profile: there is, there are ở A1"},
       "sections": [
         {
           "h": "Ý chính",
@@ -158,6 +159,7 @@
       ],
       "title": "It làm chủ ngữ giả: thời tiết, giờ giấc và It is ... to",
       "lead": "Học xong bài này bạn không còn bỏ quên chủ ngữ như trong **Is very hot today**.",
+      "level": {"cefr": "B1", "why": "English Grammar Profile: it + be + tính từ + to V ở B1"},
       "sections": [
         {
           "h": "Ý chính",
@@ -319,6 +321,7 @@
       ],
       "title": "Always, often, never đứng ở đâu",
       "lead": "Học xong bài này bạn đặt đúng **She often works late** và **He is always polite**.",
+      "level": {"cefr": "A1", "why": "English Grammar Profile: vị trí trạng từ tần suất ở A1"},
       "sections": [
         {
           "h": "Ý chính",
@@ -476,6 +479,7 @@
       ],
       "title": "Nhiều tính từ trước danh từ: xếp thế nào",
       "lead": "Học xong bài này bạn nói **a beautiful wooden table**, không nói ngược lại.",
+      "level": {"cefr": "B1", "why": "English Grammar Profile: xếp nhiều tính từ trước danh từ ở B1"},
       "sections": [
         {
           "h": "Ý chính",
@@ -652,6 +656,7 @@
       ],
       "title": "Be, seem, look, taste: theo sau là tính từ",
       "lead": "Học xong bài này bạn nói **You look tired** chứ không nói **You look tiredly**.",
+      "level": {"cefr": "A2", "why": "English Grammar Profile: động từ nối + tính từ ở A2"},
       "sections": [
         {
           "h": "Ý chính",
@@ -1135,6 +1140,7 @@
       ],
       "title": "Advice, information, furniture: không có s",
       "lead": "Học xong bài này bạn không còn viết **informations** hay **an advice**.",
+      "level": {"cefr": "A2", "why": "English Grammar Profile: danh từ không đếm được ở A2"},
       "sections": [
         {
           "h": "Ý chính",
@@ -1293,6 +1299,7 @@
       ],
       "title": "Danh từ số ít cần từ đi trước, số nhiều cần đổi dạng",
       "lead": "Học xong bài này bạn hết quên **a** và **s**, hai lỗi rất dễ sót khi viết.",
+      "level": {"cefr": "A2", "why": "English Grammar Profile: danh từ số nhiều thêm es, ies và bất quy tắc ở A2"},
       "sections": [
         {
           "h": "Ý chính",
@@ -1468,6 +1475,7 @@
       ],
       "title": "Danh từ ghép: shoe shop, a ten-minute walk",
       "lead": "Học xong bài này bạn nói **a bus ticket**, không nói **a ticket bus**.",
+      "level": {"cefr": "A1", "why": "English Grammar Profile: danh từ + danh từ ở A1"},
       "sections": [
         {
           "h": "Ý chính",
@@ -1635,6 +1643,7 @@
       ],
       "title": "So sánh hơn và nhất: cheaper, the cheapest",
       "lead": "Học xong bài này bạn không còn viết **more cheaper**.",
+      "level": {"cefr": "A2", "why": "English Grammar Profile: so sánh hơn và so sánh nhất ở A2"},
       "sections": [
         {
           "h": "Ý chính",
@@ -1825,6 +1834,7 @@
       ],
       "title": "Càng ... thì càng: The more, the better",
       "lead": "Học xong bài này bạn viết đúng **The more you practise, the easier it gets**.",
+      "level": {"cefr": "B2", "why": "English Grammar Profile: the more … the more … ở B2"},
       "sections": [
         {
           "h": "Ý chính",
@@ -1967,6 +1977,7 @@
       ],
       "title": "A, an, the hay không có gì",
       "lead": "Học xong bài này bạn có ba câu hỏi ngắn để chọn mạo từ.",
+      "level": {"cefr": "A2", "why": "English Grammar Profile: the chỉ vật đã rõ ở A2; a và không mạo từ ở A1"},
       "sections": [
         {
           "h": "Ý chính",
@@ -2131,6 +2142,7 @@
       ],
       "title": "Câu hỏi đuôi: isn't it, don't you",
       "lead": "Học xong bài này bạn không còn dùng **isn't it** cho mọi câu.",
+      "level": {"cefr": "B1", "why": "English Grammar Profile: câu hỏi đuôi đủ các dạng khẳng định, phủ định ở B1"},
       "sections": [
         {
           "h": "Ý chính",
@@ -2294,6 +2306,7 @@
       ],
       "title": "Câu đơn: đủ chủ ngữ, đủ động từ",
       "lead": "Học xong bài này bạn không còn viết thiếu **be** như trong **My sister very tall**.",
+      "level": {"cefr": "A1", "why": "English Grammar Profile: câu kể đơn ở A1"},
       "sections": [
         {
           "h": "Ý chính",
@@ -2453,6 +2466,7 @@
       ],
       "title": "Câu ghép: nối hai câu bằng and, but, or, so",
       "lead": "Học xong bài này bạn không còn nối hai câu chỉ bằng một dấu phẩy.",
+      "level": {"cefr": "A1", "why": "English Grammar Profile: nối hai mệnh đề chính ở A1"},
       "sections": [
         {
           "h": "Ý chính",
@@ -2631,6 +2645,7 @@
       ],
       "title": "Câu phức: because, although, when, if",
       "lead": "Học xong bài này bạn không còn viết **Although ..., but ...** hay **Because ..., so ...**.",
+      "level": {"cefr": "A2", "why": "English Grammar Profile: mệnh đề phụ với if và chỉ thời gian ở A2; because ở A1; tương phản ở B1"},
       "sections": [
         {
           "h": "Ý chính",
@@ -2978,6 +2993,7 @@
       ],
       "title": "Music makes me happy: tính từ nói về tân ngữ",
       "lead": "Học xong bài này bạn không còn viết **makes me happily** hay **makes me am happy**.",
+      "level": {"cefr": "B1", "why": "English Grammar Profile: make + ai + tính từ ở B1"},
       "sections": [
         {
           "h": "Ý chính",
@@ -3142,6 +3158,7 @@
       ],
       "title": "Xếp cách thức, nơi chốn, thời gian ở cuối câu",
       "lead": "Học xong bài này bạn không còn chen trạng từ vào giữa động từ và tân ngữ.",
+      "level": {"cefr": "A2", "why": "English Grammar Profile: cách thức ở cuối câu là A2; thời gian, nơi chốn ở cuối câu là A1"},
       "sections": [
         {
           "h": "Ý chính",
@@ -3294,6 +3311,7 @@
       ],
       "title": "I don't know anything: chỉ phủ định một lần",
       "lead": "Học xong bài này bạn không còn viết **I don't know nothing**.",
+      "level": {"cefr": "A2", "why": "English Grammar Profile: phủ định + anything ở A2"},
       "sections": [
         {
           "h": "Ý chính",
@@ -3463,6 +3481,7 @@
       ],
       "title": "Could you tell me where it is: hỏi cho lịch sự",
       "lead": "Học xong bài này bạn không còn hỏi **Can you tell me where is the station?**",
+      "level": {"cefr": "A2", "why": "English Grammar Profile: câu hỏi gián tiếp với Do you know ở A2"},
       "sections": [
         {
           "h": "Ý chính",
@@ -3631,6 +3650,7 @@
       ],
       "title": "What a view! How lovely!",
       "lead": "Học xong bài này bạn biết khi nào dùng **What**, khi nào dùng **How**.",
+      "level": {"cefr": "B1", "why": "English Grammar Profile: How + tính từ + câu ở B1; What a ở A2"},
       "sections": [
         {
           "h": "Ý chính",
@@ -3796,6 +3816,7 @@
       ],
       "title": "Câu hỏi đuôi đặc biệt: shall we, will you, aren't I",
       "lead": "Học xong bài này bạn xử lý được những câu không theo quy tắc chung.",
+      "level": {"cefr": "B2", "why": "English Grammar Profile: câu hỏi đuôi sau mệnh lệnh ở B2"},
       "sections": [
         {
           "h": "Ý chính",

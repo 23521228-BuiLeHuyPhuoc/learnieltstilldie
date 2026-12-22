@@ -8,6 +8,7 @@
       ],
       "title": "Not only đứng đầu câu: đảo vế đầu, vế sau giữ nguyên",
       "lead": "Học xong bài này bạn viết đúng câu kiểu **Not only did they finish early, but they also saved money**.",
+      "level": {"cefr": "C1", "why": "English Grammar Profile: not only đảo ngữ ở C1"},
       "sections": [
         {
           "h": "Ý chính",
@@ -186,6 +187,7 @@
       ],
       "title": "Câu chẻ với It: nhấn đúng một phần của câu",
       "lead": "Học xong bài này bạn nói được **It was Lan who fixed the server**: đúng là Lan, không phải ai khác.",
+      "level": {"cefr": "C1", "why": "British Council xếp ở C1; EGP xếp ở C2"},
       "sections": [
         {
           "h": "Ý chính",
@@ -363,6 +365,7 @@
       ],
       "title": "Câu chẻ với What: để điều quan trọng ở cuối",
       "lead": "Học xong bài này bạn mở câu được bằng **What I need is ...** mà không đảo nhầm như câu hỏi.",
+      "level": {"cefr": "C1", "why": "English Grammar Profile: câu chẻ với what ở C1"},
       "sections": [
         {
           "h": "Ý chính",
@@ -534,6 +537,7 @@
       ],
       "title": "Never, rarely, seldom đứng đầu câu",
       "lead": "Học xong bài này bạn viết đúng **Never have I seen ...** và biết khi nào không cần đảo.",
+      "level": {"cefr": "C1", "why": "British Council xếp ở C1; EGP: riêng never đảo ngữ ở B2"},
       "sections": [
         {
           "h": "Ý chính",
@@ -708,6 +712,7 @@
       ],
       "title": "No sooner ... than và Hardly ... when: vừa mới thì đã",
       "lead": "Học xong bài này bạn không còn lẫn **than** với **when** trong hai cấu trúc này.",
+      "level": {"cefr": "C1", "why": "British Council xếp ở C1; EGP: no sooner ở B2, hardly … when ở C2"},
       "sections": [
         {
           "h": "Ý chính",
@@ -857,6 +862,7 @@
       ],
       "title": "Only then, only when, only after: đảo ở mệnh đề chính",
       "lead": "Học xong bài này bạn biết đảo đúng chỗ trong câu kiểu **Only when it stopped raining could we leave**.",
+      "level": {"cefr": "C1", "why": "British Council xếp ở C1; EGP: only when đảo ngữ ở C2"},
       "sections": [
         {
           "h": "Ý chính",
@@ -1013,6 +1019,7 @@
       ],
       "title": "Do, does, did để nhấn mạnh: thật sự là có",
       "lead": "Học xong bài này bạn dùng được **I do like it** khi muốn khẳng định chắc chắn hoặc cãi lại.",
+      "level": {"cefr": "C1", "why": "English Grammar Profile: did nhấn mạnh ở C1; do ở B1"},
       "sections": [
         {
           "h": "Ý chính",
@@ -1164,6 +1171,7 @@
       ],
       "title": "So và Such đứng đầu câu: nhấn mạnh mức độ",
       "lead": "Học xong bài này bạn hiểu và viết được **So loud was the music that ...** trong văn trang trọng.",
+      "level": {"cefr": "C1", "why": "British Council xếp ở C1 (trang câu nhấn mạnh)"},
       "sections": [
         {
           "h": "Ý chính",

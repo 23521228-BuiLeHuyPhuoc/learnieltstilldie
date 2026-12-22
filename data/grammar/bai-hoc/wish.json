@@ -4,6 +4,7 @@
  "topics": ["cau-truc-wish-if-only-trai-hien-tai","cau-truc-wish-if-only-trai-qua-khu"],
  "title": "Wish và If only: ước khác hiện tại, ước khác quá khứ",
  "lead": "Wish nói điều mình muốn mà thực tế không như vậy. Động từ lùi một bậc: chuyện bây giờ dùng quá khứ đơn, chuyện đã qua dùng quá khứ hoàn thành.",
+ "level": {"cefr": "B2", "why": "English Grammar Profile: wish, if only tiếc chuyện đã qua ở B2"},
  "sections": [
   { "h": "Hai công thức", "blocks": [
     {"table":{"head":["Ước về","Sau wish / if only","Ví dụ"],"rows":[["**hiện tại**","quá khứ đơn, could | knew, had, were","I wish I **knew** the answer."],["**quá khứ**","had + V3 | had studied, hadn’t said","I wish I **had studied** harder."]]}}
@@ -45,6 +46,7 @@
  "topics": ["cau-truc-wish-phan-nan-mong-thay-doi"],
  "title": "Wish + would: mong người khác thay đổi",
  "lead": "Dùng khi bực vì ai đó hay cái gì đó cứ làm (hoặc không chịu làm) một việc, và mong điều đó đổi khác.",
+ "level": {"cefr": "B2", "why": "British Council xếp ở B1–B2, lấy cấp trên vì EGP xếp wish ở B2"},
  "sections": [
   { "h": "Công thức", "blocks": [
     {"p":"**S + wish + người hoặc vật khác + would (not) + động từ nguyên mẫu**"},
@@ -79,6 +81,7 @@
  "topics": ["cau-truc-would-rather"],
  "title": "Would rather: thích… hơn",
  "lead": "Nói mình thích làm gì hơn thì dùng động từ nguyên mẫu. Muốn người khác làm gì thì động từ lùi về quá khứ đơn.",
+ "level": {"cefr": "C1", "why": "British Council xếp ở C1"},
  "sections": [
   { "h": "Một chủ ngữ: would rather + động từ nguyên mẫu", "blocks": [
     {"ex":[{"en":"I **would rather stay** home tonight.","vi":"Tui thích ở nhà hơn."},{"en":"She**’d rather not talk** about it.","vi":"Phủ định: not đứng trước động từ."},{"en":"I’d rather walk **than** take the bus.","vi":"Than nối hai động từ cùng dạng nguyên mẫu."}]}
@@ -111,6 +114,7 @@
  "topics": ["cau-truc-it-is-time"],
  "title": "It’s time, it’s high time",
  "lead": "It’s high time + chủ ngữ + quá khứ đơn: việc này đáng lẽ phải làm từ lâu, giờ phải làm ngay.",
+ "level": {"cefr": "C1", "why": "British Council xếp ở C1"},
  "sections": [
   { "h": "It’s (high) time + chủ ngữ + quá khứ đơn", "blocks": [
     {"ex":[{"en":"It’s **time** we **left**.","vi":"Tới lúc tụi mình phải đi rồi."},{"en":"It’s **high time** the city **fixed** this road.","vi":"Đáng lẽ phải sửa lâu rồi."}]},
@@ -143,6 +147,7 @@
  "topics": ["gia-dinh-thuc-menh-lenh-mandative-subjunctive"],
  "title": "Suggest that he go: giả định thức sau động từ yêu cầu",
  "lead": "Sau suggest, recommend, demand, insist… + that, động từ giữ nguyên mẫu cho mọi ngôi. Văn viết trang trọng hay dùng dạng này.",
+ "level": {"cefr": "C1", "why": "British Council xếp ở C1 (trang mẫu câu của động từ tường thuật)"},
  "sections": [
   { "h": "Công thức", "blocks": [
     {"p":"**S + động từ yêu cầu + that + chủ ngữ + động từ nguyên mẫu (không chia)**"},
@@ -179,6 +184,7 @@
  "topics": ["cau-truc-as-if-as-though"],
  "title": "As if và as though: như thể là",
  "lead": "Hai cụm này nghĩa giống nhau. Lùi thì khi mình không tin điều đó là thật.",
+ "level": {"cefr": "B2", "why": "English Grammar Profile: as if, as though + câu ở B2; sau động từ tri giác ở B1"},
  "sections": [
   { "h": "Có thể thật: dùng thì bình thường", "blocks": [
     {"ex":[{"en":"It looks **as if** it **is going to** rain.","vi":"Mây đen kéo tới, có thể mưa thật."},{"en":"She sounds **as though** she **has** a cold.","vi":"Nghe giọng thì đoán là bị cảm."}]}

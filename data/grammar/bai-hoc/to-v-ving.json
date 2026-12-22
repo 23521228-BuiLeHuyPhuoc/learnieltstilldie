@@ -7,6 +7,7 @@
       ],
       "title": "Decide, hope, promise + to V",
       "lead": "Học xong bài này bạn không còn viết **I want going**.",
+      "level": {"cefr": "B1", "why": "English Grammar Profile: nhiều động từ + to V ở B1"},
       "sections": [
         {
           "h": "Ý chính",
@@ -168,6 +169,7 @@
       ],
       "title": "Enjoy, avoid, suggest + V-ing",
       "lead": "Học xong bài này bạn không còn viết **I enjoy to read**.",
+      "level": {"cefr": "B1", "why": "English Grammar Profile: động từ + V-ing ở B1"},
       "sections": [
         {
           "h": "Ý chính",
@@ -322,6 +324,7 @@
       ],
       "title": "Ask someone to do: nhờ, khuyên, cho phép",
       "lead": "Học xong bài này bạn không còn viết **I want that you help me**.",
+      "level": {"cefr": "B1", "why": "English Grammar Profile: động từ + người + to V ở B1"},
       "sections": [
         {
           "h": "Ý chính",
@@ -478,6 +481,7 @@
       ],
       "title": "Sau giới từ là V-ing: good at singing",
       "lead": "Học xong bài này bạn không còn viết **interested in learn**.",
+      "level": {"cefr": "A2", "why": "English Grammar Profile: giới từ + V-ing ở A2"},
       "sections": [
         {
           "h": "Ý chính",
@@ -630,6 +634,7 @@
       ],
       "title": "Look forward to seeing: khi to là giới từ",
       "lead": "Học xong bài này bạn phân biệt được **used to**, **be used to** và **get used to**.",
+      "level": {"cefr": "B1", "why": "English Grammar Profile: used to ở B1; look forward to ở A2"},
       "sections": [
         {
           "h": "Ý chính",
@@ -799,6 +804,7 @@
       ],
       "title": "Remember to do, remember doing",
       "lead": "Học xong bài này bạn phân biệt được **nhớ phải làm** với **nhớ là đã làm**.",
+      "level": {"cefr": "B2", "why": "English Grammar Profile: to V hay V-ing đổi nghĩa ở B2"},
       "sections": [
         {
           "h": "Ý chính",
@@ -951,6 +957,7 @@
       ],
       "title": "Stop doing, stop to do; regret doing, regret to say",
       "lead": "Học xong bài này bạn không còn nói **Stop to talk!** khi muốn người ta im.",
+      "level": {"cefr": "B2", "why": "English Grammar Profile: to V hay V-ing đổi nghĩa ở B2"},
       "sections": [
         {
           "h": "Ý chính",
@@ -1109,6 +1116,7 @@
       ],
       "title": "Try to do, try doing; mean to do, mean doing",
       "lead": "Học xong bài này bạn phân biệt được **cố làm** với **làm thử**.",
+      "level": {"cefr": "B2", "why": "English Grammar Profile: to V hay V-ing đổi nghĩa ở B2"},
       "sections": [
         {
           "h": "Ý chính",
@@ -1275,6 +1283,7 @@
       ],
       "title": "Khi nào động từ đứng một mình, không có to",
       "lead": "Học xong bài này bạn không còn thêm **to** thừa.",
+      "level": {"cefr": "B1", "why": "English Grammar Profile: make, let + động từ không to ở B1"},
       "sections": [
         {
           "h": "Ý chính",
@@ -1450,6 +1459,7 @@
       ],
       "title": "Have, get, make, let someone do something",
       "lead": "Học xong bài này bạn nhớ được từ nào có **to**, từ nào không.",
+      "level": {"cefr": "B2", "why": "English Grammar Profile: get + ai + to V ở B2; make, let ở B1, have + ai + V ở C2"},
       "sections": [
         {
           "h": "Ý chính",
@@ -1618,6 +1628,7 @@
       ],
       "title": "Have something done: thuê, nhờ người khác làm",
       "lead": "Học xong bài này bạn nói đúng **I had my hair cut** thay vì **I cut my hair**.",
+      "level": {"cefr": "B2", "why": "English Grammar Profile: have + vật + V3 ở B2"},
       "sections": [
         {
           "h": "Ý chính",
@@ -1786,6 +1797,7 @@
       ],
       "title": "See someone do, see someone doing",
       "lead": "Học xong bài này bạn chọn được giữa **I saw him cross** và **I saw him crossing**.",
+      "level": {"cefr": "C1", "why": "English Grammar Profile: see + ai + động từ nguyên mẫu ở C1; see + ai + V-ing ở B2"},
       "sections": [
         {
           "h": "Ý chính",

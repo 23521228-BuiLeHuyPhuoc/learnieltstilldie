@@ -7,6 +7,7 @@
    ],
    "title": "Who, which, that: nói rõ đang nhắc tới ai, cái nào",
    "lead": "Học xong bài này bạn ghép được hai câu ngắn thành một câu, và biết khi nào bỏ được **that**.",
+   "level": {"cefr": "B1", "why": "English Grammar Profile: mệnh đề quan hệ với where, that chỉ người ở B1; who, which ở A2, whose ở B2"},
    "sections": [
     {
      "h": "Ý chính",
@@ -211,6 +212,7 @@
    ],
    "title": "Mệnh đề thêm thông tin, có dấu phẩy",
    "lead": "**My father, who is 60, still plays football.** Phần giữa hai dấu phẩy bỏ đi thì câu vẫn rõ.",
+   "level": {"cefr": "B1", "why": "English Grammar Profile: mệnh đề không xác định với who làm tân ngữ ở B1; who, which làm chủ ngữ ở A2, whose ở B2"},
    "sections": [
     {
      "h": "Ý chính",
@@ -592,6 +594,7 @@
    ],
    "title": "The person I spoke to: giới từ đặt ở đâu",
    "lead": "Hay quên nhất là chữ nhỏ ở cuối: **the man I spoke to**, không phải **the man I spoke**.",
+   "level": {"cefr": "B2", "why": "English Grammar Profile: giới từ đứng trước whom, which ở B2; để cuối câu ở A2"},
    "sections": [
     {
      "h": "Hai chỗ đặt giới từ",
@@ -974,6 +977,7 @@
    ],
    "title": "I don’t know where she lives: cả mệnh đề làm danh từ",
    "lead": "Lỗi hay gặp nhất là giữ trật tự câu hỏi: **I don’t know where does she live**.",
+   "level": {"cefr": "B1", "why": "English Grammar Profile: động từ tường thuật + that ở B1; kể lại câu hỏi wh- ở B1"},
    "sections": [
     {
      "h": "Ý chính",
@@ -1183,6 +1187,7 @@
    ],
    "title": "Whether và if",
    "lead": "Cả hai đều là “có… hay không”. Bài này chỉ ra ba chỗ phải dùng **whether**.",
+   "level": {"cefr": "B1", "why": "English Grammar Profile: kể lại câu hỏi với if, whether ở B1"},
    "sections": [
     {
      "h": "Chỗ dùng được cả hai",
@@ -1364,6 +1369,7 @@
    ],
    "title": "Mở câu bằng V-ing, V3 và having + V3",
    "lead": "Cách gộp hai câu thành một trong văn viết: **Hearing the noise, she opened the window.**",
+   "level": {"cefr": "C1", "why": "English Grammar Profile: V3 mở đầu câu ở C1; V-ing mở đầu câu ở B2"},
    "sections": [
     {
      "h": "Ba dạng",

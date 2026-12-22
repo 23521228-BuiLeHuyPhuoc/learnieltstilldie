@@ -4,6 +4,7 @@
  "topics": ["tuong-thuat-cau-ke-reported-statements","quy-tac-lui-thi-cac-ngoai-le-khong-lui-thi"],
  "title": "Tường thuật câu kể và quy tắc lùi thì",
  "lead": "Kể lại lời người khác bằng said hoặc told thì động từ thường lùi một bậc về quá khứ. Điều vẫn còn đúng thì có thể giữ nguyên.",
+ "level": {"cefr": "B1", "why": "English Grammar Profile: kể lại lời nói, đổi đại từ và lùi thì ở B1"},
  "sections": [
   { "h": "Say và tell", "blocks": [
     {"table":{"head":["Động từ","Mẫu","Ví dụ"],"rows":[["**say**","say (that) + câu","She **said** (that) she was tired."],["**tell**","tell + người + (that) + câu","He **told me** (that) the shop was closed."]]}},
@@ -43,6 +44,7 @@
  "topics": ["tuong-thuat-cau-hoi-yes-no","tuong-thuat-cau-hoi-wh"],
  "title": "Tường thuật câu hỏi",
  "lead": "Khi kể lại, câu hỏi thành câu thường: chủ ngữ đứng trước động từ, không còn do, does, did để hỏi, không có dấu hỏi.",
+ "level": {"cefr": "B1", "why": "English Grammar Profile: kể lại câu hỏi ở B1"},
  "sections": [
   { "h": "Câu hỏi Yes/No: thêm if hoặc whether", "blocks": [
     {"ex":[{"en":"“Are you ready?” → She asked **if I was** ready."},{"en":"“Do you live here?” → He asked **whether I lived** there.","vi":"Bỏ do, động từ lùi thì."}]},
@@ -84,6 +86,7 @@
  "topics": ["tuong-thuat-cau-menh-lenh-de-nghi"],
  "title": "Tường thuật mệnh lệnh, lời khuyên, lời nhờ",
  "lead": "Dùng động từ + người + to + động từ. Phủ định thì đặt not trước to.",
+ "level": {"cefr": "B1", "why": "English Grammar Profile: kể lại lời nhờ, mệnh lệnh ở B1; dạng phủ định ở B2"},
  "sections": [
   { "h": "Công thức", "blocks": [
     {"p":"**tell / ask / order / advise / remind / warn + người + (not) to + động từ**"},
@@ -118,6 +121,7 @@
  "topics": ["cac-dong-tu-tuong-thuat-dac-biet"],
  "title": "Động từ tường thuật: promise, deny, apologise for…",
  "lead": "Một động từ đúng ý thay được cả câu dài với said. Cần nhớ mẫu đi sau từng động từ.",
+ "level": {"cefr": "C1", "why": "British Council xếp ở C1 (trang mẫu câu của động từ tường thuật)"},
  "sections": [
   { "h": "Bốn nhóm mẫu", "blocks": [
     {"table":{"head":["Mẫu","Động từ","Ví dụ"],"rows":[["**+ to + động từ**","agree, claim, demand, offer, promise, refuse, threaten","She **promised to call**."],["**+ người + to + động từ**","advise, encourage, invite, remind, urge, warn","He **urged me to apply**."],["**+ V-ing**","admit, deny, mention, recommend, suggest","He **denied taking** the money."],["**+ giới từ + V-ing**","apologise **for**, complain **about**, confess **to**, insist **on**, object **to**","She **apologised for being** late."]]}}

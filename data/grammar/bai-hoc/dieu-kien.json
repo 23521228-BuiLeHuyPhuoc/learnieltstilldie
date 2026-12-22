@@ -4,6 +4,7 @@
  "topics": ["cau-dieu-kien-loai-0-zero-conditional","cau-dieu-kien-loai-1-first-conditional"],
  "title": "Câu điều kiện loại 0 và loại 1",
  "lead": "Loại 0 nói điều lúc nào cũng đúng. Loại 1 nói điều có thể xảy ra trong tương lai. Vế if của hai loại giống nhau, chỉ khác vế kết quả.",
+ "level": {"cefr": "B1", "why": "English Grammar Profile: if + will ở B1; if hiện tại đơn ở A2"},
  "sections": [
   { "h": "Hai công thức cạnh nhau", "blocks": [
     {"table":{"head":["Loại","Vế if","Vế kết quả","Dùng khi"],"rows":[["**Loại 0**","hiện tại đơn","hiện tại đơn","sự thật chung, quy luật, quy định"],["**Loại 1**","hiện tại đơn","**will** + động từ nguyên mẫu","việc tương lai có thật hoặc có khả năng xảy ra"]]}},
@@ -45,6 +46,7 @@
  "topics": ["cau-dieu-kien-loai-2-second-conditional"],
  "title": "Câu điều kiện loại 2",
  "lead": "Dùng khi tưởng tượng một điều không có thật ở hiện tại, hoặc khó xảy ra trong tương lai. Động từ lùi về quá khứ nhưng nghĩa không phải quá khứ.",
+ "level": {"cefr": "B1", "why": "English Grammar Profile: if + quá khứ đơn + would ở B1"},
  "sections": [
   { "h": "Công thức", "blocks": [
     {"table":{"head":["Vế if","Vế kết quả"],"rows":[["**quá khứ đơn** | had, lived, were, didn’t have","**would / could / might** + động từ nguyên mẫu | would buy, could help"]]}},
@@ -84,6 +86,7 @@
  "topics": ["cau-dieu-kien-loai-3-third-conditional"],
  "title": "Câu điều kiện loại 3",
  "lead": "Dùng khi tưởng tượng quá khứ đã khác đi. Việc đã xong rồi, không sửa được nữa.",
+ "level": {"cefr": "B1", "why": "English Grammar Profile: if + had V3 + would have ở B1"},
  "sections": [
   { "h": "Công thức", "blocks": [
     {"table":{"head":["Vế if","Vế kết quả"],"rows":[["**had + V3** | had known, had not missed","**would / could / might + have + V3** | would have passed, could have helped"]]}},
@@ -121,6 +124,7 @@
  "topics": ["dieu-kien-hon-hop-qua-khu-hien-tai","dieu-kien-hon-hop-hien-tai-qua-khu"],
  "title": "Câu điều kiện hỗn hợp",
  "lead": "Hai vế nói về hai thời điểm khác nhau: quá khứ khác đi thì bây giờ đã khác, hoặc con người vốn khác thì chuyện hôm đó đã khác.",
+ "level": {"cefr": "B2", "why": "British Council xếp ở B1–B2, lấy cấp trên vì phải nắm loại 2 và loại 3 trước"},
  "sections": [
   { "h": "Hai kiểu hỗn hợp", "blocks": [
     {"table":{"head":["Kiểu","Vế if","Vế kết quả"],"rows":[["**Quá khứ → hiện tại**","had + V3 | việc đã qua","would + động từ nguyên mẫu | kết quả bây giờ"],["**Hiện tại → quá khứ**","quá khứ đơn | điều vẫn đúng tới giờ","would have + V3 | kết quả đã qua"]]}}
@@ -156,6 +160,7 @@
  "topics": ["lien-tu-dieu-kien-unless-in-case"],
  "title": "Unless và in case",
  "lead": "Unless nghĩa là “trừ khi, nếu không”. In case nghĩa là “phòng khi”. Cả hai đều đứng trước một mệnh đề có chủ ngữ và động từ.",
+ "level": {"cefr": "B2", "why": "English Grammar Profile: as long as, provided ở B2; unless ở B1"},
  "sections": [
   { "h": "Unless = if … not", "blocks": [
     {"ex":[{"en":"**Unless** you hurry, you will miss the bus.","vi":"= If you don’t hurry, you will miss the bus."},{"en":"The park is free **unless** there is a concert.","vi":"= if there isn’t a concert"}]},
@@ -195,6 +200,7 @@
  "topics": ["dao-ngu-cau-dieu-kien-conditional-inversion"],
  "title": "Đảo ngữ trong câu điều kiện",
  "lead": "Bỏ if rồi đưa should, were hoặc had lên trước chủ ngữ. Nghĩa giữ nguyên, câu trang trọng hơn.",
+ "level": {"cefr": "C1", "why": "English Grammar Profile: should và had đảo ngữ ở C1; were to ở C2"},
  "sections": [
   { "h": "Ba kiểu đảo", "blocks": [
     {"table":{"head":["Loại","Câu có if","Câu đảo ngữ"],"rows":[["**Loại 1**","If you need help, …","**Should** you **need** help, …"],["**Loại 2**","If the plan failed, …","**Were** the plan **to fail**, …"],["**Loại 3**","If we had known, …","**Had** we **known**, …"]]}},
