@@ -78,6 +78,14 @@ t('ngân sách: còn nợ so với mốc thì học theo số cần, giữ chỗ
   assert.strictEqual(C.vocabBudgetPlan(Object.assign({}, base, { need: 40 })).limitedBy, 'cap');
 });
 
+t('ngân sách: học hết kho và không còn từ chờ thì không giao từ mới', () => {
+  const o = { minutes: 60, cap: 15, recall: 0.8, learnDue: 20, knownDue: 0 };
+  const done = C.vocabBudgetPlan(Object.assign({ left: 0, pending: 0 }, o));
+  assert.strictEqual(done.newTarget, 0);
+  assert.strictEqual(done.limitedBy, 'done');
+  assert.ok(C.vocabBudgetPlan(Object.assign({ left: 0, pending: 3 }, o)).newTarget > 0, 'còn từ chờ học thì vẫn học');
+  assert.ok(C.vocabBudgetPlan(Object.assign({ left: null, pending: 0 }, o)).newTarget > 0, 'chưa đếm kho thì giữ cách cũ');
+});
 t('vocabPlanFor và vocabWorkload: đọc ảnh chụp kho, trả hàng cho kế hoạch', () => {
   const sets = C.vocabPathSets({ nawl: Array.from({ length: 5000 }, (_, i) => 'tu' + i) });
   const vocab = Array.from({ length: 30 }, (_, i) => ({ id: 'a' + i, word: 'tu' + i, status: 'learning', box: i < 10 ? 1 : 3, due: '2026-12-22', meaning: 'nghĩa ' + i, n: 1, ok: 1 }))

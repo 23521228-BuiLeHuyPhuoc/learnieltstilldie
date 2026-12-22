@@ -10819,7 +10819,7 @@
         const gameMetaText = scope === 'tech'
             ? `Chỉ Phỏng vấn IT (đã học) · ${vs.total} từ · ${vs.due} đến hạn`
             : `${vocabLeftToday()} từ cần ôn hôm nay · chỉ lấy từ đang ôn`;
-        const b1 = C.vocabBox1Stats(scopePool, k);
+        const b1 = C.vocabBox1Stats(box1Pool(isTech ? scope : 'all'), k);
         const box1Card = `<div class="card card-pad vb-box1">
             <div class="vb-box1-main"><b>${b1.due ? 'Hộp 1 hôm nay: còn ' + (b1.left || b1.due) + ' từ' : 'Hộp 1 hôm nay đã hết'}</b>
               <span class="small muted">${b1.due ? 'Đã xong ' + b1.done + '/' + b1.target + (b1.due > b1.left && b1.left ? ' · tổng ' + b1.due + ' từ đến hạn, chia ra vài ngày' : b1.left ? '' : ' · đủ phần hôm nay, làm thêm cũng được') : (b1.done ? 'Đã xong ' + b1.done + ' từ' : 'Không có từ nào đến hạn') + (b1.later ? ' · ' + b1.later + ' từ hỏi lại ngày mai' : '')}</span>
@@ -11627,15 +11627,26 @@
     return viewVocab();
   }
 
+  // Từ hộp 1 có màn riêng, từ vừa rớt về hộp 1 thì để mai: các game ôn lấy từ hộp 2 trở lên, thiếu từ mới lấy cả hộp 1.
+  const box2up = (scope, min) => {
+    const rest = C.vocabPool(V, scope).filter(w => !(C.vocabInBox1(w) && String(w.meaning || '').trim()));
+    return rest.length >= (min || 1) ? rest : C.vocabPool(V, scope);
+  };
+  const dayHasStep = kind => { const d = S && S.days && S.days[today()]; return !!(d && Array.isArray(d.quests) && d.quests.some(q => q && q.kind === kind)); };
+  // Từ của màn Hộp 1. Ngày có bước ôn từ IT riêng thì màn này bỏ từ IT, khớp cách vocabPlanFor đếm.
+  const box1Pool = scope => {
+    const pool = C.vocabPool(V, scope);
+    return !C.isTechScope(scope) && dayHasStep('vocab_it') ? pool.filter(w => !C.isTechWord(w)) : pool;
+  };
   function gameFlash() {
     const k = today();
     const scope = currentVocabScope();
     // Mỗi lần ôn một từ hỏi kiểu khác (từ → nghĩa, nghĩa → từ, câu đục lỗ, nghe → nghĩa), không lật mãi một kiểu
-    // Từ hộp 1 có màn riêng (đổi dạng bài, hỏi tới khi đạt); ở đây chỉ lấy hộp 2–5. Hết từ đến hạn hộp 2–5 thì sang màn đó.
-    const b1Left = () => C.vocabBox1Stats(C.vocabPool(V, scope), k).due;
-    const rest = V.filter(w => !(C.vocabInBox1(w) && String(w.meaning || '').trim()));
-    if (b1Left() && !C.vocabPool(rest, scope).some(w => C.isDue(w, k))) return gameBox1();
-    const queue = C.pickWordsForScope(C.vocabPool(rest, scope).length ? rest : V, k, 20, scope).map(w => ({ id: w.id, again: false, kind: C.vocabPromptKind(w, 0) }));
+    // Hết từ đến hạn hộp 2–5 mà hộp 1 còn thì sang màn Hộp 1.
+    const b1Left = () => C.vocabBox1Stats(box1Pool(scope), k).due;
+    const rest = box2up(scope);
+    if (b1Left() && !rest.some(w => !C.vocabInBox1(w) && C.isDue(w, k))) return gameBox1();
+    const queue = C.pickWordsForScope(rest, k, 20, scope).map(w => ({ id: w.id, again: false, kind: C.vocabPromptKind(w, 0) }));
     const KIND_LABEL = { word: 'Từ → nghĩa', meaning: 'Nghĩa → từ tiếng Anh', cloze: 'Điền từ vào câu', listen: 'Nghe → nghĩa' };
     let spokenAt = -1;
     if (!queue.length) return noWords({ gameName: 'Lật thẻ' });
@@ -11807,7 +11818,13 @@
   function gameBox1() {
     const k = today();
     const scope = currentVocabScope();
-    const pool = () => C.vocabPool(V, scope);
+    const pool = () => box1Pool(scope);
+    const kind = C.isTechScope(scope) && dayHasStep('vocab_it') ? 'vocab_it' : dayHasStep('vocab_b1') ? 'vocab_b1' : vocabProgressKind();
+    // Hết phần hôm nay mà bước trong kế hoạch còn thiếu số (từ đã ôn ở chỗ khác): cộng nốt để bước không kẹt
+    function closeStep() {
+      const q = kind === 'vocab_b1' && !C.isTechScope(scope) && (ensureDay().quests || []).find(x => x && x.kind === 'vocab_b1' && !x.done);
+      if (q && C.vocabBox1Stats(pool(), k).left === 0) progress('vocab_b1', Math.max(1, (Number(q.target) || 0) - (Number(q.progress) || 0)));
+    }
     const ROUND = 12;
     let dead = false, runner = null, xp = 0, right = 0, passed = 0, failed = [], roundN = 0, noAudio = false, drillsBusy = false;
     const tried = new Set();   // từ đã xin AI soạn câu trong lần mở màn này
@@ -11847,8 +11864,8 @@
         dead: () => dead,
         head: () => { const s = C.vocabBox1Stats(pool(), k); return gameHead(scopedGameTitle('Hộp 1', scope), 'Lượt này ' + C.vtProgress(st).done + '/' + roundN, 'Hôm nay ' + s.done + '/' + s.target); },
         passText: ' · lên hộp 2',
-        onPass: id => { const f1 = firstOk(id); passed++; if (f1) right++; xp += f1 ? C.XP.review_ok : C.XP.review_fail; box1Word(id, true, f1); progress(vocabProgressKind(), 1); },
-        onFail: id => { failed.push(id); xp += C.XP.review_fail; box1Word(id, false, false); progress(vocabProgressKind(), 1); },
+        onPass: id => { const f1 = firstOk(id); passed++; if (f1) right++; xp += f1 ? C.XP.review_ok : C.XP.review_fail; box1Word(id, true, f1); progress(kind, 1); },
+        onFail: id => { failed.push(id); xp += C.XP.review_fail; box1Word(id, false, false); progress(kind, 1); },
         onEnd: () => { noAudio = st.noAudio; addXp(xp); xp = 0; save(); renderTop(); end(true); },
       });
       runner.next();
@@ -11858,6 +11875,7 @@
     const noMeaning = () => pool().filter(w => C.vocabInBox1(w) && C.isDue(w, k));
     function end(done) {
       runner = null;
+      closeStep();
       const s = C.vocabBox1Stats(pool(), k);
       const goal = s.left === 0;
       const title = !done ? 'Hộp 1 hôm nay đã hết' : !s.due ? 'Hết hộp 1 hôm nay!' : goal ? 'Đủ phần hộp 1 hôm nay!' : 'Xong một lượt';
@@ -11908,7 +11926,7 @@
     aiItems = aiItems.filter(it => byId.has(it.wordId));
     const used = new Set(aiItems.map(it => it.wordId));
     // Từ chưa có nghĩa (AI điền lỗi) sẽ ra câu hỏi trống, nên bỏ qua.
-    const locals = C.pickWordsForScope(V.filter(w => !used.has(w.id) && String(w.meaning || '').trim()), k, 40, scope)
+    const locals = C.pickWordsForScope(box2up(scope, 20).filter(w => !used.has(w.id) && String(w.meaning || '').trim()), k, 40, scope)
       .map(w => C.localMcq(distractorPool, w, undefined, { includeNew: isTech }));
     const qs = C.shuffle(aiItems).map(it => Object.assign({ src: 'ai' }, it)).concat(locals);
     if (!qs.length) return noWords({ gameName: 'Đấu nhanh 60 giây' });
@@ -11996,7 +12014,7 @@
     const k = today();
     const scope = currentVocabScope();
     const PAIRS = 6;
-    const words = C.pickWordsForScope(V.filter(w => String(w.meaning || '').trim()), k, 18, scope); // ô nghĩa trống thì không ghép được
+    const words = C.pickWordsForScope(box2up(scope, 30).filter(w => String(w.meaning || '').trim()), k, 18, scope); // ô nghĩa trống thì không ghép được
     const ROUNDS = Math.floor(words.length / PAIRS);
     if (!ROUNDS) return noWords({ minWords: PAIRS, gameName: 'Ghép cặp' });
     let round = 0, start = 0, penalty = 0, selL = null, matched = new Set(), missed = new Set(), left = [], right = [];
@@ -12065,7 +12083,7 @@
     const k = today();
     const scope = currentVocabScope();
     // Hết từ đến hạn trong một lượt. Từ sai dồn xuống cuối lượt để luyện lại (tối đa 2 lần, không đổi hộp nữa).
-    const list = C.dictationQueueForScope(V, k, 10, scope);
+    const list = C.dictationQueueForScope(box2up(scope, 10), k, 10, scope);
     if (!list.length) return noWords({ gameName: 'Nghe rồi gõ' });
     const firstCount = list.length, tries = {}, fixed = new Set();
     const isRetry = () => i >= firstCount;
@@ -12287,7 +12305,7 @@
   function gameSentence() {
     const k = today();
     const scope = currentVocabScope();
-    const list = C.pickWordsForScope(V.filter(w => String(w.meaning || '').trim()), k, 5, scope);
+    const list = C.pickWordsForScope(box2up(scope, 10).filter(w => String(w.meaning || '').trim()), k, 5, scope);
     if (!list.length) return noWords({ gameName: 'Đặt câu' });
     let i = 0, phase = 'write', draft = '', res = null, err = null, okN = 0, xp = 0, dead = false;
     let dOpen = true, dMsgs = [], dDraft = '', dBusy = false, dErr = '', dStart = 0, dTimer = null;
