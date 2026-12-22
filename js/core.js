@@ -6858,6 +6858,9 @@
     spread(/\b([a-z]+)'s\b/g, ['$1 is', '$1 has']);
     spread(/\b(i|you|he|she|it|we|they|who|there)'d\b/g, ['$1 had', '$1 would']);
     spread(/\b([a-z]+)n't\b/g, ['$1 not']);
+    spread(/\b([a-z]+)'ll\b/g, ['$1 will']);
+    spread(/\b([a-z]+)'ve\b/g, ['$1 have']);
+    spread(/\b([a-z]+)'re\b/g, ['$1 are']);
     return Array.from(out);
   }
   const grammarSame = (a, b) => { const x = grammarAnswerForms(a); return grammarAnswerForms(b).some(y => x.includes(y)); };
@@ -6871,12 +6874,23 @@
     if (!q || !u.length) return false;
     let list = (Array.isArray(q.answer) ? q.answer : [q.answer]).filter(Boolean).map(String);
     if (q.type === 'mcq') return list.includes(String(user));
+    let typed = user;
     if (q.type === 'gap' && /_{3,}/.test(String(q.q))) {
-      // Gõ phần điền, hoặc gõ nguyên câu đã điền (bỏ gợi ý trong ngoặc ngay sau chỗ trống)
-      const sent = String(q.q).replace(/(_{3,})\s*\([^)]*\)/, '$1');
-      list = list.concat(list.map(a => sent.replace(/_{3,}/, () => a)));
+      // Gõ phần điền, hoặc gõ nguyên câu đã điền (bỏ gợi ý trong ngoặc ngay sau chỗ trống).
+      // Câu tiếng Anh có thể nằm trong ngoặc kép hoặc sau dấu →, phần dẫn tiếng Việt không phải gõ.
+      const whole = String(q.q).replace(/(_{3,})\s*\([^)]*\)/, '$1');
+      const quoted = (whole.match(/“[^”]*”/g) || []).find(x => /_{3,}/.test(x));
+      const sent = quoted ? quoted.slice(1, -1) : whole.split('→').find(x => /_{3,}/.test(x));
+      // Chữ ngay trước chỗ trống dính vào dạng rút gọn: "I ___" thì gõ "'ll carry" hay "I'll carry" đều được
+      const prev = (sent.split(/_{3,}/)[0].match(/([A-Za-z]+)\s*$/) || [])[1] || '';
+      const full = list.map(a => sent.replace(/_{3,}/, () => a)).concat(list.map(a => whole.replace(/_{3,}/, () => a)));
+      if (prev) {
+        if (/^\s*['’‘](ll|s|re|ve|d|m)\b/i.test(user)) typed = prev + String(user).trim();
+        list.slice().forEach(a => full.push(prev + ' ' + a));
+      }
+      list = list.concat(full);
     }
-    return list.some(a => grammarPunctOnly(q, a) ? grammarSame(grammarPunct(a), grammarPunct(user)) : grammarSame(a, user));
+    return list.some(a => grammarPunctOnly(q, a) ? grammarSame(grammarPunct(a), grammarPunct(typed)) : grammarSame(a, typed));
   }
   // Chấm cả bài: answers[i] là chuỗi người học chọn hoặc gõ. log có dạng của lượt luyện cũ nên trang lịch sử đọc được ngay.
   function grammarLessonGrade(lesson, answers) {

@@ -25,6 +25,26 @@ t("gap: 's là is hoặc has, 'd là had hoặc would", () => {
   assert.ok(!C.grammarLessonOk(gap('x ___', 'its'), "it's"));
 });
 
+t('gap: gõ dạng rút gọn dính với chữ đứng trước chỗ trống', () => {
+  const q = gap('I ___ (carry) that for you.', 'will carry');
+  ["'ll carry", '’ll carry', "I'll carry", 'I’ll carry that for you.', 'will carry', 'I will carry'].forEach(u => assert.ok(C.grammarLessonOk(q, u), u));
+  ["'d carry", "I'm carry", 'carry', 'I carry', "'ll carried", "you'll carry"].forEach(u => assert.ok(!C.grammarLessonOk(q, u), u));
+  const s = gap('It ___ (snow) now.', 'is snowing');
+  ["'s snowing", "It's snowing", 'it is snowing now'].forEach(u => assert.ok(C.grammarLessonOk(s, u), u));
+  ["'s snow", "it's", 'snowing', "'re snowing"].forEach(u => assert.ok(!C.grammarLessonOk(s, u), u));
+  assert.ok(C.grammarLessonOk(gap('Prices ___ (rise) if you had waited.', 'would have risen'), "would've risen"));
+  assert.ok(C.grammarLessonOk(gap('It ___ (rain).', 'will rain'), "it'll rain"));
+});
+
+t('gap: phần dẫn tiếng Việt và lời gốc không phải gõ lại', () => {
+  const a = gap('Lùi thì: “I am hungry.” → He said that he ___ hungry.', 'was');
+  assert.ok(C.grammarLessonOk(a, 'He said that he was hungry.'));
+  assert.ok(!C.grammarLessonOk(a, 'He said that he is hungry.'));
+  const b = gap('Dùng đảo ngữ: “___ you need time, tell us.”', 'Should');
+  assert.ok(C.grammarLessonOk(b, 'Should you need time, tell us.'));
+  assert.ok(!C.grammarLessonOk(b, 'If you need time, tell us.'));
+});
+
 t('fix: phải khác câu sai, chỉ khác dấu câu thì so cả dấu câu', () => {
   const q = fix('Cars are useful, however, they pollute.', 'Cars are useful; however, they pollute.', 'Cars are useful, but they pollute.');
   assert.ok(C.grammarPunctMatters(q));
@@ -64,6 +84,7 @@ t('kiểm định dạng bắt được lỗi hay gặp', () => {
   bad({ lead: 'x **y' }, /bị lẻ/);
   bad({ sections: [{ h: 'H', blocks: [{ table: { head: ['a', 'b'], rows: [['1']] } }] }] }, /số cột/);
   bad({ practice: ok.practice.slice(0, 5) }, /ít nhất 6/);
+  bad({ practice: ok.practice.slice(0, 5).concat(gap('Bỏ **that** ___.', 'x')) }, /không dùng \*\*/);
   bad({ practice: ok.practice.slice(0, 5).concat(fix('He goes.', 'he goes')) }, /trùng câu sai/);
   bad({ practice: ok.practice.slice(0, 5).concat({ type: 'mcq', q: 'x ___', options: ['a', 'b'], answer: ['c'], why: 'x' }) }, /chép y một option/);
 });

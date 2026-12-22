@@ -1,0 +1,1120 @@
+{
+  "lessons": [
+    {
+      "id": "can-could-able",
+      "topics": [
+        "modal-verbs-can-vs-could-vs-be-able-to"
+      ],
+      "title": "Can, could, be able to",
+      "lead": "Học xong bài này bạn không còn viết **I will can**.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "table": {
+                "head": [
+                  "Dùng",
+                  "Khi nào",
+                  "Ví dụ"
+                ],
+                "rows": [
+                  [
+                    "**can**",
+                    "khả năng ở hiện tại",
+                    "She **can** drive."
+                  ],
+                  [
+                    "**could**",
+                    "khả năng chung trong quá khứ",
+                    "I **could** read when I was four."
+                  ],
+                  [
+                    "**be able to**",
+                    "sau **will, have, to**, vì can không có dạng đó",
+                    "You'll **be able to** see it tomorrow. | I haven't **been able to** sleep."
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Một lần làm được trong quá khứ",
+          "blocks": [
+            {
+              "p": "Nói về **một lần cụ thể** đã làm được thì dùng **was / were able to** hoặc **managed to**, thường không dùng could. Câu phủ định thì **couldn't** vẫn ổn."
+            },
+            {
+              "ex": [
+                {
+                  "en": "The lift broke, but we **were able to** get out.",
+                  "vi": "Thang máy hỏng nhưng tụi tui đã ra được."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "I will can come on Friday.",
+                  "right": "I will be able to come on Friday.",
+                  "why": "Sau will không dùng can."
+                },
+                {
+                  "wrong": "She can to swim.",
+                  "right": "She can swim.",
+                  "why": "Sau can không có to."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "I ___ swim when I was five.",
+          "options": [
+            "can",
+            "am able to",
+            "could"
+          ],
+          "answer": [
+            "could"
+          ],
+          "why": "Khả năng chung trong quá khứ."
+        },
+        {
+          "type": "mcq",
+          "q": "The fire spread fast, but everyone ___ get out.",
+          "options": [
+            "can",
+            "was able to",
+            "could"
+          ],
+          "answer": [
+            "was able to"
+          ],
+          "why": "Một lần cụ thể đã làm được."
+        },
+        {
+          "type": "mcq",
+          "q": "I'd like to ___ play the guitar.",
+          "options": [
+            "can",
+            "could",
+            "be able to"
+          ],
+          "answer": [
+            "be able to"
+          ],
+          "why": "Sau to dùng be able to."
+        },
+        {
+          "type": "mcq",
+          "q": "She hasn't ___ sleep well lately.",
+          "options": [
+            "can",
+            "been able to",
+            "could"
+          ],
+          "answer": [
+            "been able to"
+          ],
+          "why": "Sau has dùng been able to."
+        },
+        {
+          "type": "gap",
+          "q": "One day people will ___ (can) live on the Moon.",
+          "answer": [
+            "be able to"
+          ],
+          "why": "Sau will dùng be able to."
+        },
+        {
+          "type": "gap",
+          "q": "The door was stuck, but he managed ___ (open) it.",
+          "answer": [
+            "to open"
+          ],
+          "why": "Managed đi với to + động từ."
+        },
+        {
+          "type": "fix",
+          "q": "She cans speak three languages.",
+          "answer": [
+            "She can speak three languages."
+          ],
+          "why": "Can không thêm s."
+        },
+        {
+          "type": "fix",
+          "q": "We will can park here.",
+          "answer": [
+            "We will be able to park here.",
+            "We can park here."
+          ],
+          "why": "Sau will không dùng can."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Past ability",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/past-ability"
+        },
+        {
+          "label": "British Council LearnEnglish, Ability",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/ability"
+        },
+        {
+          "label": "Oxford Learner's Dictionaries, can",
+          "url": "https://www.oxfordlearnersdictionaries.com/us/definition/english/can1"
+        }
+      ]
+    },
+    {
+      "id": "must-have-to",
+      "topics": [
+        "modal-verbs-must-vs-have-to"
+      ],
+      "title": "Must và have to: ai là người bắt buộc",
+      "lead": "Học xong bài này bạn chọn được giữa **must** và **have to**, và biết quá khứ của cả hai.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "table": {
+                "head": [
+                  "Dùng",
+                  "Thường khi",
+                  "Ví dụ"
+                ],
+                "rows": [
+                  [
+                    "**must**",
+                    "chính người nói thấy cần",
+                    "I **must** call my mum tonight."
+                  ],
+                  [
+                    "**have to**",
+                    "luật lệ hay người khác yêu cầu",
+                    "I **have to** wear a uniform at work."
+                  ]
+                ]
+              }
+            },
+            {
+              "p": "Ranh giới này không cứng, nhiều câu dùng từ nào cũng được. Biển báo và nội quy viết sẵn hay dùng **must**."
+            }
+          ]
+        },
+        {
+          "h": "Quá khứ và câu hỏi",
+          "blocks": [
+            {
+              "p": "Quá khứ của cả hai là **had to**. Câu hỏi với have to mượn do: **Do** you **have to** work today?"
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "You must to wear a helmet.",
+                  "right": "You must wear a helmet.",
+                  "why": "Sau must không có to."
+                },
+                {
+                  "wrong": "Yesterday I must stay late.",
+                  "right": "Yesterday I had to stay late.",
+                  "why": "Quá khứ dùng had to."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "My brother ___ wear a tie at his school.",
+          "options": [
+            "must to",
+            "has to",
+            "have to"
+          ],
+          "answer": [
+            "has to"
+          ],
+          "why": "My brother là số ít."
+        },
+        {
+          "type": "mcq",
+          "q": "I'm so tired. I ___ go to bed.",
+          "options": [
+            "must",
+            "must to",
+            "musts"
+          ],
+          "answer": [
+            "must"
+          ],
+          "why": "Sau must là động từ nguyên mẫu."
+        },
+        {
+          "type": "mcq",
+          "q": "We ___ take a taxi last night because there was no bus.",
+          "options": [
+            "had to",
+            "must",
+            "have to"
+          ],
+          "answer": [
+            "had to"
+          ],
+          "why": "Quá khứ dùng had to."
+        },
+        {
+          "type": "mcq",
+          "q": "___ you have to work on Saturdays?",
+          "options": [
+            "Do",
+            "Must",
+            "Are"
+          ],
+          "answer": [
+            "Do"
+          ],
+          "why": "Have to mượn do để hỏi."
+        },
+        {
+          "type": "gap",
+          "q": "My sister ___ (have to) get up at five every day.",
+          "answer": [
+            "has to",
+            "had to"
+          ],
+          "why": "Ngôi thứ ba số ít."
+        },
+        {
+          "type": "gap",
+          "q": "Yesterday I ___ (must) stay late at work.",
+          "answer": [
+            "had to"
+          ],
+          "why": "Quá khứ dùng had to."
+        },
+        {
+          "type": "fix",
+          "q": "You must to show your ticket.",
+          "answer": [
+            "You must show your ticket.",
+            "You have to show your ticket."
+          ],
+          "why": "Sau must không có to."
+        },
+        {
+          "type": "fix",
+          "q": "He have to pay the fine.",
+          "answer": [
+            "He has to pay the fine.",
+            "He must pay the fine."
+          ],
+          "why": "Ngôi thứ ba số ít dùng has."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Modals: permission and obligation",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/modals-permission-obligation"
+        }
+      ]
+    },
+    {
+      "id": "mustnt-dont-have-to",
+      "topics": [
+        "modal-verbs-must-not-vs-do-not-have-to"
+      ],
+      "title": "Mustn't là cấm, don't have to là không cần",
+      "lead": "Học xong bài này bạn không còn lẫn hai câu có nghĩa khác hẳn nhau.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "table": {
+                "head": [
+                  "Dùng",
+                  "Nghĩa",
+                  "Ví dụ"
+                ],
+                "rows": [
+                  [
+                    "**mustn't**",
+                    "cấm, không được làm",
+                    "You **mustn't** touch that. | Không được đụng vào."
+                  ],
+                  [
+                    "**don't have to**",
+                    "không cần, làm cũng được",
+                    "You **don't have to** come. | Không tới cũng không sao."
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "It's free. You mustn't pay.",
+                  "right": "It's free. You don't have to pay.",
+                  "why": "Mustn't pay nghĩa là bị cấm trả tiền."
+                },
+                {
+                  "wrong": "You don't must park here.",
+                  "right": "You mustn't park here.",
+                  "why": "Must tự thêm not, không mượn do."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "The museum is free. You ___ pay.",
+          "options": [
+            "don't have to",
+            "mustn't",
+            "must"
+          ],
+          "answer": [
+            "don't have to"
+          ],
+          "why": "Không cần trả tiền."
+        },
+        {
+          "type": "mcq",
+          "q": "This is a hospital. You ___ smoke here.",
+          "options": [
+            "mustn't",
+            "don't have to",
+            "have to"
+          ],
+          "answer": [
+            "mustn't"
+          ],
+          "why": "Bị cấm."
+        },
+        {
+          "type": "mcq",
+          "q": "Tomorrow is a holiday, so I ___ get up early. I can sleep until ten!",
+          "options": [
+            "mustn't",
+            "must",
+            "don't have to"
+          ],
+          "answer": [
+            "don't have to"
+          ],
+          "why": "Không cần dậy sớm."
+        },
+        {
+          "type": "mcq",
+          "q": "You ___ tell Lan about the party. It's a surprise.",
+          "options": [
+            "have to",
+            "mustn't",
+            "don't have to"
+          ],
+          "answer": [
+            "mustn't"
+          ],
+          "why": "Không được nói."
+        },
+        {
+          "type": "gap",
+          "q": "She ___ (not / have to) work tomorrow because it's a holiday.",
+          "answer": [
+            "doesn't have to",
+            "won't have to"
+          ],
+          "why": "Ngôi thứ ba số ít dùng doesn't."
+        },
+        {
+          "type": "gap",
+          "q": "Lunch is included, so guests ___ (not / have to) bring food.",
+          "answer": [
+            "don't have to",
+            "won't have to"
+          ],
+          "why": "Không cần mang."
+        },
+        {
+          "type": "fix",
+          "q": "He don't have to come.",
+          "answer": [
+            "He doesn't have to come."
+          ],
+          "why": "Ngôi thứ ba số ít dùng doesn't."
+        },
+        {
+          "type": "fix",
+          "q": "You don't must touch this wire. It's dangerous!",
+          "answer": [
+            "You mustn't touch this wire. It's dangerous!"
+          ],
+          "why": "Must tự thêm not."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Modals: permission and obligation",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/modals-permission-obligation"
+        }
+      ]
+    },
+    {
+      "id": "had-better-should",
+      "topics": [
+        "modal-verbs-had-better-should-ought-to"
+      ],
+      "title": "Should, ought to, had better: khuyên nhẹ tới khuyên gấp",
+      "lead": "Học xong bài này bạn không còn viết **You had better to go**.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "table": {
+                "head": [
+                  "Dùng",
+                  "Khi nào",
+                  "Ví dụ"
+                ],
+                "rows": [
+                  [
+                    "**should** + động từ",
+                    "lời khuyên chung",
+                    "You **should** drink more water."
+                  ],
+                  [
+                    "**ought to** + động từ",
+                    "nghĩa như should",
+                    "You **ought to** see this film."
+                  ],
+                  [
+                    "**had better** + động từ",
+                    "khuyên trong tình huống cụ thể, không nghe thì có chuyện",
+                    "You**'d better** leave now or you'll miss the bus."
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Phủ định",
+          "blocks": [
+            {
+              "p": "**Shouldn't**, nhưng với had better thì **not** đứng sau better: You**'d better not** be late."
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "You had better to call her.",
+                  "right": "You had better call her.",
+                  "why": "Sau had better không có to."
+                },
+                {
+                  "wrong": "You hadn't better be late.",
+                  "right": "You had better not be late.",
+                  "why": "Not đứng sau better."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "That cut looks bad. You ___ better see a doctor.",
+          "options": [
+            "have",
+            "would",
+            "had"
+          ],
+          "answer": [
+            "had"
+          ],
+          "why": "Cụm cố định là had better."
+        },
+        {
+          "type": "mcq",
+          "q": "You look pale. You ___ sit down.",
+          "options": [
+            "ought",
+            "should",
+            "should to"
+          ],
+          "answer": [
+            "should"
+          ],
+          "why": "Sau should là động từ nguyên mẫu."
+        },
+        {
+          "type": "mcq",
+          "q": "We'd better ___ now or we'll miss the train.",
+          "options": [
+            "to leave",
+            "leaving",
+            "leave"
+          ],
+          "answer": [
+            "leave"
+          ],
+          "why": "Sau had better không có to."
+        },
+        {
+          "type": "mcq",
+          "q": "You ___ to say sorry.",
+          "options": [
+            "ought",
+            "should",
+            "had better"
+          ],
+          "answer": [
+            "ought"
+          ],
+          "why": "Chỉ ought đi với to."
+        },
+        {
+          "type": "gap",
+          "q": "The road is icy. We'd better ___ (not / drive) tonight.",
+          "answer": [
+            "not drive"
+          ],
+          "why": "Not đứng sau better, rồi tới nguyên mẫu."
+        },
+        {
+          "type": "gap",
+          "q": "You ought ___ (try) this soup.",
+          "answer": [
+            "to try"
+          ],
+          "why": "Ought đi với to."
+        },
+        {
+          "type": "fix",
+          "q": "You had better to book a table.",
+          "answer": [
+            "You had better book a table."
+          ],
+          "why": "Bỏ to."
+        },
+        {
+          "type": "fix",
+          "q": "She should to rest more.",
+          "answer": [
+            "She should rest more.",
+            "She ought to rest more."
+          ],
+          "why": "Sau should không có to."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Cambridge Dictionary, Had better",
+          "url": "https://dictionary.cambridge.org/grammar/british-grammar/had-better"
+        },
+        {
+          "label": "British Council LearnEnglish, Suggestions and obligations",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/suggestions-obligations"
+        }
+      ]
+    },
+    {
+      "id": "must-have-v3",
+      "topics": [
+        "modal-perfect-must-have-v3-cannot-have-v3"
+      ],
+      "title": "Must have, can't have: đoán chuyện đã qua",
+      "lead": "Học xong bài này bạn nói được mình chắc tới mức nào về một chuyện đã xảy ra.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "table": {
+                "head": [
+                  "Dùng",
+                  "Mức chắc",
+                  "Ví dụ"
+                ],
+                "rows": [
+                  [
+                    "**must have** + V3",
+                    "chắc là đã xảy ra",
+                    "The road is wet. It **must have rained**."
+                  ],
+                  [
+                    "**might / may have** + V3",
+                    "có thể đã xảy ra",
+                    "She **might have missed** the bus."
+                  ],
+                  [
+                    "**can't have** + V3",
+                    "chắc là không xảy ra",
+                    "He **can't have read** it. His phone was off."
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "She must has forgotten.",
+                  "right": "She must have forgotten.",
+                  "why": "Sau must luôn là have."
+                },
+                {
+                  "wrong": "He can't have took the car.",
+                  "right": "He can't have taken the car.",
+                  "why": "Sau have dùng V3."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "The ground is wet. It ___ last night.",
+          "options": [
+            "must have rained",
+            "must rain",
+            "can't have rained"
+          ],
+          "answer": [
+            "must have rained"
+          ],
+          "why": "Có dấu hiệu rõ nên khá chắc."
+        },
+        {
+          "type": "mcq",
+          "q": "He ___ my email. His phone was off all day.",
+          "options": [
+            "can't read",
+            "can't have read",
+            "must have read"
+          ],
+          "answer": [
+            "can't have read"
+          ],
+          "why": "Chắc là chưa đọc."
+        },
+        {
+          "type": "mcq",
+          "q": "I'm not sure, but she ___ the bus.",
+          "options": [
+            "can't have missed",
+            "might have missed",
+            "must have missed"
+          ],
+          "answer": [
+            "might have missed"
+          ],
+          "why": "I'm not sure cho biết chỉ là có thể."
+        },
+        {
+          "type": "mcq",
+          "q": "All the lights are off. They ___ out.",
+          "options": [
+            "must have went",
+            "must has gone",
+            "must have gone"
+          ],
+          "answer": [
+            "must have gone"
+          ],
+          "why": "Must have + V3."
+        },
+        {
+          "type": "gap",
+          "q": "You drove for ten hours yesterday? You must ___ (be) exhausted last night.",
+          "answer": [
+            "have been"
+          ],
+          "why": "Đoán chuyện tối qua."
+        },
+        {
+          "type": "gap",
+          "q": "That can't ___ (be) Tom at the party last night. He is in Canada.",
+          "answer": [
+            "have been"
+          ],
+          "why": "Đoán chuyện tối qua."
+        },
+        {
+          "type": "fix",
+          "q": "Someone must has taken my pen.",
+          "answer": [
+            "Someone must have taken my pen."
+          ],
+          "why": "Sau must dùng have."
+        },
+        {
+          "type": "fix",
+          "q": "They might have forgot the date.",
+          "answer": [
+            "They might have forgotten the date."
+          ],
+          "why": "V3 của forget là forgotten."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Modals: deductions about the past",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/modals-deductions-about-past"
+        }
+      ]
+    },
+    {
+      "id": "should-have-v3",
+      "topics": [
+        "modal-perfect-should-have-v3-could-have-v3"
+      ],
+      "title": "Should have, could have: đáng lẽ, đã có thể",
+      "lead": "Học xong bài này bạn nói được điều đáng lẽ nên làm mà không làm.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "table": {
+                "head": [
+                  "Dùng",
+                  "Nghĩa",
+                  "Ví dụ"
+                ],
+                "rows": [
+                  [
+                    "**should have** + V3",
+                    "đáng lẽ nên, nhưng đã không làm",
+                    "I **should have called** you. | Thật ra tui không gọi."
+                  ],
+                  [
+                    "**shouldn't have** + V3",
+                    "đáng lẽ không nên, nhưng đã làm",
+                    "I **shouldn't have eaten** so much. | Thật ra tui ăn nhiều."
+                  ],
+                  [
+                    "**could have** + V3",
+                    "đã có thể, nhưng không xảy ra",
+                    "You **could have been** hurt! | May là không sao."
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "You should have call me.",
+                  "right": "You should have called me.",
+                  "why": "Sau have dùng V3."
+                },
+                {
+                  "wrong": "We should of left earlier.",
+                  "right": "We should have left earlier.",
+                  "why": "Nói nhanh should've nghe như should of, nhưng viết là have."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "The food was awful. We ___ somewhere else.",
+          "options": [
+            "must have gone",
+            "should have gone",
+            "should have went"
+          ],
+          "answer": [
+            "should have gone"
+          ],
+          "why": "Đáng lẽ nên, nhưng đã không làm. V3 của go là gone."
+        },
+        {
+          "type": "mcq",
+          "q": "I ___ so much cake last night. I felt sick.",
+          "options": [
+            "shouldn't eat",
+            "mustn't eat",
+            "shouldn't have eaten"
+          ],
+          "answer": [
+            "shouldn't have eaten"
+          ],
+          "why": "Đáng lẽ không nên, nhưng đã làm."
+        },
+        {
+          "type": "mcq",
+          "q": "That was dangerous. You ___ hurt!",
+          "options": [
+            "can been",
+            "could been",
+            "could have been"
+          ],
+          "answer": [
+            "could have been"
+          ],
+          "why": "Đã có thể xảy ra nhưng may là không."
+        },
+        {
+          "type": "mcq",
+          "q": "She ___ the job, but she chose not to apply.",
+          "options": [
+            "could have got",
+            "can get",
+            "must have got"
+          ],
+          "answer": [
+            "could have got"
+          ],
+          "why": "Đã có thể nhưng không xảy ra."
+        },
+        {
+          "type": "gap",
+          "q": "You should ___ (tell) me sooner. Now it's too late.",
+          "answer": [
+            "have told"
+          ],
+          "why": "Đáng lẽ nên, nhưng đã không làm."
+        },
+        {
+          "type": "gap",
+          "q": "I could ___ (help) you yesterday, but you didn't ask.",
+          "answer": [
+            "have helped"
+          ],
+          "why": "Đã có thể nhưng không xảy ra."
+        },
+        {
+          "type": "fix",
+          "q": "You should have wear a coat yesterday.",
+          "answer": [
+            "You should have worn a coat yesterday."
+          ],
+          "why": "V3 của wear là worn."
+        },
+        {
+          "type": "fix",
+          "q": "We should of booked a table.",
+          "answer": [
+            "We should have booked a table."
+          ],
+          "why": "Viết là have, không viết of."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Cambridge Dictionary, Should",
+          "url": "https://dictionary.cambridge.org/grammar/british-grammar/should"
+        },
+        {
+          "label": "British Council LearnEnglish, Modals with 'have'",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/modals-have"
+        },
+        {
+          "label": "British Council LearnEnglish, 'can' and 'could'",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/can-could"
+        }
+      ]
+    },
+    {
+      "id": "neednt-have",
+      "topics": [
+        "modal-perfect-need-not-have-v3"
+      ],
+      "title": "Needn't have: đã làm mà hóa ra không cần",
+      "lead": "Học xong bài này bạn phân biệt được **needn't have done** với **didn't need to do**.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "table": {
+                "head": [
+                  "Dùng",
+                  "Nghĩa",
+                  "Ví dụ"
+                ],
+                "rows": [
+                  [
+                    "**needn't have** + V3",
+                    "đã làm rồi, hóa ra không cần",
+                    "You **needn't have cooked**. We've eaten. | Bạn đã nấu rồi."
+                  ],
+                  [
+                    "**didn't need to** + động từ",
+                    "lúc đó không cần; có làm hay không thì phải xem câu",
+                    "I **didn't need to cook**, so I watched TV. | Tui không nấu."
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "You needn't have came.",
+                  "right": "You needn't have come.",
+                  "why": "Sau have dùng V3."
+                },
+                {
+                  "wrong": "You needn't had waited.",
+                  "right": "You needn't have waited.",
+                  "why": "Sau needn't dùng have."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "You ___ me flowers, but thank you! They're lovely.",
+          "options": [
+            "needn't have brought",
+            "didn't bring",
+            "can't have brought"
+          ],
+          "answer": [
+            "needn't have brought"
+          ],
+          "why": "Đã mang tới rồi, dù không cần."
+        },
+        {
+          "type": "mcq",
+          "q": "We ran all the way, but the train was late. We needn't ___.",
+          "options": [
+            "have hurried",
+            "had hurried",
+            "hurried"
+          ],
+          "answer": [
+            "have hurried"
+          ],
+          "why": "Needn't have + V3."
+        },
+        {
+          "type": "mcq",
+          "q": "We had plenty of milk, so I ___ any, and I came straight home.",
+          "options": [
+            "must have bought",
+            "didn't need to buy",
+            "needn't have bought"
+          ],
+          "answer": [
+            "didn't need to buy"
+          ],
+          "why": "Không cần nên đã không mua."
+        },
+        {
+          "type": "mcq",
+          "q": "I ___ an umbrella. It was sunny all day and I had to carry it.",
+          "options": [
+            "needn't have taken",
+            "needn't take",
+            "must have taken"
+          ],
+          "answer": [
+            "needn't have taken"
+          ],
+          "why": "Đã mang theo, hóa ra không cần."
+        },
+        {
+          "type": "gap",
+          "q": "You needn't ___ (wait) for me, but I'm glad you did.",
+          "answer": [
+            "have waited"
+          ],
+          "why": "Đã đợi, dù không cần."
+        },
+        {
+          "type": "gap",
+          "q": "I needn't ___ (cook) so much yesterday. Half of it is still here.",
+          "answer": [
+            "have cooked"
+          ],
+          "why": "Đã nấu, hóa ra không cần nhiều vậy."
+        },
+        {
+          "type": "fix",
+          "q": "You needn't have came so early.",
+          "answer": [
+            "You needn't have come so early."
+          ],
+          "why": "V3 của come là come."
+        },
+        {
+          "type": "fix",
+          "q": "She needn't have wash the plates yesterday.",
+          "answer": [
+            "She needn't have washed the plates yesterday.",
+            "She didn't need to wash the plates yesterday."
+          ],
+          "why": "Sau have dùng V3."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Cambridge Dictionary, need",
+          "url": "https://dictionary.cambridge.org/dictionary/english/need"
+        },
+        {
+          "label": "British Council LearnEnglish, Ability",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/ability"
+        }
+      ]
+    }
+  ]
+}

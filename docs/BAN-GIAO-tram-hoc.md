@@ -3590,15 +3590,20 @@ Cách sửa:
 **Dữ liệu:** `data/grammar/bai-hoc/<nhóm>.json` = `{ lessons: [...] }`. Mỗi bài có `id, topics, title, lead, sections[{h, blocks}], practice, sources`.
 - Khối nội dung: `p`, `ex` (en, vi), `list`, `table` (phần sau ` | ` trong ô là chữ nhỏ), `wrong` (wrong, right, why). Chữ đậm viết `**…**`, không dùng HTML.
 - Câu hỏi: `mcq` (chọn), `gap` (một chỗ `___`), `fix` (viết lại cả câu). `answer` là mảng mọi cách viết đúng.
+- Câu hỏi và lựa chọn hiện chữ thường, không dùng `**` (script báo lỗi).
 - Một chủ điểm chỉ thuộc một bài. Một bài có thể gộp vài chủ điểm gần nhau.
 - `node scripts/build-bai-ngu-phap.js` kiểm định dạng, báo chủ điểm chưa có bài và dựng `muc-luc.json`. `scripts/check-content.js` kiểm lại cả nguồn và báo khi mục lục cũ.
 
 **Trang chủ điểm** (`viewGrammarTopic`, `grammarLessonMount` trong `js/app.js`):
 - Có bài thì bài đứng đầu. Phần luyện 6 câu AI soạn, giải thích của AI và unit trong sách gập vào mục "Luyện thêm". Chưa có bài thì trang như trước.
-- Chấm bằng `C.grammarLessonGrade`: coi hoa thường, dấu cuối câu, dạng rút gọn là một ('s là is hoặc has, 'd là had hoặc would). Câu `fix` mà đáp án chỉ khác ở dấu câu thì so cả dấu phẩy, chấm phẩy, chấm giữa câu, và đề ghi rõ "tính cả dấu câu".
+- Chấm bằng `C.grammarLessonGrade`: coi hoa thường, dấu cuối câu, dạng rút gọn là một ('s là is hoặc has, 'd là had hoặc would). Câu điền nhận cả dạng dính với chữ đứng trước: “I ___ (carry)” thì gõ `'ll carry`, `I'll carry`, `will carry` hay nguyên câu đều được. Câu `fix` mà đáp án chỉ khác ở dấu câu thì so cả dấu phẩy, chấm phẩy, chấm giữa câu, và đề ghi rõ "tính cả dấu câu".
 - Kết quả đi vào đúng hộp ôn và lịch sử cũ (`reviewGrammarTopic`, `S.grammarSessions`). Mỗi chủ điểm tính điểm một lần mỗi ngày, làm lại chỉ để nhớ thêm. Bài gộp nhiều chủ điểm thì các chủ điểm đó cùng lên lịch, XP tính một lần.
 - Bài làm dở giữ trong `sessionStorage` của tab nên F5 không mất, đóng tab thì mất.
 
 **Nguồn:** trang British Council LearnEnglish và LearnEnglish Teens (đọc trực tiếp), ielts.org, Cambridge Grammar. Trang Cambridge, Oxford và IDP từ chối công cụ đọc web (403), nên luật dẫn từ Cambridge được đối chiếu qua trích đoạn trong kết quả tìm kiếm, không phải đọc cả trang.
+
+**Nội dung:** 121 bài, 979 câu, đủ 133 chủ điểm. Ba phiên Claude chia nhau viết. Phiên phân công soát chéo 12 file của hai phiên kia; ba file của phiên đó (`phan-biet`, `menh-de`, `bi-dong`) thì phiên làm web đọc lại. Đã so tự động với các sách có chữ trong máy: không câu nào trùng 8 từ liên tiếp. Ba cuốn ngữ pháp là bản scan nên không so tự động được.
+
+**Đã thử** trên bản sao dữ liệu (cổng 8815): mở cả 133 chủ điểm ở bề ngang 375, không lỗi JavaScript, không tràn ngang. Chưa thử: chế độ tối và phần AI trong "Luyện thêm".
 
 **Test:** `tests/bai-ngu-phap.test.js`. Vận hành: chỉ là `js/`, `css/` và dữ liệu tĩnh nên F5 là đủ.
