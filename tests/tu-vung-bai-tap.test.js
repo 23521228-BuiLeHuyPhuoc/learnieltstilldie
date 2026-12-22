@@ -228,4 +228,89 @@ t('đổi cách học: đối chiếu với từ từng chọn nhầm trước, 
   assert.strictEqual(x.mnemonic, 'mẹo');
 });
 
+// ---------------- 22/12 chiều: đáp án không lộ qua mặt chữ, dạng "cùng họ" chỉ hỏi trong họ ----------------
+const EXTRA = [
+  ['go into effect', 'phrase', 'có hiệu lực'], ['settle on', 'phrase', 'quyết định chọn'], ['as a result', 'phrase', 'kết quả là'], ['in the foreground', 'phrase', 'ở tiền cảnh'],
+  ['on balance', 'phrase', 'xét cho cùng'], ['at dawn', 'phrase', 'lúc rạng đông'], ['back order', 'phrase', 'đơn hàng chờ giao'], ['light fixture', 'phrase', 'bộ đèn'],
+  ['press conference', 'phrase', 'cuộc họp báo'], ['cover letter', 'phrase', 'thư xin việc'], ['Proficiency', 'noun', 'sự thành thạo'], ['Congress', 'noun', 'quốc hội'],
+  ['raving', 'adj', 'cuồng nhiệt'], ['competing', 'adj', 'cạnh tranh nhau'], ['pressing', 'adj', 'cấp bách'], ['ongoing', 'adj', 'đang diễn ra'], ['annuity', 'noun', 'niên kim'],
+];
+const BIG = () => clone().concat(EXTRA.map((r, i) => ({ id: 'x' + i, word: r[0], pos: r[1], meaning: r[2], box: 2, due: '2026-12-22', status: 'learning', n: 2, ok: 2, examples: [] })));
+const ctxOf = (V, w, seed) => ({ rand: C.rng(seed), shown: null, meaningOf: () => '', confusers: (x, byGram) => C.vtConfusers(x, V, { mates: new Set([w.id]), rand: C.rng(seed + 5), byGram: !!byGram }) });
+const isCap = s => /^[A-Z]/.test(s);
+
+t('phương án tiếng Anh cùng kiểu viết hoa: từ trong sổ viết hoa đầu, và chỗ trống ở đầu câu', () => {
+  const V = BIG();
+  for (let s = 1; s <= 40; s++) V.filter(w => !/^I\b/.test(w.word)).forEach(w => {
+    const q = C.vtBuild('tu', w, ctxOf(V, w, s));
+    if (q && q.options) assert.ok(new Set(q.options.map(isCap)).size === 1, w.word + ': ' + q.options.join(' / '));
+  });
+  const w = Object.assign(V.find(x => x.word === 'as a result'), { examples: [{ en: 'Rain fell for days. As a result, the match was cancelled.', vi: 'x' }] });
+  const q = C.vtBuild('gocau', w, ctxOf(V, w, 3));
+  assert.ok(q && q.type === 'type');
+  const p = Object.assign(V.find(x => x.word === 'policy'), { drills: C.vtCleanDrills([{ k: 'gap', s: 'The rules changed last year. ____ makers were surprised.', o: ['Policy', 'polity', 'scheme', 'theme'], a: 0, v: 'x' }]), examples: [] });
+  for (let s = 1; s <= 20; s++) { const c = C.vtBuild('cau', p, ctxOf(V, p, s)); if (c) assert.ok(c.options.every(isCap), c.options.join(' / ')); }
+});
+
+t('câu chọn không để lộ qua mạo từ a hay an; câu gõ giữ nguyên câu gốc', () => {
+  const V = BIG();
+  const w = Object.assign(V.find(x => x.word === 'annuity'), { examples: [{ en: 'They bought an annuity after the sale.', vi: 'x' }], collocations: [{ en: 'purchase an annuity', vi: 'mua niên kim' }] });
+  let n = 0;
+  for (let s = 1; s <= 20; s++) for (const k of ['cau', 'cum']) {
+    const q = C.vtBuild(k, w, ctxOf(V, w, s));
+    if (!q) continue;
+    n++;
+    assert.ok(/a\/an ____/.test(q.text), q.text);
+    assert.ok(!/a\/an/.test(q.full), 'câu đầy đủ khi giải thích phải còn nguyên: ' + q.full);
+  }
+  assert.ok(n >= 20);
+  assert.ok(/ an ____/.test(C.vtBuild('gocau', w, ctxOf(V, w, 2)).text));
+});
+
+t('dạng "cùng họ": phương án chỉ gồm từ trong họ, không có từ gốc; họ ít từ thì cho tự gõ', () => {
+  const V = BIG();
+  const big = Object.assign(V.find(x => x.word === 'adapt'), { drills: [], word_family: [{ word: 'adaptation', pos: 'noun', meaning_vi: 'sự thích nghi' }, { word: 'adaptable', pos: 'adj', meaning_vi: 'dễ thích nghi' }, { word: 'adaptably', pos: 'adv', meaning_vi: 'một cách dễ thích nghi' }] });
+  const small = Object.assign(V.find(x => x.word === 'scarce'), { drills: [], word_family: [{ word: 'scarcity', pos: 'noun', meaning_vi: 'sự khan hiếm (scarcity)' }] });
+  const fam = big.word_family.map(f => f.word);
+  for (let s = 1; s <= 30; s++) {
+    const q = C.vtBuild('dang', big, ctxOf(V, big, s));
+    assert.ok(q.type === 'mcq' && q.options.every(o => fam.includes(o)) && new Set(q.options).size === 3, q.options.join(' / '));
+    const g = C.vtBuild('dang', small, ctxOf(V, small, s));
+    assert.ok(g.type === 'type' && g.answerText === 'scarcity' && !g.options, 'họ một từ phải là câu gõ');
+    assert.ok(!/scarcity/.test(g.text), 'nghĩa không được chứa chính đáp án');
+    assert.ok(C.vtCheck(g, 'scarcity').ok && !C.vtCheck(g, 'scarce').ok);
+  }
+});
+
+t('gần nghĩa: bỏ từ đồng nghĩa dùng lại chữ của đề, bỏ cụm giải thích khi đề là một từ', () => {
+  const V = BIG();
+  const w = Object.assign(V.find(x => x.word === 'policy'), { synonyms: ['policymaking', 'plan of action'] });
+  const p = Object.assign(V.find(x => x.word === 'press conference'), { synonyms: ['conference for reporters', 'media briefing'] });
+  for (let s = 1; s <= 20; s++) {
+    assert.strictEqual(C.vtBuild('dongnghia', w, ctxOf(V, w, s)), null);
+    const q = C.vtBuild('dongnghia', p, ctxOf(V, p, s));
+    assert.ok(q && q.options[q.answer] === 'media briefing', q && q.options.join(' / '));
+  }
+});
+
+t('phương án điền câu hợp ngữ pháp trước: cùng loại từ, cùng đuôi, cụm đi với cụm cùng kiểu', () => {
+  const V = BIG();
+  const w = V.find(x => x.word === 'competing');
+  w.examples = [{ en: 'The minister had to balance two competing priorities.', vi: 'x' }];
+  const n = V.find(x => x.word === 'light fixture');
+  for (let s = 1; s <= 30; s++) {
+    const q = C.vtBuild('cau', w, ctxOf(V, w, s));
+    assert.ok(q.options.filter(o => /ing$/.test(o)).length >= 3, q.options.join(' / '));
+    const c = C.vtBuild('tu', n, ctxOf(V, n, s));
+    assert.deepStrictEqual(c.options.slice().sort(), ['back order', 'cover letter', 'light fixture', 'press conference']);
+  }
+});
+
+t('chấm câu gõ: đổi chỗ hai chữ là gần đúng, chính tả Anh và Mỹ đều đúng, từ khác nghĩa vẫn sai', () => {
+  const q = (w, k) => ({ kind: k || 'go', word: w, answerText: w });
+  assert.deepStrictEqual(C.vtCheck(q('receive'), 'recieve'), { ok: false, near: true, swap: true });
+  assert.ok(C.vtCheck(q('colour'), 'color').ok && C.vtCheck(q('organise'), 'organize').ok);
+  assert.ok(!C.vtCheck(q('adapt'), 'adopt').ok && !C.vtCheck(q('merchant'), 'mechrant').near);
+});
+
 console.log(pass + ' test bài tập từ vựng đạt');

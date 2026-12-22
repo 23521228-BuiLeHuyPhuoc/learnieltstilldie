@@ -9165,6 +9165,7 @@
       if (Array.isArray(card.examples) && card.examples.length) n.examples = card.examples.slice(0, 3);
       if (Array.isArray(card.synonyms) && card.synonyms.length) n.synonyms = card.synonyms.slice(0, 4);
       if (Array.isArray(card.antonyms) && card.antonyms.length) n.antonyms = card.antonyms.slice(0, 4);
+      if (Array.isArray(card.distractors_vi) && card.distractors_vi.length) n.distractors_vi = card.distractors_vi.slice(0, 3);   // nghĩa nhiễu cùng lĩnh vực, Hộp 1 dùng lại
     }
     return n;
   }
@@ -9537,7 +9538,7 @@
     gocau: { label: 'Gõ vào câu', ask: 'Gõ từ còn thiếu, đúng dạng trong câu', deep: true },
     nghego: { label: 'Nghe → gõ', ask: 'Nghe rồi gõ lại từ', audio: true, deep: true },
   };
-  const VT_HIST = 8;          // nhớ 8 lần hỏi gần nhất của mỗi từ
+  const VT_HIST = 12;         // nhớ 12 lần hỏi gần nhất của mỗi từ
   const VT_GAP = 3;           // câu kế của cùng một từ cách ít nhất 2 câu khác (khi còn từ để xen)
   const VT_MAX_WRONG = 6;     // sai tới 6 lần trong một lượt thì để mai hỏi tiếp
   const VT_LEECH = 3;         // sai từ 3 lần trở lên qua các ngày: từ khó, đổi cách học ngay lần sai đầu
@@ -9665,6 +9666,21 @@
   }
 
   const vtTail = k => { const m = String(k).match(/(ing|ed|ly|tion|sion|ity|ment|ness|[^s]s)$/); return m ? (/^[^s]s$/.test(m[1]) ? 's' : m[1]) : ''; };
+  // Kiểu cụm từ, để phương án nhiễu của một cụm cũng là cụm cùng kiểu ("lead to" đi với "settle on", không đi với "light fixture").
+  // p: mở đầu bằng giới từ (as a result) · v: cụm động từ (lead to, follow the rules) · n: cụm danh từ · s: mở đầu câu (it is often argued that)
+  const VT_PREPS = new Set('in on at of to for from with by as into onto out up down off over about against under through behind between after before around away back along across within without forward'.split(' '));
+  function vtShape(word) {
+    const t = String(word || '').toLowerCase().replace(/[’']/g, "'").split(/\s+/).filter(Boolean);
+    if (t.length < 2) return '';
+    if (/^(i|i'd|i'm|it|it's|we|you|they|there|this|that|what|while)$/.test(t[0])) return 's';
+    if (VT_PREPS.has(t[0]) && t[0] !== 'back') return 'p';   // back order, back pain là cụm danh từ
+    if (/^(a|an|the)$/.test(t[0])) return 'n';
+    return t[0] === 'be' || t[0] === 'was' || VT_PREPS.has(t[t.length - 1]) || t.slice(1).some(x => /^(the|a|an|one's|your|into|onto|up|out|off|down|over|through|away)$/.test(x)) ? 'v' : 'n';
+  }
+  // Đề tài của album "C1 · Sức khỏe & y tế · phần 1/2"; album từ đa dụng hay theo tần suất thì không có đề tài
+  const albumTopicKey = a => { const m = String(a || '').match(/^(?:A1|A2|B1|B2|C1|C2) · ([^·]+)/); const t = m ? m[1].trim() : ''; return /^Từ đa dụng/.test(t) ? '' : t; };
+  // Nghĩa chỉ người, chỉ sự việc trừu tượng hay vật: lẫn một "sự…" giữa ba "người…" là loại được ngay
+  const vtMeanType = m => { const t = String(m || '').trim().toLowerCase(); return /^(người|nhà (?!máy|ở|hàng|kho|ga|vệ|thờ|trọ|tù|nghỉ)|kẻ|nhân viên|chuyên (gia|viên)|thương nhân|bác sĩ|luật sư|kiến trúc sư|thợ|chủ (?!đề|yếu|nghĩa|động|quyền)|công nhân|đại diện|khách|giáo viên|học sinh|sinh viên)/.test(t) ? 'nguoi' : /^(sự|việc|tính|tình trạng|cảm giác|mức|khả năng|quá trình|lòng|nỗi|niềm)(?=\s)/.test(t) ? 'suviec' : ''; };
   // Từ dễ nhầm với w, xếp từ dễ nhầm nhất. Bỏ từ cùng nghĩa, từ đồng nghĩa và từ cùng họ (dễ thành hai đáp án đúng).
   function vtConfusers(w, pool, opt) {
     const o = opt || {};
@@ -9677,6 +9693,7 @@
     const mates = o.mates || null;
     const mixed = new Map((Array.isArray(w.mx) ? w.mx : []).map(x => [normalizeText(x && x.w), Number(x && x.n) || 1]));
     const pos = normPos(w.pos), tech = isTechWord(w), meaning = vtMeaning(w), tail = vtTail(key);
+    const shape = vtShape(w.word), mType = vtMeanType(meaning), topic = albumTopicKey(w.album);
     const toks = new Set(vtVi(meaning).split(' ').filter(t => t.length >= 2 && !VI_STOP_WORDS.has(t)));
     const run = includeNew => {
       const seen = new Set(), out = [];
@@ -9689,44 +9706,64 @@
         if (stem && k.indexOf(' ') < 0 && fixStem(k) === stem) return;
         if (vtSameMeaning(meaning, m)) return;
         let sc = 0;
-        if (normPos(v.pos) === pos && pos) sc += 0.5;
+        if (normPos(v.pos) === pos && pos) sc += single ? 0.9 : 0.4;
         if ((k.indexOf(' ') < 0) === single) sc += 0.4;
+        const sameShape = shape === vtShape(v.word);
+        if (!single) sc += sameShape ? 0.7 : -0.2;
+        if (!single && /^I\b/.test(v.word) !== /^I\b/.test(w.word)) sc -= 0.4;   // ba phương án "I…" bên cạnh "it is…" thì nhìn là ra
+        if (mType && vtMeanType(m) === mType) sc += 0.3;
+        if (topic && albumTopicKey(v.album) === topic) sc += 0.2;
+        if (/^[A-Z][a-z]+$/.test(v.word) && !/^[A-Z]/.test(w.word)) sc -= 0.9;   // tên riêng hoặc mục viết hoa: lạc loài
+        if (isNewWord(v) && !mate) sc -= 0.15;
         if (single && k.indexOf(' ') < 0) {
           if (vtTail(k) === tail) sc += 0.35;   // cùng đuôi (số nhiều, -ing, -ed, -ly…): khỏi loại phương án nhờ ngữ pháp
           const near = Math.abs(k.length - key.length) <= 3 && (k.slice(0, 2) === key.slice(0, 2) || k.slice(-3) === key.slice(-3) || k[0] === key[0]);
           if (near) {
             const sim = 1 - ieltsLev(k, key) / Math.max(k.length, key.length);
-            if (sim >= 0.45) sc += sim * 1.3;
+            if (sim >= 0.45) sc += sim * 1.9;
           }
           if (key.length >= 5 && k.slice(0, 4) === key.slice(0, 4)) sc += 0.3;
         }
         const over = vtVi(m).split(' ').filter(t => toks.has(t)).length;
-        sc += Math.min(2, over) * 0.25;
+        sc += Math.min(2, over) * 0.4;
         if (v.album && v.album === w.album) sc += 0.2;
-        if (mate) sc += 0.45;
+        if (mate) sc += (single ? normPos(v.pos) === pos : sameShape) ? 0.45 : 0.1;
         if (mixed.has(k)) sc += 0.8 + Math.min(3, mixed.get(k)) * 0.2;
         seen.add(k);
-        out.push({ id: v.id, word: v.word, meaning: m, pos: v.pos || '', score: sc });
+        // gram: khớp ngữ pháp với chỗ trống (cùng loại từ, rồi cùng đuôi -ing/-ed/-s/-ly hoặc cùng kiểu cụm)
+        const gram = (pos && normPos(v.pos) === pos ? 2 : 0) + (single ? (k.indexOf(' ') < 0 && vtTail(k) === tail ? 1 : 0) : (sameShape ? 3 : 0));
+        out.push({ id: v.id, word: v.word, meaning: m, pos: v.pos || '', score: sc, sameShape, gram });
       });
       return out;
     };
     let list = run(false);
-    if (list.length < 6) list = run(true);
+    if (list.length < 6 || (!single && list.filter(x => x.sameShape).length < 6)) list = run(true);
     const r = typeof o.rand === 'function' ? o.rand : () => 0;
-    return list.map(x => [x, x.score + r() * 0.35]).sort((a, b) => b[1] - a[1]).slice(0, o.n || 9).map(x => x[0]);
+    const ranked = list.map(x => [x, x.score + r() * 0.35]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+    // byGram: phương án điền vào câu phải hợp ngữ pháp trước, rồi mới xét giống mặt chữ
+    return (o.byGram ? ranked.map((x, i) => [x, i]).sort((a, b) => b[0].gram - a[0].gram || a[1] - b[1]).map(x => x[0]) : ranked).slice(0, o.n || 9);
   }
-  function vtWordOpts(w, ctx, answer) {
-    const list = ctx.confusers(w);
+  // like: mục từ giả để tìm phương án nhiễu theo đáp án (câu gần nghĩa: đáp án là từ đồng nghĩa, có thể khác kiểu với từ đang học)
+  function vtWordOpts(w, ctx, answer, like) {
+    const all = ctx.confusers(like || w, true);
     const key = normalizeText(answer);
+    // Đủ ba từ hợp ngữ pháp nhất thì chỉ chọn trong nhóm đó
+    const fit = all.filter(x => x.gram === all[0].gram && normalizeText(x.word) !== key);
+    const list = fit.length >= 3 ? fit : all;
     const three = [];
-    shuffle(list.slice(0, 6), ctx.rand).concat(list.slice(6)).forEach(x => { if (three.length < 3 && normalizeText(x.word) !== key) three.push(x); });
+    // Luôn có một trong hai từ dễ nhầm nhất, hai chỗ còn lại đổi mỗi lần hỏi
+    const lead = shuffle(list.slice(0, 2), ctx.rand)[0];
+    (lead ? [lead] : []).concat(shuffle(list.slice(0, 6).filter(x => x !== lead), ctx.rand), list.slice(6)).forEach(x => { if (three.length < 3 && normalizeText(x.word) !== key) three.push(x); });
     if (three.length < 3) return null;
     const items = shuffle([{ word: answer, meaning: vtMeaning(w), ok: true }].concat(three), ctx.rand);
     return { options: items.map(x => x.word), answer: items.findIndex(x => x.ok), behind: items.map(x => ({ word: x.word, meaning: x.meaning })) };
   }
   function vtMeaningOpts(w, ctx) {
     const list = ctx.confusers(w);
-    const b = balancedMeaningOptions(vtMeaning(w), [], shuffle(list, ctx.rand).map(x => x.meaning));
+    // Một nghĩa của từ dễ nhầm nhất, tối đa hai nghĩa cùng lĩnh vực do AI soạn (đổi mỗi lần), còn lại lấy trong sổ
+    const lead = shuffle(list.slice(0, 2), ctx.rand)[0];
+    const ai = (lead ? [lead.meaning] : []).concat(shuffle(Array.isArray(w.distractors_vi) ? w.distractors_vi : [], ctx.rand).slice(0, 2));
+    const b = balancedMeaningOptions(vtMeaning(w), ai, shuffle(list, ctx.rand).map(x => x.meaning));
     let ds = b.distractors;
     if (ds.length < 3) ds = balancedMeaningOptions(vtMeaning(w), w.distractors_vi || [], list.map(x => x.meaning)).distractors;
     if (!b.correct || ds.length < 3) return null;
@@ -9738,7 +9775,7 @@
     })), ctx.rand);
     return { options: items.map(x => x.t), answer: items.findIndex(x => x.ok), behind: items.map(x => ({ word: x.word, meaning: x.t })) };
   }
-  const vtTypable = w => { const k = normalizeText(w && w.word); return k.length >= 2 && /^[a-z' ]+$/.test(k) && k.split(' ').length <= 3 && !/[^A-Za-z' -]/.test(String(w.word)); };
+  const vtTypable = w => { const k = normalizeText(w && w.word); return k.length >= 2 && /^[a-z' ]+$/.test(k) && k.split(' ').length <= 5 && !/[^A-Za-z' -]/.test(String(w.word)); };
   // Gợi ý khi tự gõ: chữ đầu mỗi từ và số chữ, đủ để không gõ nhầm sang từ đồng nghĩa.
   function vtHint(answer) {
     return String(answer || '').trim().split(/\s+/).map(x => x[0] + '_'.repeat(Math.max(0, x.length - 1))).join(' ');
@@ -9747,12 +9784,25 @@
     const c = String(text || '');
     const k = String(word || '').trim();
     if (!c || k.length < 3) return c;
+    // Cụm từ: che cả cụm và từng từ mang nghĩa của cụm (định nghĩa hay nhắc lại một nửa cụm)
+    if (/\s/.test(k)) return k.split(/\s+/).filter(x => x.length >= 5).reduce((t, x) => vtMaskWord(t, x), c.replace(new RegExp(k.replace(/[.*+?^$(){}|[\]\\]/g, '\\$&'), 'gi'), '____'));
     const stem = k.indexOf(' ') < 0 && k.length > 5 ? k.slice(0, Math.max(4, k.length - 3)) : k;
     return c.replace(new RegExp('\\b' + stem.replace(/[.*+?^$(){}|[\]\\]/g, '\\$&') + '[a-z]*', 'gi'), '____');
   }
 
+  // Phương án tiếng Anh cùng một kiểu viết hoa (chỗ trống đầu câu thì viết hoa hết), không thì chữ hoa chỉ ra đáp án.
+  function vtEvenCase(q) {
+    if (!q || q.type !== 'mcq' || !Array.isArray(q.options) || q.kind === 'nghia' || q.kind === 'nghe' || q.kind === 'sua') return q;
+    const start = /(^|[.!?]\s+)["“']?____/.test(q.text);
+    const fix = t => (start ? t.charAt(0).toUpperCase() + t.slice(1) : /^[A-Z][a-z-]+$/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t);
+    q.options = q.options.map(fix);
+    // "an ____" loại được mọi phương án mở đầu bằng phụ âm
+    q.text = q.text.replace(/\b(an?) ____/gi, (all, a) => (a[0] === 'A' ? 'A/An' : 'a/an') + ' ____');
+    return q;
+  }
+  function vtBuild(kind, w, ctx) { return vtEvenCase(vtBuildRaw(kind, w, ctx)); }
   // Dựng một câu dạng `kind` cho từ w; thiếu dữ liệu thì trả null để thử dạng khác.
-  function vtBuild(kind, w, ctx) {
+  function vtBuildRaw(kind, w, ctx) {
     const def = VT_KINDS[kind];
     if (!def || !w || !w.word) return null;
     const m = vtMeaning(w), r = ctx.rand, shown = ctx.shown;
@@ -9782,15 +9832,15 @@
     }
     if (kind === 'tu') {
       const o = vtWordOpts(w, ctx, w.word);
-      return o ? put(Object.assign({ text: m, sub: vtMaskWord(w.definition_en, w.word) }, o)) : null;
+      return o ? put(Object.assign({ text: vtMaskWord(m, w.word), sub: vtMaskWord(w.definition_en, w.word) }, o)) : null;
     }
     if (kind === 'go') {
       if (!vtTypable(w)) return null;
-      return put({ type: 'type', text: m, sub: vtMaskWord(w.definition_en, w.word), hint: vtHint(w.word), answerText: w.word });
+      return put({ type: 'type', text: vtMaskWord(m, w.word), sub: vtMaskWord(w.definition_en, w.word), hint: vtHint(w.word), answerText: w.word });
     }
     if (kind === 'cau') {
       const base = normalizeText(w.word);
-      const g = vtFresh(vtGaps(w).filter(x => x.o || normalizeText(x.ans) === base), w, r, shown);
+      const g = vtFresh(vtGaps(w).filter(x => x.o || (normalizeText(x.ans) === base && base.split(' ').length <= 2)), w, r, shown);
       if (!g) return null;
       let o;
       if (g.o) {
@@ -9803,10 +9853,11 @@
       if (!vtTypable(w)) return null;
       const g = vtFresh(vtGaps(w).filter(x => /^[A-Za-z' -]+$/.test(x.ans)), w, r, shown);
       if (!g) return null;
-      return put({ type: 'type', text: g.s, sub: m, hint: vtHint(g.ans), answerText: g.ans, full: vtFill(g.s, g.ans), vi: g.vi, explain: g.v || '', sid: g.sid });
+      return put({ type: 'type', text: g.s, sub: vtMaskWord(m, w.word), hint: vtHint(g.ans), answerText: g.ans, full: vtFill(g.s, g.ans), vi: g.vi, explain: g.v || '', sid: g.sid });
     }
     if (kind === 'cum') {
       const base = normalizeText(w.word);
+      if (base.split(' ').length > 2) return null;   // cụm dài ("strictly ____" → follow the landlord's rules) nhìn phương án là ra
       const list = (Array.isArray(w.collocations) ? w.collocations : []).map(c => {
         const z = vtCloze(w.word, c && c.en);
         return z && normalizeText(z.ans) === base && normalizeText(c.en) !== base ? { s: z.s, ans: z.ans, vi: String((c && c.vi) || ''), sid: vtSid(c.en) } : null;
@@ -9817,9 +9868,15 @@
     }
     if (kind === 'dongnghia') {
       const key = normalizeText(w.word);
-      const syn = (Array.isArray(w.synonyms) ? w.synonyms : []).filter(s => typeof s === 'string' && normalizeText(s) && !(' ' + normalizeText(s) + ' ').includes(' ' + key + ' ')).map(s => ({ s, sid: vtSid('syn ' + s) }));
+      // Từ đồng nghĩa có chung một từ với đề ("sense of ownership" và "pride of ownership") thì nhìn chữ là ra, bỏ.
+      // Từ đơn mà đồng nghĩa là cả cụm giải thích ("seismic sea wave") cũng bỏ: cụm duy nhất giữa ba từ đơn.
+      const stems = s => normalizeText(s).split(' ').filter(x => x.length >= 4).map(x => x.slice(0, 5));
+      const mine = new Set(stems(key));
+      const syn = (Array.isArray(w.synonyms) ? w.synonyms : []).filter(s => typeof s === 'string' && normalizeText(s) && !(' ' + normalizeText(s) + ' ').includes(' ' + key + ' ')
+        && !stems(s).some(x => mine.has(x)) && (key.indexOf(' ') >= 0 || normalizeText(s).indexOf(' ') < 0)).map(s => ({ s, sid: vtSid('syn ' + s) }));
       const g = vtFresh(syn, w, r, shown);
-      const o = g && vtWordOpts(w, ctx, g.s);
+      const shapePos = { v: 'verb', p: 'adv', n: 'noun', s: '' }[vtShape(w.word)];
+      const o = g && vtWordOpts(w, ctx, g.s, Object.assign({}, w, { word: g.s, pos: normalizeText(g.s).indexOf(' ') < 0 && shapePos !== undefined ? shapePos : w.pos, synonyms: (w.synonyms || []).concat([w.word]) }));
       if (!o) return null;
       o.behind[o.answer] = { word: g.s, meaning: m };
       return put(Object.assign({ text: w.word, mark: w.word, sid: g.sid }, o));
@@ -9834,11 +9891,13 @@
       const own = VT_POS_VI[normPos(w.pos)] || '';
       const g = vtFresh(fam.filter(f => { const p = VT_POS_VI[normPos(f.pos)]; return cnt[p] === 1 && p !== own; }).map(f => Object.assign({ sid: vtSid('fam ' + f.word) }, f)), w, r, shown);
       if (!g || key.indexOf(' ') >= 0) return null;
-      const words = [g.word];
-      shuffle(fam.map(f => f.word).concat([w.word]), r).concat(ctx.confusers(w).map(x => x.word)).forEach(x => { if (words.length < 4 && !words.some(y => normalizeText(y) === normalizeText(x))) words.push(x); });
-      if (words.length < 3) return null;
-      const opts = shuffle(words, r);
-      return put({ ask: 'Chọn ' + VT_POS_VI[normPos(g.pos)] + ' cùng họ với "' + w.word + '"', text: String(g.meaning_vi || ''), options: opts, answer: opts.indexOf(g.word), full: g.word + (g.meaning_vi ? ': ' + g.meaning_vi : ''), sid: g.sid });
+      const posVi = VT_POS_VI[normPos(g.pos)], full = g.word + (g.meaning_vi ? ': ' + g.meaning_vi : '');
+      // Phương án chỉ lấy trong đúng họ từ, không đưa từ gốc (đề hỏi loại từ khác nên từ gốc luôn sai) hay từ lạ. Họ ít từ thì cho tự gõ.
+      const words = [];
+      shuffle(fam.map(f => f.word), r).forEach(x => { if (words.length < 3 && normalizeText(x) !== normalizeText(g.word) && !words.some(y => normalizeText(y) === normalizeText(x))) words.push(x); });
+      if (words.length < 2) return put({ type: 'type', ask: 'Gõ ' + posVi + ' cùng họ với "' + w.word + '"', text: vtMaskWord(g.meaning_vi, g.word), hint: vtHint(g.word), answerText: g.word, full, sid: g.sid });
+      const opts = shuffle([g.word].concat(words), r);
+      return put({ ask: 'Chọn ' + posVi + ' cùng họ với "' + w.word + '"', text: vtMaskWord(g.meaning_vi, g.word), options: opts, answer: opts.indexOf(g.word), full, sid: g.sid });
     }
     return null;
   }
@@ -9850,9 +9909,13 @@
     if (t === a) return { ok: true };
     if (q.kind !== 'dang') {
       const base = normalizeText(q.word).replace(/ /g, '');
-      if (t === base || isRegularForm(t, a)) return { ok: true, variant: true };
+      if (t === base || isRegularForm(t, a) || ieltsSpellKey(t) === ieltsSpellKey(a)) return { ok: true, variant: true };   // colour và color đều đúng
     }
-    return ieltsLev(t, a) === 1 && a.length >= 4 ? { ok: false, near: true } : { ok: false };
+    if (a.length < 4) return { ok: false };
+    if (ieltsLev(t, a) === 1) return { ok: false, near: true };
+    // hai chữ cái đứng cạnh nhau bị đổi chỗ (recieve)
+    const i = t.length === a.length ? t.split('').findIndex((c, j) => c !== a[j]) : -1;
+    return i >= 0 && t[i] === a[i + 1] && t[i + 1] === a[i] && t.slice(i + 2) === a.slice(i + 2) ? { ok: false, near: true, swap: true } : { ok: false };
   }
 
   // Chữ hiện trên màn của một câu (cả phần giải thích sau khi trả lời), để câu kế không bị lộ đáp án.
@@ -9897,7 +9960,7 @@
     return {
       rand: st.rand,
       shown: st.shown[id] || null,
-      confusers: w => vtConfusers(w, st.pool, { mates, rand: st.rand }),
+      confusers: (w, byGram) => vtConfusers(w, st.pool, { mates, rand: st.rand, byGram: !!byGram }),
       meaningOf: t => { const k = normalizeText(t); const v = st.pool.find(x => x && normalizeText(x.word) === k && vtMeaning(x)); return v ? vtMeaning(v) : ''; },
     };
   }
@@ -9906,10 +9969,12 @@
     const w = st.words.get(id);
     if (!w) return null;
     const ctx = vtCtx(st, id);
-    const last = vtLastKind(w), recent = new Set(vtHist(w).slice(-3).map(x => x.k)), inRun = new Set(it ? it.kinds || [] : []);
+    const hist = vtHist(w).map(x => x.k), last = vtLastKind(w), inRun = new Set(it ? it.kinds || [] : []);
     const wantDeep = it ? (it.need > 1 ? it.got.length >= it.need - 1 : true) : false;
+    // Dạng vừa hỏi gần đây xếp sau dạng hỏi lâu rồi, dạng chưa hỏi đứng đầu
+    const ago = k => { const i = hist.lastIndexOf(k); return i < 0 ? 0 : Math.max(0.3, 1.7 - 0.13 * (hist.length - 1 - i)); };
     const all = Object.keys(VT_KINDS).filter(k => (any || k !== last) && !(st.noAudio && VT_KINDS[k].audio));
-    const rank = k => (!!VT_KINDS[k].deep === wantDeep ? 0 : 4) + (inRun.has(k) ? 2 : 0) + (recent.has(k) ? 1 : 0) + st.rand() * 0.9;
+    const rank = k => (!!VT_KINDS[k].deep === wantDeep ? 0 : 4) + (inRun.has(k) ? 2 : 0) + ago(k) + st.rand() * 0.9;
     const order = all.map(k => [k, rank(k)]).sort((a, b) => a[1] - b[1]);
     // Câu vừa làm rồi thì người học nhớ đáp án chứ không nhớ từ: để sau mọi dạng còn câu mới cùng nhóm.
     const used = vtUsedSids(w);
