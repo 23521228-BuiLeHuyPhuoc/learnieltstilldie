@@ -1,6 +1,6 @@
 {
  "id": "ts-nghe-1", "skill": "listening", "name": "Đề nghe tự soạn 1",
- "note": "Đề do Trạm học soạn mới, theo khuôn Listening của ielts.org. Không lấy từ sách hay đề thi.",
+ "note": "Đề do Trạm học soạn mới, theo khuôn Listening của ielts.org. Lời thoại và câu hỏi không lấy từ sách hay đề thi. Bản đồ ở Part 2 là hình gốc trong sách.",
  "parts": [
  {
   "id": "ts-n1-p1", "part": 1, "title": "Riverside Arts Centre: pottery course", "topic": "Học và sở thích",
@@ -54,22 +54,24 @@
   ]
  },
  {
-  "id": "ts-n1-p2", "part": 2, "title": "Volunteer day at Harden Wood", "topic": "Môi trường",
-  "ctx": "You will hear a man talking to volunteers at a nature reserve.",
+  "id": "ts-n1-p2", "part": 2, "title": "Volunteer day at Harden Park", "topic": "Môi trường",
+  "ctx": "You will hear a man talking to volunteers in a large park.",
   "voices": { "C": "bm_george" }, "names": { "C": "Colin" },
   "lines": [
-   ["C", "Good morning, everyone, and thank you for giving up your Saturday to help us at Harden Wood. I'm Colin, and I look after the volunteers. I'll say a few words about the day, and then explain where everything is."],
-   ["C", "Some of you came last spring, when we were planting trees. They're doing well, so there's no more planting to do. And we'd hoped to repair the fences today, but the wood hasn't been delivered. So this morning's job is to clear the path beside the stream, which has become completely overgrown."],
+   ["C", "Good morning, everyone, and thank you for giving up your Saturday to help us at Harden Park. I'm Colin, and I look after the volunteers. I'll say a few words about the day, and then explain where everything is."],
+   ["C", "Some of you came last spring, when we were planting trees. They're doing well, so there's no more planting to do. And we'd hoped to repair the fences today, but the wood hasn't been delivered. So this morning's job is to clear the path beside the lake, which has become completely overgrown."],
    ["C", "People often ask why we do this by hand instead of using machines. It would certainly be quicker with machines, and it wouldn't even cost much more. The trouble is that there are birds nesting on the ground very close to the path, and the noise would drive them away."],
    ["C", "You'll be working in pairs. I'm not going to choose your partner, and you don't have to stay with the friend you came with. All I ask is that each pair has at least one person who has volunteered here before, so that somebody knows the routine."],
-   ["C", "A word about safety. Please wear the gloves we give you at all times. If it rains, we'll carry on. But if the wind gets strong, I'll blow a whistle, and then everyone must leave the trees and walk back to the car park straight away."],
+   ["C", "A word about safety. Please wear the gloves we give you at all times. If it rains, we'll carry on. But if the wind gets strong, I'll blow a whistle, and then everyone must get away from the trees and come back here to the west gate straight away."],
    ["C", "We'll stop at half past twelve. Lunch is provided as usual, and this year, thanks to a local bakery, it's free. Last year, you may remember, we had to ask for a small contribution. What I would ask is that you take your rubbish home, because the bins here are emptied only once a month."],
-   ["C", "Now, if you look at your map, I'll tell you where things are. We're standing in the car park, at the bottom of the map. The main path goes straight up from here to the pond in the middle."],
-   ["C", "You'll need to collect your tools first. Go up the main path, and take the first turning on the left. The tool shed is at the end of that little track."],
-   ["C", "If you need first aid, don't go to the tool shed. Come to the warden's office. That's just to the right of the car park as you look at the map, right beside the road."],
-   ["C", "Lunch will be at the picnic area. Walk up to the pond, and go round it to the far side. The picnic area is directly north of the pond, so you'll have a nice view of the water while you eat."],
-   ["C", "The bird hide is worth a visit in the break. From the pond, follow the stream to the east, and you'll find the hide on the bank, just before the stream leaves the wood."],
-   ["C", "And finally, the toilets. People always walk straight past them. From the pond, take the path going west. They're behind the big oak tree, where the path ends."]
+   ["C", "Now, if you look at your map, I'll tell you where things are. We're at the west gate, on the left-hand side. The path from here leads to a circle, where it meets three other paths."],
+   ["C", "You'll need to collect your tools first. If you came last year, you'll remember that the shed was down in the corner, south of this gate. But the ground there flooded every winter, so we had to move it."],
+   ["C", "The tool shed is now on the grass to the west of the circle, between this path and the one going north-west."],
+   ["C", "If you need first aid, go to the warden's office, which is just beyond the refreshments stand. From the circle, take the path going south-east. Once you've passed the stand, it's on your right."],
+   ["C", "Lunch will be at the picnic area. We used to put the tables inside the circle, but with a group this size there isn't enough room."],
+   ["C", "So this year we'll be eating in the large field to the east of the circle, which has paths all the way round it."],
+   ["C", "If you have time in the break, walk up to the boathouse at the eastern end of the lake. It's very close to the path that leads to the east gate. The hut on the south side of the lake is only for people who are fishing."],
+   ["C", "And finally, you'll find the toilets right at the end of the path that goes north-west from the circle. People often turn back at the lake, because they think they've missed them. Just keep going until you reach the corner of the park."]
   ],
   "groups": [
    { "type": "mcq", "from": 11, "to": 15, "title": "Volunteer day", "ins": "Choose the correct letter, A, B or C.",
@@ -77,18 +79,17 @@
       { "n": 11, "q": "What will the volunteers do this morning?", "opts": ["plant young trees", "mend some fences", "clear a path"], "a": "C", "ev": [1], "pair": ["this morning", "this morning's job is to"], "trap": { "A": "Trồng cây là việc của mùa xuân năm ngoái.", "B": "Sửa hàng rào bị hoãn vì gỗ chưa tới." }, "why": "Ba việc đều được nhắc. Chỉ việc sau \"So this morning's job is\" là của hôm nay." },
       { "n": 12, "q": "Why is the work done by hand?", "opts": ["Machines would disturb wildlife.", "Machines would cost too much.", "Machines would take longer."], "a": "A", "ev": [2], "pair": ["disturb wildlife", "the noise would drive them away"], "trap": { "B": "Ông nói chi phí không cao hơn bao nhiêu.", "C": "Máy còn nhanh hơn." }, "why": "\"The trouble is that\" dẫn vào lý do thật. Birds = wildlife, drive away = disturb." },
       { "n": 13, "q": "What does Colin say about the pairs?", "opts": ["He will decide who works together.", "Friends should stay together.", "One member should have experience."], "a": "C", "ev": [3], "pair": ["have experience", "has volunteered here before"], "trap": { "A": "Ông nói mình không chọn cặp.", "B": "Không cần ở cùng người bạn đi cùng." }, "why": "Hai ý đầu bị phủ định (not, don't have to). Ý cần lấy nằm sau \"All I ask is\"." },
-      { "n": 14, "q": "Volunteers must return to the car park if", "opts": ["it starts to rain.", "they hear a signal.", "their gloves are damaged."], "a": "B", "ev": [4], "pair": ["a signal", "I'll blow a whistle"], "trap": { "A": "Mưa thì vẫn làm tiếp.", "C": "Găng tay chỉ được nhắc là phải đeo." }, "why": "Whistle là một tín hiệu (signal)." },
+      { "n": 14, "q": "Volunteers must return to the west gate if", "opts": ["it starts to rain.", "they hear a signal.", "their gloves are damaged."], "a": "B", "ev": [4], "pair": ["a signal", "I'll blow a whistle"], "trap": { "A": "Mưa thì vẫn làm tiếp.", "C": "Găng tay chỉ được nhắc là phải đeo." }, "why": "Whistle là một tín hiệu (signal)." },
       { "n": 15, "q": "What is different about lunch this year?", "opts": ["Volunteers do not have to pay.", "Volunteers bring their own food.", "More bins have been provided."], "a": "A", "ev": [5], "pair": ["do not have to pay", "it's free"], "trap": { "B": "Bữa trưa được phát như mọi khi.", "C": "Thùng rác ít được dọn nên phải mang rác về." }, "why": "\"Last year… we had to ask for a small contribution\" cho thấy chỗ khác là năm nay miễn phí." }
      ] },
-   { "type": "map", "from": 16, "to": 20, "title": "Harden Wood", "ins": "Label the map. Write the correct letter, A–H, next to questions 16–20.", "letters": ["A", "B", "C", "D", "E", "F", "G", "H"],
-     "map": { "paths": ["M300 360 V190", "M300 300 H150 V330", "M300 255 H430 V300", "M255 170 H95"], "stream": "M345 170 C420 160 470 190 560 175", "road": "M0 385 H600", "pond": [300, 165, 46, 26], "labels": [[300, 378, "Car park"], [300, 169, "Pond"], [560, 404, "Road"], [430, 152, "Stream"], [348, 235, "Main path"]], "trees": [[120, 148], [70, 70], [520, 80]],
-       "points": { "A": [110, 60], "B": [300, 95], "C": [480, 75], "D": [78, 170], "E": [540, 205], "F": [150, 345], "G": [430, 315], "H": [420, 360] } },
+   { "type": "map", "from": 16, "to": 20, "title": "Harden Park", "ins": "Label the map. Write the correct letter, A–I, next to questions 16–20.", "letters": ["A", "B", "C", "D", "E", "F", "G", "H", "I"],
+     "fig": { "ma": "cam9-cong-vien", "alt": "Bản đồ một công viên, hướng bắc ở trên. Hồ nằm dọc phía bắc. Cổng Tây ở mép trái, cổng Đông ở góc trên bên phải. Bốn con đường gặp nhau ở một vòng tròn, một đường đi qua chỗ bán đồ ăn uống (Refreshments) ở phía nam. Chín vị trí ghi chữ A tới I." },
      "qs": [
-      { "n": 16, "q": "tool shed", "a": "F", "ev": [7], "pair": ["vị trí", "first turning on the left… at the end of that little track"], "trap": { "G": "G nằm bên phải đường chính, câu nói là rẽ trái." }, "why": "Từ bãi xe đi lên, ngã rẽ đầu tiên bên trái, đi hết đường nhánh." },
-      { "n": 17, "q": "warden's office", "a": "H", "ev": [8], "pair": ["vị trí", "to the right of the car park… beside the road"], "trap": { "G": "G xa đường cái, còn văn phòng nằm sát đường." }, "why": "Bên phải bãi xe và ngay cạnh đường." },
-      { "n": 18, "q": "picnic area", "a": "B", "ev": [9], "pair": ["vị trí", "directly north of the pond"], "why": "Far side và directly north đều chỉ phía trên hồ." },
-      { "n": 19, "q": "bird hide", "a": "E", "ev": [10], "pair": ["vị trí", "follow the stream to the east… before the stream leaves the wood"], "trap": { "C": "C ở góc đông bắc, không nằm trên bờ suối." }, "why": "Theo suối sang phía đông, gần mép bản đồ." },
-      { "n": 20, "q": "toilets", "a": "D", "ev": [11], "pair": ["vị trí", "the path going west… where the path ends"], "trap": { "A": "A ở góc tây bắc, không có đường tới." }, "why": "Đi hết đường phía tây, sau cây sồi lớn." }
+      { "n": 16, "q": "tool shed", "a": "E", "ev": [8], "pair": ["vị trí", "to the west of the circle… between this path and the one going north-west"], "trap": { "H": "H ở góc phía nam cổng Tây, là chỗ cũ. Đất ở đó hay ngập nên kho đã dời đi.", "B": "B nằm sát hồ, ở phía bên kia con đường đi hướng tây bắc." }, "why": "Câu trước nói chỗ cũ (the shed was…). Chỗ đúng nằm sau chữ now: phía tây vòng tròn, giữa đường từ cổng Tây và đường đi hướng tây bắc." },
+      { "n": 17, "q": "warden's office", "a": "I", "ev": [9], "pair": ["vị trí", "just beyond the refreshments stand… it's on your right"], "trap": { "G": "G nằm bên trái con đường này khi đi từ vòng tròn ra." }, "why": "Từ vòng tròn đi theo đường đông nam, qua chỗ Refreshments. Lúc đó bạn đang đi về hướng đông, nên bên phải là phía nam." },
+      { "n": 18, "q": "picnic area", "a": "G", "ev": [11], "pair": ["vị trí", "the large field to the east of the circle… paths all the way round it"], "trap": { "F": "F ở trong vòng tròn, là chỗ của những năm trước (used to). Năm nay đông người nên không đủ chỗ." }, "why": "Used to chỉ chuyện cũ, this year mới là chỗ của hôm nay. Bãi cỏ phía đông vòng tròn có đường đi bao quanh." },
+      { "n": 19, "q": "boathouse", "a": "D", "ev": [12], "pair": ["vị trí", "at the eastern end of the lake… close to the path that leads to the east gate"], "trap": { "C": "C là căn chòi ở bờ nam hồ, chỉ dành cho người câu cá." }, "why": "Mũi phía đông của hồ, ngay sát con đường dẫn tới cổng Đông." },
+      { "n": 20, "q": "toilets", "a": "A", "ev": [13], "pair": ["vị trí", "at the end of the path that goes north-west from the circle… the corner of the park"], "trap": { "B": "B ở cạnh hồ, chỗ nhiều người quay lại vì tưởng đã đi quá." }, "why": "Đi hết con đường hướng tây bắc, tới góc công viên mới thấy, không dừng ở hồ." }
      ] }
   ]
  },
