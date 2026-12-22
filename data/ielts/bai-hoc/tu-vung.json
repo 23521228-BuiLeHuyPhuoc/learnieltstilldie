@@ -6622,6 +6622,274 @@
      "url": "https://dictionary.cambridge.org/dictionary/english/turn-back"
     }
    ]
+  },
+  {
+   "id": "tv-dac-loang-mau",
+   "skill": "tu-vung",
+   "title": "Cồng kềnh, đặc loãng, đậm nhạt",
+   "lead": "Tả đồ vật ở Part 2 cần từ chỉ cỡ và màu. Tả quy trình ở Task 1 cần từ chỉ chất lỏng đặc lại hay loãng ra.",
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: dense, vivid ở B2; bulky, density ở C1"
+   },
+   "sections": [
+    {
+     "h": "Đồ vật và nơi đông đặc",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Từ",
+         "Nghĩa"
+        ],
+        "rows": [
+         [
+          "**bulky**",
+          "cồng kềnh, khó mang (có thể vẫn nhẹ)"
+         ],
+         [
+          "**dense**",
+          "dày, sát nhau: dense forest"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Chất lỏng thay đổi",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Từ",
+         "Nghĩa"
+        ],
+        "rows": [
+         [
+          "**dilute**",
+          "pha loãng"
+         ],
+         [
+          "**thicken**",
+          "đặc lại, làm cho đặc"
+         ],
+         [
+          "**solidify**",
+          "đông cứng lại"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Dùng trong Task 1 quy trình",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "The liquid **is diluted** with water.",
+         "vi": "bị động vì người làm không quan trọng"
+        },
+        {
+         "en": "It is left to cool until it **solidifies**.",
+         "vi": "tự đông lại nên dùng chủ động"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Màu đậm, màu nhạt",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Từ",
+         "Nghĩa"
+        ],
+        "rows": [
+         [
+          "**vivid**",
+          "rực, rất tươi"
+         ],
+         [
+          "**pastel**",
+          "nhạt và dịu"
+         ],
+         [
+          "**navy blue**",
+          "xanh rất đậm"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Lỗi cần tránh",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "The juice is diluted by water.",
+         "right": "The juice is diluted with water.",
+         "why": "Pha với chất gì: with."
+        },
+        {
+         "wrong": "The box is light but dense, so I can't carry it.",
+         "right": "The box is light but bulky, so I can't carry it.",
+         "why": "Cồng kềnh: bulky."
+        },
+        {
+         "wrong": "Next, the mixture is solidified itself.",
+         "right": "Next, the mixture solidifies.",
+         "why": "Tự đông lại: không cần itself."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "The parcel was not heavy, but it was too ___ to fit in my bag.",
+     "options": [
+      "vivid",
+      "dense",
+      "bulky"
+     ],
+     "answer": [
+      "bulky"
+     ],
+     "why": "Cồng kềnh: bulky."
+    },
+    {
+     "type": "mcq",
+     "q": "We got lost in a ___ forest where little light came through.",
+     "options": [
+      "dense",
+      "pastel",
+      "bulky"
+     ],
+     "answer": [
+      "dense"
+     ],
+     "why": "Cây mọc sát nhau: dense."
+    },
+    {
+     "type": "gap",
+     "q": "Before use, the paint is diluted ___ water.",
+     "answer": [
+      "with"
+     ],
+     "why": "Diluted with water."
+    },
+    {
+     "type": "mcq",
+     "q": "Add some flour to ___ the soup.",
+     "options": [
+      "thicken",
+      "dilute",
+      "weigh"
+     ],
+     "answer": [
+      "thicken"
+     ],
+     "why": "Làm cho đặc: thicken."
+    },
+    {
+     "type": "mcq",
+     "q": "The hot metal is poured into a mould, where it cools and ___.",
+     "options": [
+      "dilutes",
+      "thins",
+      "solidifies"
+     ],
+     "answer": [
+      "solidifies"
+     ],
+     "why": "Đông cứng: solidify."
+    },
+    {
+     "type": "mcq",
+     "q": "The baby's room is painted in soft ___ colours.",
+     "options": [
+      "vivid",
+      "pastel",
+      "navy"
+     ],
+     "answer": [
+      "pastel"
+     ],
+     "why": "Nhạt và dịu: pastel."
+    },
+    {
+     "type": "mcq",
+     "q": "Her costume was a ___ red that everyone noticed.",
+     "options": [
+      "pale",
+      "vivid",
+      "pastel"
+     ],
+     "answer": [
+      "vivid"
+     ],
+     "why": "Rực, rất tươi: vivid."
+    },
+    {
+     "type": "fix",
+     "q": "The liquid is diluted by water.",
+     "answer": [
+      "The liquid is diluted with water."
+     ],
+     "why": "Diluted with."
+    }
+   ],
+   "go": {
+    "label": "Viết thử một bài Task 1",
+    "href": "#/ielts/writing/lam?task=1&nguon=sach&de=tiep"
+   },
+   "sources": [
+    {
+     "label": "Oxford Learner’s Dictionaries: bulky",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/bulky"
+    },
+    {
+     "label": "Cambridge Dictionary: dense",
+     "url": "https://dictionary.cambridge.org/dictionary/english/dense"
+    },
+    {
+     "label": "Cambridge Dictionary: dilute",
+     "url": "https://dictionary.cambridge.org/dictionary/english/dilute"
+    },
+    {
+     "label": "Cambridge Dictionary: thicken",
+     "url": "https://dictionary.cambridge.org/dictionary/english/thicken"
+    },
+    {
+     "label": "Cambridge Dictionary: solidify",
+     "url": "https://dictionary.cambridge.org/dictionary/english/solidify"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: vivid",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/vivid"
+    },
+    {
+     "label": "Cambridge Dictionary: pastel",
+     "url": "https://dictionary.cambridge.org/dictionary/english/pastel"
+    },
+    {
+     "label": "Cambridge Dictionary: navy blue",
+     "url": "https://dictionary.cambridge.org/dictionary/english/navy-blue"
+    }
+   ]
   }
  ]
 }
