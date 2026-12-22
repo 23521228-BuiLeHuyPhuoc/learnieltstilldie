@@ -3002,8 +3002,8 @@ textarea.dsa-editor:focus {
   border-color: var(--warn-border);
   background: color-mix(in srgb, var(--warn-soft) 52%, var(--surface));
 }
-.ie-sources > .res-title { display: flex; align-items: center; gap: 8px; }
-.import-box > .row > b { display: inline-flex; align-items: center; gap: 8px; }
+/* Biểu tượng đứng ngay trước chữ ở tiêu đề nhỏ, ô đầu bảng, chữ đậm và đường dẫn trong câu: chừa khoảng cho khỏi dính */
+:where(.res-title, th, h3, .row > b, p > a) > svg.i:first-child { margin-inline-end: .45em; vertical-align: -.14em; }
 .iv-resume-card > .row > b {
   display: inline-flex;
   align-items: center;
