@@ -860,6 +860,16 @@
     });
     return out.some(Boolean) ? out : null;
   }
+  // Số phút cho một lượt làm. Part nghe trong file dài có khi hơn 8 phút (và cả đề hơn 30 phút) vì tính cả quãng nghỉ in trong băng:
+  // lấy theo độ dài đoạn nghe cộng nửa phút, để đồng hồ không hết trước khi băng hết.
+  function ieltsLimitMin(skill, section, audioAt) {
+    const spec = ieltsSectionSpec(skill, section);
+    const at = skill === 'listening' ? ieltsAudioAt(audioAt) : null;
+    if (!at) return spec.minutes;
+    const segs = spec.isPart ? [at[spec.section]] : at;
+    if (segs.some(x => !x)) return spec.minutes;
+    return Math.max(spec.minutes, Math.ceil(segs.reduce((s, x) => s + x[1] - x[0], 30) / 30) / 2);
+  }
   // Vị trí trong đoạn của Part: { pos, len, over } tính bằng giây; over khi đã nghe quá cuối đoạn, before khi đang ở trước đoạn
   function ieltsSegPos(seg, t) {
     if (!seg) return null;
@@ -14647,7 +14657,7 @@
 
     // [kho-de]
     ieltsSetOwnIndex, ieltsOwnParts, ieltsLRNext, ieltsLRNextHref, ieltsLRStepLabel,
-    ieltsBankWorkload, ieltsSecQ, ieltsSecs, ieltsSecQOf, ieltsAudioAt, ieltsSegPos, ieltsManifestReads, ieltsScoreText,
+    ieltsBankWorkload, ieltsSecQ, ieltsSecs, ieltsSecQOf, ieltsAudioAt, ieltsSegPos, ieltsLimitMin, ieltsManifestReads, ieltsScoreText,
 
     // [bai-hoc]
     skillLessonRecord, skillLessonState, skillLessonReview, skillLessonDue, lessonWorkload, lessonQueue,

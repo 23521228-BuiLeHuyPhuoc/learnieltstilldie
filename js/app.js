@@ -6183,7 +6183,7 @@
     const a = ieltsState().active;
     const sd = C.IELTS_SKILLS[skill];
     const spec = C.ieltsSectionSpec(skill, a.section, a.secQ);
-    const limitMs = spec.minutes * 60000;
+    const limitMs = C.ieltsLimitMin(skill, a.section, a.audioAt) * 60000;
     const audioList = Array.isArray(a.audio) ? a.audio : [];
     const hasAudio = skill === 'listening' && audioList.some(Boolean);
     const hasPdf = !!a.pdf;
@@ -6549,7 +6549,7 @@
     const keyCacheId = C.ieltsCanonTest(skill, a.name);
     // 22/12: sách không kèm đáp án (de.json noKey): nói rõ, không đoán; người học ghi là đã làm hoặc tự gõ đáp án mình có
     const noKey = !!(libItem && libItem.noKey) && !keyRel && !a.fmId;
-    view.innerHTML = page(`${head('Chấm ' + sd.label + ' · ' + esc(a.name) + (spec.isPart ? ' · ' + esc(spec.label) : ''), (a.fmId ? 'Buổi thi thử, làm trong ' : 'Làm trong ') + fmtTime(used) + (used > spec.minutes * 60000 && !a.fmId ? ' (quá giờ)' : '') + (noKey ? '. Bản sách trên máy không có đáp án.' : '. Mở phần Answer key cuối sách rồi dán hoặc gõ đáp án' + (spec.isPart ? ' cho câu ' + spec.from + '–' + spec.to : '') + '.'), 'IELTS')}
+    view.innerHTML = page(`${head('Chấm ' + sd.label + ' · ' + esc(a.name) + (spec.isPart ? ' · ' + esc(spec.label) : ''), (a.fmId ? 'Buổi thi thử, làm trong ' : 'Làm trong ') + fmtTime(used) + (used > C.ieltsLimitMin(skill, a.section, a.audioAt) * 60000 && !a.fmId ? ' (quá giờ)' : '') + (noKey ? '. Bản sách trên máy không có đáp án.' : '. Mở phần Answer key cuối sách rồi dán hoặc gõ đáp án' + (spec.isPart ? ' cho câu ' + spec.from + '–' + spec.to : '') + '.'), 'IELTS')}
       ${noKey ? `<div class="card card-pad" style="margin-bottom:12px"><b>${I('info')}Đề này chưa chấm tự động được</b>
         <p class="small muted" style="margin:6px 0 10px">Bản ${esc(libItem.book || 'sách')} trên máy không kèm đáp án, web không tự đoán đáp án. Bạn ghi là đã làm thì web giữ các câu trả lời; sau này có đáp án thì mở lại bài này trong Lịch sử, gõ vào là web chấm. Bạn có sẵn đáp án thì gõ ngay ở ô bên dưới.</p>
         <button type="button" class="btn primary" data-act="no-key">${I('check')}Ghi là đã làm</button></div>` : ''}
@@ -6746,7 +6746,8 @@
       : a.bookBand !== null && a.bookBand !== undefined
         ? `<div class="v">${C.ieltsBandText(a.bookBand)}</div><div class="s">theo bảng trong sách · ước tính ielts.org ${est === null ? 'dưới 5.0' : C.ieltsBandText(est)}</div>`
         : `<div class="v">${est === null ? '&lt; 5.0' : C.ieltsBandText(est)}</div><div class="s">ước tính theo mốc ielts.org</div>`;
-    const over = a.total === sd.questions && a.seconds > sd.minutes * 60;
+    const limMin = C.ieltsLimitMin(a.skill, null, attLib && attLib.audioAt), limTxt = String(limMin).replace('.', ',') + ' phút';
+    const over = a.total === sd.questions && a.seconds > limMin * 60;
     const typeStats = C.ieltsAttemptTypeStats(ie, a);
     const causes = C.ieltsCausesFor(a.skill);
     const wrongRows = (a.wrong || []).map(w => {
@@ -6761,7 +6762,7 @@
       <div class="grid cols-3">
         <div class="card stat-mini"><div class="k">${I('check')}Câu đúng</div>${a.noKey ? `<div class="v">—</div><div class="s">đã trả lời ${Object.values(a.answers || {}).filter(x => String(x || '').trim()).length} câu, chưa chấm</div>` : `<div class="v">${a.raw} <small>/ ${a.total}</small></div><div class="s">${(a.wrong || []).length} câu sai hoặc bỏ trống</div>`}</div>
         <div class="card stat-mini"><div class="k">${I('gauge')}Band</div>${bandHtml}</div>
-        <div class="card stat-mini"><div class="k">${I('timer')}Thời gian</div><div class="v">${fmtTime(a.seconds * 1000)}</div><div class="s">${over ? 'quá ' + fmtTime((a.seconds - sd.minutes * 60) * 1000) + ' so với ' + sd.minutes + ' phút' : (a.total < sd.questions ? 'luyện theo phần' : 'trong ' + sd.minutes + ' phút')}</div></div>
+        <div class="card stat-mini"><div class="k">${I('timer')}Thời gian</div><div class="v">${fmtTime(a.seconds * 1000)}</div><div class="s">${over ? 'quá ' + fmtTime((a.seconds - limMin * 60) * 1000) + ' so với ' + limTxt : (a.total < sd.questions ? 'luyện theo phần' : 'trong ' + limTxt)}</div></div>
       </div>
       ${ieAttRoadmapHtml(a, inMock)}${ieAttWordsHtml(a)}
       ${needCheck ? `<div class="card card-pad" style="margin-top:12px"><b>${I('sparkles')}Đáp án do AI đọc từ trang sách, bạn soát lại giúp</b>
