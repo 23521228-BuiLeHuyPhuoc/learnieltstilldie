@@ -3607,3 +3607,65 @@ Cách sửa:
 **Đã thử** trên bản sao dữ liệu (cổng 8815): mở cả 133 chủ điểm ở bề ngang 375, không lỗi JavaScript, không tràn ngang. Chưa thử: chế độ tối và phần AI trong "Luyện thêm".
 
 **Test:** `tests/bai-ngu-phap.test.js`. Vận hành: chỉ là `js/`, `css/` và dữ liệu tĩnh nên F5 là đủ.
+
+
+## Học hết kho trước 30/09/2027, kho đề và bài học tăng, giao diện một việc chính (2026-12-22)
+
+**Vì sao:** người dùng thấy mỗi ngày học ít (11 từ mới), ngữ pháp và bài học không vào kế hoạch, hộp 1 đầy mãi, bài tập từ mới lặp và đoán được, bốn kỹ năng ít đề, trang dài tràn lan. Năm phiên Claude chia việc theo `docs/chia-viec-22-12.md`, mỗi phiên một nhánh `viec/<gói>`, phiên điều phối gộp.
+
+**Chia lịch (`js/core.js`):**
+- Phần mỗi ngày tính ngược từ kho còn lại và hạn xong: `coverBy` (bài học 28/02, ngữ pháp 30/04, từ vựng 31/08, đề 30/09/2027; đổi mốc sẵn sàng thi trong Cài đặt thì hạn đổi theo), `coverShare`, `coveragePlan`. Thêm nội dung vào kho thì phần mỗi ngày tự tăng, không phải sửa gì.
+- `planV` 10. Bước mới: `hop1` (Dọn hộp 1), `ielts_bai` (bài chưa học, lấy từ `lessonQueue` xen kẽ bằng `lessonMix`), `on_tap_ie` (ôn mục IELTS, `ieltsReviewTarget` 8–15 mục theo số tồn). `on_tap` chỉ còn phần Sự nghiệp.
+- Ngữ pháp tách suất bài mới khỏi suất ôn, đi từ dễ tới khó theo CEFR (`grammarQueue`, `grammarTagLevels`).
+- Trang Tiến độ và cột phải trang Học hôm nay cho xem từng kho đã học bao nhiêu, ngày dự kiến xong.
+- `tests/chia-lich.test.js` có phép thử 283 ngày: ngữ pháp và bài học hết trước mốc, không ngày nào trống.
+
+**Từ vựng:** số từ mới tính ngược từ lộ trình, 60 ngày cuối chỉ ôn. Từ đến hạn dồn lại thì mỗi ngày dọn thêm một phần ba chỗ dồn, hết từ mới thì dọn hết, tổng không quá 120 phút (`vocabBudgetPlan`). Lộ trình thêm từ B2–C1 của English Vocabulary Profile và 40 động từ Writing (`server/evp-albums.js`). Học từ mới luyện trộn nhiều từ, mỗi lần gặp một dạng và một câu khác (bộ câu `vt*` trong `js/core.js`). Đáp án không lộ qua chữ hoa, a/an, từ gốc hay số chữ (`tests/tu-vung-bai-tap.test.js`). Màn Hộp 1 (`#/tu-vung/hop-1`) hỏi tới khi đạt trong ngày; đúng ngay là lên hộp 2, đã sai thì phải đúng hai câu liền.
+
+**Kho đề:** `de.json` của từng cuốn khai được trang, đáp án, dạng câu, đoạn audio từng Part, đề không có đáp án. Bản nháp do phiên kho đề soạn nằm ở `data/user/ielts-de-nhap/`; `node scripts/dat-de-json.js` xem trước, thêm `--ghi` để chép vào thư mục sách (không đè file nào). Đề Cambridge 15 trở lên vẫn chỉ để thi thử. Trang Kho đề của mỗi kỹ năng ghi ngay có bao nhiêu, đã làm bao nhiêu. Thêm Đề đọc 3 và Đề nghe 3 tự soạn (40 câu mỗi đề, chữa từng câu), có dạng điền sơ đồ.
+
+**Bài học:** bài kỹ năng tự soạn ở `data/ielts/bai-hoc/*.json` (trang `#/ielts/bai-hoc`), cùng định dạng với bài ngữ pháp, dựng mục lục bằng `node scripts/build-bai-ngu-phap.js`. `docs/kiem-ke-pdf.md` ghi từng PDF và unit đã thành bài nào, `docs/viec-lam-tiep.md` ghi phần chưa tách.
+
+**Nhãn độ khó:** trường `level` `{ cefr, band, why }`, vẽ bằng `lvHtml`. `why` ghi căn cứ (English Grammar Profile, English Vocabulary Profile, band descriptors). Không tìm được căn cứ thì ghi `noLevel`, không đoán. Từ vựng lẻ chỉ có cấp CEFR. Bài chiến thuật theo dạng câu không có nhãn vì IELTS không xếp độ khó theo dạng câu. Quy đổi CEFR sang band theo ielts.org.
+
+**Giao diện:** theo các luật của Impeccable (github.com/pbakaus/impeccable), không cài gói nào. Mỗi trang một nút chính, việc kế tiếp đứng đầu (khối `.ly-next`), phần tra cứu gập lại (`foldSections`, `.pg-fold`, `snMore`), danh sách một dòng thay cho thẻ to. Tiêu đề có số đếm thì đặt `data-fold` để nhớ trạng thái mở. Khung 1280 px: Từ vựng 5.177 → 995, Ngữ pháp 13.626 → 2.607, Phỏng vấn 25.193 → 1.820, Bài học 4.138 → 762.
+
+**Lỗi ẩn đã sửa trong đợt này:**
+- Quét thư mục sách mất 2,5–5,5 giây mỗi lần làm Kho đề trắng trang; nay 0,6 giây.
+- Câu sai của đề tự soạn và bài học tới hạn không vào bước Ôn tập.
+- Nút "Giảm một nửa": nhãn vẫn ghi số cũ, và hiện cả ở bước chỉ có 1 việc nên mất lượt đổi mà không bớt gì.
+- Đang viết dở mà mở đề khác trong Kho đề thì web mở lại bài dở, không báo.
+- AI đọc từ vựng trong sách nhận nguyên cuốn 200 trang nên báo không thấy bài.
+- F5 hoặc đóng trang ngay sau khi gõ thì mất đoạn vừa gõ: dữ liệu khoảng 3 MB không gửi kịp lúc trang đóng. Giờ web ghi phần khác bản đã lưu vào `localStorage`, lần mở sau áp lại, không đè chỗ server hoặc tab khác vừa đổi (`C.unsavedDiff`, `C.unsavedApply`, `stashUnsaved`, `restoreUnsaved`).
+- Chữ đang gõ ở Viết câu, tự sửa câu, Sổ lỗi, câu sai Nghe/Đọc, Paraphrase, Phỏng vấn theo CV, Luồng dự án và Xưởng Thuật toán giữ được qua F5 (`keepTyping`, `nhap`).
+- Bấm đúp hay giữ Enter làm trôi mất phần giải thích: cú bấm thứ hai rơi vào nút vừa thế chỗ thì bỏ (`C.strayPress`, chặn chung cho cả web).
+- Học xong một lượt từ mới rồi bấm "Học bài tiếp" thì nút Bắt đầu bị khóa tới khi F5. Mỗi lượt tối đa 12 từ nên ngày 16 từ là dính.
+- Địa chỉ có dấu `%` hỏng làm trang đứng yên. Trang Tiến độ tràn ngang ở cửa sổ 1000 px.
+- Dò kho sách mỗi lần mở trang IELTS xếp lại cùng một thư mục nghe cho từng bài, nay chỉ xếp một lần (`ieltsManifestTests`: 1.006 ms còn 42 ms lúc máy bận, kết quả giống hệt).
+- 30 bài ngữ pháp mức A1–A2 không hiện nhãn; nay ghi "Cơ bản · dưới band 4.0" vì bảng của ielts.org bắt đầu từ B1 = 4.0.
+
+**Số liệu sau đợt này:**
+- Lộ trình từ vựng 7.661 từ và cụm, còn 6.592. Trong đó khoảng 3.500 là từ chưa biết, nên mỗi ngày 16 từ mới, xong đầu tháng 8/2027.
+- 148 chủ điểm và 136 bài ngữ pháp (1.106 câu), 64 bài kỹ năng (532 câu), 19 bài chiến thuật, 17 bài Writing/Speaking.
+- Kho đề đang mở: Nghe 144 Part, Đọc 105 Passage, Viết 74 bài, Nói 36 bộ. Đặt thêm 17 đề nháp thì thành 212 / 156 / 108 / 53.
+- Giả lập từ 22/12/2026 tới 30/09/2027 trên bản sao dữ liệu: ngữ pháp, bài học, đề Nghe và Đọc đều hết trước mốc. Từ đến hạn bị dồn cao nhất cuối tháng 7: nhớ 85% thì 57 từ, 70% thì 302, 62% (mức đo được lúc này) thì 1.102; tới cuối tháng 9 còn 0, 0 và 42. Nhớ 60% thì còn 451 cuối tháng 9, lúc đó phải bớt từ mới hoặc tăng phút.
+
+**Đã thử:**
+- Đủ 72 file trong `tests/` trên bản gộp cuối (e0ae71f), không dòng `✗` nào; `check-content` hợp lệ.
+- Trên bản sao dữ liệu thật (cổng 8824, 8825, tắt AI): 45 trang chính ở bề ngang 1280, 768, 375, sáng và tối; hơn 1.100 lượt trang chi tiết; bấm ngẫu nhiên trên 86 trang. Không lỗi JavaScript.
+- Giao diện mới chạy với server cũ (F5 trước khi khởi động lại): 44 trang, không lỗi. Chỉ thiếu câu Hộp 1 do AI soạn và đáp án khai trong `de.json`.
+- Gõ xong F5 ngay ở bài Writing, Viết câu, Paraphrase: chữ còn nguyên.
+
+**AI thật (Gemini):** thẻ từ mới, câu luyện Hộp 1 (`word_drills`, đọc khoảng 48 câu, thấy 1 câu sai) và Luyện đọc đủ sáu dạng mới. Đóng tab lúc AI đang soạn thì bài nằm lại trong kho cho lần sau.
+
+**Chưa thử:**
+- Mở PDF và nghe audio từ Tủ sách, ghi âm thật, điện thoại thật.
+- Giọng Kokoro đọc hết Đề nghe 3 (Part 1 đã đọc được). Hai đề tự soạn mới chưa ai làm trọn ngoài một Passage.
+- 17 đề nháp: đã đối chiếu trang, đáp án, đoạn nghe, nhưng chưa đặt vào thư mục sách thật.
+
+**Để đợt sau:**
+- Cambridge 1–9 (đã đọc chữ bằng OCR, chưa khai trang).
+- Nhãn độ khó cho từng đề luyện. Hiện chỉ bài học có nhãn.
+- Khoảng một nửa câu từ mới chưa có phương án nhiễu gần nghĩa hay gần mặt chữ, vì sổ mới có khoảng 400 từ có nghĩa. Số này tự tăng khi học thêm từ.
+
+**Vận hành:** `server/` có đổi nên phải khởi động lại 8777 mới đủ tính năng. Đặt 17 đề mới: `node scripts/dat-de-json.js` xem trước, đúng rồi thêm `--ghi`.
