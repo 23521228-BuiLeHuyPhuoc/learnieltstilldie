@@ -4185,6 +4185,1414 @@
      "url": "https://dictionary.cambridge.org/dictionary/english/hand-in-hand"
     }
    ]
+  },
+  {
+   "id": "tv-ta-noi-chon",
+   "skill": "tu-vung",
+   "title": "Tả nơi chốn: rộng hẹp, ồn yên, nhanh chậm",
+   "lead": "Part 2 hay bảo tả một nơi bạn thích. Chọn đúng một tính từ và một động từ là người nghe thấy được khung cảnh.",
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: packed, vast, vivid, wander, rush ở B2; spacious, stroll ở C1"
+   },
+   "sections": [
+    {
+     "h": "Rộng hay chật",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Từ",
+         "Nghĩa"
+        ],
+        "rows": [
+         [
+          "**spacious**",
+          "rộng rãi, thoải mái (phòng, nhà)"
+         ],
+         [
+          "**vast**",
+          "mênh mông"
+         ],
+         [
+          "**cramped**",
+          "chật, thiếu chỗ"
+         ],
+         [
+          "**packed**",
+          "đông nghẹt người"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Người và xe di chuyển",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Từ",
+         "Nghĩa"
+        ],
+        "rows": [
+         [
+          "**stroll**",
+          "đi dạo thong thả"
+         ],
+         [
+          "**wander**",
+          "đi lang thang, không đích rõ"
+         ],
+         [
+          "**rush**",
+          "đi vội"
+         ],
+         [
+          "**crawl**",
+          "nhích từng chút (xe cộ)"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Âm thanh và màu sắc",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "The street is **quiet** after ten.",
+         "vi": "ít tiếng ồn"
+        },
+        {
+         "en": "The hall went **silent**.",
+         "vi": "im hẳn"
+        },
+        {
+         "en": "The market is full of **vivid** colours.",
+         "vi": "màu tươi, mạnh"
+        },
+        {
+         "en": "The walls are **pale** green.",
+         "vi": "màu nhạt"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Ghép thành một đoạn nói",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "My favourite cafe is small but not **cramped**. On Sunday mornings I **stroll** there with a book."
+        },
+        {
+         "en": "By noon the place is **packed**, so I leave before the lunch **rush**."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỗi cần tránh",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "The room has a lot of spaces.",
+         "right": "The room has a lot of space.",
+         "why": "Space nghĩa là chỗ trống thì không đếm được."
+        },
+        {
+         "wrong": "We wandered quickly to the station.",
+         "right": "We rushed to the station.",
+         "why": "Wander là đi chậm, không đích."
+        },
+        {
+         "wrong": "The bus was packed of people.",
+         "right": "The bus was packed with people.",
+         "why": "Packed with."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "Six of us shared one small room. It was really ___.",
+     "options": [
+      "vast",
+      "spacious",
+      "cramped"
+     ],
+     "answer": [
+      "cramped"
+     ],
+     "why": "Chật, thiếu chỗ: cramped."
+    },
+    {
+     "type": "mcq",
+     "q": "Their new flat is bright and ___, with room for a big table.",
+     "options": [
+      "spacious",
+      "packed",
+      "cramped"
+     ],
+     "answer": [
+      "spacious"
+     ],
+     "why": "Rộng rãi: spacious."
+    },
+    {
+     "type": "mcq",
+     "q": "We had no plan, so we just ___ around the old town.",
+     "options": [
+      "wandered",
+      "crawled",
+      "rushed"
+     ],
+     "answer": [
+      "wandered"
+     ],
+     "why": "Đi không đích rõ: wander."
+    },
+    {
+     "type": "mcq",
+     "q": "There was an accident, and traffic ___ along for an hour.",
+     "options": [
+      "strolled",
+      "rushed",
+      "crawled"
+     ],
+     "answer": [
+      "crawled"
+     ],
+     "why": "Xe nhích từng chút: crawl."
+    },
+    {
+     "type": "mcq",
+     "q": "I was late, so I ___ to the airport.",
+     "options": [
+      "wandered",
+      "rushed",
+      "strolled"
+     ],
+     "answer": [
+      "rushed"
+     ],
+     "why": "Đi vội: rush."
+    },
+    {
+     "type": "gap",
+     "q": "The stadium was packed ___ fans.",
+     "answer": [
+      "with"
+     ],
+     "why": "Packed with."
+    },
+    {
+     "type": "mcq",
+     "q": "The artist uses ___ reds and yellows that catch your eye.",
+     "options": [
+      "silent",
+      "pale",
+      "vivid"
+     ],
+     "answer": [
+      "vivid"
+     ],
+     "why": "Màu tươi, mạnh: vivid."
+    },
+    {
+     "type": "fix",
+     "q": "This desk takes up too much spaces.",
+     "answer": [
+      "This desk takes up too much space."
+     ],
+     "why": "Space ở đây không đếm được."
+    },
+    {
+     "type": "mcq",
+     "q": "After dinner we like to ___ along the river and chat.",
+     "options": [
+      "crawl",
+      "stroll",
+      "rush"
+     ],
+     "answer": [
+      "stroll"
+     ],
+     "why": "Đi dạo thong thả: stroll."
+    }
+   ],
+   "go": {
+    "label": "Nói thử một bài Part 2",
+    "href": "#/ielts/speaking/lam?part=2&nguon=sach&de=tiep"
+   },
+   "sources": [
+    {
+     "label": "Oxford Learner’s Dictionaries: spacious",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/spacious"
+    },
+    {
+     "label": "Cambridge Dictionary: cramped",
+     "url": "https://dictionary.cambridge.org/dictionary/english/cramped"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: packed",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/packed"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: space",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/space_1"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: stroll",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/stroll_1"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: wander",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/wander_1"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: vivid",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/vivid"
+    }
+   ]
+  },
+  {
+   "id": "tv-doi-thuong",
+   "skill": "tu-vung",
+   "title": "Phrasal verb trong đời thường: nhà cửa, vận động, bí mật",
+   "lead": "Part 1 hỏi về nhà ở, thói quen, bạn bè. Có mấy cụm này, bạn khỏi dùng mãi clean, do exercise, tell a secret.",
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: put up (dựng, lắp), give away (lộ bí mật) ở B2; settle in, cover up ở C1"
+   },
+   "sections": [
+    {
+     "h": "Nhà cửa",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Cụm",
+         "Nghĩa"
+        ],
+        "rows": [
+         [
+          "**settle in**",
+          "quen dần với chỗ ở hoặc chỗ làm mới"
+         ],
+         [
+          "**put up**",
+          "lắp lên tường, dựng lên"
+         ],
+         [
+          "**tidy up**",
+          "dọn cho gọn"
+         ],
+         [
+          "**throw out**",
+          "vứt đồ không cần nữa"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Vận động và sức khỏe",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "I always **warm up** before I run.",
+         "vi": "khởi động"
+        },
+        {
+         "en": "The vaccine helped to **wipe out** the disease.",
+         "vi": "xóa sổ hoàn toàn"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Bí mật và sự thật",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Cụm",
+         "Nghĩa"
+        ],
+        "rows": [
+         [
+          "**give away** a secret",
+          "làm lộ"
+         ],
+         [
+          "**cover up** a mistake",
+          "che giấu"
+         ],
+         [
+          "**own up to** a mistake",
+          "tự nhận lỗi"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Dùng khi nói Part 1",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "I moved here in May, and it took me a month to **settle in**."
+        },
+        {
+         "en": "I **tidy up** my room every Sunday."
+        },
+        {
+         "en": "My sister can't keep a secret. She always **gives** it **away**."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỗi cần tránh",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "He owned up his mistake.",
+         "right": "He owned up to his mistake.",
+         "why": "Own up to + lỗi."
+        },
+        {
+         "wrong": "Please throw out it.",
+         "right": "Please throw it out.",
+         "why": "It đứng giữa throw và out."
+        },
+        {
+         "wrong": "I settled in quickly my new school.",
+         "right": "I settled in quickly at my new school.",
+         "why": "Settle in rồi mới tới at + nơi."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "It took her a few weeks to ___ in at her new office.",
+     "options": [
+      "wipe",
+      "settle",
+      "own"
+     ],
+     "answer": [
+      "settle"
+     ],
+     "why": "Quen chỗ mới: settle in."
+    },
+    {
+     "type": "mcq",
+     "q": "Players should ___ up before a match.",
+     "options": [
+      "cover",
+      "own",
+      "warm"
+     ],
+     "answer": [
+      "warm"
+     ],
+     "why": "Khởi động: warm up."
+    },
+    {
+     "type": "mcq",
+     "q": "The manager tried to ___ up the mistake, but a reporter found out.",
+     "options": [
+      "warm",
+      "cover",
+      "tidy"
+     ],
+     "answer": [
+      "cover"
+     ],
+     "why": "Che giấu: cover up."
+    },
+    {
+     "type": "mcq",
+     "q": "Please don't ___ away the ending. I haven't seen the film yet.",
+     "options": [
+      "give",
+      "throw",
+      "put"
+     ],
+     "answer": [
+      "give"
+     ],
+     "why": "Làm lộ: give away."
+    },
+    {
+     "type": "gap",
+     "q": "My dad put ___ some shelves in the kitchen.",
+     "answer": [
+      "up"
+     ],
+     "why": "Lắp lên tường: put up."
+    },
+    {
+     "type": "gap",
+     "q": "In the end he owned up ___ breaking the window.",
+     "answer": [
+      "to"
+     ],
+     "why": "Own up to + V-ing."
+    },
+    {
+     "type": "fix",
+     "q": "These shoes are old. I will throw out them.",
+     "answer": [
+      "These shoes are old. I will throw them out."
+     ],
+     "why": "Them đứng giữa throw và out."
+    },
+    {
+     "type": "fix",
+     "q": "She owned up her mistake.",
+     "answer": [
+      "She owned up to her mistake."
+     ],
+     "why": "Own up to + lỗi."
+    },
+    {
+     "type": "mcq",
+     "q": "Doctors hope to ___ out this disease within ten years.",
+     "options": [
+      "give",
+      "wipe",
+      "throw"
+     ],
+     "answer": [
+      "wipe"
+     ],
+     "why": "Xóa sổ: wipe out."
+    }
+   ],
+   "go": {
+    "label": "Nói thử một bài Part 1",
+    "href": "#/ielts/speaking/lam?part=1&nguon=sach&de=tiep"
+   },
+   "sources": [
+    {
+     "label": "Cambridge Dictionary: settle in",
+     "url": "https://dictionary.cambridge.org/dictionary/english/settle-in"
+    },
+    {
+     "label": "Cambridge Dictionary: put up",
+     "url": "https://dictionary.cambridge.org/dictionary/english/put-up"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: warm up",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/warm-up_1"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: tidy up",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/tidy-up"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: give away",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/give-away"
+    },
+    {
+     "label": "Cambridge Dictionary: cover up",
+     "url": "https://dictionary.cambridge.org/dictionary/english/cover-up"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: own up",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/own-up"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: wipe out",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/wipe-out"
+    }
+   ]
+  },
+  {
+   "id": "tv-anh-my",
+   "skill": "tu-vung",
+   "title": "Anh–Anh hay Anh–Mỹ, và cách gọi không phân biệt nam nữ",
+   "lead": "IELTS nhận cả hai kiểu Anh và Mỹ. Bạn chỉ cần viết đúng, và trong một bài thì giữ một kiểu.",
+   "noLevel": "Từ điển và English Vocabulary Profile không xếp cấp cho chuyện chọn kiểu Anh hay kiểu Mỹ, nên bài này không gắn nhãn.",
+   "sections": [
+    {
+     "h": "Cùng một thứ, hai cách gọi",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Anh",
+         "Mỹ"
+        ],
+        "rows": [
+         [
+          "**lift**",
+          "**elevator**"
+         ],
+         [
+          "**film**",
+          "**movie**"
+         ],
+         [
+          "**chips**",
+          "**fries**"
+         ],
+         [
+          "**centre**, **theatre**",
+          "**center**, **theater**"
+         ],
+         [
+          "**colour**",
+          "**color**"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Trong bài thi IELTS",
+     "blocks": [
+      {
+       "list": [
+        "Listening, Reading, Writing đều nhận chính tả Anh và Mỹ.",
+        "Viết sai chính tả thì vẫn mất điểm.",
+        "Bài Writing nên chọn một kiểu từ đầu tới cuối."
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Gọi nghề nghiệp cho trung tính",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Cách cũ",
+         "Nên dùng"
+        ],
+        "rows": [
+         [
+          "fireman",
+          "**firefighter**"
+         ],
+         [
+          "policeman",
+          "**police officer**"
+         ],
+         [
+          "chairman",
+          "**chair**, **chairperson**"
+         ],
+         [
+          "man-made",
+          "**artificial**"
+         ],
+         [
+          "mankind",
+          "**human beings**, **people**"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "They cho một người",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "A student can bring **their** own laptop.",
+         "vi": "không rõ nam hay nữ"
+        }
+       ]
+      },
+      {
+       "p": "Có người vẫn chưa quen cách này. Đổi sang số nhiều thì chắc hơn: Students can bring their own laptops."
+      }
+     ]
+    },
+    {
+     "h": "E.g. và i.e.",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Viết tắt",
+         "Nghĩa",
+         "Khi nói"
+        ],
+        "rows": [
+         [
+          "**e.g.**",
+          "ví dụ như",
+          "for example"
+         ],
+         [
+          "**i.e.**",
+          "tức là",
+          "that is"
+         ]
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "Bài của bạn đã viết colour và centre. Chọn chữ cùng kiểu.",
+     "options": [
+      "elevator",
+      "theater",
+      "theatre"
+     ],
+     "answer": [
+      "theatre"
+     ],
+     "why": "Colour, centre, theatre cùng kiểu Anh."
+    },
+    {
+     "type": "mcq",
+     "q": "Người Mỹ gọi lift là gì?",
+     "options": [
+      "chips",
+      "film",
+      "elevator"
+     ],
+     "answer": [
+      "elevator"
+     ],
+     "why": "Lift là kiểu Anh, elevator là kiểu Mỹ."
+    },
+    {
+     "type": "mcq",
+     "q": "Chọn cách gọi không phân biệt nam nữ.",
+     "options": [
+      "firefighter",
+      "fireman",
+      "policeman"
+     ],
+     "answer": [
+      "firefighter"
+     ],
+     "why": "Firefighter dùng cho mọi người."
+    },
+    {
+     "type": "mcq",
+     "q": "Every driver must show ___ licence at the gate.",
+     "options": [
+      "them",
+      "their",
+      "theirs"
+     ],
+     "answer": [
+      "their"
+     ],
+     "why": "Their + danh từ, dùng được cho một người."
+    },
+    {
+     "type": "mcq",
+     "q": "Chọn cặp cùng kiểu Mỹ.",
+     "options": [
+      "movie, colour",
+      "film, color",
+      "movie, color"
+     ],
+     "answer": [
+      "movie, color"
+     ],
+     "why": "Movie và color đều là kiểu Mỹ."
+    },
+    {
+     "type": "mcq",
+     "q": "Some fruits, ___ mangoes and bananas, grow well here.",
+     "options": [
+      "that is",
+      "i.e.",
+      "e.g."
+     ],
+     "answer": [
+      "e.g."
+     ],
+     "why": "Mangoes và bananas là ví dụ: e.g."
+    },
+    {
+     "type": "mcq",
+     "q": "The course is free for minors, ___ people under 18.",
+     "options": [
+      "i.e.",
+      "for example",
+      "e.g."
+     ],
+     "answer": [
+      "i.e."
+     ],
+     "why": "Phần sau giải thích lại chữ minors: i.e."
+    },
+    {
+     "type": "mcq",
+     "q": "Từ nào thay được cho man-made trong a man-made lake?",
+     "options": [
+      "natural",
+      "human",
+      "artificial"
+     ],
+     "answer": [
+      "artificial"
+     ],
+     "why": "Man-made: artificial."
+    },
+    {
+     "type": "mcq",
+     "q": "Câu nào đúng về chính tả trong IELTS?",
+     "options": [
+      "Kiểu Anh và kiểu Mỹ đều được nhận",
+      "Chỉ nhận kiểu Mỹ",
+      "Chỉ nhận kiểu Anh"
+     ],
+     "answer": [
+      "Kiểu Anh và kiểu Mỹ đều được nhận"
+     ],
+     "why": "IELTS nhận cả hai kiểu."
+    }
+   ],
+   "go": {
+    "label": "Viết thử một bài Task 2",
+    "href": "#/ielts/writing/lam?task=2&nguon=sach&de=tiep"
+   },
+   "sources": [
+    {
+     "label": "Cambridge Grammar: British and American English",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/british-and-american-english"
+    },
+    {
+     "label": "British Council LearnEnglish: British English và American English",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/british-english-american-english"
+    },
+    {
+     "label": "ielts.org: Guide for teachers",
+     "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-for-teachers/ielts-teachers-guide.pdf"
+    },
+    {
+     "label": "IDP IELTS: British vs. American English",
+     "url": "https://ielts.idp.com/canada/prepare/article-british-vs-american-english"
+    },
+    {
+     "label": "Cambridge Grammar: nouns and gender",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/nouns-and-gender"
+    },
+    {
+     "label": "Cambridge Grammar: sexist language",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/sexist-language"
+    },
+    {
+     "label": "Cambridge Grammar: abbreviations",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/abbreviations-initials-and-acronyms"
+    }
+   ]
+  },
+  {
+   "id": "tv-join-attend",
+   "skill": "tu-vung",
+   "title": "Join, attend, provide và các từ chỉ thời gian",
+   "lead": "Toàn từ quen, nhưng chọn nhầm là câu nghe lạ ngay. Bài này gỡ mấy cặp hay lẫn khi viết về trường học và công việc.",
+   "noLevel": "English Vocabulary Profile bản B2–C1 chỉ có duration (C1), không có attend, join, provide, nên chưa đủ căn cứ để gắn nhãn.",
+   "sections": [
+    {
+     "h": "Join, attend, take part in",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Từ",
+         "Dùng khi"
+        ],
+        "rows": [
+         [
+          "**join**",
+          "thành thành viên: join a club, join a gym"
+         ],
+         [
+          "**attend**",
+          "tới dự, đi học: attend a course, attend a meeting"
+         ],
+         [
+          "**go to**",
+          "như attend, nhưng thân mật hơn"
+         ],
+         [
+          "**take part in**",
+          "tham gia hoạt động: take part in a race"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Provide và give",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "The school **provides** students **with** free lunches.",
+         "vi": "provide + người + with + đồ"
+        },
+        {
+         "en": "The city **provides** free buses **for** older people.",
+         "vi": "provide + đồ + for + người"
+        },
+        {
+         "en": "She **gave** me a pen.",
+         "vi": "đưa tận tay, nói thân mật"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Từ chỉ thời gian",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Cụm",
+         "Nghĩa"
+        ],
+        "rows": [
+         [
+          "working **hours**, opening **hours**",
+          "giờ làm, giờ mở cửa"
+         ],
+         [
+          "a long **period of time**",
+          "một quãng thời gian dài"
+         ],
+         [
+          "for the **duration of** the flight",
+          "suốt chuyến bay"
+         ],
+         [
+          "the **latest** figures",
+          "số liệu mới nhất"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Nowadays, today",
+     "blocks": [
+      {
+       "p": "Hai từ này là trạng từ chỉ thời gian, không đứng trước danh từ. Muốn nói \"của ngày nay\" thì viết today's."
+      },
+      {
+       "ex": [
+        {
+         "en": "**Nowadays**, many people work from home."
+        },
+        {
+         "en": "**Today's** students need digital skills."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỗi cần tránh",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "I joined a cooking course last month.",
+         "right": "I attended a cooking course last month.",
+         "why": "Tới lớp học là attend."
+        },
+        {
+         "wrong": "She attended to the meeting.",
+         "right": "She attended the meeting.",
+         "why": "Attend không có to khi nghĩa là tới dự."
+        },
+        {
+         "wrong": "We waited for long time.",
+         "right": "We waited for a long time.",
+         "why": "Phải có a."
+        },
+        {
+         "wrong": "Most of the times, I walk to work.",
+         "right": "Most of the time, I walk to work.",
+         "why": "Time ở đây không có s."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "Two hundred people ___ the conference last week.",
+     "options": [
+      "attended",
+      "joined",
+      "provided"
+     ],
+     "answer": [
+      "attended"
+     ],
+     "why": "Tới dự sự kiện: attend."
+    },
+    {
+     "type": "mcq",
+     "q": "I want to get fit, so I have ___ a gym.",
+     "options": [
+      "attended",
+      "joined",
+      "taken part"
+     ],
+     "answer": [
+      "joined"
+     ],
+     "why": "Thành thành viên: join."
+    },
+    {
+     "type": "gap",
+     "q": "More than fifty schools took part ___ the project.",
+     "answer": [
+      "in"
+     ],
+     "why": "Take part in."
+    },
+    {
+     "type": "gap",
+     "q": "The library provides visitors ___ free internet access.",
+     "answer": [
+      "with"
+     ],
+     "why": "Provide + người + with."
+    },
+    {
+     "type": "mcq",
+     "q": "The museum's opening ___ are from nine to five.",
+     "options": [
+      "durations",
+      "hours",
+      "times of day"
+     ],
+     "answer": [
+      "hours"
+     ],
+     "why": "Giờ mở cửa: opening hours."
+    },
+    {
+     "type": "mcq",
+     "q": "Phones must be switched off for the ___ of the exam.",
+     "options": [
+      "hours",
+      "timing",
+      "duration"
+     ],
+     "answer": [
+      "duration"
+     ],
+     "why": "Suốt buổi thi: for the duration of."
+    },
+    {
+     "type": "mcq",
+     "q": "According to the ___ figures, sales are rising again.",
+     "options": [
+      "last",
+      "late",
+      "latest"
+     ],
+     "answer": [
+      "latest"
+     ],
+     "why": "Số liệu mới nhất: latest."
+    },
+    {
+     "type": "fix",
+     "q": "He attended to the meeting on Monday.",
+     "answer": [
+      "He attended the meeting on Monday."
+     ],
+     "why": "Bỏ to."
+    },
+    {
+     "type": "fix",
+     "q": "I have not seen her for long time.",
+     "answer": [
+      "I have not seen her for a long time.",
+      "I haven't seen her for a long time."
+     ],
+     "why": "For a long time."
+    },
+    {
+     "type": "fix",
+     "q": "Most of the times, the bus is late.",
+     "answer": [
+      "Most of the time, the bus is late."
+     ],
+     "why": "Most of the time."
+    }
+   ],
+   "go": {
+    "label": "Viết thử một bài Task 2",
+    "href": "#/ielts/writing/lam?task=2&nguon=sach&de=tiep"
+   },
+   "sources": [
+    {
+     "label": "Cambridge Grammar: join hay attend",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/word-choice-join-or-attend"
+    },
+    {
+     "label": "Cambridge Grammar: attend",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/word-patterns-attend"
+    },
+    {
+     "label": "Cambridge Grammar: take part",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/word-patterns-take-part"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: provide",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/provide"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: hour",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/hour"
+    },
+    {
+     "label": "Cambridge Dictionary: time",
+     "url": "https://dictionary.cambridge.org/dictionary/english/time"
+    },
+    {
+     "label": "Cambridge Grammar: last hay latest",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/word-choice-last-or-latest"
+    },
+    {
+     "label": "Cambridge Grammar: nowadays, these days, today",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/nowadays-these-days-or-today"
+    }
+   ]
+  },
+  {
+   "id": "tv-men-male",
+   "skill": "tu-vung",
+   "title": "Men hay male, Britain hay British",
+   "lead": "Task 1 hay so nam với nữ, nước này với nước kia. Nhầm danh từ với tính từ là sai ngay câu đầu.",
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: male, female dùng làm danh từ ở B2"
+   },
+   "sections": [
+    {
+     "h": "Người: danh từ và tính từ",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Danh từ",
+         "Tính từ"
+        ],
+        "rows": [
+         [
+          "**men**, **women**",
+          "**male**, **female**"
+         ],
+         [
+          "More **women** work in science now.",
+          "More **female** students study science now."
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Khi nào tránh females",
+     "blocks": [
+      {
+       "p": "Dùng females để gọi phụ nữ dễ bị coi là thiếu tôn trọng. Danh từ female, male hợp hơn khi nói về động vật hoặc trong văn bản kỹ thuật."
+      }
+     ]
+    },
+    {
+     "h": "Nước, tính từ, người",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Nước",
+         "Tính từ",
+         "Một người"
+        ],
+        "rows": [
+         [
+          "Britain",
+          "British",
+          "a British person"
+         ],
+         [
+          "France",
+          "French",
+          "a French person"
+         ],
+         [
+          "Thailand",
+          "Thai",
+          "a Thai"
+         ],
+         [
+          "Australia",
+          "Australian",
+          "an Australian"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Appearance, outlook, communication",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Từ",
+         "Nghĩa"
+        ],
+        "rows": [
+         [
+          "**appearance**",
+          "vẻ bên ngoài"
+         ],
+         [
+          "**outlook on life**",
+          "cách nhìn cuộc sống"
+         ],
+         [
+          "**communication**",
+          "việc trao đổi giữa người với người"
+         ],
+         [
+          "**communications**",
+          "hệ thống liên lạc: điện thoại, mạng"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Dùng trong Task 1",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "The chart compares the salaries of **male** and **female** teachers."
+        },
+        {
+         "en": "**British** workers had fewer days off than **French** workers."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỗi cần tránh",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "There are more females than males in this job.",
+         "right": "There are more women than men in this job.",
+         "why": "Nói về người thì dùng women, men."
+        },
+        {
+         "wrong": "Italy food is popular everywhere.",
+         "right": "Italian food is popular everywhere.",
+         "why": "Trước danh từ cần tính từ."
+        },
+        {
+         "wrong": "Parents need better communications with teachers.",
+         "right": "Parents need better communication with teachers.",
+         "why": "Trao đổi giữa người với người: không có s."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "The survey asked 300 ___ about their working hours.",
+     "options": [
+      "women",
+      "female",
+      "woman"
+     ],
+     "answer": [
+      "women"
+     ],
+     "why": "Cần danh từ số nhiều: women."
+    },
+    {
+     "type": "mcq",
+     "q": "The school hired two ___ teachers this year.",
+     "options": [
+      "man",
+      "men",
+      "male"
+     ],
+     "answer": [
+      "male"
+     ],
+     "why": "Trước teachers cần tính từ: male."
+    },
+    {
+     "type": "gap",
+     "q": "The company is based in the ___ capital, Paris. (France)",
+     "answer": [
+      "French"
+     ],
+     "why": "Tính từ của France."
+    },
+    {
+     "type": "gap",
+     "q": "My neighbour runs a ___ restaurant. (Thailand)",
+     "answer": [
+      "Thai"
+     ],
+     "why": "Tính từ của Thailand."
+    },
+    {
+     "type": "mcq",
+     "q": "New street lights improved the ___ of the square.",
+     "options": [
+      "appearance",
+      "outlook",
+      "communication"
+     ],
+     "answer": [
+      "appearance"
+     ],
+     "why": "Vẻ bên ngoài: appearance."
+    },
+    {
+     "type": "mcq",
+     "q": "Living abroad changed her ___ on life.",
+     "options": [
+      "appearance",
+      "looks",
+      "outlook"
+     ],
+     "answer": [
+      "outlook"
+     ],
+     "why": "Cách nhìn cuộc sống: outlook on life."
+    },
+    {
+     "type": "mcq",
+     "q": "Email is still our main means of ___ at work.",
+     "options": [
+      "communication",
+      "communicate",
+      "communications"
+     ],
+     "answer": [
+      "communication"
+     ],
+     "why": "Means of communication."
+    },
+    {
+     "type": "fix",
+     "q": "Britain weather changes quickly.",
+     "answer": [
+      "British weather changes quickly."
+     ],
+     "why": "Trước weather cần tính từ."
+    },
+    {
+     "type": "fix",
+     "q": "Good communications between friends is important.",
+     "answer": [
+      "Good communication between friends is important."
+     ],
+     "why": "Communication không có s."
+    }
+   ],
+   "go": {
+    "label": "Viết thử một bài Task 1",
+    "href": "#/ielts/writing/lam?task=1&nguon=sach&de=tiep"
+   },
+   "sources": [
+    {
+     "label": "Cambridge Grammar: female, feminine, male, masculine",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/female-or-feminine-male-or-masculine"
+    },
+    {
+     "label": "Cambridge Grammar: nationalities, countries",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/nationalities-languages-countries-and-regions"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: British",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/british"
+    },
+    {
+     "label": "Cambridge Dictionary: appearance",
+     "url": "https://dictionary.cambridge.org/dictionary/english/appearance"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: communication",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/communication"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: outlook",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/outlook"
+    }
+   ]
   }
  ]
 }

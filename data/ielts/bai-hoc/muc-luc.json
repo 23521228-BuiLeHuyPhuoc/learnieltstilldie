@@ -847,6 +847,70 @@
     ],
     "why": "English Vocabulary Profile: fair (khá lớn) ở C1; flood, a sharp rise ở B2"
    }
+  },
+  {
+   "id": "tv-ta-noi-chon",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Tả nơi chốn: rộng hẹp, ồn yên, nhanh chậm",
+   "n": 9,
+   "min": 7,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: packed, vast, vivid, wander, rush ở B2; spacious, stroll ở C1"
+   }
+  },
+  {
+   "id": "tv-doi-thuong",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Phrasal verb trong đời thường: nhà cửa, vận động, bí mật",
+   "n": 9,
+   "min": 7,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: put up (dựng, lắp), give away (lộ bí mật) ở B2; settle in, cover up ở C1"
+   }
+  },
+  {
+   "id": "tv-anh-my",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Anh–Anh hay Anh–Mỹ, và cách gọi không phân biệt nam nữ",
+   "n": 9,
+   "min": 7
+  },
+  {
+   "id": "tv-join-attend",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Join, attend, provide và các từ chỉ thời gian",
+   "n": 10,
+   "min": 9
+  },
+  {
+   "id": "tv-men-male",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Men hay male, Britain hay British",
+   "n": 9,
+   "min": 8,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: male, female dùng làm danh từ ở B2"
+   }
   }
  ]
 }
