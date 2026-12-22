@@ -3,7 +3,7 @@ const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { plan, write } = require('../scripts/dat-de-json.js');
+const { plan, write, planTypes, writeTypes } = require('../scripts/dat-de-json.js');
 
 let ok = 0;
 const t = (name, f) => { try { f(); ok++; } catch (e) { console.log('✗ ' + name + ' \n  ' + e.message); process.exitCode = 1; } };
@@ -16,6 +16,20 @@ const man = (extra) => JSON.stringify({ book: 'Bộ thử', tests: [
 ].concat(extra || []), ws: [{ ref: 'bt-t1', name: 'Bộ thử Test 1', pdf: 'Bo A/a.pdf', page: 9 }] });
 ['a.pdf', '1.mp3', '2.mp3', '3.mp3', '4.mp3'].forEach(f => put('ielts/Bo A/' + f, 'x'));
 
+t('dạng câu: chỉ điền câu còn trống, không sửa câu đã có, chạy lại thì thôi', () => {
+  const f = put('ielts-book-types.json', JSON.stringify({ 'reading:a': { t: 1, page: 9, types: { 1: 'headings', 2: 'headings' }, count: 2 }, 'reading:khac': { types: { 1: 'mcq' } } }));
+  put('ielts-de-nhap/dang-cau.json', JSON.stringify({ 'reading:a': [[2, 4, 'tfng']], 'listening:b': [[1, 10, 'form'], [11, 12, 'khong-co-dang-nay']] }));
+  const q = planTypes(dir);
+  assert.deepStrictEqual(q.items.map(x => [x.canon, x.before, x.after]), [['reading:a', 2, 4], ['listening:b', 0, 10]]);
+  assert.strictEqual(writeTypes(q), 2);
+  const now = JSON.parse(fs.readFileSync(f, 'utf8'));
+  assert.deepStrictEqual(now['reading:a'].types, { 1: 'headings', 2: 'headings', 3: 'tfng', 4: 'tfng' });
+  assert.strictEqual(now['reading:a'].page, 9);
+  assert.strictEqual(now['reading:a'].count, 4);
+  assert.deepStrictEqual(now['reading:khac'], { types: { 1: 'mcq' } });
+  assert.strictEqual(writeTypes(planTypes(dir)), 0);
+  fs.unlinkSync(path.join(dir, 'ielts-de-nhap/dang-cau.json'));
+});
 t('chưa có bản nháp thì không làm gì', () => assert.deepStrictEqual(plan(dir).items, []));
 t('bản nháp mới: đếm đúng, xem trước không ghi, --ghi mới chép', () => {
   put('ielts-de-nhap/Bo A/de.json', man());

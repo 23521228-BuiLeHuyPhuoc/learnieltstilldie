@@ -3,6 +3,8 @@
 //   node scripts/dat-de-json.js --ghi    chép thật (không bao giờ ghi đè file đã có)
 // Bản nháp nằm ở data/user/ielts-de-nhap/<tên thư mục sách>/de.json. Bản khai có đáp án của sách nên chỉ để trong data/user
 // (đã gitignore), không đưa lên git. Thư mục sách lấy theo Cài đặt (cambridgeDir), để trống thì là data/user/ielts.
+// data/user/ielts-de-nhap/dang-cau.json (nếu có): dạng câu đọc thêm cho đề đã có sẵn, { "<mã chuẩn của đề>": [[từ, đến, "dạng"], ...] }.
+// Chỉ điền câu còn trống trong ielts-book-types.json, không sửa câu đã có dạng.
 // Chỉ chạy --ghi khi Trạm học đang chạy bản hiểu secQ, audioAt, noKey (từ 22/12/2026): bản cũ quét vào thì phát sai đoạn nghe.
 const fs = require('fs');
 const path = require('path');
@@ -65,6 +67,32 @@ function tally(man, reads) {
   return c;
 }
 
+// Điền dạng câu còn thiếu: { file, items: [{ canon, add: số câu thêm, before, after, types }] }
+function planTypes(userDir) {
+  const from = path.join(folders(userDir).draft, 'dang-cau.json'), file = path.join(userDir, 'ielts-book-types.json');
+  const read = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, '')); } catch (e) { if (e.code === 'ENOENT') return {}; throw new Error('Không đọc được ' + f + ': ' + e.message); } };
+  const draft = read(from), now = read(file);
+  const items = Object.keys(draft).map(canon => {
+    const sk = canon.split(':')[0] === 'reading' ? 'reading' : 'listening';
+    const more = Core.ieltsTypesFromRanges((draft[canon] || []).map(r => ({ from: r[0], to: r[1], type: r[2] })), sk);
+    const had = (now[canon] && now[canon].types) || {};
+    const types = Object.assign({}, more, had);
+    return { canon, before: Object.keys(had).length, after: Object.keys(types).length, add: Object.keys(types).length - Object.keys(had).length, types };
+  });
+  return { file, items };
+}
+function writeTypes(q) {
+  const todo = q.items.filter(x => x.add > 0);
+  if (!todo.length) return 0;
+  let now = {};
+  try { now = JSON.parse(fs.readFileSync(q.file, 'utf8').replace(/^\uFEFF/, '')); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+  todo.forEach(x => { now[x.canon] = Object.assign({ t: Date.now(), found: true }, now[x.canon], { types: x.types, ranges: Core.ieltsRangesFromTypes(x.types), count: x.after }); });
+  const tmp = q.file + '.tmp-' + process.pid;
+  fs.writeFileSync(tmp, JSON.stringify(now));
+  fs.renameSync(tmp, q.file);
+  return todo.length;
+}
+
 function write(p) {
   return p.items.filter(it => it.status === 'moi').map(it => {
     fs.copyFileSync(it.from, it.to, fs.constants.COPYFILE_EXCL);   // có file rồi thì báo lỗi, không đè
@@ -74,9 +102,10 @@ function write(p) {
 
 function main(argv) {
   const go = argv.includes('--ghi');
-  const p = plan(process.env.TRAM_USER_DIR || path.join(ROOT, 'data', 'user'));
+  const userDir = process.env.TRAM_USER_DIR || path.join(ROOT, 'data', 'user');
+  const p = plan(userDir), q = planTypes(userDir);
   console.log('Bản nháp: ' + p.draft + '\nThư mục sách: ' + p.books);
-  if (!p.items.length) { console.log('Không có bản nháp nào.'); return 0; }
+  if (!p.items.length && !q.items.length) { console.log('Không có bản nháp nào.'); return 0; }
   const ST = { moi: go ? 'chép vào' : 'sẽ chép vào', 'da-co': 'đã có, giống hệt, bỏ qua', khac: 'ĐÃ CÓ FILE KHÁC, không đè', loi: 'LỖI, không chép' };
   p.items.forEach(it => {
     console.log('\n' + it.name + ': ' + ST[it.status] + (it.status === 'moi' || it.status === 'khac' ? ' ' + it.to : ''));
@@ -87,10 +116,13 @@ function main(argv) {
     if (c.noKey.length) console.log('  Đề thiếu đáp án: ' + c.noKey.join(', '));
     if (c.noAudio.length) console.log('  Đề thiếu file nghe: ' + c.noAudio.join(', '));
   });
+  if (q.items.length) console.log('\nDạng câu điền thêm vào ' + q.file + ':');
+  q.items.forEach(x => console.log('  ' + x.canon + ': ' + (x.add ? x.before + ' → ' + x.after + '/40' : 'đã đủ, bỏ qua (' + x.before + '/40)')));
+  if (go) console.log('\nĐã điền dạng câu cho ' + writeTypes(q) + ' đề.');
   if (go) console.log('\nĐã chép ' + write(p).length + ' file. Mở Trạm học, vào Thư viện đề và bấm Quét lại.');
   else console.log('\nMới xem thử, chưa ghi gì. Thêm --ghi để chép.');
   return p.items.some(it => it.status === 'loi') ? 1 : 0;
 }
 
 if (require.main === module) process.exitCode = main(process.argv.slice(2));
-module.exports = { folders, plan, tally, write };
+module.exports = { folders, plan, tally, write, planTypes, writeTypes };
