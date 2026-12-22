@@ -11975,7 +11975,7 @@
       if (q && box1Now(scope).left === 0) progress('vocab_b1', Math.max(1, (Number(q.target) || 0) - (Number(q.progress) || 0)));
     }
     const ROUND = 12;
-    let dead = false, runner = null, xp = 0, right = 0, passed = 0, failed = [], roundN = 0, noAudio = false, drillsBusy = false;
+    let dead = false, runner = null, right = 0, passed = 0, failed = [], roundN = 0, noAudio = false, drillsBusy = false;
     const tried = new Set();   // từ đã xin AI soạn câu trong lần mở màn này
     onCleanup(() => { dead = true; });
     async function moreDrills(list) {
@@ -12013,9 +12013,10 @@
         dead: () => dead,
         head: () => { const s = box1Now(scope); return gameHead(scopedGameTitle('Hộp 1', scope), 'Lượt này ' + C.vtProgress(st).done + '/' + roundN, 'Hôm nay ' + s.done + '/' + s.target); },
         passText: ' · lên hộp 2',
-        onPass: id => { const f1 = firstOk(id); passed++; if (f1) right++; xp += f1 ? C.XP.review_ok : C.XP.review_fail; box1Word(id, true, f1); progress(kind, 1); },
-        onFail: id => { failed.push(id); xp += C.XP.review_fail; box1Word(id, false, false); progress(kind, 1); },
-        onEnd: () => { noAudio = st.noAudio; addXp(xp); xp = 0; save(); renderTop(); end(true); },
+        // XP cộng theo từng từ: rời trang hay F5 giữa lượt không mất phần đã làm
+        onPass: id => { const f1 = firstOk(id); passed++; if (f1) right++; addXp(f1 ? C.XP.review_ok : C.XP.review_fail); box1Word(id, true, f1); progress(kind, 1); },
+        onFail: id => { failed.push(id); addXp(C.XP.review_fail); box1Word(id, false, false); progress(kind, 1); },
+        onEnd: () => { noAudio = st.noAudio; save(); renderTop(); end(true); },
       });
       runner.next();
       const upcoming = C.vocabBox1Queue(pool().filter(w => !list.some(x => x.id === w.id)), k, 6);
@@ -13089,6 +13090,7 @@
     const st = o.st;
     let q = null, res = null, phase = 'ask';   // ask | shown | rescue | end
     let typed = '', rescue = null, sent = '', sentBusy = false, sentRes = null, sentErr = '';
+    let shownAt = 0;   // lúc hiện đáp án: Enter bấm dồn trong 0,4 giây đầu không được lướt qua phần giải thích
     const live = id => V.find(x => x.id === id) || st.words.get(id);
     // Chép lịch sử dạng bài và từ hay chọn nhầm vào sổ, để hôm sau không hỏi lại đúng dạng, đúng câu đó
     function keep(id) {
@@ -13115,6 +13117,7 @@
       if (ok) beepShort();
       res = { ok, picked, chk: chk || {}, r };
       phase = 'shown';
+      shownAt = Date.now();
       if (r.passed) o.onPass(q.wordId, r);
       if (r.failed) o.onFail(q.wordId, r);
       render();
@@ -13180,7 +13183,7 @@
       const r = res.r, passTxt = q.filler ? '' : r.passed ? (o.passText || ' · từ này đạt') : '';
       const head = res.ok
         ? I('circle-check-big') + (res.chk.variant ? 'Đúng từ, dạng trong câu là “' + esc(q.answerText) + '”' : 'Đúng') + passTxt
-        : I('circle-x') + (res.chk.near ? 'Gần đúng, sai một chữ cái' : 'Chưa đúng') + (r.failed ? ' · để mai hỏi tiếp' : q.filler ? '' : ' · lát hỏi lại bằng dạng khác');
+        : I('circle-x') + (res.chk.swap ? 'Gần đúng, hai chữ cái bị đổi chỗ' : res.chk.near ? 'Gần đúng, sai một chữ cái' : 'Chưa đúng') + (r.failed ? ' · để mai hỏi tiếp' : q.filler ? '' : ' · lát hỏi lại bằng dạng khác');
       const c = !res.ok && r.contrast && C.normalizeText(r.contrast.word) !== C.normalizeText(q.word) ? r.contrast : null;
       return `<div class="explain ${res.ok ? 'ok' : 'bad'}">
           <div class="verdict">${head}</div>
@@ -13264,14 +13267,21 @@
     }
     function key(e) {
       if (e.isComposing || isWordGuideOpen() || e.ctrlKey || e.metaKey || e.altKey) return false;
+      if (heldKey(e)) return true;
       const tag = e.target && e.target.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return false;
       if (phase === 'ask' && q.type === 'mcq' && /^[1-4]$/.test(e.key)) { e.preventDefault(); pick(Number(e.key) - 1); return true; }
       if (q && q.say && phase === 'ask' && e.code === 'Space') { e.preventDefault(); speak(q.say); return true; }
-      if (e.key === 'Enter' && phase !== 'ask' && tag !== 'A' && tag !== 'BUTTON') { e.preventDefault(); go(); return true; }
+      if (e.key === 'Enter' && phase !== 'ask' && tag !== 'A' && tag !== 'BUTTON') { e.preventDefault(); if (Date.now() - shownAt >= 400) go(); return true; }
       return false;
     }
     return { next, render, click, key, st, get phase() { return phase; } };
+  }
+  // Đè giữ phím Enter hay phím số: chỉ tính lần bấm đầu, không thì lướt qua cả loạt từ và đáp án.
+  function heldKey(e) {
+    if (!e.repeat || !(e.key === 'Enter' || (/^[0-9kKxX]$/.test(e.key) && !['INPUT', 'TEXTAREA'].includes(e.target && e.target.tagName)))) return false;
+    e.preventDefault();
+    return true;
   }
   // Từ xen vào khi cụm quá ít từ: từ đã học ở hộp 1–2, cùng loại (từ IT hay từ thường) với phần lớn cụm.
   function vtFillers(words, extra) {
@@ -13292,7 +13302,9 @@
 
     const newLim = todayNewLimit();   // số từ hôm nay theo kế hoạch (vừa sức), không còn đặt tay
     const limit = newLim.limit;
+    // Vào thẳng trang này ở khu IELTS mà lần trước chọn album IT thì vẫn theo lộ trình IELTS
     let album = routeQuery().get('album') || defaultNewAlbum();
+    if (!routeQuery().get('album') && album === C.TECH_ALBUM_KEY && !C.isTechScope(currentVocabScope())) album = C.VOCAB_PATH_KEY;
     const isPath = album === C.VOCAB_PATH_KEY;   // "Học bài tiếp" theo lộ trình 4 tầng (Đợt 3)
     let pathCtx = null;
     if (album && !isPath) S.newWordAlbum = album;
@@ -13308,14 +13320,14 @@
     // precheck (21/12): hỏi biết / chưa biết các từ chưa qua Hỏi nhanh trước khi AI soạn thẻ; resumeIdx là từ sẽ học tiếp sau màn lướt
     let resumeIdx = 0, bufTried = new Set(), prefetching = false, preShown = false;
     let idx = 0, step = 1;
-    let guessDraft = '', guessResult = null;
+    let guessDraft = '', guessResult = null, flipAt = 0;
     // cluster: từ đã xem thẻ, chờ luyện trộn; drill: lượt luyện đang chạy; finalRun: vòng cuối gọi lại mọi từ của lượt
     let cluster = [], drill = null, finalRun = false;
     let learnedSession = [], knownSkipped = [], notNeededSkipped = [];
     let mixRight = 0, mixTotalFirst = 0, mixXp = 0;
     let loadingSec = 0, loadingLabel = 'AI đang soạn lô 5 thẻ từ mới (nghĩa, mẹo nhớ, gốc từ, ví dụ)…';
     let catalogReady = !!WORDLISTS;
-    let pathLoadTried = false;
+    let pathLoadTried = false, pathLoadErr = '';
 
     function stopLoadingTimer() { clearInterval(loadingTimer); loadingTimer = null; }
     function startLoading(label) {
@@ -13411,6 +13423,7 @@
         if (dead) return;
         stopLoadingTimer();
         if (cardMap.has(w.id)) return ensureWordCardReady(targetIdx);
+        idx = targetIdx;   // nút "Bỏ qua từ" phải nói về từ đang lỗi, không phải từ vừa học xong
         errOut = false;
         errMsg = 'AI chưa trả về thẻ cho từ "' + w.word + '". Bạn có thể thử lại hoặc bỏ qua từ này.';
         retryAction = () => ensureWordCardReady(targetIdx);
@@ -13419,6 +13432,7 @@
       } catch (e) {
         stopLoadingTimer();
         if (dead) return;
+        idx = targetIdx;
         errOut = e.code === 'het_luot';
         errMsg = errOut ? 'Tài khoản Antigravity hết lượt. Đổi tài khoản rồi bấm Thử lại.' : e.message;
         retryAction = () => ensureWordCardReady(targetIdx);
@@ -13618,6 +13632,7 @@
       guessDraft = (inp ? inp.value : guessDraft).trim();
       guessResult = skip || !guessDraft ? null : { text: guessDraft, ok: C.matchNewWordGuess(guessDraft, card.meaning_vi) };
       step = 2;
+      flipAt = Date.now();
       render();
     }
     // Xem xong thẻ: gom vào cụm. Đủ 4 từ thì luyện trộn; còn đúng 1 từ cuối thì gộp luôn cho khỏi lẻ một mình.
@@ -13718,6 +13733,7 @@
       save(true);
       saveVocab(true);
       WORDLISTS = null;
+      pathLoadTried = false;   // danh sách từ vừa bị xóa để đếm lại: lượt sau phải tải lại, không thì nút Bắt đầu khóa luôn
       renderSidebar(routeKey());
       renderTop();
       phase = 'done';
@@ -13752,14 +13768,14 @@
             <h2 style="margin:0 0 6px">Bài tiếp theo lộ trình${openRow ? ': tầng ' + openRow.tier + ' · ' + esc(openRow.label) : ''}</h2>
             <p class="small muted" style="margin:0 0 12px">Khoảng ${n} từ: ${deN ? `<b>${deN}</b> từ B2–C1 trong đề bạn đã làm (còn ${deLeft} từ, từ trong câu chứa đáp án câu sai đi trước), phần còn lại theo lộ trình` : 'phần lớn ở tầng đang mở, khoảng 30% theo chủ đề Writing và cụm chức năng của tuần'}. Từ chưa hỏi biết / chưa biết thì lướt trước, từ bạn biết rồi vào hộp 4 và bài lấy từ khác bù vào; AI chỉ soạn thẻ cho từ chưa biết. Xem thẻ xong ${C.VT_CLUSTER} từ thì luyện trộn cả cụm: câu nào cũng khác dạng, không hỏi liền hai câu về một từ. Từ đạt 2 câu là vào hộp 1 và được tính vào kế hoạch hôm nay.</p>
             ${st && st.quickCheck ? `<div class="banner warn">${I('zap')}<span>Còn <b>${st.quickCheck}</b> từ tầng ${st.quickTier || 1}${st.quickTier === 6 ? ' (B1)' : ''} chưa hỏi nhanh. Hỏi nhanh trước để khỏi học lại từ đã biết.</span><a class="btn sm" href="#/tu-vung/hoi-nhanh">Hỏi nhanh</a></div>` : ''}
-            ${!ps ? `<p class="small muted">${pathServerOld() ? 'Server đang chạy bản cũ nên chưa có lộ trình. Tắt cửa sổ server rồi mở lại start.bat.' : 'Đang tải lộ trình…'}</p>` : ''}
+            ${!ps ? `<p class="small muted">${pathServerOld() ? 'Server đang chạy bản cũ nên chưa có lộ trình. Tắt cửa sổ server rồi mở lại start.bat.' : pathLoadErr ? 'Chưa tải được lộ trình: ' + esc(pathLoadErr) + ' <button type="button" class="btn sm" data-act="path-reload">' + I('rotate-ccw') + 'Tải lại</button>' : 'Đang tải lộ trình…'}</p>` : ''}
             ${st && !st.open && !deLeft ? '<p class="small muted">Bạn đã đi hết lộ trình. Muốn học thêm thì mở Kho mở rộng ở trang Từ vựng.</p>' : ''}
             <div class="row" style="margin-top:14px">
               <button class="btn primary" data-act="start" ${!st || (!st.open && !deLeft) ? 'disabled' : ''}>${I('play')}Bắt đầu</button>
               <a class="btn ghost" href="${vocabHome('moi')}">Xem lộ trình</a>
             </div>
           </div>`, 'game');
-        if (!ps && !pathServerOld() && !pathLoadTried) { pathLoadTried = true; loadWordlists(true).then(() => { if (!dead && phase === 'setup') render(); }).catch(() => {}); }
+        if (!ps && !pathServerOld() && !pathLoadTried) { pathLoadTried = true; loadWordlists(true).then(() => { if (!dead && phase === 'setup') render(); }).catch(e => { pathLoadErr = e.message || 'lỗi mạng'; if (!dead && phase === 'setup') render(); }); }
         return;
       }
       if (phase === 'setup') {
@@ -14033,6 +14049,7 @@
         if (album && album !== '__all__') location.hash = '#/tu-vung/luot-nhanh?album=' + encodeURIComponent(album);
         return;
       }
+      if (act === 'path-reload') { pathLoadErr = ''; pathLoadTried = false; return render(); }
       if (act === 'pre-yes') return answerPrecheck(true);
       if (act === 'pre-no') return answerPrecheck(false);
       if (act === 'pre-show') { preShown = true; return render(); }
@@ -14058,6 +14075,7 @@
     };
     document.onkeydown = e => {
       const inField = e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT');
+      if (heldKey(e)) return;
       if (phase === 'precheck' && !inField && !e.ctrlKey && !e.metaKey && !e.altKey) {
         if (e.key === '1') { e.preventDefault(); return answerPrecheck(false); }
         if (e.key === '2') { e.preventDefault(); return answerPrecheck(true); }
@@ -14077,7 +14095,7 @@
           if (e.key === 'Enter') { e.preventDefault(); return submitGuess(true); }
           if ((e.key === 'k' || e.key === 'K') && w.kind !== 'tech') { e.preventDefault(); return markCurrentKnown(); }
           if (e.key === 'x' || e.key === 'X') { e.preventDefault(); return markCurrentNotNeeded(); }
-        } else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'A') { e.preventDefault(); return afterCard(); }
+        } else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'A') { e.preventDefault(); if (Date.now() - flipAt >= 400) afterCard(); return; }
       } else if (phase === 'drill' && drill) drill.key(e);
     };
 
