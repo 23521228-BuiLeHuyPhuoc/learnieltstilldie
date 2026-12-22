@@ -413,7 +413,8 @@ window.TramLuyen = function (K) {
         return `<div class="ly-q is-line"><span class="ly-q-l">${esc(q.q)}</span>${gapHtml(g, q, o)}</div>`;
       }).join('');
     }
-    return `<section class="ly-g">${rng}${g.fig ? figOf(g.fig) : ''}${box}${body}</section>`;
+    // Có hình thì hình một bên, ô trả lời một bên: đang nghe khỏi phải cuộn qua lại giữa bản đồ và câu hỏi
+    return `<section class="ly-g">${rng}${g.fig ? `<div class="ly-figs">${figOf(g.fig)}<div class="ly-figs-q">${box}${body}</div></div>` : box + body}</section>`;
   }
   const partOfQ = (test, n) => { for (let i = 0; i < test.parts.length; i++) for (const g of test.parts[i].groups) { const q = g.qs.find(x => x.n === n); if (q) return { pi: i, part: test.parts[i], g, q }; } return null; };
   const secName = (skill, i) => C.IELTS_SKILLS[skill].sections[i][0];

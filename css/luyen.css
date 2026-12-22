@@ -122,6 +122,11 @@ a.ly-tool:hover { border-color: var(--border-strong); background: var(--surface-
 .ly-notes p { margin: 0; }
 .ly-notes h4 ~ p { display: list-item; list-style: disc; margin-left: 1.15em; }   /* ghi chú có tiêu đề: mỗi dòng một gạch đầu dòng như đề thật */
 .ly-page > .banner { margin-bottom: 12px; }
+@media (min-width: 1080px) {
+  .ly-figs { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(230px, 1fr); gap: 20px; align-items: start; }
+  .ly-figs > .hs { position: sticky; top: 124px; margin-top: 0; }
+  .ly-figs .hs-pic img { max-height: calc(100vh - 230px); object-fit: contain; }
+}
 .ly-q { margin: 0 0 14px; scroll-margin-top: 140px; }
 .ly-q-t { display: flex; gap: 10px; align-items: flex-start; font-size: var(--fs-sm); margin-bottom: 8px; line-height: 1.5; }
 .ly-q-t span { padding-top: 3px; }
