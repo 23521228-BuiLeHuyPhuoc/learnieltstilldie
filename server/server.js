@@ -62,7 +62,13 @@ function writeJson(name, data) {
   const tmp = f + '.' + process.pid + '.tmp';
   const text = JSON.stringify(data, null, 1);
   fs.writeFileSync(tmp, text);
-  fs.renameSync(tmp, f);
+  // Windows: chương trình khác (chép dự phòng, diệt virus, trình soạn thảo) đang mở file thì đổi tên báo EPERM. Chờ rồi thử lại, tối đa khoảng 1 giây.
+  for (let i = 0; ; i++) {
+    try { fs.renameSync(tmp, f); break; } catch (e) {
+      if (i >= 50 || !['EPERM', 'EACCES', 'EBUSY'].includes(e.code)) throw e;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);
+    }
+  }
   if (fixbot) fixbot.noteWrite(name, text);   // chatbot sửa app canh state.json/vocab.json
 }
 
