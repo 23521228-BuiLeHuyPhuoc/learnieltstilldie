@@ -3327,6 +3327,8 @@
     if (/_{3,}/.test(String(h.q || '')) && ['a', 'an', 'the', 'this', 'that', 'these', 'those', 'its', 'their', 'his', 'her', 'our', 'my', 'your', 'some', 'any', 'no', 'each', 'every', 'many', 'several', 'few', 'two', 'three'].includes(before)) return false;
     return /^(a|an|the) /.test(g) && keys.includes(g.replace(/^(a|an|the) /, ''));
   }
+  // Cú bấm thứ hai trở đi của một lần bấm đúp (count > 1) rơi vào nút khác với cú trước thì là bấm lạc
+  function strayPress(prev, sig, count) { return count > 1 && sig !== prev; }
   function ieltsROverLimit(given, h) { return ieltsRWordCount(given, !!(h && h.num)) > (Number(h && h.limit) || 2); }
   // Kiểm và đổi bài AI soạn sang dạng lưu; câu nào không tìm được chứng cứ đúng trong bài thì bỏ (không đoán).
   // focus (Đợt 6c): '' là bài thường (T/F/NG + đoạn nào); headings/summary/mcq là bài luyện riêng dạng đó.
@@ -15075,7 +15077,7 @@
     VT_KINDS, VT_HIST, VT_GAP, VT_MAX_WRONG, VT_LEECH, VT_CLUSTER, applyLearnCard, vtMerge, vtCardDrills, vtCleanDrills, vtAddDrills, vtDrillSid, vtSid, vtHist, vtNeedDrills, vtSameMeaning, vtCloze, vtGaps, vtConfusers, vtBuild, vtCheck, vtTexts, vtLeak, vtSession, vtCtx, vtNext, vtAnswer, vtShown, vtProgress, vtMark, vtAddMix, vtIsLeech, vtRescue, vtHoldout,
 
     // [kho-de]
-    IELTS_R_YNNG_LABEL, IELTS_R_WORDS, ieltsRIsGap, ieltsRWordCount, ieltsROverLimit,
+    strayPress, IELTS_R_YNNG_LABEL, IELTS_R_WORDS, ieltsRIsGap, ieltsRWordCount, ieltsROverLimit,
     ieltsPartPages, ieltsWDraftFor, ieltsIsOldTest, ieltsOldTests, ieltsBankBooks, ieltsBankSummary, ieltsBankWSRows, ieltsSetOwnIndex, ieltsOwnParts, ieltsLRNext, ieltsLRNextHref, ieltsLRStepLabel,
     ieltsBankWorkload, ieltsSecQ, ieltsSecs, ieltsSecQOf, ieltsAudioAt, ieltsSegPos, ieltsLimitMin, ieltsManifestReads, ieltsScoreText,
 
