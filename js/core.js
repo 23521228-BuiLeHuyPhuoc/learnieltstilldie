@@ -759,8 +759,9 @@
     const r = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
     const obj = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
     const a = r.active;
+    // Đang đúng dạng thì giữ nguyên đối tượng: trang làm bài cầm nó suốt lượt làm, thay bằng bản sao thì giờ nộp và trang PDF ghi vào đó bị mất
     const active = a && typeof a === 'object' && IELTS_SKILLS[a.skill]
-      ? Object.assign({}, a, { answers: obj(a.answers) })
+      ? (obj(a.answers) === a.answers ? a : Object.assign({}, a, { answers: {} }))
       : null;
     return {
       tests: obj(r.tests),
