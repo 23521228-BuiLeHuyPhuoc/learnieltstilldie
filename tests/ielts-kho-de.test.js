@@ -597,4 +597,138 @@ t('ieltsBankWorkload: khối lượng bốn kỹ năng, đếm phần đã làm,
   assert.deepStrictEqual(C.ieltsBankWorkload({}, {}), []);
 });
 
+// ---------- 22/12: đề chia câu khác thường, một file nghe nhiều Part, sách không có đáp án ----------
+const SECQ = [[1, 13], [14, 27], [28, 40]];
+function plusBooks(more) {
+  const f = 'Bo de/Plus/full.mp3', p = 'Bo de/Plus/p.pdf';
+  return [{ name: 'Bo de', pdfs: [{ rel: p }], audios: [{ rel: f }], manifest: { book: 'Bộ đề', tests: [
+    { skill: 'listening', name: 'Plus Hai Test 1', testNum: 1, pdf: p, secPages: [8, 10, 12, 14], audio: [f, f, f, f], audioAt: [[10, 400], [410, 800], [810, 1200], [1210, 1700]], key: Array.from({ length: 40 }, (_, i) => 'k' + (i + 1)), types: [[1, 10, 'form'], [11, 40, 'mcq']] },
+    { skill: 'listening', name: 'Plus Hai Test 2', testNum: 2, pdf: p, secPages: [38, 40, 42, 44], audio: [f, f, f, f], audioAt: [[1800, 2100], [2110, 2400], [2410, 2700], [2710, 3000]] },
+    { skill: 'reading', name: 'Plus Hai Test 1', testNum: 1, pdf: p, secPages: [16, 22, 27], secQ: SECQ, key: { 1: 'A', 27: 'B', 28: ' TRUE ', 41: 'x' }, types: [[1, 13, 'tfng'], [14, 27, 'headings'], [28, 40, 'mcq']], level: [null, { cefr: 'C1' }, null] },
+    { skill: 'reading', name: 'Plus Ba Test 1', testNum: 1, pdf: p, secPages: [1, 5, 9], noKey: true, key: ['A'], types: [[1, 40, 'mcq']] },
+  ].concat(more || []), ws: [{ ref: 'pt2-t1', name: 'Plus Hai Test 1', pdf: p, page: 33, t2Page: 35, spPage: 36, pageTo: 37 }] } }];
+}
+const plusLib = () => C.ieltsAutoLibrary(C.normalizeIelts({}), plusBooks()).ielts;
+
+t('ieltsSecQ: chỉ nhận cách chia câu đủ, nối nhau 1–40 và khác chuẩn', () => {
+  assert.deepStrictEqual(C.ieltsSecQ('reading', SECQ), SECQ);
+  assert.strictEqual(C.ieltsSecQ('reading', [[1, 13], [14, 26], [27, 40]]), null, 'trùng chuẩn thì không cần ghi');
+  [[[1, 13], [14, 27]], [[1, 13], [15, 27], [28, 40]], [[1, 13], [14, 27], [28, 39]], null, 'x', [[1, 14], [14, 27], [28, 40]]].forEach(x => assert.strictEqual(C.ieltsSecQ('reading', x), null, JSON.stringify(x)));
+  assert.deepStrictEqual(C.ieltsSecs('reading', SECQ)[2], ['Passage 3', 28, 40]);
+  assert.strictEqual(C.ieltsSecs('reading'), C.IELTS_SKILLS.reading.sections);
+  const sp = C.ieltsSectionSpec('reading', 1, SECQ);
+  assert.deepStrictEqual([sp.from, sp.to, sp.questions], [14, 27, 14]);
+  assert.deepStrictEqual([C.ieltsSectionSpec('reading', 1).from, C.ieltsSectionSpec('reading', 1).to], [14, 26]);
+});
+
+t('de.json mới: secQ, audioAt, noKey, level vào Thư viện; đáp án và dạng câu thì không; khai sai thì báo', () => {
+  const m = C.ieltsManifestTests(plusBooks([
+    { skill: 'reading', name: 'Sai Mot', pdf: 'Bo de/Plus/p.pdf', secQ: [[1, 13], [14, 26], [28, 40]] },
+    { skill: 'listening', name: 'Sai Hai', audio: ['Bo de/Plus/full.mp3'], audioAt: [[50, 20]] },
+  ]));
+  assert.strictEqual(m.errors.length, 2, m.errors.join('\n'));
+  const by = (sk, n) => m.tests.find(x => x.skill === sk && x.name === n);
+  assert.deepStrictEqual(by('reading', 'Plus Hai Test 1').secQ, SECQ);
+  assert.deepStrictEqual(by('listening', 'Plus Hai Test 2').audioAt[0], [1800, 2100]);
+  assert.strictEqual(by('reading', 'Plus Ba Test 1').noKey, true);
+  assert.ok(!by('reading', 'Plus Hai Test 1').noKey);
+  assert.strictEqual(by('reading', 'Plus Hai Test 1').level[1].cefr, 'C1');
+  m.tests.forEach(x => assert.ok(x.key === undefined && x.types === undefined, 'đáp án không được vào state.json'));
+  assert.deepStrictEqual([m.ws[0].t2Page, m.ws[0].spPage, m.ws[0].pageTo], [35, 36, 37]);
+  // Bảng đáp án, dạng câu cho server: theo mã chuẩn; đề ghi noKey thì không có đáp án dù lỡ khai
+  const rd = C.ieltsManifestReads([plusBooks()[0].manifest, null, {}]);
+  assert.strictEqual(rd.key[C.ieltsCanonTest('listening', 'Plus Hai Test 1')].count, 40);
+  assert.deepStrictEqual(rd.key[C.ieltsCanonTest('reading', 'Plus Hai Test 1')].key, { 1: 'A', 27: 'B', 28: 'TRUE' });
+  assert.ok(!rd.key[C.ieltsCanonTest('reading', 'Plus Ba Test 1')]);
+  const ty = rd.types[C.ieltsCanonTest('reading', 'Plus Hai Test 1')];
+  assert.deepStrictEqual([ty.count, ty.types[27], ty.types[28], ty.ranges.length], [40, 'headings', 'mcq', 3]);
+});
+
+t('Đề chia câu lệch: làm Passage 2 có câu 27, kho đếm đúng, làm lại không đụng Passage 3', () => {
+  const ie = plusLib();
+  const name = 'Plus Hai Test 1';
+  assert.deepStrictEqual(C.ieltsSecQOf(ie, 'reading', name), SECQ);
+  assert.strictEqual(C.ieltsSecQOf(ie, 'listening', name), null);
+  const key = {}; for (let n = 1; n <= 40; n++) key[n] = 'a';
+  const part = C.ieltsKeyPart('reading', 1, key, SECQ);
+  assert.deepStrictEqual([part.count, !!part.key[27], !!part.key[28]], [14, true, false]);
+  const ans = {}; for (let n = 14; n <= 26; n++) ans[n] = 'a';
+  const types = {}; for (let n = 14; n <= 27; n++) types[n] = 'headings';
+  const r = C.ieltsRecordAttempt(ie, { skill: 'reading', name, section: 1, answers: ans, key: part.key, types, secQ: SECQ, t: 5, day: '2027-01-04' });
+  assert.deepStrictEqual([r.attempt.raw, r.attempt.total, r.attempt.secQ], [13, 14, SECQ]);
+  assert.deepStrictEqual(C.ieltsAttemptTypeStats(r.ielts, r.attempt).map(x => [x.right, x.total]), [[13, 14]]);
+  assert.deepStrictEqual(Object.keys(C.ieltsAttemptKey(r.ielts, r.attempt.id)).length, 14);
+  // Lượt làm cả đề nhưng chỉ có đáp án câu 27: thuộc Passage 2, không phải Passage 3
+  assert.deepStrictEqual(C.ieltsAttemptSections({ skill: 'reading', total: 1, answers: { 27: 'x' }, wrong: [], secQ: SECQ }), [1]);
+  assert.deepStrictEqual(C.ieltsAttemptSections({ skill: 'reading', total: 1, answers: { 27: 'x' }, wrong: [] }), [2]);
+  const tc = { [C.ieltsCanonTest('reading', name)]: { types: C.ieltsManifestReads([plusBooks()[0].manifest]).types[C.ieltsCanonTest('reading', name)].types } };
+  const rows = C.ieltsBankRows(r.ielts, 'reading', null, tc).filter(x => x.name === name);
+  assert.deepStrictEqual(rows.map(x => [x.from, x.to, x.types.join(), x.done]), [[1, 13, 'tfng', false], [14, 27, 'headings', true], [28, 40, 'mcq', false]]);
+  assert.deepStrictEqual([rows[1].score.raw, rows[1].score.total, rows[1].level.cefr], [13, 14, 'C1']);
+  const q = C.ieltsTypeQueue(r.ielts, 'reading', 'headings', tc).items.find(x => x.name === name);
+  assert.deepStrictEqual([q.section, q.count, q.done], [1, 14, true]);
+});
+
+t('Một file nghe nhiều Part: tách đủ Part trong kho, đoạn nghe tính đúng, chưa làm hết thì chưa cho chép chính tả', () => {
+  let ie = plusLib();
+  const f = 'Bo de/Plus/full.mp3';
+  const q = C.ieltsPracticeQueue(ie, 'listening');
+  assert.deepStrictEqual(q.map(x => x.section), [0, 1, 2, 3, 0, 1, 2, 3]);
+  assert.deepStrictEqual(C.ieltsSegPos([410, 800], 500), { pos: 90, len: 390, over: false, before: false });
+  assert.strictEqual(C.ieltsSegPos([410, 800], 800).over, true);
+  assert.strictEqual(C.ieltsSegPos([410, 800], 10).before, true);
+  assert.strictEqual(C.ieltsSegPos(null, 10), null);
+  assert.strictEqual(C.ieltsAudioAt([[5, 2], null, 'x']), null);
+  assert.deepStrictEqual(C.ieltsAudioAt([[0, 12.34], null, [20, 30]]), [[0, 12.3], null, [20, 30], null]);
+  const doSec = (name, s) => { ie = C.ieltsRecordAttempt(ie, { skill: 'listening', name, section: s, answers: {}, key: { [s * 10 + 1]: 'a' }, t: s + 1, day: '2027-01-04' }).ielts; };
+  assert.strictEqual(C.ieltsAudioUse(ie, f).use, 'test-first');
+  [0, 1, 2, 3].forEach(s => doSec('Plus Hai Test 1', s));
+  const u = C.ieltsAudioUse(ie, f);
+  assert.strictEqual(u.use, 'test-first', 'Test 2 dùng chung file mà chưa làm');
+  assert.ok(u.name.includes('Plus Hai Test 2') && u.href.endsWith('&sec=0'), u.name + ' ' + u.href);
+  [0, 1, 2, 3].forEach(s => doSec('Plus Hai Test 2', s));
+  assert.strictEqual(C.ieltsAudioUse(ie, f).use, 'done');
+  assert.strictEqual(C.ieltsAudioUse(ie, 'podcast.mp3').use, 'free');
+});
+
+t('Đề không có đáp án: ghi đã làm, không tính điểm, không đè đáp án đã nhớ, có đáp án thì chấm lại được', () => {
+  let ie = plusLib();
+  const name = 'Plus Ba Test 1';
+  const r = C.ieltsRecordAttempt(ie, { skill: 'reading', name, section: 0, answers: { 1: 'b', 2: 'a' }, key: {}, noKey: true, t: 9, day: '2027-01-04' });
+  assert.deepStrictEqual([r.attempt.noKey, r.attempt.total, r.attempt.wrong.length, r.ielts.active], [true, 0, 0, null]);
+  assert.strictEqual(C.ieltsScoreText(r.attempt), 'đã làm, chưa chấm');
+  assert.deepStrictEqual(C.ieltsDoneSections(r.ielts, 'reading')[C.ieltsCanonTest('reading', name)], [0]);
+  const s = C.ieltsStats(r.ielts);
+  assert.deepStrictEqual([s.count.reading, s.latest.reading, s.byType.length], [1, undefined, 0]);
+  const row = C.ieltsBankRows(r.ielts, 'reading', null, {}).filter(x => x.name === name);
+  assert.deepStrictEqual(row.map(x => [x.noKey, x.done, x.score]), [[true, true, null], [true, false, null], [true, false, null]]);
+  assert.ok(!C.ieltsTypeQueue(ie, 'reading', 'mcq', { [C.ieltsCanonTest('reading', name)]: { types: { 1: 'mcq' } } }).items.length, 'không chấm được thì không đưa vào luyện theo dạng');
+  const g = C.ieltsRegrade(r.ielts, r.attempt.id, { key: { 1: 'a', 2: 'a' } });
+  assert.deepStrictEqual([g.attempt.noKey, g.attempt.raw, g.attempt.total], [undefined, 1, 2]);
+  assert.strictEqual(C.ieltsScoreText(g.attempt), '1/2 câu đúng');
+  const again = C.ieltsRecordAttempt(g.ielts, { skill: 'reading', name, section: 0, answers: {}, key: {}, noKey: true, t: 10, day: '2027-01-05' });
+  assert.deepStrictEqual(again.ielts.tests[r.attempt.testId].key, { 1: 'a', 2: 'a' });
+});
+
+t('ieltsGrade: các câu đổi chỗ được mà đáp án là chữ thì mỗi đáp án tính một lần', () => {
+  const k = { 15: 'schools / (local) councils / companies', 16: 'schools / (local) councils / companies', 17: 'schools / (local) councils / companies' };
+  const raw = a => C.ieltsGrade('listening', a, k).raw;
+  assert.strictEqual(raw({ 15: 'companies', 16: 'Schools', 17: 'councils' }), 3);
+  assert.strictEqual(raw({ 15: 'councils', 16: 'local councils', 17: 'schools' }), 2);
+  assert.strictEqual(C.ieltsGrade('reading', { 1: 'b', 2: 'B' }, { 1: 'B/D', 2: 'B/D' }).raw, 1);
+  assert.strictEqual(C.ieltsGrade('listening', { 1: '2', 2: '2' }, { 1: '2/two', 2: '2/two' }).raw, 2, 'hai cách ghi một số, không phải hai đáp án');
+});
+
+t('Sửa cấu hình Thư viện vẫn giữ trang từng phần, cách chia câu, đoạn nghe; đổi file thì bỏ đoạn nghe cũ', () => {
+  const ie = plusLib();
+  const id = C.ieltsTestId('listening', 'Plus Hai Test 1'), f = 'Bo de/Plus/full.mp3';
+  const x = ie.library[id];
+  const a = C.ieltsSaveLibraryItem(ie, id, { skill: 'listening', name: x.name, pdf: x.pdf, page: 9, audio: [f, f, f, f] }).library[id];
+  assert.deepStrictEqual([a.audioAt, a.secPages], [x.audioAt, x.secPages]);
+  const b = C.ieltsAutoLibrary(C.ieltsSaveLibraryItem(ie, id, { skill: 'listening', name: x.name, pdf: x.pdf, audio: ['khac.mp3', '', '', ''] }), plusBooks()).ielts.library[id];
+  assert.ok(!b.audioAt, 'file khác thì đoạn nghe cũ không còn đúng');
+  const rid = C.ieltsTestId('reading', 'Plus Hai Test 1');
+  assert.deepStrictEqual(C.ieltsSaveLibraryItem(ie, rid, { skill: 'reading', name: 'Plus Hai Test 1', pdf: ie.library[rid].pdf, page: 16 }).library[rid].secQ, SECQ);
+});
+
 console.log((process.exitCode ? '✗ ' : '✓ ') + pass + ' test kho đề IELTS');

@@ -219,7 +219,7 @@ window.TramLuyen = function (K) {
     return a.concat(b).sort((x, y) => y.t - x.t).slice(0, max).map(histRow).join('');
   }
   const ownHistItem = x => ({ t: x.t, href: '#/ielts/de/ket-qua/' + encodeURIComponent(x.id), name: C.ieltsRunName(x), day: x.day, raw: x.raw, total: x.total, band: null, own: true });
-  const histRow = x => `<a class="ly-row" href="${esc(x.href)}"><div class="ly-row-t"><b>${esc(x.name)}</b><span>${viDate(x.day)}${x.own ? ' · đề tự soạn' : ''}</span></div><span class="badge soft">${x.raw}/${x.total}${x.band !== null ? ' · band ' + bt(x.band) : ''}</span><span class="chev">${I('chevron-right')}</span></a>`;
+  const histRow = x => `<a class="ly-row" href="${esc(x.href)}"><div class="ly-row-t"><b>${esc(x.name)}</b><span>${viDate(x.day)}${x.own ? ' · đề tự soạn' : ''}</span></div><span class="badge soft">${x.total ? x.raw + '/' + x.total : 'chưa chấm'}${x.band !== null ? ' · band ' + bt(x.band) : ''}</span><span class="chev">${I('chevron-right')}</span></a>`;
   const ownHistHtml = max => st().ownRuns.slice().sort((a, b) => b.t - a.t).slice(0, max || 15).map(ownHistItem).map(histRow).join('');
 
   // ---------- Viết, Nói ----------
