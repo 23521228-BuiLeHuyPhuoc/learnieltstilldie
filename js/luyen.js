@@ -1125,7 +1125,7 @@ window.TramLuyen = function (K) {
         if (!it || !it.w1) throw new Error('trang này không có đề Task 1');
       } catch (e) {
         if (gone()) return null;
-        say(`<div class="banner bad">${I('circle-x')}<span>AI chưa đọc được lời đề: ${esc(e.message)}.</span><button type="button" class="btn sm" data-a="again">${I('rotate-ccw')}Thử lại</button></div>${K.pdfToggle('lyGuidePdf', 'Xem trang sách', x.wsPdf, x.wsPage || 1, 620)}`);
+        say(`<div class="banner bad">${I('circle-x')}<span>AI chưa đọc được lời đề: ${esc(String(e.message).replace(/\.+$/, ''))}.</span><button type="button" class="btn sm" data-a="again">${I('rotate-ccw')}Thử lại</button></div>${K.pdfToggle('lyGuidePdf', 'Xem trang sách', x.wsPdf, x.wsPage || 1, 620)}`);
         view.onclick = ev => { if (K.pdfClick(ev)) return; if (ev.target.closest('[data-a="again"]')) viewGuide(p.id); };
         return null;
       }
@@ -1191,7 +1191,7 @@ window.TramLuyen = function (K) {
         <p class="small muted">Bài đang có ${w.words}/${w.min} chữ.${w.ok ? '' : ' Thiếu chữ bị trừ điểm Task Achievement hoặc Task Response.'}</p>
         <details class="card card-pad"><summary>Xem cả bài</summary><div class="ly-essay">${essay().split('\n\n').map(x => `<p>${esc(x)}</p>`).join('') || '<p class="muted">Chưa viết đoạn nào.</p>'}</div></details>
         <div class="row"><button type="button" class="btn primary" data-a="submit">${I('send')}Nộp để AI chấm</button></div>
-        <p class="ly-note">Bài viết có hướng dẫn vẫn được chấm như bài thường, nhưng band thường cao hơn khi tự viết trong 40 phút. Band do AI ước lượng theo band descriptors.</p>
+        <p class="ly-note">Bài viết có hướng dẫn vẫn được chấm như bài thường, nhưng band thường cao hơn khi tự viết trong ${T1 ? 20 : 40} phút. Band do AI ước lượng theo band descriptors.</p>
         ${K.sourcesHtml(W_SRC, 'Danh sách soát dựa trên')}`;
     }
     function render() {

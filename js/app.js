@@ -1771,13 +1771,23 @@
     const d = document.createElement('dialog');
     d.className = 'hs-dlg';
     d.setAttribute('aria-label', 'Hình phóng to');
-    d.innerHTML = `<div class="hs-bar"><span class="small">${esc(img.alt)}</span><span class="spacer"></span><button type="button" class="btn sm" data-hs-size>${I('zoom-in')}<span>Cỡ thật</span></button><button type="button" class="icon-btn" data-hs-close aria-label="Đóng">${I('x')}</button></div><div class="hs-full"><img src="${esc(img.src)}" alt="${esc(img.alt)}"></div>`;
-    d.addEventListener('close', () => d.remove());
+    d.innerHTML = `<div class="hs-bar"><span class="small">${esc(img.alt)}</span><span class="spacer"></span><button type="button" class="btn sm" data-hs-size>${I('zoom-in')}<span>Phóng to nữa</span></button><button type="button" class="icon-btn" data-hs-close aria-label="Đóng">${I('x')}</button></div><div class="hs-full"><img src="${esc(img.src)}" alt="${esc(img.alt)}"></div>`;
+    const leave = () => d.close();   // bấm Back khi đang xem hình: sang trang khác thì hình cũng đóng
+    d.addEventListener('close', () => { window.removeEventListener('hashchange', leave); d.remove(); });
+    window.addEventListener('hashchange', leave);
     d.addEventListener('keydown', e => e.stopPropagation());   // phím tắt của trang bên dưới không chạy khi đang xem hình
     d.addEventListener('click', e => {
       e.stopPropagation();
       if (e.target === d || e.target.closest('[data-hs-close]')) return d.close();
-      if (e.target.closest('[data-hs-size], .hs-full img')) { const big = d.classList.toggle('is-big'); d.querySelector('[data-hs-size] span').textContent = big ? 'Vừa màn hình' : 'Cỡ thật'; }
+      if (!e.target.closest('[data-hs-size], .hs-full img')) return;
+      // Bấm chỗ nào trên hình thì phóng to đúng chỗ đó; bấm nút thì phóng vào giữa
+      const full = d.querySelector('.hs-full'), pic = full.querySelector('img'), r = pic.getBoundingClientRect();
+      const k = Math.min(r.width / pic.naturalWidth, r.height / pic.naturalHeight) || 1;
+      const at = (pos, start, size, real) => Math.min(1, Math.max(0, (pos - start - (size - real * k) / 2) / (real * k)));
+      const fx = e.target === pic ? at(e.clientX, r.left, r.width, pic.naturalWidth) : 0.5, fy = e.target === pic ? at(e.clientY, r.top, r.height, pic.naturalHeight) : 0.5;
+      const big = d.classList.toggle('is-big');
+      d.querySelector('[data-hs-size] span').textContent = big ? 'Vừa màn hình' : 'Phóng to nữa';
+      if (big) full.scrollTo(pic.offsetWidth * fx - full.clientWidth / 2, pic.offsetHeight * fy - full.clientHeight / 2);
     });
     document.body.appendChild(d);
     d.showModal();
@@ -2020,10 +2030,15 @@
     if (wantRef && wantDo === 'doi') { S.ielts.wDraft = null; save(); }
     else if (wantRef && wantDo === 'giu') toast('Bạn đang viết dở ' + (ie.wDraft.topic || 'một bài khác') + '. Viết xong, hoặc bấm "Bỏ bài này", rồi mở đề mới.');
     else if (ie.wDraft && q.get('de') && q.get('nguon') === 'sach' && ieltsWDraftDisposable(ie.wDraft)) { S.ielts.wDraft = null; save(); }
-    // Nháp chưa bấm tính giờ, chưa viết chữ nào mà link hỏi task khác thì không giữ người học ở task cũ
-    else if (ie.wDraft && !redoId && !wantRef && q.get('task') && ieltsWDraftUnstarted(ie.wDraft) && Number(ie.wDraft.task) !== (Number(q.get('task')) === 1 ? 1 : 2)) { S.ielts.wDraft = null; save(); }
+    // Nháp chưa bấm tính giờ, chưa viết chữ nào mà link hỏi task khác hoặc dạng khác thì không giữ người học ở đề cũ
+    else if (ie.wDraft && !redoId && !wantRef && q.get('task') && ieltsWDraftUnstarted(ie.wDraft) && (Number(ie.wDraft.task) !== (Number(q.get('task')) === 1 ? 1 : 2) || (C.ieltsWType(ie.wDraft.task, q.get('type')) && ie.wDraft.type !== q.get('type')))) { S.ielts.wDraft = null; save(); }
     // Đề tự soạn (tu-soan=<id>) mà nháp đang là đề khác chưa viết gì thì đổi sang đề này
     else if (ie.wDraft && !redoId && q.get('tu-soan') && ieltsWDraftUnstarted(ie.wDraft) && ie.wDraft.own !== q.get('tu-soan')) { S.ielts.wDraft = null; save(); }
+    // Bấm "Viết lại" một đề: nháp đề khác chưa viết gì thì nhường, đã viết thì giữ và báo
+    else if (ie.wDraft && redoId && ie.wDraft.redoOf !== redoId) {
+      if (ieltsWDraftUnstarted(ie.wDraft)) { S.ielts.wDraft = null; save(); }
+      else if (String(ie.wDraft.answer || '').trim()) toast('Bạn đang viết dở ' + (ie.wDraft.topic || 'một bài khác') + '. Viết xong, hoặc bấm "Bỏ bài này", rồi viết lại đề kia.');
+    }
     if (ieltsState().wDraft) return ieltsWritingEditor();
     if (redoId) {
       const root = C.ieltsWSFind(ie, 'writing', redoId);
@@ -2093,8 +2108,8 @@
     };
     const groups = [
       ['Chưa viết', list.filter(x => x.use !== 'old' && !x.reserved && !x.done[task] && matchType(x))],
-      ['Đã viết Task ' + task, list.filter(x => x.done[task])],
-      ['Để dành thi thử (Cambridge ' + C.IELTS_FM_MIN_BOOK + '+, chưa thi Writing của Test đó)', list.filter(x => x.reserved && !x.done[task])],
+      ['Đã viết Task ' + task, list.filter(x => x.done[task] && matchType(x))],
+      ['Để dành thi thử (Cambridge ' + C.IELTS_FM_MIN_BOOK + '+, chưa thi Writing của Test đó)', list.filter(x => x.reserved && !x.done[task] && matchType(x))],
       ['Đề cũ (Cambridge 1–9), không vào kế hoạch', list.filter(x => x.use === 'old' && !x.done[task] && matchType(x))],
     ].filter(g => g[1].length);
     view.innerHTML = page(`${head('Đề ' + C.IELTS_W_TASKS[task].label + ' trong sách', 'Đề trong bộ Cambridge và sách luyện chính thức (Official Guide, Trainer), chấm theo 4 tiêu chí. Mỗi đề viết một lần; viết lại đúng đề cũ thì vào từ hộp ôn hoặc bài đã chấm.', 'IELTS Writing')}
@@ -2127,7 +2142,7 @@
           item = r.item;
         } catch (err) {
           if (location.hash !== myHash) return;
-          if (msg) msg.innerHTML = `<div class="banner bad">${I('circle-x')}<span>AI chưa đọc được đề: ${esc(err.message)}. Thử lại, hoặc mở PDF và chép tay ở cuối trang.</span><a class="btn sm" href="${esc(ieltsFileUrl(x.wsPdf, x.wsPage || 1))}" target="_blank" rel="noopener">Mở PDF</a></div>`;
+          if (msg) msg.innerHTML = `<div class="banner bad">${I('circle-x')}<span>AI chưa đọc được đề: ${esc(String(err.message).replace(/\.+$/, ''))}. Thử lại, hoặc mở PDF và chép tay ở cuối trang.</span><a class="btn sm" href="${esc(ieltsFileUrl(x.wsPdf, x.wsPage || 1))}" target="_blank" rel="noopener">Mở PDF</a></div>`;
           view.querySelectorAll('[data-wb]').forEach(b => { b.disabled = false; });
           return;
         }
