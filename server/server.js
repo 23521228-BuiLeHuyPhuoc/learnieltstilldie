@@ -1006,6 +1006,8 @@ async function api(req, res, pathname, query) {
     if (items.length < n && wait) {
       try {
         await produce(kind, 'high', opts);
+        // Tab đã đóng hay F5 trong lúc chờ: để câu vừa soạn nằm lại trong kho cho lần mở sau, đừng gửi vào chỗ không ai nhận
+        if (!items.length && (res.destroyed || req.socket.destroyed)) return;
         const more = take(kind, n - items.length, opts);
         items = items.concat(more);
       } catch (e) {
