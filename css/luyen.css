@@ -32,7 +32,17 @@ a.ly-row:hover { background: var(--surface-2); }
 .ly-row-t span { display: block; font-size: var(--fs-xs); color: var(--muted); line-height: 1.45; margin-top: 2px; }
 .ly-row-t s { color: var(--bad); }
 .ly-row .chev { color: var(--muted); display: inline-flex; }
-.ly-row > .btn, .ly-row > .badge { flex: none; }
+.ly-row > .btn, .ly-row > .badge, .ly-row > .lv { flex: none; }
+/* Đầu Kho đề: số đếm theo nguồn. Nút Task/Part của đề sách */
+.ly-bank { margin: 0 0 20px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.ly-bank-t { margin: 0 0 8px; font-size: var(--fs-md, 1.0625rem); }
+.ly-bank-t b { font-variant-numeric: tabular-nums; }
+.ly-bank ul { list-style: none; margin: 10px 0 12px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 4px 28px; }
+.ly-bank li { display: flex; justify-content: space-between; gap: 12px; font-size: var(--fs-sm); color: var(--muted); }
+.ly-bank li b { color: var(--fg); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ly-units { display: flex; gap: 6px; flex: none; flex-wrap: wrap; }
+.ly-facts a { color: inherit; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
+.ly-facts a:hover { text-decoration-color: currentColor; }
 .ly-skills { display: inline-flex; gap: 4px; flex: none; }
 .ly-skills i { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; color: var(--c); background: color-mix(in srgb, var(--c) 12%, transparent); }
 .ly-skills i .i, .ly-skills i svg { width: 14px; height: 14px; }

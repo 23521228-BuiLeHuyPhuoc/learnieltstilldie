@@ -1212,7 +1212,9 @@ async function api(req, res, pathname, query) {
       // Sách scan lớn (Official Guide 75 MB, Trainer 120 MB) vượt giới hạn file của model: cắt vài trang quanh trang đã khai
       // Đề Writing/Speaking khai rõ khoảng trang (Task 1, Task 2, Speaking ở các trang rời nhau) thì luôn cắt đúng khoảng đó
       const wsTo = kind === 'ws' && Number(b.pageTo) > page ? Math.min(Number(b.pageTo), page + 9) : 0;
-      if ((f.size > PDF_CUT_MIN || wsTo) && page > 0) {
+      // Dạng câu và từ vựng: đã khai khoảng trang giữa sách thì cũng cắt, đưa cả cuốn 200 trang thì model hay báo không thấy bài
+      const cutPart = (kind === 'types' || kind === 'words') && page > 1 && Number(b.pageTo) >= page;
+      if ((f.size > PDF_CUT_MIN || wsTo || cutPart) && page > 0) {
         // Dạng câu cần cả các trang đề (Reading khoảng 13 trang, Listening khoảng 6), tối đa 24 trang
         const span = kind === 'types' || kind === 'words' ? Math.max(4, Math.min(24, (Number(b.pageTo) || page + 14) - page + 1)) : wsTo ? wsTo - page : 2;
         const w = PdfTrang.pageWindow(page, span);
