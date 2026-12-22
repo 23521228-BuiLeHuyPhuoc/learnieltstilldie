@@ -10,6 +10,9 @@ const BU = require('../server/book-units.js');
 const Pdf = require('../server/pdf-trang.js');
 const Prompts = require('../server/prompts.js');
 const TASKS = Prompts.TASKS || Prompts;
+// js/bai-tap.js chạy trong trình duyệt; phần dựng thông tin giải thích câu sai (TramBaiTap.why) là hàm thuần nên nạp riêng được
+const W = {};
+require('vm').runInNewContext(fs.readFileSync(path.join(__dirname, '../js/bai-tap.js'), 'utf8'), { window: W });
 
 let pass = 0, fail = 0;
 const jobs = [];
@@ -439,6 +442,87 @@ t('joinPages, pdfInfo: cắt thật bằng Python (đường dẫn có dấu và
     assert.strictEqual(after.pages, 4);
     assert.strictEqual(bad.ok, false); assert.ok(bad.reason && !bad.missing, JSON.stringify(bad));
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+// ---------- TramBaiTap.why: câu đã chấm → thông tin cho khối giải thích <cau-sai> (js/cau-sai.js) ----------
+// Hai file nghe cùng số 5 ở hai đĩa: sách chỉ in "5" thì không biết chắc đĩa nào
+const WA = ['nghe/CD1/CD1 Track 03.mp3', 'nghe/CD1/CD1 Track 05.mp3', 'nghe/CD2/CD2 Track 05.mp3'];
+const WM = o => Object.assign({ id: 'gfi:3', name: 'Sách A, Unit 3', pdf: 'x/a.pdf', from: 20, to: 29, keys: [{ pdf: 'x/a.pdf', from: 200, to: 201 }], loi: 150, audios: WA, cd: 0 }, o);
+// ans: câu trả lời theo mã 'bài.câu'; mọi bài đều đã chấm trừ khi khai g
+function why(m, page, raw, ans, o) {
+  const bs = C.btCleanBlocks(raw, 9), w = Object.assign({ v: 1797955997265, ans: ans || {}, g: bs.map((b, i) => i), skip: [], over: {}, open: {} }, o && o.w);
+  // Object tạo trong vm có prototype khác, đổi về object thường để deepStrictEqual so được
+  return JSON.parse(JSON.stringify(W.TramBaiTap.why(C, WM(m), page, bs, w, C.btScore(bs, w).per, o && o.track)));
+}
+const gap = (n, a, o) => Object.assign({ n, q: 'I ___ tea', a: [a], src: 'key' }, o);
+t('why: câu sai hỏi chung một lượt cho cả trang, câu đúng hỏi riêng theo bài', () => {
+  const r = why({}, 24, [{ no: '1', kind: 'text', items: [gap('1', 'like'), gap('2', 'had'), gap('3', 'was')] }, { no: '2', kind: 'choice', options: ['A', 'B', 'C'], items: [{ n: '4', a: ['B'] }, { n: '5', a: ['C'] }] }], { '0.0': 'like', '0.1': '  have ', '1.0': 'A', '1.1': 'C' });
+  assert.deepStrictEqual(Object.keys(r).sort(), ['0.0', '0.1', '0.2', '1.0', '1.1']);
+  assert.deepStrictEqual(Object.keys(r).filter(k => r[k].ok).sort(), ['0.0', '1.1']);
+  const bad = r['0.1'].spec.asks;
+  assert.deepStrictEqual(bad.map(a => [a.no, a.n, a.key, a.user]), [['1', '2', 'had', 'have'], ['1', '3', 'was', ''], ['2', '4', 'B', 'A']], 'câu bỏ trống cũng được giải thích');
+  assert.deepStrictEqual(r['1.0'].spec.asks, bad); assert.deepStrictEqual(r['0.2'].spec.asks, bad);
+  assert.deepStrictEqual(r['0.0'].spec.asks.map(a => [a.n, a.user]), [['1', '']], 'câu đúng không gửi chữ người học, để AI khỏi tìm chỗ sai');
+  Object.values(r).forEach(y => { assert.ok(y.spec.asks.some(a => a.id === y.spec.id)); assert.strictEqual(y.spec.skill, 'bai-tap'); assert.strictEqual(y.spec.audio, null); });
+});
+t('why: chưa chấm, bỏ qua, không có đáp án, tự tính đúng, câu tự viết ngoài bài nghe thì không hỏi AI', () => {
+  const raw = [{ no: '1', kind: 'text', items: [gap('1', 'like')] }, { no: '2', kind: 'text', items: [gap('2', 'had')] }, { no: '3', kind: 'text', items: [gap('3', 'was'), { n: '4', q: 'Your job?', a: [] }] }, { no: '4', kind: 'open', items: [{ n: '5', q: 'Why?', a: ['Because it rained.'] }] }];
+  const r = why({}, 24, raw, { '0.0': 'x', '1.0': 'x', '2.0': 'x', '3.0': 'He is late.' }, { w: { g: [1, 2, 3], skip: [1], over: { '2.0': 1 }, open: { '3.0': { v: 'sai' } } } });
+  assert.deepStrictEqual(r, {});
+  assert.deepStrictEqual(Object.keys(why({}, 24, raw, { '0.0': 'like' }, { w: { g: [0], over: { '0.0': 0 } } })), ['0.0'], 'tự tính sai thì vẫn giải thích');
+});
+t('why: bài nghe có thêm trang lời thoại, đúng file nghe, và cả câu tự viết', () => {
+  const raw = [{ no: '1', kind: 'text', items: [gap('1', 'like')] }, { no: '2.1', kind: 'text', track: 'CD1 03', items: [gap('2', 'seven')] }, { no: '2.2', kind: 'open', track: 'CD1 03', items: [{ n: '3', q: 'Who?', a: ['His sister and her friend from work.'] }] }];
+  const r = why({}, 24, raw, { '0.0': 'x', '1.0': 'six', '2.0': 'His mum' }, { w: { open: { '2.0': { v: 'gan' } } } });
+  assert.deepStrictEqual(Object.keys(r), ['0.0', '1.0', '2.0']);
+  assert.deepStrictEqual(r['1.0'].spec.audio, { path: WA[0], from: 0, to: 0 }); assert.deepStrictEqual(r['2.0'].spec.audio, r['1.0'].spec.audio); assert.strictEqual(r['0.0'].spec.audio, null);
+  assert.deepStrictEqual(r['0.0'].spec.src, [{ pdf: 'x/a.pdf', from: 200, to: 201 }, { pdf: 'x/a.pdf', from: 150, to: 153 }]);
+  assert.ok(/CD1 03/.test(r['1.0'].spec.asks[1].no), 'ghi số track để AI tìm đúng lời thoại');
+  assert.deepStrictEqual(why({}, 24, raw.slice(0, 1), { '0.0': 'x' })['0.0'].spec.src, [{ pdf: 'x/a.pdf', from: 200, to: 201 }], 'trang không có bài nghe thì khỏi kèm lời thoại');
+  assert.strictEqual(why({ loi: 0 }, 24, raw, { '1.0': 'six' })['1.0'].spec.src.length, 1);
+});
+t('why: không biết track ở đĩa nào thì dùng file người học đã chọn, miễn đúng số track', () => {
+  const raw = [{ no: '1', kind: 'text', track: '5', items: [gap('1', 'like')] }], au = track => why({}, 24, raw, { '0.0': 'x' }, { track })['0.0'].spec.audio;
+  assert.strictEqual(au(''), null);
+  assert.deepStrictEqual(au(WA[2]), { path: WA[2], from: 0, to: 0 });
+  assert.strictEqual(au(WA[0]), null, 'đang mở track 3 thì không lấy làm track 5');
+});
+t('why: đề mẫu có một file nghe, nhiều file thì theo file đã chọn', () => {
+  const raw = [{ no: 'Questions 1-2', kind: 'text', items: [gap('1', 'like')] }], mau = audios => ({ id: 'mau:4117285132', mau: true, from: 1, to: 2, loi: 0, audios });
+  assert.deepStrictEqual(why(mau([WA[0]]), 1, raw, { '0.0': 'x' })['0.0'].spec.audio, { path: WA[0], from: 0, to: 0 });
+  assert.strictEqual(why(mau(WA), 1, raw, { '0.0': 'x' })['0.0'].spec.audio, null);
+  assert.deepStrictEqual(why(mau(WA), 1, raw, { '0.0': 'x' }, { track: WA[1] })['0.0'].spec.audio, { path: WA[1], from: 0, to: 0 });
+  assert.strictEqual(why(mau([]), 1, raw, { '0.0': 'x' })['0.0'].spec.audio, null, 'đề đọc không có file nghe');
+});
+t('why: trang gửi kèm nằm trong unit và có các trang trước của bài', () => {
+  const raw = [{ no: '1', kind: 'text', items: [gap('1', 'like')] }], pg = (m, p) => { const s = why(m, p, raw, { '0.0': 'x' })['0.0'].spec; return [s.page, s.pageTo]; };
+  assert.deepStrictEqual(pg({}, 20), [20, 21]); assert.deepStrictEqual(pg({}, 27), [22, 28]); assert.deepStrictEqual(pg({}, 29), [24, 29]);
+  assert.deepStrictEqual(pg({ from: 40, to: 41 }, 41), [40, 41]);
+});
+t('why: nhiều câu sai thì chia lượt, lượt nào cũng chứa câu của mình; tối đa 3 đoạn trang kèm theo', () => {
+  const n = 30, raw = [{ no: '1', kind: 'text', items: Array.from({ length: n }, (_, i) => gap(String(i + 1), 'k' + i)) }], r = why({ keys: [1, 2, 3].map(i => ({ pdf: 'x/k.pdf', from: i, to: i })) }, 24, raw, {});
+  assert.strictEqual(Object.keys(r).length, n);
+  Object.values(r).forEach(y => { assert.ok(y.spec.asks.length <= 12); assert.ok(y.spec.asks.some(a => a.id === y.spec.id)); assert.strictEqual(y.spec.src.length, 3); });
+  assert.strictEqual(new Set([].concat(...Object.values(r).map(y => y.spec.asks.map(a => a.id)))).size, n);
+});
+t('why: mã gửi server hợp lệ; sai kiểu khác hoặc AI đọc lại trang thì mã đổi', () => {
+  const raw = [{ no: 'Questions 1–6 (Reading passage 3, part B)', kind: 'text', track: '12', items: [gap('1', 'like')] }], one1 = (u, w) => why({ id: 'collinsL:12' }, 24, raw, { '0.0': u }, { w })['0.0'].spec;
+  const a = one1('Ghi tiếng Việt “đây”');
+  assert.ok(/^[a-z0-9:#._-]{3,80}$/i.test(a.cacheKey), a.cacheKey); assert.ok(/^[a-z0-9:#._-]{3,40}$/i.test(a.id), a.id); assert.ok(a.asks[0].no.length <= 40);
+  assert.notStrictEqual(one1('loves').id, one1('loved').id); assert.strictEqual(one1('loves').id, one1(' Loves ').id, 'khác hoa thường, khoảng trắng thì vẫn là một');
+  assert.notStrictEqual(one1('loves').cacheKey, one1('loves', { v: 1797955997266 }).cacheKey);
+});
+t('why: đáp án và chữ gửi đi khớp với bản server lưu (tối đa 160 chữ), để lần sau nhận ra câu đã giải thích', () => {
+  const dai = 'word '.repeat(60), raw = [{ no: '1', kind: 'open', track: 'CD1 03', items: [{ n: '1', q: 'Why?', a: [dai + '\nmore'] }] }];
+  const a = why({}, 24, raw, { '0.0': dai }, { w: { open: { '0.0': { v: 'sai' } } } })['0.0'].spec.asks[0], luu = s => String(s).slice(0, 160), gon = s => s.toLowerCase().replace(/\s+/g, ' ').trim();
+  assert.ok(a.key.length <= 160 && a.user.length <= 160); assert.strictEqual(gon(luu(a.key)), gon(a.key)); assert.strictEqual(gon(luu(a.user)), gon(a.user));
+  const nhieu = why({}, 24, [{ no: '1', kind: 'choice', options: ['A', 'B', 'C', 'D'], items: [{ n: '1', a: ['A', 'C'] }, { n: '2', a: ['B or D'] }] }], { '0.0': ['A', 'D'], '0.1': 'A' });
+  assert.deepStrictEqual(nhieu['0.0'].spec.asks.map(x => [x.key, x.user]), [['A, C', 'A, D'], ['B or D', 'A']]);
+});
+t('why: lời giải AI trả về ghép lại đúng câu đã hỏi', () => {
+  const s = why({}, 24, [{ no: '1', kind: 'text', items: [gap('1', 'like'), gap('2', 'had')] }], { '0.0': 'liked', '0.1': 'have' })['0.1'].spec;
+  const got = C.ieltsWhyClean(s.asks.map(a => ({ id: a.id, lines: [], why_vi: 'Vì ' + a.key })), s.asks.map(a => a.id), true);
+  assert.strictEqual(got[s.id].why, 'Vì had');
 });
 
 Promise.all(jobs).then(() => console.log((fail ? '' : '✓ ') + pass + '/' + (pass + fail) + ' test bài tập trong sách đạt'));

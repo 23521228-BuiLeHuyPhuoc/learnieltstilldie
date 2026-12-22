@@ -1,16 +1,18 @@
 /* Bài tập trong sách và đề mẫu, làm ngay tại bước học (22/12/2026).
    Trang đề là ảnh cắt từ PDF của người học, câu hỏi và đáp án do AI đọc từ chính trang đó và trang đáp án (book-read kind "ex"),
    đọc một lần rồi lưu ở data/user/ielts-book-ex.json. Logic thuần nằm ở js/core.js (bt*).
-   app.js gọi TramBaiTap(K) một lần rồi chèn html(meta) vào trang; thẻ <bt-bai> tự dựng khi vào trang, nên trang vẽ lại không mất bài. */
+   app.js gọi TramBaiTap(K) một lần rồi chèn html(meta) vào trang; thẻ <bt-bai> tự dựng khi vào trang, nên trang vẽ lại không mất bài.
+   Chấm xong, câu sai hiện khối giải thích dùng chung <cau-sai> (K.whyHtml, js/cau-sai.js); thông tin gửi cho khối đó dựng ở TramBaiTap.why cuối file. */
 window.TramBaiTap = function (K) {
   'use strict';
   const { C, esc, I, api, runAI, today, toast, viDate } = K;
   const META = new Map();   // id bài → { id, mau, name, pdf, from, to, page, keys, audios, cd, loi, rel, dups, links }
-  const VIEW = {};          // id → { open, page, img, zoom, warn }, giữ khi trang vẽ lại
+  const VIEW = {};          // id → { open, page, img, zoom, warn, why: { 'trang#câu' đang mở giải thích }, track: file nghe tự chọn }, giữ khi trang vẽ lại
   const READ = {};          // id → { [mã lượt]: kết quả AI đọc }
   const RUN = {};           // mã lượt đang đọc → { t: lúc bắt đầu, p: Promise }
   const ERR = {};           // mã lượt → lỗi
   const WORK = {};          // 'id#trang' → bài đang làm (chưa chắc đã lưu)
+  const HOLD = new Set();   // { k: 'id#trang', g: [bài] } vừa bấm chấm, còn chờ AI chấm câu tự viết
   const nl2br = s => esc(s).replace(/\n/g, '<br>');
   const range = (a, b) => Array.from({ length: Math.max(0, b - a + 1) }, (_, i) => a + i);
   const num = x => String(Math.round(x * 10) / 10).replace('.', ',');
@@ -121,7 +123,7 @@ window.TramBaiTap = function (K) {
     drawHead(el); drawImg(el); drawForm(el);
   }
   // Thay nội dung mà không làm mất chỗ đang đứng: con trỏ trong ô gõ, nút đang chọn bằng bàn phím, cỡ ô viết đã kéo
-  const FKEY = ['btI', 'btO', 'btCham', 'btSkip', 'btOver', 'btAgain', 'btMic', 'btPage', 'bt'];
+  const FKEY = ['btI', 'btO', 'btCham', 'btSkip', 'btOver', 'btAgain', 'btWhy', 'btMic', 'btPage', 'bt'];
   function swap(box, html) {
     const a = document.activeElement, on = a && box.contains(a) ? a : null, f = on && FKEY.find(x => on.dataset[x] !== undefined);
     const val = f && on.dataset[f], at = f === 'btI' ? [on.selectionStart, on.selectionEnd] : null, bl = on && on.closest('[data-bt-b]'), bi = bl && bl.dataset.btB;
@@ -182,11 +184,22 @@ window.TramBaiTap = function (K) {
     return `<input class="input" data-bt-i="${k}" ${lab} value="${esc(val || '')}" lang="en" autocomplete="off" autocapitalize="off" spellcheck="false" ${shown ? 'readonly' : ''}>`;
   }
   const V_OPEN = { dung: ['ok', 'Đúng ý'], gan: ['warn', 'Gần đúng'], sai: ['bad', 'Chưa đúng'] };
-  function backHtml(b, x, k, w, per) {
+  // Câu đã chấm của trang đang mở → { ok, spec } cho khối giải thích. AI làm từng việc một, nên bài nào còn chờ chấm câu tự viết
+  // thì chưa hỏi giải thích, để có điểm trước. Bài chấm từ trước vẫn hiện như cũ.
+  function whysOf(m, page, bs, w, per) {
+    if (!K.whyHtml) return {};
+    const cho = [].concat(...Array.from(HOLD).filter(h => h.k === m.id + '#' + page).map(h => h.g));
+    return window.TramBaiTap.why(C, m, page, bs, Object.assign({}, w, { g: w.g.filter(i => !cho.includes(i)) }), per, VIEW[m.id].track);
+  }
+  const whyBox = y => `<div class="bt-why${y.ok ? ' is-ok' : ''}">${K.whyHtml(y.spec)}</div>`;
+  const whyOn = (m, page, k) => !!(VIEW[m.id].why || {})[page + '#' + k];
+  // y: có phần giải thích để mở cho câu đúng này
+  function backHtml(b, x, k, w, per, y, on) {
     const kind = C.btKindOf(b, x), v = per[k], over = w.over[k], blank = C.btBlank(w.ans[k]);
     const src = x.src === 'ai' ? ' <span class="muted">(AI tự giải, sách không in đáp án câu này)</span>' : '';
     const undo = over !== undefined ? `<button type="button" class="ie-link" data-bt-over="${k}:x">Bỏ sửa</button>` : '';
     const note = x.note_vi ? `<p>${esc(x.note_vi)}</p>` : '';
+    const ask = y && y.ok ? `<button type="button" class="ie-link" data-bt-why="${k}" aria-expanded="${on}">Vì sao đúng?</button>` : '';
     if (kind === 'open') {
       const r = w.open[k] || {};
       const hint = x.a.length ? `<p><span class="muted">Gợi ý ${x.src === 'key' ? 'của sách' : 'của AI'}:</span> <span lang="en">${nl2br(x.a[0])}</span></p>` : '';
@@ -195,14 +208,14 @@ window.TramBaiTap = function (K) {
       if (blank) return `<div class="bt-fb"><b>Bỏ trống</b>${hint}</div>`;
       const t = over === 1 ? ['ok', 'Bạn tự tính đúng'] : over === 0 ? ['bad', 'Bạn tự tính sai'] : V_OPEN[r.v];
       const self = `<button type="button" class="ie-link" data-bt-again="${k.split('.')[0]}">Nhờ AI chấm lại</button> <button type="button" class="ie-link" data-bt-over="${k}:1">Tính đúng</button> <button type="button" class="ie-link" data-bt-over="${k}:0">Tính sai</button>`;
-      return `<div class="bt-fb ${t ? t[0] : ''}"><b>${t ? t[1] : 'AI chưa chấm được, bạn so với gợi ý rồi tự chấm'}</b> ${undo || (!t ? self : r.v !== 'dung' ? `<button type="button" class="ie-link" data-bt-over="${k}:1">Tính đúng</button>` : '')}${r.fix && C.ieltsNorm(r.fix) !== C.ieltsNorm(w.ans[k]) ? `<p><span class="muted">Sửa lại:</span> <span lang="en">${nl2br(r.fix)}</span></p>` : ''}${r.note_vi ? `<p>${esc(r.note_vi)}</p>` : ''}${hint}${note}</div>`;
+      return `<div class="bt-fb ${t ? t[0] : ''}"><b>${t ? t[1] : 'AI chưa chấm được, bạn so với gợi ý rồi tự chấm'}</b> ${undo || (!t ? self : r.v !== 'dung' ? `<button type="button" class="ie-link" data-bt-over="${k}:1">Tính đúng</button>` : '')}${ask}${r.fix && C.ieltsNorm(r.fix) !== C.ieltsNorm(w.ans[k]) ? `<p><span class="muted">Sửa lại:</span> <span lang="en">${nl2br(r.fix)}</span></p>` : ''}${r.note_vi ? `<p>${esc(r.note_vi)}</p>` : ''}${hint}${note}</div>`;
     }
     if (v === null) return '<div class="bt-fb">Sách không in đáp án câu này nên không tính điểm.</div>';
     const key = `<span class="muted">Đáp án:</span> <b lang="en">${esc(x.a.join(x.alt ? ' hoặc ' : ', '))}</b>${src}`;
-    if (v === true) return `<div class="bt-fb ok"><b>${over === 1 ? 'Bạn tự tính đúng' : 'Đúng'}</b> ${undo}${over === 1 || x.src === 'ai' || (kind === 'text' && /[/(]/.test(x.a[0])) ? `<p>${key}</p>` : ''}${note}</div>`;
+    if (v === true) return `<div class="bt-fb ok"><b>${over === 1 ? 'Bạn tự tính đúng' : 'Đúng'}</b> ${undo}${ask}${over === 1 || x.src === 'ai' || (kind === 'text' && /[/(]/.test(x.a[0])) ? `<p>${key}</p>` : ''}${note}</div>`;
     return `<div class="bt-fb bad"><b>${blank ? 'Bỏ trống' : 'Chưa đúng'}</b> ${undo || (blank ? '' : `<button type="button" class="ie-link" data-bt-over="${k}:1" title="Dùng khi câu của bạn cũng đúng, hoặc AI đọc nhầm đáp án">Tính đúng</button>`)}<p>${key}</p>${note}</div>`;
   }
-  function blockHtml(m, b, i, w, sc) {
+  function blockHtml(m, b, i, w, sc, why) {
     const shown = w.g.includes(i), skip = w.skip.includes(i), v = VIEW[m.id];
     const name = /^\d|^[a-z]$/i.test(b.no) ? 'Bài ' + b.no : b.no || 'Bài ' + (i + 1);
     const tr = b.track ? C.btTrack(b.track, m.audios, m.cd) : '';
@@ -211,7 +224,7 @@ window.TramBaiTap = function (K) {
     const good = shown ? b.items.reduce((s, x, j) => { const r = sc.per[i + '.' + j]; return s + (r === true ? 1 : Number(r) || 0); }, 0) : 0;
     const cnt = shown ? b.items.filter((x, j) => sc.per[i + '.' + j] !== null).length : 0;
     return `<div class="bt-bl" data-bt-b="${i}" tabindex="-1"><div class="bt-t"><b>${esc(name)}</b> ${esc(b.do_vi)}${shown && cnt ? ` <span class="badge ${good / cnt >= 0.6 ? 'ok' : 'bad'}">${num(good)}/${cnt}</span>` : ''}</div>${aud}
-      ${b.items.map((x, j) => { const k = i + '.' + j; return `<div class="bt-it is-${C.btKindOf(b, x)}"><div class="bt-q" id="${qid(m, k)}"><b>${esc(x.n)}</b> <span lang="en">${esc(x.q)}</span></div><div class="bt-a">${fieldHtml(m, b, x, k, w, shown)}${shown ? backHtml(b, x, k, w, sc.per) : ''}</div></div>`; }).join('')}
+      ${b.items.map((x, j) => { const k = i + '.' + j, y = why[k], on = !!y && (!y.ok || whyOn(m, v.page, k)); return `<div class="bt-it is-${C.btKindOf(b, x)}"><div class="bt-q" id="${qid(m, k)}"><b>${esc(x.n)}</b> <span lang="en">${esc(x.q)}</span></div><div class="bt-a">${fieldHtml(m, b, x, k, w, shown)}${shown ? backHtml(b, x, k, w, sc.per, y, on) : ''}</div>${on ? whyBox(y) : ''}</div>`; }).join('')}
       ${shown ? '' : `<div class="row bt-act"><button type="button" class="btn sm" data-bt-cham="${i}">${I('check')}${v.warn === String(i) ? 'Chấm luôn, câu trống tính sai' : 'Chấm bài này'}</button><button type="button" class="btn sm ghost" data-bt-skip="${i}">Bỏ qua</button></div>`}</div>`;
   }
   const waitText = t => { const s = Math.max(0, Math.round((Date.now() - t) / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -244,7 +257,8 @@ window.TramBaiTap = function (K) {
     }
     const due = stale(m, v.page) ? `<div class="banner">${I('rotate-ccw')}<span>Đây là bài lần trước. Unit tới hạn ôn, làm lại từ đầu để đẩy lên hộp.</span><button type="button" class="btn sm" data-bt="lai-het">Làm lại từ đầu</button></div>` : '';
     const last = !w.g.length && w.done && w.n ? `<p class="small muted">Lần trước đúng ${num(w.ok)}/${w.n} câu (${esc(viDate(w.day))}).</p>` : '';
-    return due + last + bs.map((b, i) => blockHtml(m, b, i, w, sc)).join('') + foot + `<p>${reread}</p>`;
+    const why = whysOf(m, v.page, bs, w, sc.per);
+    return due + last + bs.map((b, i) => blockHtml(m, b, i, w, sc, why)).join('') + foot + `<p>${reread}</p>`;
   }
   // Trang đã chấm từ lượt trước của một unit đang tới hạn ôn
   function stale(m, page) { const e = !m.mau && K.unitDue(m.id) && K.unit(m.id), r = e && runOf(m)[page]; return !!(r && r.done && r.day <= e.day); }
@@ -320,14 +334,17 @@ window.TramBaiTap = function (K) {
     }));
     const left = bs.map((b, i) => i).filter(i => !w.g.includes(i) && !w.skip.includes(i));
     if (which === 'het' && left.length) v.msg = rest(left.length);
-    await askOpen(m, bs, w, opens);
+    await askOpen(m, page, bs, w, opens, has);
     settle(m, page);
   }
-  // Nhờ AI chấm các câu tự viết, gom theo từng bài
-  async function askOpen(m, bs, w, opens) {
-    paint(m.id);
+  // Nhờ AI chấm các câu tự viết, gom theo từng bài; g: các bài của lần bấm chấm này.
+  // Lượt cuối xong thì settle vẽ, vẽ thêm ở đây là dựng khối giải thích hai lần.
+  async function askOpen(m, page, bs, w, opens, g) {
+    const h = { k: m.id + '#' + page, g };
+    HOLD.add(h);
     for (const i of new Set(opens.map(x => x.i))) {
       for (const lot of C.btOpenBatches(opens.filter(x => x.i === i))) {
+        paint(m.id);
         try {
           const r = await runAI('ielts_ex_open', { name: m.name, no: bs[i].no, task: bs[i].do_vi, items: lot.map(({ q, key, user }) => ({ q, key, user })) });
           lot.forEach((x, n) => { w.open[x.k] = r.items[n]; });
@@ -335,9 +352,9 @@ window.TramBaiTap = function (K) {
           lot.forEach(x => { w.open[x.k] = { v: '', err: 1 }; });
           toast('AI chưa chấm được câu tự viết: ' + e.message, 'bad');
         }
-        paint(m.id);
       }
     }
+    HOLD.delete(h);
   }
   async function gradeAgain(el, i) {
     const m = el.btM, page = VIEW[m.id].page, bs = blocksOf(m, page), w = work(m, page), opens = [];
@@ -349,7 +366,7 @@ window.TramBaiTap = function (K) {
       opens.push({ k, i, q: x.q, key: (x.a || [])[0] || '', user: String(w.ans[k]) });
     });
     if (!opens.length) return;
-    await askOpen(m, bs, w, opens);
+    await askOpen(m, page, bs, w, opens, [i]);
     settle(m, page);
   }
   // Tính lại điểm trang; đủ mọi trang có bài thì ghi unit vào hộp ôn (hoặc đánh dấu đề mẫu đã làm)
@@ -363,8 +380,16 @@ window.TramBaiTap = function (K) {
     }
     keep(m, page, true);
     if (xp) K.gain(xp, 'bài tập trong sách');
-    if (sc.done) { finish(m); readNext(m, page); }
+    if (sc.done) finish(m);
     paint(m.id);
+    const lots = edit ? [] : whyLots(m, page, bs, w, sc.per);
+    if (lots.length && K.whyPrefetch) K.whyPrefetch(lots);
+    if (sc.done) { if (lots.length) setTimeout(() => readNext(m, page), 5000); else readNext(m, page); }
+  }
+  // Các lượt hỏi AI cho câu sai của trang, mỗi lượt một spec
+  function whyLots(m, page, bs, w, per) {
+    const seen = new Set();
+    return Object.values(whysOf(m, page, bs, w, per)).filter(y => !y.ok && !seen.has(y.spec.asks) && seen.add(y.spec.asks)).map(y => y.spec);
   }
   function finish(m) {
     const ws = pagesWith(m);
@@ -433,6 +458,17 @@ window.TramBaiTap = function (K) {
       if (x === 'x') delete w.over[k]; else w.over[k] = Number(x);
       return settle(m, v.page, true);
     }
+    if ((b = hit('[data-bt-why]'))) {
+      const k = b.dataset.btWhy, id = v.page + '#' + k, row = b.closest('.bt-it'), old = row.querySelector('.bt-why');
+      v.why = v.why || {};
+      if (old) { delete v.why[id]; old.remove(); } else {
+        const bs = blocksOf(m, v.page), w = work(m, v.page), y = whysOf(m, v.page, bs, w, C.btScore(bs, w).per)[k];
+        if (!y) return;
+        v.why[id] = 1;
+        row.insertAdjacentHTML('beforeend', whyBox(y));
+      }
+      return b.setAttribute('aria-expanded', String(!old));
+    }
     if (!(b = hit('[data-bt]'))) return;
     const a = b.dataset.bt;
     if (a === 'mo') { v.open = true; el.btSeen = true; return live(el); }
@@ -451,7 +487,7 @@ window.TramBaiTap = function (K) {
     if (a === 'lai') {
       const w = work(m, v.page);
       Object.assign(w, { ans: {}, g: [], skip: [], over: {}, open: {} });
-      Object.assign(v, { warn: '', msg: '' });
+      Object.assign(v, { warn: '', msg: '', why: {} });
       keep(m, v.page, true);
       paint(m.id);
       const f = el.querySelector('.bt-right [data-bt-i], .bt-right [data-bt-o]'); if (f) f.focus();
@@ -461,7 +497,7 @@ window.TramBaiTap = function (K) {
       let ie = K.state();
       Object.keys(runOf(m)).forEach(p => { ie = C.btSave(ie, m.id, p, null); delete WORK[m.id + '#' + p]; });
       K.put(ie, true);
-      v.xem = false;
+      v.xem = false; v.why = {};
       return goto(el, m.from);
     }
   }
@@ -477,7 +513,7 @@ window.TramBaiTap = function (K) {
       if (this.hasAttribute('auto')) v.open = true;
       this.onclick = e => onClick(this, e);
       this.oninput = e => { const f = e.target.closest('[data-bt-i]'); if (f) setAns(this, f.dataset.btI, f.value); };
-      this.onchange = e => { const s = e.target.closest('[data-bt-track]'), a = s && s.parentElement.querySelector('audio'); if (a && s.value) { e.stopPropagation(); a.src = K.fileUrl(s.value); a.play().catch(() => {}); } };
+      this.onchange = e => { const s = e.target.closest('[data-bt-track]'), a = s && s.parentElement.querySelector('audio'); if (a && s.value) { e.stopPropagation(); a.src = K.fileUrl(s.value); a.play().catch(() => {}); v.track = s.value; if (this.querySelector('.bt-why')) drawForm(this); } };
       this.onkeydown = e => {
         if (e.key === 'Escape' && v.full) { e.preventDefault(); return setFull(this, false); }
         const f = e.target.closest('input[data-bt-i]');
@@ -525,4 +561,42 @@ window.TramBaiTap = function (K) {
     return `<bt-bai k="${esc(meta.id)}"${auto ? ' auto' : ''}></bt-bai>`;
   }
   return { html };
+};
+
+// ---------- Câu đã chấm → thông tin cho khối giải thích <cau-sai>. Hàm thuần, test ở tests/bai-tap.test.js ----------
+// m: bài (id, name, pdf, from, to, keys, loi, audios, cd, mau); w: bài làm của trang (w.v là lần AI đọc trang); per: kết quả từng câu (C.btScore);
+// track: file nghe người học tự chọn. Trả { 'bài.câu': { ok, spec } }. Câu sai của cả trang hỏi AI chung một lượt; câu đúng hỏi theo từng bài, chỉ khi mở.
+window.TramBaiTap.why = (C, m, page, blocks, w, per, track) => {
+  const LOT = 12;    // nhiều hơn thì một lượt AI dễ quá giờ
+  const BACK = 5;    // quy tắc ngữ pháp hay đoạn văn của bài thường nằm ở các trang trước trong unit
+  const LOI = 3;     // lời thoại của một unit dài nhất 4 trang
+  const cut = s => String(s === null || s === undefined ? '' : s).replace(/\s+/g, ' ').trim().slice(0, 160).trim();   // server cũng cắt 160 chữ
+  const audios = m.audios || [], out = {}, wrong = [];
+  const base = { cacheKey: 'why#' + m.id + '#' + page + '#' + Number(w.v || 0).toString(36), skill: 'bai-tap', name: m.name, pdf: m.pdf, page: Math.max(m.from, page - BACK), pageTo: Math.min(m.to, page + 1), noFull: true };
+  // Trang lời thoại chỉ gửi kèm khi có câu của bài nghe
+  const send = (list, ok) => {
+    for (let i = 0; i < list.length; i += LOT) {
+      const lot = list.slice(i, i + LOT), asks = lot.map(x => x.ask), nghe = lot.some(x => x.nghe);
+      const src = (m.keys || []).concat(nghe && m.loi ? [{ pdf: m.pdf, from: m.loi, to: m.loi + LOI }] : []).slice(0, 3);
+      lot.forEach(x => { out[x.k] = { ok, spec: Object.assign({}, base, { id: x.ask.id, src, asks, audio: x.file ? { path: x.file, from: 0, to: 0 } : null }, x.nghe ? { title: 'Người nói nói gì, vì sao' } : {}) }; });
+    }
+  };
+  blocks.forEach((b, i) => {
+    if (!w.g.includes(i) || w.skip.includes(i)) return;
+    const nghe = !!b.track || !!(m.mau && audios.length), right = [];
+    // Đề mẫu có một file nghe. Sách in số track: không biết đĩa nào thì dùng file người học đã chọn, miễn đúng số track
+    const file = !nghe ? '' : !b.track ? (audios.length === 1 ? audios[0] : track || '') : C.btTrack(b.track, audios, m.cd) || (track ? C.btTrack(b.track, [track]) : '');
+    b.items.forEach((x, j) => {
+      const k = i + '.' + j, r = per[k], ok = r === true;
+      // Câu tự viết đã có lời nhận xét của AI, riêng bài nghe thì vẫn cần lời thoại. Câu người học tự tính đúng thì thôi.
+      if (!x.a.length || r === null || r === undefined || w.over[k] === 1 || (C.btKindOf(b, x) === 'open' && !nghe)) return;
+      const user = ok ? '' : cut([].concat(w.ans[k] === undefined ? [] : w.ans[k]).join(', '));
+      // Mã có cả chữ đã ghi: lần sau sai kiểu khác thì giải thích lại, sai y như cũ thì lấy bản đã lưu
+      const ask = { id: k + (user ? '.' + C.hashStr(user.toLowerCase()).toString(36) : ''), no: cut(b.no + (b.track ? ', audio track ' + b.track : '')).slice(0, 40), n: x.n, q: x.q, key: cut(x.a.join(x.alt ? ' or ' : ', ')), user };
+      (ok ? right : wrong).push({ k, ask, nghe, file });
+    });
+    send(right, true);
+  });
+  send(wrong, false);
+  return out;
 };
