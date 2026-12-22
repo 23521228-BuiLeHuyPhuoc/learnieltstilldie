@@ -967,6 +967,22 @@
     ],
     "why": "English Vocabulary Profile: resume, facilitate, notify, prior to, in the event of ở C1; cease, obtain ở B2"
    }
+  },
+  {
+   "id": "tv-cau-ngan",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Câu ngắn khi trò chuyện: go ahead, hang on",
+   "n": 9,
+   "min": 8,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: go ahead (cho phép), calm down, cheer up, come across ở B2"
+   }
   }
  ]
 }
