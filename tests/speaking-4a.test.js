@@ -167,6 +167,9 @@ t('grade_ielts_speaking: must_fix ≤3 phải nằm trong lời nói, upgrade m�
   assert.deepStrictEqual(r.upgrade, { i: 0, from: 'I like it very much.', to: "I'm really into it.", why_vi: 'tự nhiên hơn' });
   assert.strictEqual(s.validate(Object.assign({}, out, { upgrade: { from: 'a', to: 'a' } }), input).upgrade, null);
   assert.ok(s.prompt(Object.assign({ intro: '' }, input, { part: 1 })).includes('"must_fix"'));
+  // Mỗi gợi ý dùng từ kèm lý do; bài AI quên ghi thì để trống, trang tự ẩn
+  assert.deepStrictEqual(s.validate(Object.assign({}, out, { upgrades: [{ from: 'very much', to: 'a great deal', why_vi: ' trang trọng hơn ' }, { from: 'need', to: 'require' }] }), input).upgrades,
+    [{ from: 'very much', to: 'a great deal', why_vi: 'trang trọng hơn' }, { from: 'need', to: 'require', why_vi: '' }]);
 });
 
 console.log(pass + ' test Đợt 4a đạt');

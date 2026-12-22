@@ -3879,7 +3879,7 @@ Người dùng báo: ở Ôn câu sai (`#/ielts/on`), nghe rồi ghi sai thì we
 - Kết quả bài Nói: mỗi lỗi có "Nghe bạn nói" (đúng câu mình đã nói) và "Nghe câu đúng". Lần bấm đầu Whisper dò mốc rồi nhớ vào `selfClips` của bài; dò không ra thì phát cả câu trả lời.
 - Sổ lỗi: ví dụ có lý do, link mở bài gốc; 50 câu luyện trong `data/ielts/error-lessons.json` có `why_vi`. Ôn câu viết lại và Viết câu tô chữ khác câu đúng (`C.ieltsFixDiff`).
 - Phát âm: hiện mình đã chọn gì, vì sao, nghe lại từ, nghe lại giọng vừa nói thử, danh sách câu sai cuối lượt.
-- Chưa thử với bài Nói do Gemini chấm thật (dữ liệu chưa có bài nào). Mục "Từ và cụm nên dùng" chưa có lý do vì prompt chấm Nói chưa trả `why_vi` cho `upgrades`.
+- Chưa thử với bài Nói do Gemini chấm thật (dữ liệu chưa có bài nào). Mục "Từ và cụm nên dùng" có lý do (`why_vi` trong `upgrades`) từ bài chấm sau 23/12.
 
 Test: `tests/cau-sai.test.js`.
 
