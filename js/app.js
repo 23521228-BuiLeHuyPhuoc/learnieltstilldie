@@ -9383,6 +9383,19 @@
       box.addEventListener('toggle', () => { if (box.open) FOLD_OPEN.add(key); else FOLD_OPEN.delete(key); });
     });
   }
+  // 22/12: bấm đúp hay giữ Enter thì cú thứ hai rơi vào nút vừa thế chỗ ("Kiểm tra" thành "Câu tiếp") và trôi mất phần giải thích.
+  // Cú thứ hai chỉ được nhận khi vẫn là nút đó, nên bấm nhanh nút tăng giảm không bị ảnh hưởng.
+  let lastPress = '';
+  window.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('button, a, summary, label');
+    const sig = b ? b.tagName + JSON.stringify(b.dataset) + b.textContent.trim() : '';
+    if (C.strayPress(lastPress, sig, e.detail)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+    lastPress = sig;
+  }, true);
+  window.addEventListener('keydown', e => {
+    if (e.repeat && e.key === 'Enter' && !(e.target.tagName === 'TEXTAREA' || e.target.isContentEditable)) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+
   // 22/12: trang dài ở khu Sự nghiệp. snFold là một khối bấm mới mở, snMore giấu phần đuôi của danh sách dài. Khối người học tự mở
   // hay đóng được nhớ (SN_OPEN) để trang vẽ lại không bật tắt lung tung.
   const SN_OPEN = new Map();
