@@ -394,5 +394,26 @@ test('giả lập 283 ngày: ngữ pháp và bài học học hết trước 30/
   const rank = t => ({ A1: 1, A2: 2, B1: 3, B2: 4, C1: 5, C2: 6 })[t.lv && t.lv.cefr] || 4.5;
   first.forEach((t, i) => assert.ok(!i || rank(first[i - 1]) <= rank(t), 'thứ tự dễ tới khó sai ở ' + t.id));
 });
+test('hôm đổi sang kế hoạch có bước Dọn hộp 1: việc đã làm giữ nguyên, từ hộp 1 không bị giao hai lần', () => {
+  const day = { planV: 9, quests: [
+    { id: 'review', kind: 'vocab', label: 'Ôn 274 từ đến hạn', target: 274, progress: 120, minutes: 46 },
+    { id: 'ielts_nghe', kind: 'ielts_nghe', label: 'Nghe chép 30 câu', target: 30, progress: 30, done: true },
+    { id: 'ielts_va', kind: 'ielts_va', label: 'Vá lỗi', target: 2, progress: 0 }] };
+  const fresh = [
+    { id: 'hop1', kind: 'vocab_b1', label: 'Dọn hộp 1: 50 từ hay quên', target: 50, progress: 0, minutes: 22 },
+    { id: 'review', kind: 'vocab', label: 'Ôn 104 từ đến hạn', target: 104, progress: 0, minutes: 17 },
+    { id: 'ielts_nghe', kind: 'ielts_nghe', label: 'Nghe chép 30 câu', target: 30, progress: 0 },
+    { id: 'ielts_va', kind: 'ielts_va', label: 'Vá lỗi', target: 2, progress: 0 }];
+  const up = C.upgradeDayPlan(day, fresh), q = id => up.quests.find(x => x.id === id);
+  assert.deepStrictEqual([q('hop1').target, q('hop1').progress], [50, 0]);
+  assert.deepStrictEqual([q('review').target, q('review').progress, q('review').label], [224, 120, 'Ôn 224 từ đến hạn']);
+  assert.strictEqual(q('ielts_nghe').done, true);
+  // soạn lại lần nữa trong ngày: bước hộp 1 đã có sẵn nên chỉ tiêu ôn đứng yên
+  const again = C.upgradeDayPlan(up, fresh.map(x => (x.id === 'review' ? Object.assign({}, x, { target: 60 }) : x)));
+  assert.strictEqual(again.quests.find(x => x.id === 'review').target, 224);
+  // đã ôn xong hết ở bản cũ thì vẫn là xong
+  const full = C.upgradeDayPlan({ planV: 9, quests: [{ id: 'review', kind: 'vocab', label: 'Ôn 274 từ đến hạn', target: 274, progress: 274, done: true }] }, fresh);
+  assert.strictEqual(full.quests.find(x => x.id === 'review').done, true);
+});
 console.log('\n' + pass + ' đạt, ' + fail + ' lỗi');
 if (fail) process.exit(1);

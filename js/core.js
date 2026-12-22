@@ -7052,6 +7052,8 @@
       }
     }
 
+    // Lần đầu có bước Dọn hộp 1 riêng (bản 10): chỉ tiêu ôn cũ gồm cả từ hộp 1, nên lấy phần đã ôn cộng phần còn lại cho khỏi đếm hai lần
+    const splitB1 = freshList.some(q => q && q.kind === 'vocab_b1') && !prevByKind.has('vocab_b1');
     const out = [];
     const usedIds = new Set();
     const usedKinds = new Set();
@@ -7086,7 +7088,7 @@
         usedKinds.add(fq.kind);
         return;
       }
-      const kept = samePlan && pKind && !usedKinds.has(pKind.kind) ? keepStartedStep(pKind, fq, opts) : null;
+      const kept = samePlan && pKind && !usedKinds.has(pKind.kind) ? keepStartedStep(pKind, fq, splitB1 && fq.kind === 'vocab' ? Object.assign({}, opts, { vocab: true }) : opts) : null;
       if (kept) {
         out.push(Object.assign(kept, { id: fq.id }));
         usedIds.add(fq.id);
