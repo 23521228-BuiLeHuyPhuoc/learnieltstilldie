@@ -5001,14 +5001,16 @@
   const NEW_WORD_MIN = 1.6;        // xem thẻ, đoán nghĩa, khoảng 3 câu luyện trộn
   const REVIEWS_PER_MIN = 6;       // khoảng 10 giây mỗi lượt lật thẻ
   const BOX1_WORD_MIN = 0.45;      // một từ hộp 1 hỏi tới khi đạt: khoảng 2 câu
-  const BOX1_DAY = 60;             // hộp 1 mỗi ngày: hết sạch nếu tối đa 60 từ, dồn nhiều hơn thì làm ít nhất hai phần ba
+  const BOX1_DAY = 80;             // hộp 1 mỗi ngày: hết sạch nếu tối đa 80 từ (khoảng 36 phút), dồn nhiều hơn thì làm ít nhất hai phần ba
   const KNOWN_CHECK_CAP = 30;      // mỗi ngày kiểm lại tối đa 30 từ "Đã biết rồi"
   const RECALL_DAYS = 14, RECALL_MIN_N = 30, RECALL_DEFAULT = 0.8;
   const RECALL_PRIOR_N = 40;       // cộng 40 lượt giả định nhớ 80% để một ngày xấu không kéo số từ mới xuống nửa
   const RECALL_DAY_MAX = 40;       // một ngày nặng tối đa bằng 40 lượt (21/12 ôn dồn 176 lượt, tỉ lệ rớt 81% → 62%)
   const RECALL_LATE = 3;           // quá hạn hơn 3 ngày: quên là do nghỉ ôn, đếm riêng (ln, lok), không tính vào tỉ lệ nhớ
-  const VOCAB_REST_DAYS = 30;      // 30 ngày cuối trước mốc sẵn sàng chỉ ôn, không học từ mới
-  const VOCAB_NEW_SHARE = 0.3;     // còn nợ từ mới so với mốc thi thì giữ ít nhất 30% thời gian cho từ mới
+  // 60 ngày cuối trước mốc sẵn sàng chỉ ôn, không học từ mới. Đo bằng mô phỏng thang ôn này với tỉ lệ nhớ 70%: 90% số từ lên hộp 5
+  // trong 51 ngày. Nghỉ 90 ngày thì tỉ lệ từ ở hộp 4–5 ngày 30/09 chỉ hơn 1–2 điểm mà mỗi ngày phải học thêm 3 từ, ôn thêm 10 phút.
+  const VOCAB_REST_DAYS = 60;
+  const VOCAB_MIN_MAX = 120;       // kế hoạch không bao giờ giao quá số phút từ vựng này một ngày
   const VOCAB_UNK_FROM = '2026-12-20';   // từ ngày này mới có lướt biết / chưa biết trước khi học; trước đó đánh dấu hàng loạt từ dễ
   const VOCAB_UNK_PRIOR = 0.6, VOCAB_UNK_PRIOR_N = 40, VOCAB_UNK_DAYS = 45;
   function addRecallTally(tally, ok, late) {
@@ -5069,16 +5071,22 @@
     const knownDue = Math.max(0, Math.round(Number(opt.knownDue) || 0));
     const minOf = (b, r) => b * BOX1_WORD_MIN + r / REVIEWS_PER_MIN;
     const box1Want = vocabBox1Target(box1Due), restDue = learnDue - box1Due;
-    // Giữ chỗ cho từ mới khi còn nợ so với mốc thi, trừ khi ôn đã dồn quá ba ngày sức học.
-    const flooded = minOf(box1Due, restDue) > 3 * minutes;
-    const keep = need && !flooded ? Math.min(need, cap, Math.floor((minutes * VOCAB_NEW_SHARE) / NEW_WORD_MIN + 1e-9)) : 0;
-    const revMax = minutes - keep * NEW_WORD_MIN;
-    const box1Target = Math.min(box1Want, Math.floor(revMax / BOX1_WORD_MIN + 1e-9));
-    const restTarget = Math.min(restDue, Math.max(0, Math.floor((revMax - box1Target * BOX1_WORD_MIN) * REVIEWS_PER_MIN + 1e-9)));
+    // Kịp mốc thi là việc chính: biết số cần thì giao đủ số đó (trần là "tối đa từ mới" trong Cài đặt), số phút tính theo nhịp ấy
+    // nên có thể hơn số phút đã đặt; màn hình ghi rõ. Chỉ dừng từ mới khi ôn đã dồn quá ba ngày sức học.
+    // Chưa đếm được kho (lần mở web đầu tiên): giữ chỗ như cách tính trước 22/12, coi từ hộp 1 cũng ôn nhanh như từ khác.
+    const planMinutes = Math.min(Math.max(VOCAB_MIN_MAX, minutes), Math.max(minutes, Math.ceil(Math.min(need, cap) * perWordMin)));
+    const flooded = minOf(box1Due, restDue) > 3 * planMinutes;
+    const keep = flooded ? 0 : need ? Math.min(need, cap) : Math.min(steady, cap, Math.floor(Math.max(0, minutes - learnDue / REVIEWS_PER_MIN) / NEW_WORD_MIN + 1e-9));
+    const revMax = planMinutes - keep * NEW_WORD_MIN;
+    // Thiếu giờ thì hộp 1 dùng tối đa hai phần ba thời gian ôn, để hộp 2–5 không bị bỏ rồi rớt ngược về hộp 1
+    const box1First = Math.min(box1Want, Math.floor((revMax - Math.min(restDue / REVIEWS_PER_MIN, revMax / 3)) / BOX1_WORD_MIN + 1e-9));
+    const restTarget = Math.min(restDue, Math.max(0, Math.floor((revMax - box1First * BOX1_WORD_MIN) * REVIEWS_PER_MIN + 1e-9)));
+    // Ôn hộp 2–5 xong mà còn thời gian thì dọn thêm hộp 1, không để dành sang mai
+    const box1Target = Math.min(box1Due, box1First + Math.max(0, Math.floor((revMax - minOf(box1First, restTarget)) / BOX1_WORD_MIN + 1e-9)));
     const reviewTarget = box1Target + restTarget;
     const knownTarget = Math.min(knownDue, KNOWN_CHECK_CAP);              // không tính vào thời gian, không chặn từ mới
     const reviewMinutes = minOf(box1Target, restTarget);
-    const roomWords = Math.max(keep, Math.floor((minutes - reviewMinutes) / NEW_WORD_MIN + 1e-9), 0);
+    const roomWords = Math.max(keep, Math.floor((planMinutes - reviewMinutes) / NEW_WORD_MIN + 1e-9), 0);
     const want = Math.max(steady, need);
     const pending = opt.pending == null ? null : Math.max(0, Math.round(Number(opt.pending) || 0));
     const empty = opt.left === 0 && pending === 0;
@@ -5090,7 +5098,7 @@
     else if (cap < want) limitedBy = 'cap';
     const weeksToFinish = pending ? Math.ceil(pending / Math.min(want, cap) / 7) : 0;
     const needMinutes = need ? Math.ceil(need * perWordMin) : 0;          // số phút mỗi ngày để giữ được nhịp "cần" về lâu dài
-    return { minutes, cap, p, expReviews, perWordMin, steady, need, needMinutes, learnDue, box1Due, box1Target, knownDue, reviewTarget, knownTarget, reviewMinutes, newTarget, limitedBy, pending, weeksToFinish };
+    return { minutes, planMinutes, cap, p, expReviews, perWordMin, steady, need, needMinutes, learnDue, box1Due, box1Target, knownDue, reviewTarget, knownTarget, reviewMinutes, newTarget, limitedBy, pending, weeksToFinish };
   }
   function vocabPlanFor(ctx, today) {
     const c = ctx || {};
@@ -5126,6 +5134,7 @@
       let d = 'Kho còn ' + fmtNum(pc.left) + ' từ và cụm, ước ' + fmtNum(pc.learnLeft) + ' từ bạn chưa biết · học hết trước ' + fmtDay(pc.last) + ' cần ' + pc.need + ' từ/ngày';
       if (vb.newTarget < pc.need) d += vb.limitedBy === 'cap' ? ' · Cài đặt đang chặn ở ' + vb.cap + ' từ/ngày' : ' · hôm nay ôn chiếm ' + Math.round(vb.reviewMinutes) + ' phút nên còn chỗ cho ' + vb.newTarget + ' từ';
       else if (vb.newTarget > pc.need) d += ' · hôm nay còn sức nên học ' + vb.newTarget;
+      if (vb.planMinutes > vb.minutes) d += ' · cả ôn khoảng ' + vb.planMinutes + ' phút, hơn mức ' + vb.minutes + ' phút trong Cài đặt để kịp mốc';
       return d + ' · nhớ đúng ' + pct + '%';
     }
     let d = (vb.recallSrc === 'default' ? 'Chưa đủ lượt ôn để đo, tạm tính nhớ đúng ' + pct + '%' : 'Nhớ đúng ' + pct + '%')
@@ -5281,7 +5290,7 @@
     const all = left.base + left.high, learnLeft = Math.min(all, Math.round(est('base') + est('high')));
     return { day: k, total: learned + known + all, learned, known, left: all, sure: sure.base + sure.high, learnLeft, u: all ? Math.round((1000 * learnLeft) / all) / 1000 : 0, un: r.n };
   }
-  // Nhịp học: cần bao nhiêu từ mới mỗi ngày để hết kho trước mốc sẵn sàng (chừa 30 ngày cuối chỉ ôn).
+  // Nhịp học: cần bao nhiêu từ mới mỗi ngày để hết kho trước mốc sẵn sàng (chừa VOCAB_REST_DAYS ngày cuối chỉ ôn).
   // perDay: nhịp thật (mặc định bằng nhịp cần) để tính ngày xong. pass: số mục phải lướt qua mỗi ngày, gồm từ đã biết.
   function vocabPace(kho, today, o) {
     const x = kho || {}, opt = o || {};
@@ -5323,8 +5332,9 @@
   // ngày rồi lên hộp 2. Từ chờ học (status new) cũng ghi box = 1 nhưng chưa phải hộp 1, không đếm ở đây.
   function vocabInBox1(w) { return !!w && isLearnedWord(w) && !isKnownWord(w) && (Number(w.box) || 1) === 1; }
   function vocabBox1Target(n) { const x = Math.max(0, Math.round(Number(n) || 0)); return Math.min(x, Math.max(BOX1_DAY, Math.ceil((x * 2) / 3))); }
-  // b1d: ngày từ này được hỏi xong ở màn Hộp 1 (đạt hoặc để mai).
-  function vocabBox1Stats(vocab, today) {
+  // b1d: ngày từ này được hỏi xong ở màn Hộp 1 (đạt hoặc để mai). goal: chỉ tiêu của bước hộp 1 trong kế hoạch hôm nay nếu có,
+  // để trang Từ vựng, màn Hộp 1 và trang Hôm nay cùng một con số.
+  function vocabBox1Stats(vocab, today, goal) {
     const k = today || dayKey();
     let due = 0, done = 0, total = 0, noMeaning = 0, later = 0;
     (Array.isArray(vocab) ? vocab : []).forEach(w => {
@@ -5335,7 +5345,8 @@
       if (!isDue(w, k)) { later++; return; }
       if (vtMeaning(w)) due++; else noMeaning++;
     });
-    const target = Math.max(done, vocabBox1Target(due + done));
+    const want = Number(goal) > 0 ? Math.min(due + done, Math.round(Number(goal))) : vocabBox1Target(due + done);
+    const target = Math.max(done, want);
     return { total, due, done, target, left: Math.max(0, target - done), noMeaning, later };
   }
   // Hàng đợi một lượt: từ hay sai và quá hạn lâu trước, xáo trong từng nhóm để không học thuộc thứ tự.

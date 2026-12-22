@@ -8798,7 +8798,12 @@
 
     if (section === 'vocab') {
       const itPage = C.isTechScope(currentVocabScope());
-      const rev = (itPage && steps.find(q => q.kind === 'vocab_it')) || steps.find(q => q.id === 'review' || q.kind === 'vocab');
+      const itRev = itPage && steps.find(q => q.kind === 'vocab_it');
+      const b1 = itRev ? null : steps.find(q => q.kind === 'vocab_b1');
+      const rest = itRev || steps.find(q => q.id === 'review' || q.kind === 'vocab');
+      // Hộp 1 và hộp 2–5 là hai bước trong kế hoạch, ở đây gộp thành một số cần ôn; nút Ôn ngay vào bước còn dở trước
+      const parts = [b1, rest].filter(Boolean);
+      const rev = !parts.length ? null : { target: parts.reduce((n, q) => n + (Number(q.target) || 0), 0), progress: parts.reduce((n, q) => n + Math.min(Number(q.progress) || 0, Number(q.target) || 0), 0), done: parts.every(q => q.done), detail: parts.map(q => q.detail).filter(Boolean).join(' · ') };
       const nw = steps.find(q => q.id === 'new' || q.kind === 'vocab_new');
       if (!rev && !nw) return '';
       const allDone = (!rev || rev.done) && (!nw || nw.done);
@@ -8819,7 +8824,7 @@
       const primaryIsNew = !allDone && (!rev || rev.done) && nw && !nw.done;
       // Đợt 3: khu Sự nghiệp ôn và học bộ IT; khu IELTS học mới theo lộ trình 4 tầng.
       const itSpace = SPACE === 'career';
-      const revHref = itSpace ? '#/tu-vung/lat-the?scope=tech' : '#/tu-vung/lat-the';
+      const revHref = itSpace ? '#/tu-vung/lat-the?scope=tech' : b1 && !b1.done ? '#/tu-vung/hop-1' : '#/tu-vung/lat-the';
       const newHref = '#/tu-vung/hoc-moi?album=' + encodeURIComponent(itSpace ? C.TECH_ALBUM_KEY : C.VOCAB_PATH_KEY);
       const acts = allDone
         ? `<a class="btn sm primary" href="${revHref}">${I('play')}Học thêm</a><a class="btn sm" href="${newHref}">${I('sparkles')}Học từ mới</a>`
@@ -10850,7 +10855,8 @@
       if (!kho.left) return '';
       const warn = [];
       if (vb.cap < pc.need) warn.push(`Cài đặt đang chặn ở ${vb.cap} từ mới một ngày, thấp hơn số cần.`);
-      if (vb.needMinutes > vb.minutes) warn.push(`Giữ nhịp này lâu dài cần khoảng ${vb.needMinutes} phút từ vựng mỗi ngày (gồm ôn), Cài đặt đang để ${vb.minutes} phút.`);
+      if (vb.planMinutes > vb.minutes) warn.push(`Để kịp mốc, kế hoạch tính khoảng ${vb.planMinutes} phút từ vựng mỗi ngày (gồm ôn), nhiều hơn ${vb.minutes} phút trong Cài đặt. Muốn nhẹ hơn thì giảm số từ mới tối đa mỗi ngày trong Cài đặt, ngày xong sẽ lùi lại.`);
+      if (vb.needMinutes > 120) warn.push(`Tỉ lệ nhớ đang là ${Math.round(vb.p * 100)}%, giữ ${pc.need} từ mỗi ngày sẽ cần hơn 2 tiếng và hộp 1 sẽ dồn lại. Nên giảm từ mới tới khi tỉ lệ nhớ lên trên 65%.`);
       return `<div class="card card-pad vb-pace">
           <div class="row"><h3 style="margin:0">Từ mới mỗi ngày</h3><span class="spacer"></span><a class="small muted" href="#/cai-dat">Cài đặt</a></div>
           <div class="vb-pace-grid">
@@ -10860,7 +10866,7 @@
             <div><b>${pc.need} từ/ngày</b><span>để học hết trước ${d(pc.last)}</span></div>
           </div>
           <div class="progress thin"><i style="width:${pctDone}%"></i></div>
-          <p class="small muted">Hôm nay ${ns.quota.learned}${nlimPlanned() ? '/' + ns.quota.limit : ''} từ. Học ${row.perDay} từ mỗi ngày thì xong ngày <b>${d(row.finish)}</b>. Mốc sẵn sàng thi là ${d(pc.ready)}, 30 ngày cuối chỉ ôn. Số từ chưa biết ước theo tỉ lệ bạn bấm Biết rồi / Chưa biết nên sẽ đổi dần.</p>
+          <p class="small muted">Hôm nay ${ns.quota.learned}${nlimPlanned() ? '/' + ns.quota.limit : ''} từ. Học ${row.perDay} từ mỗi ngày thì xong ngày <b>${d(row.finish)}</b>. Mốc sẵn sàng thi là ${d(pc.ready)}, ${C.VOCAB_REST_DAYS} ngày cuối chỉ ôn. Số từ chưa biết ước theo tỉ lệ bạn bấm Biết rồi / Chưa biết nên sẽ đổi dần.</p>
           ${warn.length ? `<div class="banner warn">${I('circle-alert')}<span>${warn.join(' ')}</span></div>` : ''}
         </div>`;
     }
@@ -10937,7 +10943,7 @@
         const gameMetaText = scope === 'tech'
             ? `Chỉ Phỏng vấn IT (đã học) · ${vs.total} từ · ${vs.due} đến hạn`
             : `${vocabLeftToday()} từ cần ôn hôm nay · chỉ lấy từ đang ôn`;
-        const b1 = C.vocabBox1Stats(box1Pool(isTech ? scope : 'all'), k);
+        const b1 = box1Now(isTech ? scope : 'all');
         const box1Card = `<div class="card card-pad vb-box1">
             <div class="vb-box1-main"><b>${b1.due ? 'Hộp 1 hôm nay: còn ' + (b1.left || b1.due) + ' từ' : 'Hộp 1 hôm nay đã hết'}</b>
               <span class="small muted">${b1.due ? 'Đã xong ' + b1.done + '/' + b1.target + (b1.due > b1.left && b1.left ? ' · tổng ' + b1.due + ' từ đến hạn, chia ra vài ngày' : b1.left ? '' : ' · đủ phần hôm nay, làm thêm cũng được') : (b1.done ? 'Đã xong ' + b1.done + ' từ' : 'Không có từ nào đến hạn') + (b1.later ? ' · ' + b1.later + ' từ hỏi lại ngày mai' : '')}</span>
@@ -11756,12 +11762,19 @@
     const pool = C.vocabPool(V, scope);
     return !C.isTechScope(scope) && dayHasStep('vocab_it') ? pool.filter(w => !C.isTechWord(w)) : pool;
   };
+  // Số của hộp 1 hôm nay, chỉ tiêu lấy từ bước "Dọn hộp 1" của kế hoạch (cộng phần đã làm trước khi có bước đó thì không trừ hai lần)
+  const box1Now = scope => {
+    const q = C.isTechScope(scope) ? null : (ensureDay().quests || []).find(x => x && x.kind === 'vocab_b1');
+    const s = C.vocabBox1Stats(box1Pool(scope), today());
+    if (!q) return s;
+    return C.vocabBox1Stats(box1Pool(scope), today(), Math.max(0, s.done - (Number(q.progress) || 0)) + (Number(q.target) || 0));
+  };
   function gameFlash() {
     const k = today();
     const scope = currentVocabScope();
     // Mỗi lần ôn một từ hỏi kiểu khác (từ → nghĩa, nghĩa → từ, câu đục lỗ, nghe → nghĩa), không lật mãi một kiểu
     // Hết từ đến hạn hộp 2–5 mà hộp 1 còn thì sang màn Hộp 1.
-    const b1Left = () => C.vocabBox1Stats(box1Pool(scope), k).due;
+    const b1Left = () => box1Now(scope).due;
     const rest = box2up(scope);
     if (b1Left() && !rest.some(w => !C.vocabInBox1(w) && C.isDue(w, k))) return gameBox1();
     const queue = C.pickWordsForScope(rest, k, 20, scope).map(w => ({ id: w.id, again: false, kind: C.vocabPromptKind(w, 0) }));
@@ -11941,7 +11954,7 @@
     // Hết phần hôm nay mà bước trong kế hoạch còn thiếu số (từ đã ôn ở chỗ khác): cộng nốt để bước không kẹt
     function closeStep() {
       const q = kind === 'vocab_b1' && !C.isTechScope(scope) && (ensureDay().quests || []).find(x => x && x.kind === 'vocab_b1' && !x.done);
-      if (q && C.vocabBox1Stats(pool(), k).left === 0) progress('vocab_b1', Math.max(1, (Number(q.target) || 0) - (Number(q.progress) || 0)));
+      if (q && box1Now(scope).left === 0) progress('vocab_b1', Math.max(1, (Number(q.target) || 0) - (Number(q.progress) || 0)));
     }
     const ROUND = 12;
     let dead = false, runner = null, xp = 0, right = 0, passed = 0, failed = [], roundN = 0, noAudio = false, drillsBusy = false;
@@ -11980,7 +11993,7 @@
       runner = vtRunner({
         st,
         dead: () => dead,
-        head: () => { const s = C.vocabBox1Stats(pool(), k); return gameHead(scopedGameTitle('Hộp 1', scope), 'Lượt này ' + C.vtProgress(st).done + '/' + roundN, 'Hôm nay ' + s.done + '/' + s.target); },
+        head: () => { const s = box1Now(scope); return gameHead(scopedGameTitle('Hộp 1', scope), 'Lượt này ' + C.vtProgress(st).done + '/' + roundN, 'Hôm nay ' + s.done + '/' + s.target); },
         passText: ' · lên hộp 2',
         onPass: id => { const f1 = firstOk(id); passed++; if (f1) right++; xp += f1 ? C.XP.review_ok : C.XP.review_fail; box1Word(id, true, f1); progress(kind, 1); },
         onFail: id => { failed.push(id); xp += C.XP.review_fail; box1Word(id, false, false); progress(kind, 1); },
@@ -11994,7 +12007,7 @@
     function end(done) {
       runner = null;
       closeStep();
-      const s = C.vocabBox1Stats(pool(), k);
+      const s = box1Now(scope);
       const goal = s.left === 0;
       const title = !done ? 'Hộp 1 hôm nay đã hết' : !s.due ? 'Hết hộp 1 hôm nay!' : goal ? 'Đủ phần hộp 1 hôm nay!' : 'Xong một lượt';
       const failW = failed.map(id => V.find(x => x.id === id)).filter(Boolean);
@@ -13766,7 +13779,7 @@
             </div>
             ${selHint}
             ${isCoreAlbum ? `<div class="banner warn">${I('lightbulb')}<span>Album <b>Cốt lõi</b> có nhiều từ rất quen thuộc (the, be, and…). Bạn nên bấm <b>Lướt nhanh album</b> trước để đánh dấu nhanh từ đã biết vào hộp 4!</span></div>` : ''}
-            ${noNewToday ? `<div class="banner warn">${I('lightbulb')}<span>Hôm nay phần ôn từ đến hạn đã chiếm hết <b>${newLim.vb.minutes} phút</b> dành cho từ vựng, nên kế hoạch chưa có từ mới (học thêm khi còn tồn sẽ làm ôn dồn thêm). Bạn vẫn có thể học một lượt <b>${limit}</b> từ nếu còn sức.</span></div>`
+            ${noNewToday ? `<div class="banner warn">${I('lightbulb')}<span>Hôm nay phần ôn từ đến hạn đã chiếm hết <b>${newLim.vb.planMinutes || newLim.vb.minutes} phút</b> dành cho từ vựng, nên kế hoạch chưa có từ mới (học thêm khi còn tồn sẽ làm ôn dồn thêm). Bạn vẫn có thể học một lượt <b>${limit}</b> từ nếu còn sức.</span></div>`
               : dailyReached ? `<div class="banner" style="background:var(--ok-soft);border-color:var(--ok-border)">${I('circle-check-big')}<span>Hôm nay bạn đã học <b>${quota.learned}</b> từ mới${newLim.planned ? ', đủ số từ vừa sức (' + quota.limit + ' từ)' : ''}! Bạn vẫn có thể học thêm một lượt nữa nếu muốn.</span></div>` : ''}
             <div class="row" style="margin-top:14px">
               <button class="btn primary" data-act="start" ${!album && !ns.pending ? 'disabled' : ''}>${I('play')}${dailyReached ? 'Học thêm lượt mới (' + limit + ' từ)' : 'Bắt đầu học (' + quota.remaining + ' từ)'}</button>
