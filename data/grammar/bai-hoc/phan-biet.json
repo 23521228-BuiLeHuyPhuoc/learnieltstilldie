@@ -7,6 +7,7 @@
    ],
    "title": "Another, other, others và the other",
    "lead": "Học xong bài này bạn không còn viết **others countries**.",
+   "level": {"cefr": "B1", "why": "English Grammar Profile: another, the other ở B1"},
    "sections": [
     {
      "h": "Nhìn từ đứng ngay sau",
@@ -217,6 +218,7 @@
    ],
    "title": "Few, a few, little, a little",
    "lead": "Chỉ thêm chữ **a** là đổi ý: **a few friends** là có vài người bạn, **few friends** là ít bạn quá.",
+   "level": {"cefr": "B2", "why": "English Grammar Profile: few, little nghĩa là gần như không có ở B2"},
    "sections": [
     {
      "h": "Chọn theo hai câu hỏi",
@@ -612,6 +614,7 @@
    ],
    "title": "During, while và for",
    "lead": "Cả **during** và **while** đều dịch là “trong khi”. Nhìn từ đứng sau là chọn được.",
+   "level": {"cefr": "A2", "why": "British Council xếp ở A1–A2"},
    "sections": [
     {
      "h": "Ý chính",
@@ -812,6 +815,7 @@
    ],
    "title": "Say, tell, speak, talk",
    "lead": "Bốn từ đều là “nói”. Học xong bài này bạn không còn viết **she said me**.",
+   "level": {"cefr": "A2", "why": "English Grammar Profile: kể lại lời nói với say, tell ở A2"},
    "sections": [
     {
      "h": "Say và tell",
@@ -1216,6 +1220,7 @@
    ],
    "title": "In, on, at, for, since",
    "lead": "Một bài gom giới từ thời gian và nơi chốn hay dùng nhất.",
+   "level": {"cefr": "A2", "why": "British Council xếp ở A1–A2"},
    "sections": [
     {
      "h": "Thời gian",

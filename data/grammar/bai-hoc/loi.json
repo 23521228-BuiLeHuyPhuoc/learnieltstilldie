@@ -41,6 +41,7 @@
  "topics": ["loi-hoa-hop-chu-vi-gioi-tu-thong-dung"],
  "title": "People are, married to, discuss: lỗi số nhiều và giới từ",
  "lead": "Vài danh từ không có s mà vẫn là số nhiều. Vài động từ, tính từ đi với giới từ khác tiếng Việt, hoặc không cần giới từ.",
+ "level": {"cefr": "B1", "why": "English Grammar Profile: động từ + giới từ (nhiều động từ) ở B1"},
  "sections": [
   { "h": "People và police đi với động từ số nhiều", "blocks": [
     {"p":"**People** là số nhiều của person. **Police** luôn là số nhiều."},
@@ -83,6 +84,7 @@
  "topics": ["bo-sung-loi-nguoi-viet-dong-tu-chu-ngu"],
  "title": "Thừa be, thiếu chủ ngữ",
  "lead": "Câu tiếng Anh cần một chủ ngữ và một động từ chia thì. Dịch sát từng chữ từ tiếng Việt dễ thừa be hoặc bỏ mất chủ ngữ.",
+ "level": {"cefr": "A1", "why": "English Grammar Profile: be + bổ ngữ ở A1"},
  "sections": [
   { "h": "Be không đứng trước động từ thường ở dạng nguyên mẫu", "blocks": [
     {"p":"Sau am, is, are thường là tính từ, danh từ, cụm chỉ nơi chốn, V-ing (đang làm) hoặc V3 (bị động)."},

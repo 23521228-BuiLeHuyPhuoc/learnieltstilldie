@@ -17,6 +17,19 @@ t('gap: hoa thường, dấu câu, dạng rút gọn đều được', () => {
   ['not go', 'doesn’t go', '', '   '].forEach(u => assert.ok(!C.grammarLessonOk(q, u), u));
 });
 
+t('nhãn độ khó: sai khoảng, thiếu căn cứ hoặc A2 kèm band đều báo lỗi', () => {
+  const ok = [undefined, null, { cefr: 'B2', why: 'EGP' }, { cefr: 'C1', band: [7, 7], why: 'x' }, { cefr: 'A2', why: 'EGP' }];
+  ok.forEach(lv => assert.deepStrictEqual(GL.levelProblems(lv), [], JSON.stringify(lv)));
+  ['B2', { cefr: 'B2' }, { cefr: 'B2', why: ' ' }, { cefr: 'B2', band: [7, 8], why: 'x' }, { cefr: 'A2', band: [3, 4], why: 'x' }, { cefr: 'D1', why: 'x' }]
+    .forEach(lv => assert.ok(GL.levelProblems(lv).length, JSON.stringify(lv)));
+});
+
+t('mục lục mang theo nhãn độ khó, bài chưa có nhãn thì không thêm khóa', () => {
+  const r = GL.buildIndex([{ file: 'a.json', lessons: [{ id: 'x', title: 'X', topics: ['t1'], practice: [], level: { cefr: 'B1', why: 'EGP' } }, { id: 'y', title: 'Y', topics: ['t2'], practice: [] }] }]);
+  assert.strictEqual(r.index.lessons[0].level.cefr, 'B1');
+  assert.ok(!('level' in r.index.lessons[1]));
+});
+
 t("gap: 's là is hoặc has, 'd là had hoặc would", () => {
   assert.ok(C.grammarLessonOk(gap('x ___', 'she has gone'), "she's gone"));
   assert.ok(C.grammarLessonOk(gap('x ___', 'she is going'), "she's going"));

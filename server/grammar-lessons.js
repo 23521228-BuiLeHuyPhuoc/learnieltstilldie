@@ -73,6 +73,17 @@ function questionProblems(q, i) {
   return out;
 }
 
+// Nhãn độ khó: { cefr, band?, why }. A1, A2 không quy ra band vì ielts.org chỉ quy đổi từ B1. Bài chưa có căn cứ thì bỏ trống cả level.
+function levelProblems(lv) {
+  if (lv === undefined || lv === null) return [];
+  if (typeof lv !== 'object' || Array.isArray(lv)) return ['level phải là { cefr, band, why }'];
+  const out = [];
+  if (!str(lv.why)) out.push('level: thiếu why (căn cứ xếp cấp)');
+  if (['A1', 'A2'].includes(lv.cefr)) { if (lv.band !== undefined) out.push('level: ' + lv.cefr + ' không ghi band'); }
+  else if (!Core.lessonLevel(lv)) out.push('level: cấp hoặc band sai khoảng (' + JSON.stringify([lv.cefr, lv.band]) + ')');
+  return out;
+}
+
 // Trả danh sách lỗi (rỗng là đạt). topicIds: Set id trong topics.json.
 function lessonProblems(l, topicIds) {
   if (!l || typeof l !== 'object') return ['không phải một bài học'];
@@ -94,6 +105,7 @@ function lessonProblems(l, topicIds) {
     const qs = l.practice.map(q => String((q && q.q) || '').trim());
     if (new Set(qs).size !== qs.length) out.push('practice có câu trùng nhau');
   }
+  out.push(...levelProblems(l.level));
   lessonTexts(l).forEach(([s, w]) => out.push(...textProblems(s, w)));
   return out;
 }
@@ -105,7 +117,7 @@ function buildIndex(files) {
     if (!l || !l.id) return;
     if (seen[l.id]) problems.push('trùng mã bài "' + l.id + '" ở ' + seen[l.id] + ' và ' + file);
     seen[l.id] = file;
-    lessons.push({ id: l.id, file, title: l.title, n: (l.practice || []).length });
+    lessons.push(Object.assign({ id: l.id, file, title: l.title, n: (l.practice || []).length }, l.level ? { level: l.level } : {}));
     (l.topics || []).forEach(t => {
       if (topics[t]) problems.push('chủ điểm "' + t + '" nằm ở hai bài: ' + topics[t] + ' và ' + l.id);
       else topics[t] = l.id;
@@ -114,4 +126,4 @@ function buildIndex(files) {
   return { index: { lessons, topics }, problems };
 }
 
-module.exports = { lessonProblems, buildIndex, BLOCKS, TYPES };
+module.exports = { lessonProblems, levelProblems, buildIndex, BLOCKS, TYPES };

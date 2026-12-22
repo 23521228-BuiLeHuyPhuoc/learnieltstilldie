@@ -7,6 +7,7 @@
       ],
       "title": "Can, could, be able to",
       "lead": "Học xong bài này bạn không còn viết **I will can**.",
+      "level": {"cefr": "B1", "why": "English Grammar Profile: was, were able to ở B1; can, could ở A1–A2"},
       "sections": [
         {
           "h": "Ý chính",
@@ -184,6 +185,7 @@
       ],
       "title": "Must và have to: ai là người bắt buộc",
       "lead": "Học xong bài này bạn chọn được giữa **must** và **have to**, và biết quá khứ của cả hai.",
+      "level": {"cefr": "A2", "why": "English Grammar Profile: must và have to chỉ bắt buộc ở A2"},
       "sections": [
         {
           "h": "Ý chính",
@@ -345,6 +347,7 @@
       ],
       "title": "Mustn't là cấm, don't have to là không cần",
       "lead": "Học xong bài này bạn không còn lẫn hai câu có nghĩa khác hẳn nhau.",
+      "level": {"cefr": "A2", "why": "English Grammar Profile: thể phủ định của must và have to ở A2"},
       "sections": [
         {
           "h": "Ý chính",
@@ -494,6 +497,7 @@
       ],
       "title": "Should, ought to, had better: khuyên nhẹ tới khuyên gấp",
       "lead": "Học xong bài này bạn không còn viết **You had better to go**.",
+      "level": {"cefr": "B1", "why": "English Grammar Profile: ought to khuyên nhủ ở B1; should ở A2"},
       "sections": [
         {
           "h": "Ý chính",
@@ -659,6 +663,7 @@
       ],
       "title": "Must have, can't have: đoán chuyện đã qua",
       "lead": "Học xong bài này bạn nói được mình chắc tới mức nào về một chuyện đã xảy ra.",
+      "level": {"cefr": "B2", "why": "English Grammar Profile: must have + V3 ở B2; might have ở B1, can’t have ở C1"},
       "sections": [
         {
           "h": "Ý chính",
@@ -811,6 +816,7 @@
       ],
       "title": "Should have, could have: đáng lẽ, đã có thể",
       "lead": "Học xong bài này bạn nói được điều đáng lẽ nên làm mà không làm.",
+      "level": {"cefr": "B1", "why": "English Grammar Profile: should have + V3 tiếc nuối ở B1; could have ở B2"},
       "sections": [
         {
           "h": "Ý chính",
@@ -971,6 +977,7 @@
       ],
       "title": "Needn't have: đã làm mà hóa ra không cần",
       "lead": "Học xong bài này bạn phân biệt được **needn't have done** với **didn't need to do**.",
+      "level": {"cefr": "C1", "why": "English Grammar Profile: needn’t have + V3 ở C1"},
       "sections": [
         {
           "h": "Ý chính",

@@ -13838,6 +13838,7 @@
         <b>${esc(t.title)}${t.source === 'bo-sung' ? ' <span class="badge soft">Bổ sung</span>' : ''}${pri ? ' <span class="badge warn">ưu tiên</span>' : ''}</b>
         <span>${pri && pri.why_vi ? esc(pri.why_vi) : esc(t.rule)}</span>
       </div>
+      ${glTopicLvHtml(t.id)}
       ${isNew ? '' : `<span class="badge boxb b${st.box}">Hộp ${st.box}</span>`}
       <span class="small muted hide-sm due">${isNew ? 'chưa luyện' : isDueNow ? 'đến hạn' : 'ôn ' + viDate(st.due).slice(0, 5)}</span>
       <span class="chev">${I('chevron-right')}</span>
@@ -13878,6 +13879,7 @@
             <b>${esc(t.title)} ${item.priority ? '<span class="badge warn">ưu tiên</span>' : '<span class="badge soft">đến hạn</span>'}</b>
             <span>${item.why_vi ? esc(item.why_vi) : esc(t.group) + ' · ' + esc(t.rule)}</span>
           </div>
+          ${glTopicLvHtml(t.id)}
           <span class="badge boxb b${st.box}">Hộp ${st.box}</span>
           <span class="chev">${I('chevron-right')}</span>
         </a>`;
@@ -13957,6 +13959,7 @@
 
     renderDueSection();
     renderList();
+    if (!GL_INDEX) grammarLessonIndex().then(() => { renderDueSection(); renderList(); }).catch(() => {});   // có mục lục rồi mới có nhãn độ khó
     api('/buffer/status').then(st => {
       const el = $('[data-gspot]');
       if (el && st.grammar_spot) el.textContent = st.grammar_spot.count + ' câu AI sẵn' + (st.grammar_spot.pending ? ' · đang soạn thêm' : '');
@@ -13986,13 +13989,16 @@
   // Mở chủ điểm là học ngay trên web: giải thích, ví dụ, bài tập web tự chấm. Sách PDF và phần luyện bằng AI gập lại bên dưới.
   let GL_INDEX = null;
   const GL_FILES = {}, GL_DRAFT = {};
+  const glFetch = async name => { const r = await fetch('data/grammar/bai-hoc/' + name, { cache: 'no-store' }); if (!r.ok) throw new Error('Không tải được bài học (' + r.status + ')'); return r.json(); };
+  const grammarLessonIndex = async () => GL_INDEX || (GL_INDEX = await glFetch('muc-luc.json'));
+  // Nhãn độ khó của bài ứng với một chủ điểm; mục lục chưa tải hoặc bài chưa có nhãn thì chuỗi rỗng
+  const glTopicLvHtml = topicId => { const lid = GL_INDEX && GL_INDEX.topics[topicId], m = lid && GL_INDEX.lessons.find(x => x.id === lid); return m ? lvHtml(m.level) : ''; };
   async function grammarLessonFor(topicId) {
-    const get = async name => { const r = await fetch('data/grammar/bai-hoc/' + name, { cache: 'no-store' }); if (!r.ok) throw new Error('Không tải được bài học (' + r.status + ')'); return r.json(); };
-    if (!GL_INDEX) GL_INDEX = await get('muc-luc.json');
+    await grammarLessonIndex();
     const lid = GL_INDEX.topics && GL_INDEX.topics[topicId];
     const meta = lid && (GL_INDEX.lessons || []).find(x => x.id === lid);
     if (!meta) return null;
-    if (!GL_FILES[meta.file]) GL_FILES[meta.file] = (await get(meta.file)).lessons || [];
+    if (!GL_FILES[meta.file]) GL_FILES[meta.file] = (await glFetch(meta.file)).lessons || [];
     return GL_FILES[meta.file].find(x => x.id === lid) || null;
   }
   const glText = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
@@ -14044,6 +14050,7 @@
     };
     const others = lesson.topics.filter(t => t !== topic.id).map(grammarTopicFor).filter(Boolean);
     box.innerHTML = `<article class="gl">
+      ${lvHtml(lesson.level)}
       <h2 class="gl-title">${glText(lesson.title)}</h2>
       <p class="gl-lead">${glText(lesson.lead)}</p>
       ${others.length ? `<p class="small muted">Bài này dùng chung cho: ${others.map(t => esc(t.title)).join(' · ')}.</p>` : ''}

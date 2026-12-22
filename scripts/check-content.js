@@ -99,6 +99,7 @@ else if (ieltsVocab) err('data/wordlists/ielts-topics.json', 'thiếu sources');
 
 // ---------- 22/12: bài học ngữ pháp tự soạn (data/grammar/bai-hoc) ----------
 let nGramLessons = 0, nGramQs = 0;
+const noLevel = [];   // bài học chưa có căn cứ để xếp độ khó: không phải lỗi, in ra để biết
 {
   const GL = require('../server/grammar-lessons.js');
   const gdir = path.join(ROOT, 'data', 'grammar', 'bai-hoc');
@@ -109,6 +110,7 @@ let nGramLessons = 0, nGramQs = 0;
     const lbl = 'bai-hoc/' + file + ' · ' + (l && l.id);
     GL.lessonProblems(l, ids).forEach(p => err(lbl, p));
     checkSources(lbl, l && l.sources);
+    if (l && !l.level) noLevel.push(l.id);
     nGramLessons++; nGramQs += ((l && l.practice) || []).length;
   }));
   if (files.length) {
@@ -405,5 +407,6 @@ if (process.argv.includes('--stale') && cardsDoc) {
 warns.forEach(w => console.log('⚠ ' + w));
 errors.forEach(e => console.log('✗ ' + e));
 const n = (cardsDoc && cardsDoc.cards ? cardsDoc.cards.length : 0);
+if (noLevel.length) console.log(`· ${noLevel.length} bài học chưa có nhãn độ khó vì chưa tìm được căn cứ: ${noLevel.join(', ')}`);
 console.log(errors.length ? `Có ${errors.length} lỗi nội dung.` : `✓ Nội dung hợp lệ: ${n} thẻ, ${(grammar && grammar.topics || []).length} chủ điểm ngữ pháp (${nGramLessons} bài học, ${nGramQs} câu bài tập), ${(roadmap && roadmap.tracks || []).length} track lộ trình, ${(dsa && dsa.problems || []).length} bài DSA, ${(collocations && collocations.items || []).length} mục collocation, ${(idioms && idioms.items || []).length} idiom, ${(itVocab && itVocab.items || []).length} từ phỏng vấn IT${ieltsVocabRes ? `, IELTS ${ieltsVocabRes.topics.length} chủ đề / ${ieltsVocabRes.total} từ / ${ieltsVocabRes.idiomCount} idiom` : ''}${ieltsLessons && ieltsLessons.lessons ? `, ${ieltsLessons.lessons.length} bài học W/S` : ''}${ieltsStrategies && ieltsStrategies.strategies ? `, ${ieltsStrategies.strategies.length} chiến thuật L/R` : ''}${rnTotal ? `, React Native ${rnTotal.lessons} bài / ${rnTotal.items} mục / ${rnTotal.questions} câu` : ''}${caTotal ? `, Thuật toán C++ ${caTotal.chapters} chương / ${caTotal.lessons} bài / ${caTotal.exercises} bài tập` : ''}${ltTotal ? `, Lý thuyết phỏng vấn ${ltTotal.lessons} bài / ${ltTotal.cards} câu` : ''}.`);
 process.exitCode = errors.length ? 1 : 0;
