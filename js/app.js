@@ -13576,8 +13576,9 @@
     function afterCard() {
       if (phase !== 'learn' || step !== 2) return;
       const w = queue[idx];
+      const drillNow = afterCardDrills();   // hỏi trước khi gom từ này, đúng như chữ trên nút
       cluster.push({ w, card: cardMap.get(w.id) });
-      if (afterCardDrills()) { idx++; return startDrill(); }
+      if (drillNow) { idx++; return startDrill(); }
       goNext(idx + 1);
     }
     function drillHead(title) {

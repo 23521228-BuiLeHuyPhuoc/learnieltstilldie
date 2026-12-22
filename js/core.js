@@ -9573,12 +9573,18 @@
     const wantDeep = it ? (it.need > 1 ? it.got.length >= it.need - 1 : true) : false;
     const all = Object.keys(VT_KINDS).filter(k => (any || k !== last) && !(st.noAudio && VT_KINDS[k].audio));
     const rank = k => (!!VT_KINDS[k].deep === wantDeep ? 0 : 4) + (inRun.has(k) ? 2 : 0) + (recent.has(k) ? 1 : 0) + st.rand() * 0.9;
-    const order = all.map(k => [k, rank(k)]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+    const order = all.map(k => [k, rank(k)]).sort((a, b) => a[1] - b[1]);
+    // Câu vừa làm rồi thì người học nhớ đáp án chứ không nhớ từ: để sau mọi dạng còn câu mới cùng nhóm.
+    const used = vtUsedSids(w);
+    let old = null;
     for (let i = 0; i < order.length; i++) {
-      const q = vtBuild(order[i], w, ctx);
-      if (q && vtLeak(q, st.prev) <= maxLeak) return q;
+      if (old && old[1] <= order[i][1]) break;
+      const q = vtBuild(order[i][0], w, ctx);
+      if (!q || vtLeak(q, st.prev) > maxLeak) continue;
+      if (!q.sid || !used.has(q.sid)) return q;
+      if (!old || order[i][1] + 3.9 < old[1]) old = [q, order[i][1] + 3.9];
     }
-    return null;
+    return old && old[0];
   }
   // Câu kế tiếp; null khi mọi từ đã đạt. Còn đúng một từ thì xen một từ khác (đã đạt trong lượt, hoặc fillers) để không hỏi liền hai câu.
   function vtNext(st) {
