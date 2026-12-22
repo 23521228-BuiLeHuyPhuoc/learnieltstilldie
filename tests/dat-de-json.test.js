@@ -67,6 +67,15 @@ t('khai file không có, thiếu thư mục sách, JSON hỏng: báo lỗi và k
   assert.ok(/Chưa có thư mục sách/.test(p.items[1].errors.join(' ')));
   assert.deepStrictEqual(write(p), []);
 });
+t('một thư mục khai đề ở nhiều file: chép từng file de-*.json, file tên khác thì không đụng', () => {
+  put('ielts-de-nhap/Bo D/de-nghe.json', man().replace(/Bo A/g, 'Bo D'));
+  put('ielts-de-nhap/Bo D/ghi-chu.json', '{}');
+  ['a.pdf', '1.mp3', '2.mp3', '3.mp3', '4.mp3'].forEach(f => put('ielts/Bo D/' + f, 'x'));
+  const p = plan(dir), it = p.items.filter(x => /^Bo D/.test(x.name));
+  assert.deepStrictEqual(it.map(x => [x.name, x.status, x.errors]), [['Bo D/de-nghe.json', 'moi', []]]);
+  write({ items: it });
+  assert.deepStrictEqual(fs.readdirSync(path.join(dir, 'ielts/Bo D')).filter(f => /json$/.test(f)), ['de-nghe.json']);
+});
 t('thư mục sách theo Cài đặt', () => {
   const other = path.join(dir, 'sach-khac');
   fs.cpSync(path.join(dir, 'ielts'), other, { recursive: true });

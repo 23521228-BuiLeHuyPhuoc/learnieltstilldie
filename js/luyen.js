@@ -188,7 +188,7 @@ window.TramLuyen = function (K) {
   function bookOptions(books, cur) {
     const o = b => `<option value="${esc(b.book)}" ${cur === b.book ? 'selected' : ''}>${esc(b.book)} (${b.done}/${b.total})</option>`;
     const g = (label, list) => (list.length ? `<optgroup label="${esc(label)}">${list.map(o).join('')}</optgroup>` : '');
-    return `<option value="">Tất cả đề luyện</option>${g('Để luyện', books.filter(b => !b.noKey && !b.old))}${g('Chưa có đáp án', books.filter(b => b.noKey && !b.old))}${g('Đề cũ, không vào kế hoạch', books.filter(b => b.old))}`;
+    return `<option value="">Tất cả đề luyện</option>${g('Để luyện', books.filter(b => !b.noKey && !b.old && !b.cong))}${g('Đề cộng đồng', books.filter(b => b.cong && !b.noKey && !b.old))}${g('Chưa có đáp án', books.filter(b => b.noKey && !b.old))}${g('Đề cũ, không vào kế hoạch', books.filter(b => b.old))}`;
   }
 
   // ---------- Kho đề Nghe, Đọc ----------
@@ -207,7 +207,7 @@ window.TramLuyen = function (K) {
     const draw = () => {
       const list = C.ieltsBankFilter(bank, f);
       const rows = list.slice(0, f.max).map(r => `<div class="ly-row"><div class="ly-row-t"><b>${esc(r.name)} · ${esc(r.label)}</b><span>${r.title ? esc(r.title) + ' · ' : ''}${r.types.length ? r.types.map(t => esc(shortType(t))).join(', ') : 'chưa đọc dạng câu'}</span></div>
-        ${r.level ? K.lvHtml(r.level) : ''}${r.old ? '<span class="badge soft">đề cũ</span>' : ''}${r.noKey ? `<span class="badge ${r.done ? 'soft' : 'warn'}">${r.done ? 'đã làm, chưa chấm' : 'chưa có đáp án'}</span>` : ''}${r.self ? '<span class="badge soft" title="Sách không kèm đáp án, web chấm theo đáp án tự giải">đáp án tự giải</span>' : ''}
+        ${r.level ? K.lvHtml(r.level) : ''}${r.old ? '<span class="badge soft">đề cũ</span>' : ''}${r.noKey ? `<span class="badge ${r.done ? 'soft' : 'warn'}">${r.done ? 'đã làm, chưa chấm' : 'chưa có đáp án'}</span>` : ''}${r.self ? '<span class="badge soft" title="Sách không kèm đáp án, web chấm theo đáp án tự giải">đáp án tự giải</span>' : ''}${r.cong ? '<span class="badge soft" title="Đề do cộng đồng gom lại, đáp án có thể sai vài câu. Điểm của đề này không tính vào band gần nhất.">đề cộng đồng</span>' : ''}
         ${r.score ? `<a class="badge ${rateCls(r.score.raw, r.score.total) || 'soft'}" href="${esc(r.resultHref)}">${r.score.raw}/${r.score.total}</a>` : ''}
         <a class="btn sm ${r.done ? 'ghost' : ''}" href="${esc(r.href)}">${I(r.done ? 'rotate-ccw' : 'play')}${r.done ? 'Làm lại' : 'Làm'}</a></div>`).join('');
       $('#lyRows').innerHTML = `<div class="small muted ly-count">${list.length} phần${f.all ? '' : ' chưa làm'}</div><div class="card">${rows || '<div class="empty small">Không có phần nào khớp bộ lọc.</div>'}</div>${list.length > f.max ? `<button type="button" class="btn ghost" data-more>Xem thêm ${Math.min(30, list.length - f.max)} phần</button>` : ''}`;

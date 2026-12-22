@@ -1,7 +1,7 @@
 // Đặt các bản khai đề (de.json) đã soạn sẵn vào thư mục sách trên máy.
 //   node scripts/dat-de-json.js          chỉ in ra sẽ làm gì, không ghi
 //   node scripts/dat-de-json.js --ghi    chép thật (không bao giờ ghi đè file đã có)
-// Bản nháp nằm ở data/user/ielts-de-nhap/<tên thư mục sách>/de.json. Bản khai có đáp án của sách nên chỉ để trong data/user
+// Bản nháp nằm ở data/user/ielts-de-nhap/<tên thư mục sách>/de.json (hoặc de-nghe.json, de-doc.json…, web gộp lại). Bản khai có đáp án của sách nên chỉ để trong data/user
 // (đã gitignore), không đưa lên git. Thư mục sách lấy theo Cài đặt (cambridgeDir), để trống thì là data/user/ielts.
 // data/user/ielts-de-nhap/dang-cau.json (nếu có): dạng câu đọc thêm cho đề đã có sẵn, { "<mã chuẩn của đề>": [[từ, đến, "dạng"], ...] }.
 // Chỉ điền câu còn trống trong ielts-book-types.json, không sửa câu đã có dạng.
@@ -27,10 +27,10 @@ function plan(userDir) {
   let names = [];
   try { names = fs.readdirSync(draft, { withFileTypes: true }).filter(e => e.isDirectory()).map(e => e.name).sort(); } catch (e) { return out; }
   const scan = Cambridge.scanLibrary(books);
-  names.forEach(name => {
-    const from = path.join(draft, name, 'de.json'), to = path.join(books, name, 'de.json');
-    if (!fs.existsSync(from)) return;
-    const it = { name, from, to, status: 'moi', errors: [], count: null };
+  const files = names.flatMap(name => fs.readdirSync(path.join(draft, name)).filter(f => Cambridge.MANIFEST_FILE.test(f)).sort().map(file => ({ name, file })));
+  files.forEach(({ name, file }) => {
+    const from = path.join(draft, name, file), to = path.join(books, name, file);
+    const it = { name: file === 'de.json' ? name : name + '/' + file, from, to, status: 'moi', errors: [], count: null };
     out.items.push(it);
     const raw = fs.readFileSync(from, 'utf8');
     let man = null;

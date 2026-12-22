@@ -6462,7 +6462,8 @@
         if (!(fmW && fmW.slot === (skill === 'listening' ? 'l' : 'r')) && !ieltsConfirmMockUse(ie.library[libId])) { location.replace('#/ielts/lam/' + skill); return; }
         const skipS = ie.library[libId].skipSecs || [];
         if (skipS.length && (secRaw === null || secRaw === '' || skipS.includes(Number(secRaw)))) {
-          toast('File sách trên máy thiếu ' + skipS.map(i => sd.sections[i][0]).join(', ') + ' của đề này, chỉ làm được từng phần còn lại.', 'bad');
+          const dupS = ie.library[libId].dupOf || [], miss = skipS.filter(i => !dupS[i]), same = skipS.filter(i => dupS[i]);
+          toast([miss.length ? 'File sách trên máy thiếu ' + miss.map(i => sd.sections[i][0]).join(', ') + ' của đề này' : '', same.length ? same.map(i => sd.sections[i][0] + ' trùng với ' + dupS[i]).join(', ') : ''].filter(Boolean).join('. ') + '. Bạn làm từng phần còn lại nhé.', 'bad');
           location.replace('#/ielts/lam/' + skill);
           return;
         }
@@ -6505,10 +6506,10 @@
       const chips = whole
         ? `<a class="chip${d.length ? ' ie-done' : ''}" href="#/ielts/lam/${skill}?lib=${encodeURIComponent(x.id)}">${d.length ? I('check') : ''}Cả đề (1 file nghe)</a>`
         : sd.sections.map((s, i) => (x.skipSecs || []).includes(i)
-          ? `<span class="chip ie-miss" title="${skill === 'reading' ? 'File sách trên máy thiếu trang của phần này' : 'Không có file nghe của phần này'}">${esc(s[0])}: thiếu</span>`
+          ? `<span class="chip ie-miss" title="${x.dupOf && x.dupOf[i] ? 'Bài này đã có ở ' + esc(x.dupOf[i]) + ', làm một lần là đủ' : skill === 'reading' ? 'File sách trên máy thiếu trang của phần này' : 'Không có file nghe của phần này'}">${esc(s[0])}: ${x.dupOf && x.dupOf[i] ? 'trùng' : 'thiếu'}</span>`
           : `<a class="chip${d.includes(i) ? ' ie-done' : ''}" href="#/ielts/lam/${skill}?lib=${encodeURIComponent(x.id)}&sec=${i}" title="${d.includes(i) ? 'Đã làm. Làm lại thì điểm sẽ cao hơn thật vì đã biết đáp án.' : 'Làm riêng phần này'}">${d.includes(i) ? I('check') : ''}${esc(s[0])}</a>`).join('');
       const nSec = sd.sections.length - (x.skipSecs || []).length;
-      return `<div class="list-row ie-test-row"><div class="title"><b>${esc(x.name)}${x.printTest ? ` <small class="muted">· Test ${x.printTest} trong sách in</small>` : ''}</b><span>${d.length ? (whole ? 'đã làm' : d.length + '/' + nSec + ' ' + unit + ' đã làm') : 'chưa làm phần nào'}${x.noKey ? ' · chưa có đáp án để chấm' : x.selfKey ? ' · chấm theo đáp án tự giải' : ''}</span></div>
+      return `<div class="list-row ie-test-row"><div class="title"><b>${esc(x.name)}${x.printTest ? ` <small class="muted">· Test ${x.printTest} trong sách in</small>` : ''}</b><span>${d.length ? (whole ? 'đã làm' : d.length + '/' + nSec + ' ' + unit + ' đã làm') : 'chưa làm phần nào'}${x.noKey ? ' · chưa có đáp án để chấm' : x.selfKey ? ' · chấm theo đáp án tự giải' : ''}${x.cong ? ' · đề cộng đồng' : ''}</span></div>
         <div class="row ie-sec-chips">${chips}${d.length || whole || (x.skipSecs || []).length || (x.secPdfs || []).some(Boolean) ? '' : `<button type="button" class="btn sm ghost" data-lib-start="${esc(x.id)}">${I('play')}Cả đề</button>`}</div></div>`;
     };
     const byBook = {};
@@ -6932,6 +6933,7 @@
     const r = C.ieltsRecordAttempt(ie, {
       skill, name: a.name, answers: a.answers, key: o.key, types: o.types, section: a.section,
       bookBand: o.bookBand === '' || o.bookBand === undefined ? null : o.bookBand, seconds: a.seconds, t, day, keyBy: o.keyBy, secQ, noKey: !!o.noKey,
+      cong: Object.values(ie.library || {}).some(x => x && x.cong && x.skill === skill && C.ieltsCanonTest(skill, x.name) === C.ieltsCanonTest(skill, a.name)),
     });
     // Nếu chỉ làm 1 Part/Passage, gộp đáp án/dạng câu vừa nhập với các phần khác đã nhớ trước đó của cùng đề
     if (spec.isPart && saved) {
@@ -6942,7 +6944,7 @@
     if (!spec.isPart && !a.fmId) fmHook(skill === 'listening' ? 'l' : 'r', r.attempt.id);
     // Bước kế hoạch đếm theo Part/Passage (hạn mức tuần, chốt 19/12): làm trọn đề tính đủ số phần của đề
     progress('ielts', spec.isPart ? 1 : C.ieltsAttemptSections(r.attempt).length || 1);
-    if (C.ieltsAttemptBand(r.attempt) !== null) progressDiag(skill, r.attempt.id);
+    if (C.ieltsAttemptBand(r.attempt) !== null && !r.attempt.cong) progressDiag(skill, r.attempt.id);
     save(true);
     // Đợt 6a: bài của buổi thi thử gắn thẳng vào lần thi
     if (a.fmId) fmAttach(a.fmId, skill === 'listening' ? 'l' : 'r', r.attempt.id);

@@ -26,8 +26,9 @@ const MAX_FILES = 5000;
 const NOTE_FILE = /^(nguon|ngu[oồ]n)[^/\\]*\.(txt|md)$/i;
 const NOTE_MAX = 32 * 1024;
 // Đợt 7: "de.json" ở gốc một thư mục sách khai đề của sách ngoài bộ Cambridge đánh số (Official Guide, Trainer…)
-const MANIFEST_FILE = /^de\.json$/i;
-const MANIFEST_MAX = 128 * 1024;
+// 23/12/2026: bộ nhiều đề thì tách thành "de-nghe.json", "de-doc.json"…, web gộp lại (Core.ieltsMergeManifests)
+const MANIFEST_FILE = /^de(-[a-z0-9-]{1,30})?\.json$/i;
+const MANIFEST_MAX = 256 * 1024;
 const SKIP_DIRS = new Set(['.git', 'node_modules', '.claude', '__macosx']);
 
 function naturalCompare(a, b) {
@@ -152,7 +153,7 @@ function markDuplicates(fileStat) {
   });
 }
 
-// Đáp án và dạng câu khai sẵn trong các de.json (Core.ieltsManifestReads). Chỉ đọc đúng <thư mục sách>/de.json, nhớ theo giờ sửa
+// Đáp án và dạng câu khai sẵn trong các de.json (Core.ieltsManifestReads). Chỉ đọc <thư mục sách>/de*.json, nhớ theo giờ sửa
 // file để khỏi quét cả thư mục sách mỗi lần web hỏi. File hỏng thì bỏ qua (lần quét thư viện đã báo lỗi file đó).
 const READS_CACHE = { sig: '', data: null };
 function manifestReads(rootDir) {
@@ -162,8 +163,12 @@ function manifestReads(rootDir) {
   const files = [];
   dirs.forEach(d => {
     if (d.name.startsWith('.') || SKIP_DIRS.has(d.name.toLowerCase())) return;
-    const full = path.join(rootDir, d.name, 'de.json');
-    try { const st = fs.statSync(full); if (st.isFile() && st.size <= MANIFEST_MAX) files.push({ full, sig: full + '|' + st.size + '|' + st.mtimeMs }); } catch (e) { /* thư mục không có de.json */ }
+    let names = [];
+    try { names = fs.readdirSync(path.join(rootDir, d.name)).filter(n => MANIFEST_FILE.test(n)).sort(); } catch (e) { return; }   // file lẻ ở gốc, thư mục không đọc được
+    names.forEach(n => {
+      const full = path.join(rootDir, d.name, n);
+      try { const st = fs.statSync(full); if (st.isFile() && st.size <= MANIFEST_MAX) files.push({ full, sig: full + '|' + st.size + '|' + st.mtimeMs }); } catch (e) { /* vừa bị xóa */ }
+    });
   });
   const sig = files.map(f => f.sig).join('\n');
   if (READS_CACHE.data && READS_CACHE.sig === sig) return READS_CACHE.data;
@@ -223,8 +228,8 @@ function scanLibrary(rootDir) {
           const book = getBook(nextSegs[0]);
           try {
             if (st.size > MANIFEST_MAX) throw new Error('file quá lớn');
-            book.manifest = JSON.parse(fs.readFileSync(real, 'utf8').replace(/^\uFEFF/, ''));
-          } catch (e) { book.manifestError = 'Không đọc được ' + nextSegs.join('/') + ': ' + String(e.message || e).slice(0, 120); }
+            (book._mans = book._mans || []).push({ file: name, data: JSON.parse(fs.readFileSync(real, 'utf8').replace(/^\uFEFF/, '')) });
+          } catch (e) { book.manifestError = (book.manifestError ? book.manifestError + '; ' : '') + 'Không đọc được ' + nextSegs.join('/') + ': ' + String(e.message || e).slice(0, 120); }
           return;
         }
         if (nextSegs.length === 2 && NOTE_FILE.test(name)) {
@@ -253,12 +258,14 @@ function scanLibrary(rootDir) {
     .map(b => {
       b.pdfs.sort((x, y) => naturalCompare(x.rel, y.rel));
       b.audios.sort((x, y) => naturalCompare(x.rel, y.rel));
+      if (b._mans) { b.manifest = Core.ieltsMergeManifests(b._mans.sort((x, y) => naturalCompare(x.file, y.file))); delete b._mans; }
       return b;
     });
   return { dir: realRoot, exists: true, books };
 }
 
 module.exports = {
+  MANIFEST_FILE,
   ALLOWED_EXT_MIME,
   PDF_EXTS,
   AUDIO_EXTS,

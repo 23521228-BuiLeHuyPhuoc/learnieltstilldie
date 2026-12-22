@@ -914,4 +914,37 @@ t('ieltsPartPages: đúng trang của một Passage, không khai thì lấy cả
   assert.deepStrictEqual(C.ieltsPartPages({ page: 1 }, 'reading', 2), C.ieltsTypesPages({ page: 1 }, 'reading'));
 });
 
+// 23/12/2026: đề cộng đồng (các bộ Vol) và phần trùng với đề khác
+const volBooks = () => [{ name: 'Vol', pdfs: ['a.pdf', 'b.pdf', 'c.pdf'].map(f => ({ rel: 'Vol/' + f })), audios: [1, 2, 3, 4].map(k => ({ rel: 'Vol/' + k + '.mp3' })),
+  manifest: C.ieltsMergeManifests([
+    { file: 'de-doc.json', data: { book: 'A Vol cộng đồng', src: 'cong-dong', tests: [
+      { skill: 'reading', name: 'A Vol 1 Test 1', testNum: 1, pdf: 'Vol/a.pdf', secPages: [1, 4, 7], dupOf: ['', 'Z Sách Test 1 Passage 2', ''], key: Array(40).fill('A') },
+      { skill: 'reading', name: 'A Vol 1 Test 2', testNum: 2, pdf: 'Vol/b.pdf', secPages: [1, 4, 7], dupOf: ['x', 'y', 'z'] }] } },
+    { file: 'de.json', data: { book: 'Z Sách có nguồn', tests: [{ skill: 'reading', name: 'Z Sách Test 1', testNum: 1, pdf: 'Vol/c.pdf', secPages: [1, 4, 7] }], ws: [{ ref: 'z-t1', name: 'Z Sách Test 1', pdf: 'Vol/c.pdf', page: 9 }] } },
+    { file: 'de-viet.json', data: { book: 'A Vol cộng đồng', src: 'cong-dong', ws: [{ ref: 'a-t1', name: 'A Vol 1 Test 1', pdf: 'Vol/a.pdf', page: 9 }] } },
+  ]) }];
+t('đề cộng đồng xếp sau sách có nguồn dù tên đứng trước; phần trùng không giao, trùng cả ba thì bỏ đề', () => {
+  const ie = C.ieltsAutoLibrary(C.normalizeIelts({}), volBooks()).ielts;
+  assert.deepStrictEqual(C.ieltsPracticeTests(ie, 'reading').map(x => [x.name, !!x.cong]), [['Z Sách Test 1', false], ['A Vol 1 Test 1', true]]);
+  assert.deepStrictEqual(C.ieltsPracticeQueue(ie, 'reading').map(x => x.label), ['Z Sách Test 1 · Passage 1', 'Z Sách Test 1 · Passage 2', 'Z Sách Test 1 · Passage 3', 'A Vol 1 Test 1 · Passage 1', 'A Vol 1 Test 1 · Passage 3']);
+  const rows = C.ieltsBankRows(ie, 'reading', null, {});
+  assert.deepStrictEqual(rows.map(r => r.cong), [false, false, false, true, true]);
+  assert.deepStrictEqual(C.ieltsBankBooks(rows).map(b => [b.book, b.cong]), [['Z Sách có nguồn', false], ['A Vol cộng đồng', true]]);
+  assert.deepStrictEqual(C.ieltsBookWSList(ie, 'writing', volBooks()).map(x => x.ref), ['z-t1', 'a-t1']);
+  assert.strictEqual(C.ieltsAutoLibrary(ie, volBooks()).updated, 0, 'quét lại không đổi gì');
+});
+t('làm trọn đề cộng đồng: có điểm, có band tham khảo, nhưng không thành band gần nhất hay bài đầu vào', () => {
+  const all = n => Object.fromEntries(Array.from({ length: 40 }, (_, i) => [i + 1, i < n ? 'A' : 'B']));
+  const key = all(40);
+  let ie = C.ieltsRecordAttempt(C.normalizeIelts({}), { skill: 'reading', name: 'Z Sách Test 1', answers: all(30), key, t: 1000 }).ielts;
+  const was = C.ieltsBandNow(ie, 'reading').band;
+  const r = C.ieltsRecordAttempt(ie, { skill: 'reading', name: 'A Vol 1 Test 1', answers: all(39), key, t: 2000, cong: true });
+  ie = r.ielts;
+  assert.ok(C.ieltsAttemptBand(r.attempt) > was);
+  assert.strictEqual(C.ieltsBandNow(ie, 'reading').band, was);
+  assert.strictEqual(C.ieltsBandHistory(ie).reading.length, 1);
+  assert.strictEqual(C.ieltsDiagnostic({ attempts: [r.attempt] }).reading, null);
+  assert.strictEqual(C.normalizeIelts(ie).attempts[1].cong, true);
+});
+
 console.log((process.exitCode ? '✗ ' : '✓ ') + pass + ' test kho đề IELTS');

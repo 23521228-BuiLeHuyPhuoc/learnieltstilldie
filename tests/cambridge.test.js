@@ -179,4 +179,31 @@ t('manifestReads: đọc đáp án và dạng câu khai trong de.json, sửa fil
   }
 });
 
+t('23/12: một thư mục khai đề ở nhiều file de-*.json: gộp đủ đề, tên sách và nguồn chỉ áp cho file của nó, file hỏng không kéo theo file khác', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tram-cam-nhieu-'));
+  try {
+    const d = path.join(tmp, 'Vol');
+    fs.mkdirSync(d);
+    ['a.pdf', 'b.pdf', '1.mp3'].forEach(f => fs.writeFileSync(path.join(d, f), f));
+    const put = (f, o) => fs.writeFileSync(path.join(d, f), typeof o === 'string' ? o : JSON.stringify(o));
+    put('de-nghe.json', { book: 'Bộ Vol Nghe', src: 'cong-dong', tests: [{ skill: 'listening', name: 'Vol 1 Test 1', pdf: 'Vol/a.pdf', audio: ['Vol/1.mp3'], key: ['A'], types: [[1, 1, 'mcq']] }] });
+    put('de-doc.json', { book: 'Bộ Vol Đọc', tests: [{ skill: 'reading', name: 'Vol 1 Test 1', pdf: 'Vol/b.pdf', key: ['B'] }, { skill: 'reading', name: 'Vol 1 Test 2', pdf: 'Vol/thieu.pdf' }] });
+    put('de-hong.json', '{ hỏng');
+    put('ghi-de.json', { tests: [{ skill: 'reading', name: 'không phải file khai đề', pdf: 'Vol/a.pdf' }] });
+    const b = Cambridge.scanLibrary(tmp).books[0];
+    assert.strictEqual(b._mans, undefined);
+    assert.ok(/Vol\/de-hong\.json/.test(b.manifestError));
+    const m = Core.ieltsManifestTests([b]);
+    assert.deepStrictEqual(m.tests.map(x => [x.skill, x.name, x.book, !!x.cong]), [['reading', 'Vol 1 Test 1', 'Bộ Vol Đọc', false], ['listening', 'Vol 1 Test 1', 'Bộ Vol Nghe', true]]);
+    assert.ok(m.errors.some(e => /Vol\/de-doc\.json, đề thứ 2: không thấy file/.test(e)), m.errors.join('\n'));
+    const r = Cambridge.manifestReads(tmp);
+    assert.strictEqual(r.key[Core.ieltsCanonTest('listening', 'Vol 1 Test 1')].key[1], 'A');
+    assert.strictEqual(r.key[Core.ieltsCanonTest('reading', 'Vol 1 Test 1')].key[1], 'B');
+    put('de-doc.json', { tests: [{ skill: 'reading', name: 'Vol 1 Test 1', pdf: 'Vol/b.pdf', key: ['CC'] }] });
+    assert.strictEqual(Cambridge.manifestReads(tmp).key[Core.ieltsCanonTest('reading', 'Vol 1 Test 1')].key[1], 'CC');
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
 console.log(pass + ' test Cambridge đạt');
