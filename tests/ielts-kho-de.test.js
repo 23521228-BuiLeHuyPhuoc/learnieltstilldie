@@ -554,4 +554,47 @@ t('Kế hoạch ngày dùng hạn mức tuần: một Part hoặc Passage mỗi 
   assert.strictEqual(wed.find(x => x.id === 'ielts_doc').target, 2, 'ngày không có Passage sách thì 2 bài');
 });
 
+t('ieltsLRDose: kho lớn thì hạn mức tăng theo, có ngày dự kiến hết kho, đề không có đáp án không tính', () => {
+  const big = n => { const library = {}; for (let i = 1; i <= n; i++) { const id = 'listening:sach-lon-test-' + i; library[id] = { id, skill: 'listening', name: 'Sách lớn Test ' + i, book: 'Sách lớn', testNum: i, audio: ['a', 'b', 'c', 'd'].map(x => i + x + '.mp3') }; } return { library }; };
+  const d = C.ieltsLRDose(big(50), {}, '2027-01-04').skills.listening;
+  assert.deepStrictEqual([d.total, d.quota, d.capped], [200, 7, false], '200 Part / 32,5 tuần = 6,15, làm tròn lên 7, không bị trần 6 cũ chặn');
+  assert.ok(d.finish && d.finish <= '2027-09-30', 'học kịp trước mốc: ' + d.finish);
+  // Làm đúng hạn mức từng tuần tới khi hết kho: ngày xong thật khớp ngày dự kiến
+  let ie = big(50), last = '', n = 0;
+  const k10 = {}; for (let q = 1; q <= 10; q++) k10[q] = 'a';
+  for (let w = '2027-01-04'; w <= '2027-09-27'; w = C.addDays(w, 7)) {
+    const s = C.ieltsLRDose(ie, {}, w).skills.listening;
+    const q = C.ieltsPracticeQueue(ie, 'listening').slice(0, s.quota);
+    q.forEach(x => { n++; ie = C.ieltsRecordAttempt(ie, { skill: 'listening', name: x.name, section: x.section, answers: { [x.section * 10 + 1]: 'a' }, key: { [x.section * 10 + 1]: 'a' }, t: n, day: w }).ielts; });
+    if (q.length) last = C.addDays(w, 6);
+  }
+  assert.strictEqual(C.ieltsPracticeQueue(ie, 'listening').length, 0, 'hết kho trước mốc');
+  assert.strictEqual(last < '2027-09-30' ? last : '2027-09-30', d.finish);
+  const huge = C.ieltsLRDose(big(200), {}, '2027-01-04').skills.listening;
+  assert.deepStrictEqual([huge.quota, huge.capped, huge.finish], [14, true, null], 'vượt trần thì báo, không im lặng bỏ phần dư');
+  const mix = big(2);
+  mix.library['listening:sach-lon-test-2'].noKey = true;
+  assert.strictEqual(C.ieltsLRDose(mix, {}, '2027-01-04').skills.listening.total, 4);
+  assert.strictEqual(C.ieltsPracticeQueue(mix, 'listening').length, 8, 'vẫn nằm trong kho để tự làm');
+});
+
+t('ieltsBankWorkload: khối lượng bốn kỹ năng, đếm phần đã làm, đề thi thử và đề không đáp án để riêng', () => {
+  const ie = lib0();
+  const index = { tests: [{ id: 'x1', skill: 'reading', parts: [{ from: 1, to: 13 }, { from: 14, to: 26 }] }] };
+  const row = (list, id) => list.find(x => x.id === id);
+  const w0 = C.ieltsBankWorkload(ie, { today: '2027-01-04', index });
+  assert.deepStrictEqual([row(w0, 'sach-nghe').total, row(w0, 'sach-doc').total, row(w0, 'tu-soan-doc').total], [48, 36, 2], 'Cambridge 18, 20 để thi thử nên không tính');
+  assert.ok(!row(w0, 'khong-dap-an-nghe'));
+  w0.forEach(x => ['id', 'label', 'unit', 'total', 'done', 'minPer', 'href'].forEach(f => assert.ok(x[f] !== undefined && x[f] !== '', x.id + ' thiếu ' + f)));
+  assert.ok(row(w0, 'sach-nghe').finish <= '2027-09-30' && row(w0, 'sach-nghe').perDay > 0);
+  let st = C.ieltsRecordAttempt(ie, { skill: 'listening', name: 'Cambridge 10 Test 1', section: 0, answers: { 1: 'a' }, key: { 1: 'a' }, t: 1, day: '2027-01-04' }).ielts;
+  st = C.ieltsRecordAttempt(st, { skill: 'listening', name: 'Cambridge 10 Test 1', section: 0, answers: { 1: 'a' }, key: { 1: 'a' }, t: 2, day: '2027-01-05' }).ielts;
+  assert.strictEqual(row(C.ieltsBankWorkload(st, { today: '2027-01-05' }), 'sach-nghe').done, 1, 'làm lại không đếm hai lần');
+  const lib = Object.assign({}, st.library);
+  Object.keys(lib).filter(id => lib[id].name === 'Cambridge 10 Test 1').forEach(id => { lib[id] = Object.assign({}, lib[id], { noKey: true }); });
+  const nk = C.ieltsBankWorkload(Object.assign({}, st, { library: lib }), { today: '2027-01-05' });
+  assert.deepStrictEqual([row(nk, 'sach-nghe').total, row(nk, 'khong-dap-an-nghe').total, row(nk, 'khong-dap-an-nghe').noKey], [44, 4, true]);
+  assert.deepStrictEqual(C.ieltsBankWorkload({}, {}), []);
+});
+
 console.log((process.exitCode ? '✗ ' : '✓ ') + pass + ' test kho đề IELTS');
