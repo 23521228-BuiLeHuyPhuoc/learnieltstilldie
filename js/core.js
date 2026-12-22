@@ -665,13 +665,24 @@
     if (/^\d{7,}$/.test(d)) return d;
     return /^[£$€]?\d{1,3}(,\d{3})+$/.test(s) ? s.replace(/,/g, '') : s;
   }
+  // 23/12: một ô chứa nhiều đáp án, sách ghi "C, E, F" hay "drugs, crops": thứ tự nào cũng được, nối bằng dấu phẩy, "and", "or", "&"
+  // đều nhận, chữ cái viết liền "CEF" cũng nhận; thiếu hay thừa là sai. "1,200" (phẩy không có dấu cách) là một con số, không phải danh sách.
+  function ieltsSameList(given, key) {
+    if (!/,\s/.test(key)) return false;
+    const cut = (s, comma) => s.split(new RegExp(comma + '|\\s+(?:and|or)\\s+|\\s*&\\s*')).map(x => x.trim()).filter(Boolean).sort();
+    const want = cut(key, ',\\s+');
+    if (want.length < 2) return false;
+    const got = want.every(x => /^[a-z]$/.test(x)) ? given.replace(/\b(?:and|or)\b/g, '').replace(/[^a-z]/g, '').split('').sort()
+      : cut(given, want.some(x => x.includes(',')) ? ',\\s+' : '\\s*,\\s*');
+    return got.length === want.length && got.every((x, i) => x === want[i]);
+  }
   // Không phân biệt hoa thường; gõ tắt T/F/NG, Y/N/NG chỉ được tính khi đáp án là TRUE/FALSE/NOT GIVEN/YES/NO
   function ieltsAnswerOk(given, key) {
     let g = ieltsNorm(given);
     if (!g) return false;
     const vs = ieltsKeyVariants(key);
     if (IELTS_SHORT[g] && vs.includes(IELTS_SHORT[g])) g = IELTS_SHORT[g];
-    return vs.includes(g) || (/\d/.test(g) && vs.some(v => ieltsNumForm(v) === ieltsNumForm(g)));
+    return vs.includes(g) || (/\d/.test(g) && vs.some(v => ieltsNumForm(v) === ieltsNumForm(g))) || vs.some(v => ieltsSameList(g, v));
   }
   // Dán đáp án từ sách, mỗi dòng một câu: "1 A", "2. NOT GIVEN", "3) (the) river/stream"; dòng trống bỏ qua
   function ieltsParseKey(text) {

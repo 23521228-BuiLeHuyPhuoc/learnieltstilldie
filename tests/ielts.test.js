@@ -37,6 +37,18 @@ t('ieltsIsBand / ieltsBandText', () => {
   assert.strictEqual(C.ieltsBandText(null), '—');
 });
 
+t('ieltsAnswerOk 23/12: một ô chứa nhiều đáp án ngăn bằng dấu phẩy ("C, E, F"; "drugs, crops") thì thứ tự nào cũng được, thiếu hay thừa là sai', () => {
+  ['C, E, F', 'F, C, E', 'c e f', 'CEF', 'E and F and C', 'C/E/F'].forEach(g => assert.ok(C.ieltsAnswerOk(g, 'C, E, F'), g));
+  ['C, E', 'C, E, F, A', 'C, E, E', 'C, E, G', 'CE'].forEach(g => assert.ok(!C.ieltsAnswerOk(g, 'C, E, F'), g));
+  ['drugs, crops', 'crops, drugs', 'drugs and crops', 'crops or drugs', 'Crops & Drugs'].forEach(g => assert.ok(C.ieltsAnswerOk(g, 'drugs, crops'), g));
+  ['drugs', 'crops', 'drugs, crops, food', 'drugs crops'].forEach(g => assert.ok(!C.ieltsAnswerOk(g, 'drugs, crops'), g));
+  assert.ok(C.ieltsAnswerOk('1995 and 1976', '1976, 1995'));
+  assert.ok(C.ieltsAnswerOk('guiding principles and rules', '(guiding) principles, rules'));
+  // dấu phẩy trong con số không phải dấu ngăn; đáp án thường có "and" thì vẫn phải đúng thứ tự
+  assert.ok(!C.ieltsAnswerOk('200, 1', '1,200'));
+  assert.ok(!C.ieltsAnswerOk('practical and aesthetic', 'aesthetic and practical'));
+  assert.ok(!C.ieltsAnswerOk('CE', 'C / E'));
+});
 t('ieltsAnswerOk: hoa thường, khoảng trắng, đáp án thay thế "/", chữ trong ngoặc không bắt buộc, gõ tắt T/F/NG', () => {
   assert.ok(C.ieltsAnswerOk(' a ', 'A'));
   assert.ok(C.ieltsAnswerOk('river', '(the) river/stream'));

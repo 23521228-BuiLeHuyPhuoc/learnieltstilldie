@@ -13,7 +13,7 @@ const ROMAN = /^(x{0,1}(ix|iv|v?i{0,3})|x)$/i;
 const LETTER_TYPES = { mcq: 'H', matching: 'L', 'match-info': 'N', 'match-features': 'N', endings: 'L' };
 const TF = { tfng: ['TRUE', 'FALSE', 'NOT GIVEN'], ynng: ['YES', 'NO', 'NOT GIVEN'] };
 const alts = v => String(v).split('/').map(x => x.trim()).filter(Boolean);
-const isLetters = v => alts(v).every(x => /^[A-Z]$/.test(x));
+const isLetters = v => alts(v).every(x => /^[A-Z](, [A-Z])*$/.test(x));   // "C, E, F": một câu chọn ba đáp án ghi chung một ô
 const words = s => s.replace(/[()]/g, ' ').trim().split(/\s+/).filter(Boolean);
 
 // Một đề: t là mục trong "tests" của file khai. → { errors: [], warns: [], units: số Part/Passage dùng được, keyed: số câu có đáp án }
