@@ -239,6 +239,406 @@
     ],
     "why": "Tiêu chí LR band 7: “awareness of style and collocation”"
    }
+  },
+  {
+   "id": "s-mo-rong",
+   "file": "speaking.json",
+   "skill": "speaking",
+   "title": "Kéo dài câu trả lời Part 1",
+   "n": 8,
+   "min": 7,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "Tiêu chí FC band 6: nói tiếp được và sẵn sàng nói dài hơn"
+   }
+  },
+  {
+   "id": "s-tu-noi",
+   "file": "speaking.json",
+   "skill": "speaking",
+   "title": "Từ nối khi nói: well, actually, I mean",
+   "n": 8,
+   "min": 7,
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7
+    ],
+    "why": "Tiêu chí FC band 7: “Flexible use of spoken discourse markers”; band 6 dùng nhưng chưa luôn hợp"
+   }
+  },
+  {
+   "id": "s-noi-vong",
+   "file": "speaking.json",
+   "skill": "speaking",
+   "title": "Nói vòng khi quên từ",
+   "n": 8,
+   "min": 7,
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7
+    ],
+    "why": "Tiêu chí LR band 7: “Effective use of paraphrase as required”"
+   }
+  },
+  {
+   "id": "s-hai-phut",
+   "file": "speaking.json",
+   "skill": "speaking",
+   "title": "Giữ mạch cho bài nói hai phút",
+   "n": 8,
+   "min": 7,
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7
+    ],
+    "why": "Tiêu chí FC band 7: “readily produce long turns without noticeable effort”"
+   }
+  },
+  {
+   "id": "s-part-3",
+   "file": "speaking.json",
+   "skill": "speaking",
+   "title": "Part 3: so sánh và suy đoán",
+   "n": 8,
+   "min": 7,
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7
+    ],
+    "why": "Tiêu chí LR và GRA band 7: vốn từ linh hoạt cho nhiều chủ đề, dùng được nhiều cấu trúc"
+   }
+  },
+  {
+   "id": "r-paraphrase",
+   "file": "reading.json",
+   "skill": "reading",
+   "title": "Nhận ra cùng một ý viết bằng từ khác",
+   "n": 8,
+   "min": 6,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "B2 First Handbook: chọn đáp án theo nghĩa, không theo chữ giống nhau"
+   }
+  },
+  {
+   "id": "r-y-chinh",
+   "file": "reading.json",
+   "skill": "reading",
+   "title": "Tách ý chính khỏi chi tiết",
+   "n": 7,
+   "min": 6,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "B2 First Handbook: phần đọc kiểm main idea, gist và detail"
+   }
+  },
+  {
+   "id": "r-quy-chieu",
+   "file": "reading.json",
+   "skill": "reading",
+   "title": "This, they, such: chữ này chỉ cái gì?",
+   "n": 8,
+   "min": 6,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "B2 First Handbook: phần đọc kiểm reference, như đại từ trỏ về đâu"
+   }
+  },
+  {
+   "id": "r-doan-nghia",
+   "file": "reading.json",
+   "skill": "reading",
+   "title": "Đoán nghĩa từ lạ từ câu xung quanh",
+   "n": 8,
+   "min": 7,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "B2 First Handbook: phần đọc kiểm meaning from context"
+   }
+  },
+  {
+   "id": "r-muc-do",
+   "file": "reading.json",
+   "skill": "reading",
+   "title": "All, most, may: chữ nhỏ làm sai cả câu",
+   "n": 8,
+   "min": 6,
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7.5
+    ],
+    "why": "C1 Advanced Handbook: phân biệt được các ý, kết quả hay lý do trông gần giống nhau"
+   }
+  },
+  {
+   "id": "r-quan-diem",
+   "file": "reading.json",
+   "skill": "reading",
+   "title": "Ai đang nói: tác giả hay người được trích?",
+   "n": 8,
+   "min": 6,
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7.5
+    ],
+    "why": "C1 Advanced Handbook: phần đọc kiểm quan điểm và thái độ, phân biệt các quan điểm gần giống nhau"
+   }
+  },
+  {
+   "id": "l-so-chinh-ta",
+   "file": "listening.json",
+   "skill": "listening",
+   "title": "Nghe số, giờ, tên đánh vần",
+   "n": 8,
+   "min": 6
+  },
+  {
+   "id": "l-doi-y",
+   "file": "listening.json",
+   "skill": "listening",
+   "title": "Bẫy đổi ý: nghe hết câu rồi mới ghi",
+   "n": 7,
+   "min": 5,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "B2 First Handbook: người nghe dễ bị lạc vì chữ trong băng trùng với phương án sai"
+   }
+  },
+  {
+   "id": "l-paraphrase",
+   "file": "listening.json",
+   "skill": "listening",
+   "title": "Nghe ý, không chờ đúng chữ trong câu hỏi",
+   "n": 7,
+   "min": 6,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "B2 First Handbook: người nghe dễ bị lạc vì chữ trong băng trùng với phương án sai"
+   }
+  },
+  {
+   "id": "l-chi-duong",
+   "file": "listening.json",
+   "skill": "listening",
+   "title": "Nghe chỉ đường và tả vị trí",
+   "n": 7,
+   "min": 6
+  },
+  {
+   "id": "l-bao-hieu",
+   "file": "listening.json",
+   "skill": "listening",
+   "title": "Từ báo hiệu trong bài giảng Part 4",
+   "n": 7,
+   "min": 6,
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7
+    ],
+    "why": "C1 Advanced Handbook: nhận ra discourse markers để theo bố cục bài nghe dài"
+   }
+  },
+  {
+   "id": "l-thai-do",
+   "file": "listening.json",
+   "skill": "listening",
+   "title": "Nghe thái độ: đồng ý, ngại, nghi ngờ",
+   "n": 7,
+   "min": 6,
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7.5
+    ],
+    "why": "C1 Advanced Handbook: nghe được thái độ nói thẳng lẫn thái độ ngụ ý"
+   }
+  },
+  {
+   "id": "pa-chia-cum",
+   "file": "phat-am.json",
+   "skill": "phat-am",
+   "title": "Ngắt câu thành cụm có nghĩa",
+   "n": 7,
+   "min": 6,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "Tiêu chí Pronunciation band 6: “Chunking is generally appropriate”"
+   }
+  },
+  {
+   "id": "pa-trong-am-cau",
+   "file": "phat-am.json",
+   "skill": "phat-am",
+   "title": "Nhấn từ mang tin",
+   "n": 7,
+   "min": 6,
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     8
+    ],
+    "why": "Tiêu chí Pronunciation band 8: “Flexible use of stress and intonation”; band 7 đạt một phần"
+   }
+  },
+  {
+   "id": "pa-dang-yeu",
+   "file": "phat-am.json",
+   "skill": "phat-am",
+   "title": "Dạng yếu: a, of, to, can, was",
+   "n": 7,
+   "min": 6,
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7
+    ],
+    "why": "Tiêu chí Pronunciation: band 6 còn hụt nhịp vì thiếu stress-timing, band 7 vượt qua mức đó"
+   }
+  },
+  {
+   "id": "pa-noi-am",
+   "file": "phat-am.json",
+   "skill": "phat-am",
+   "title": "Nối âm giữa các từ",
+   "n": 7,
+   "min": 6,
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7
+    ],
+    "why": "Tiêu chí Pronunciation nhắc tới “linking of sounds”, nhịp và elision"
+   }
+  },
+  {
+   "id": "pa-ngu-dieu",
+   "file": "phat-am.json",
+   "skill": "phat-am",
+   "title": "Lên giọng, xuống giọng",
+   "n": 7,
+   "min": 6,
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     8
+    ],
+    "why": "Tiêu chí Pronunciation band 8: “Flexible use of stress and intonation”; band 7 đạt một phần"
+   }
+  },
+  {
+   "id": "tv-tinh-tu-danh-tu",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Tính từ nào đi với danh từ nào",
+   "n": 8,
+   "min": 6,
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7
+    ],
+    "why": "Tiêu chí LR band 7: “awareness of style and collocation”"
+   }
+  },
+  {
+   "id": "tv-dong-tu-danh-tu",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Động từ đi với danh từ trong bài luận",
+   "n": 8,
+   "min": 6,
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7
+    ],
+    "why": "Tiêu chí LR band 7: “awareness of style and collocation”"
+   }
+  },
+  {
+   "id": "tv-de-nham",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Cặp từ dễ nhầm trong bài viết",
+   "n": 8,
+   "min": 6,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "Tiêu chí LR band 6: còn lỗi chính tả và dạng từ nhưng vẫn hiểu được"
+   }
+  },
+  {
+   "id": "tv-ho-tu",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Đổi một từ sang bốn dạng",
+   "n": 8,
+   "min": 6,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "Tiêu chí LR band 6: “There are some errors in spelling and/or word formation”"
+   }
   }
  ]
 }
