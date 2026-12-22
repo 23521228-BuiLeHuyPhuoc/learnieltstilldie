@@ -87,7 +87,7 @@ window.TramLuyen = function (K) {
       view.innerHTML = page(`
         <div class="ly-head" style="--c:var(${SK[skill][1]})">
           <div class="ly-head-t"><h1>${I(SK[skill][0])}${ten(skill)}</h1>
-            <div class="ly-facts">${kho.total ? `<a href="${skHref(skill, 'kho')}" title="Mở Kho đề">Kho có <b>${num(kho.total)}</b> ${esc(UNIT_VI[skill])}, đã làm <b>${num(kho.done)}</b></a>` : ''}<span title="${band === null ? 'Chưa có bài nào ra band' : 'Band của bài gần nhất'}">Band gần nhất <b>${bt(band)}</b>, đích <b>${bt(target)}</b></span>
+            <div class="ly-facts">${kho.total ? `<a href="${skHref(skill, 'kho')}" title="Mở Kho đề">Kho có <b>${num(kho.total)}</b> ${esc(UNIT_VI[skill])}, đã làm <b>${num(kho.done)}</b></a>` : ''}<span title="${band === null ? 'Chưa có bài nào ra band' : 'Band của bài gần nhất'}">${band === null ? 'Chưa đo band' : `Band gần nhất <b>${bt(band)}</b>`}, đích <b>${bt(target)}</b></span>
             <span title="Đếm theo các việc kế hoạch ngày giao cho kỹ năng này">Tuần này ${wk.map(x => `<b>${x.done}${x.target ? '/' + x.target : ''}</b> ${esc(x.label)}${x.per ? ` <small class="muted">(kế hoạch ${esc(x.per)})</small>` : ''}`).join(' · ')}</span></div></div>
           <div class="ly-next"><div><b>${esc(next.label)}</b><span>${esc(next.why)}</span></div><a class="btn primary" href="${esc(next.href)}">${I('play')}Làm ngay</a></div>
         </div>
