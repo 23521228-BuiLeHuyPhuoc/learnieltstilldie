@@ -4926,39 +4926,63 @@
     for (let i = 0; out.length < list.length; i++) rows.forEach(r => { if (i < r.length) out.push(r[i]); });
     return out;
   }
-  // Bảng "học hết kho" cho trang Tiến độ. groups: [{ kind: 'bai'|'grammar'|'vocab'|'bank', rows: [{ id, label, unit, total, done, minPer, href, perDay?, finish? }] }].
-  // Các dòng cùng nhóm 'bai' chia chung một phần mỗi ngày; nhóm khác thì mỗi dòng tính riêng. Dòng tự mang perDay/finish thì giữ số đó.
+  // Bảng "học hết kho" cho trang Tiến độ. groups: [{ kind: 'bai'|'grammar'|'vocab'|'bank', merge?, id?, label?, unit?, rate?, from?, rows }],
+  // rows: [{ id, label, unit, total, done, minPer, href, perDay?, finish?, daily?, noKey? }].
+  // merge: gộp các dòng thành một, vẫn giữ từng phần trong parts. rate: nhịp chung của cả nhóm mỗi ngày (ví dụ Viết 1 bài/ngày),
+  // from: ngày bắt đầu tính nhịp đó. Dòng tự mang perDay/finish thì giữ số của nó (finish null = không kịp mốc).
+  // daily: việc ôn của riêng hôm nay, chỉ cộng vào số phút. noKey: đề không có đáp án, để riêng, không chia vào lịch.
   function coveragePlan(groups, today, set) {
     const k = today || dayKey();
     const num = v => Math.max(0, Math.round(Number(v) || 0));
-    const out = [];
+    const ready = ieltsReadyDate(set);
+    const rows = [], daily = [], extra = [];
     (Array.isArray(groups) ? groups : []).forEach(g => {
       const rule = g && COVER_RULES[g.kind];
-      const rows = ((g && g.rows) || []).filter(r => r && num(r.total) > 0).map(r => {
+      if (!rule) return;
+      const list = ((g && g.rows) || []).filter(r => r && num(r.total) > 0).map(r => {
         const total = num(r.total), done = Math.min(total, num(r.done));
-        return Object.assign({}, r, { total, done, left: total - done, minPer: Math.max(0, Number(r.minPer) || 0) });
+        return Object.assign({}, r, { kind: g.kind, total, done, left: total - done, minPer: Math.max(0, Number(r.minPer) || 0) });
       });
-      if (!rule || !rows.length) return;
+      list.filter(r => r.daily).forEach(r => daily.push(Object.assign(r, { minutes: r.left * r.minPer })));
+      list.filter(r => r.noKey && !r.daily).forEach(r => extra.push(r));
+      const main = list.filter(r => !r.daily && !r.noKey);
+      if (!main.length) return;
       const by = coverBy(g.kind, set, k);
-      const shape = (left, own) => {
-        const s = coverShare(left, k, by, rule.max);
-        const rate = own && Number(own.perDay) > 0 ? Number(own.perDay) : s.rate;
-        const finish = !left ? '' : own && isDay(own.finish) ? own.finish : own && Number(own.perDay) > 0 ? addDays(k, Math.ceil(left / rate - 1e-9) - 1) : s.finish;
-        return { perDay: left ? rate : 0, perWeek: left ? Math.min(left, Math.round(rate * 7)) : 0, finish, by, late: !!finish && finish > by };
+      const from = isDay(g.from) && g.from > k ? g.from : k;
+      const pace = (left, own) => {
+        if (!left) return { perDay: 0, perWeek: 0, finish: '', by, late: false };
+        const s = coverShare(left, from, by, rule.max);
+        const perDay = own && Number(own.perDay) > 0 ? Number(own.perDay) : s.rate;
+        const missed = !!own && own.finish === null;
+        const finish = own && isDay(own.finish) ? own.finish : own && Number(own.perDay) > 0 ? addDays(from, Math.ceil(left / perDay - 1e-9) - 1) : s.finish;
+        return { perDay, perWeek: Math.min(left, Math.round(perDay * 7)), finish, by, late: missed || finish > by };
       };
-      if (g.kind === 'bai') {
-        const total = rows.reduce((a, r) => a + r.total, 0), done = rows.reduce((a, r) => a + r.done, 0), left = total - done;
-        const mins = rows.reduce((a, r) => a + r.left * r.minPer, 0);
-        const row = Object.assign({ kind: g.kind, id: g.kind, label: rule.label, unit: rule.unit, total, done, left, minPer: left ? mins / left : 0, href: rows[0].href, parts: rows }, shape(left, null));
-        out.push(Object.assign(row, { minPerDay: row.perDay * row.minPer }));
-      } else rows.forEach(r => {
-        const row = Object.assign({ kind: g.kind }, r, shape(r.left, r));
-        out.push(Object.assign(row, { minPerDay: row.perDay * row.minPer }));
-      });
+      main.forEach(r => Object.assign(r, pace(r.left, r)));
+      main.forEach(r => { r.minPerDay = r.perDay * r.minPer; });
+      if (!g.merge && g.kind !== 'bai') { rows.push(...main); return; }
+      const total = main.reduce((a, r) => a + r.total, 0), done = main.reduce((a, r) => a + r.done, 0), left = total - done;
+      const open = main.filter(r => r.left > 0), mins = open.reduce((a, r) => a + r.left * r.minPer, 0);
+      const row = { kind: g.kind, id: g.id || g.kind, label: g.label || rule.label, unit: g.unit || rule.unit, total, done, left, minPer: left ? mins / left : 0, href: g.href || main[0].href, parts: main };
+      // Nhịp chung: nhóm có rate, hoặc nhóm bài học (mỗi ngày học vài bài, trộn các loại). Còn lại thì cộng nhịp từng phần.
+      if (Number(g.rate) > 0 || g.kind === 'bai') {
+        Object.assign(row, pace(left, Number(g.rate) > 0 ? { perDay: Number(g.rate) } : null));
+        row.minPerDay = row.perDay * row.minPer;
+        // từng phần trong nhóm chung nhịp thì không có ngày xong riêng
+        main.forEach(r => { r.perDay = 0; r.perWeek = 0; r.finish = ''; r.late = false; r.minPerDay = 0; });
+      } else {
+        const perDay = open.reduce((a, r) => a + r.perDay, 0);
+        Object.assign(row, { perDay, perWeek: Math.min(left, Math.round(perDay * 7)), finish: open.map(r => r.finish).sort().pop() || '', by, late: open.some(r => r.late), minPerDay: open.reduce((a, r) => a + r.minPerDay, 0) });
+      }
+      rows.push(row);
     });
-    const open = out.filter(r => r.left > 0);
-    const last = open.map(r => r.finish).sort().pop() || '';
-    return { rows: out, minPerDay: Math.round(open.reduce((a, r) => a + r.minPerDay, 0)), finish: last, late: open.filter(r => r.late).map(r => r.id), ready: ieltsReadyDate(set) };
+    const open = rows.filter(r => r.left > 0);
+    return {
+      rows, daily, extra, ready,
+      minPerDay: Math.round(open.reduce((a, r) => a + r.minPerDay, 0)),
+      dailyMinutes: Math.round(daily.reduce((a, r) => a + r.minutes, 0)),
+      finish: open.map(r => r.finish).sort().pop() || '',
+      late: open.filter(r => r.late).map(r => r.id),
+    };
   }
 
   // Kế hoạch hôm nay: trả về mảng các bước theo đúng thứ tự nên làm, tính theo khối lượng kiến thức còn lại.
@@ -6120,6 +6144,33 @@
   function filterPlanBySpace(steps, space) {
     const sp = normSpace(space);
     return (Array.isArray(steps) ? steps : []).filter(s => s && planStepSpace(s) === sp);
+  }
+
+  // Gom các bước của kế hoạch ngày theo loại việc để trang Hôm nay nhìn một lượt là thấy (22/12). Nhóm nào có bước đứng trước trong
+  // kế hoạch thì nhóm đó đứng trước, thứ tự bước trong nhóm giữ nguyên.
+  const PLAN_SECTION_LABEL = { 'tu-vung': 'Từ vựng', 'bai-moi': 'Kiến thức mới', 'ky-nang': 'Luyện kỹ năng', 'sua-on': 'Sửa lỗi và ôn lại', 'khoa-luan': 'Khóa luận', 'di-lam': 'Đi làm' };
+  function planSectionOf(step) {
+    const s = step || {}, kd = String(s.kind || '');
+    if (s.group === 'thesis' || kd === 'thesis') return 'khoa-luan';
+    if (['on_tap', 'ielts_yeu', 'ielts_va', 'ielts_wre', 'ielts_sre'].includes(kd)) return 'sua-on';
+    if (s.group === 'job' || kd === 'motorola') return 'di-lam';
+    if (kd === 'vocab' || kd === 'vocab_it' || kd === 'vocab_new') return 'tu-vung';
+    if (kd === 'grammar' || kd === 'ielts_bai') return 'bai-moi';
+    return 'ky-nang';
+  }
+  function planSections(steps) {
+    const out = [], by = {};
+    (Array.isArray(steps) ? steps : []).forEach(s => {
+      if (!s) return;
+      const id = planSectionOf(s);
+      if (!by[id]) { by[id] = { id, label: PLAN_SECTION_LABEL[id], steps: [], minutes: 0, minutesLeft: 0, done: 0 }; out.push(by[id]); }
+      const g = by[id], m = Math.max(0, Number(s.minutes) || 0), t = Math.max(1, Number(s.target) || 1);
+      g.steps.push(s);
+      g.minutes += m;
+      if (s.done) g.done++;
+      else g.minutesLeft += Math.round(m * (1 - Math.min(1, Math.max(0, Number(s.progress) || 0) / t)));
+    });
+    return out;
   }
 
   function planSummary(steps) {
@@ -13617,6 +13668,7 @@
     // [bai-hoc]
 
     // [ke-hoach]
+    PLAN_SECTION_LABEL, planSectionOf, planSections,
     COVER_RULES, COVER_EPOCH, coverBy, coverShare, coveragePlan, lessonMix, grammarQueue, grammarNewToday, viDay,
 
   };

@@ -422,6 +422,8 @@
       settings: SET,
       thesisSummary: (THESIS_DATA && C.thesisNormalizeSummary(THESIS_DATA)) || (S && S.thesisSummary) || null,
       thesisNext: (THESIS_DATA && Array.isArray(THESIS_DATA.next)) ? THESIS_DATA.next : null,
+      lessonQueue: lessonQueueNow(),
+      lessonsToday: Number(((((S && S.days && S.days[k || today()]) || {}).quests || []).find(q => q && q.kind === 'ielts_bai') || {}).progress) || 0,
       today: k || today(),
     };
   }
@@ -1131,6 +1133,11 @@
     const sp = C.dueSplit(V.filter(w => !C.isTechWord(w)), k);
     return sp.learn + Math.min(sp.known, C.KNOWN_CHECK_CAP);
   }
+  let NAV_MORE = false;   // người học đã mở "Mục khác" ở thanh bên thì vẽ lại vẫn mở
+  function navMoreBind() {
+    const m = sidebar.querySelector('[data-nav-more]');
+    if (m) m.querySelector('summary').onclick = () => { NAV_MORE = !m.open; };
+  }
   function renderSidebar() {
     const active = activeNavKey();
     const k = today();
@@ -1202,30 +1209,31 @@
     const item = (href, key, ic, label, count, dotTitle) => `<a class="nav-item ${active === key ? 'active' : ''}" href="${href}">${I(ic)}<span>${label}</span>${dotTitle ? `<span class="nav-dot" title="${esc(dotTitle)}" aria-label="${esc(dotTitle)}"></span>` : (count ? `<span class="count">${count}</span>` : '')}</a>`;
     const spaceLink = sp => `<a class="nav-item nav-space" href="${spaceHref(sp)}" target="${spaceTarget(sp)}" title="Mở khu ${C.SPACE_LABEL[sp]} ở tab riêng">${I(sp === 'career' ? 'briefcase' : 'book-open')}<span>Khu ${C.SPACE_LABEL[sp]}</span>${I('external-link')}</a>`;
     const archiveLink = `<a class="nav-item" href="archive/dgnl/index.html" target="_blank" rel="noopener">${I('archive')}<span>Lưu trữ ĐGNL</span>${I('external-link')}</a>`;
-    const noteHtml = `<div class="sidebar-note">Câu hỏi do AI soạn mới mỗi lần. Thấy sai thì bấm <b>Báo sai</b>. Dữ liệu lưu ở <code>data/user</code> trên máy bạn, dùng chung cho hai khu.</div>`;
     if (SPACE === 'career') {
+      const extraOn = ['lo-trinh', 'lich-su', 'cai-dat'].includes(active);
       sidebar.innerHTML = `
-      <div class="nav-label">Hôm nay</div>
-      ${item('#/', 'home', 'house', 'Kế hoạch Sự nghiệp', todayBadge)}
-      <div class="nav-label">${esc(thesisGrpLabel)}</div>
-      ${item('#/khoa-luan', 'khoa-luan', 'timer', 'Phiên tập trung', thesisBadge)}
-      <div class="nav-label">Đi làm / Phỏng vấn</div>
+      <nav aria-label="Khu Sự nghiệp">
+      <div class="nav-grp">${item('#/', 'home', 'house', 'Việc hôm nay', todayBadge)}</div>
+      <div class="nav-grp">${item('#/khoa-luan', 'khoa-luan', 'timer', esc(thesisGrpLabel), thesisBadge)}</div>
+      <div class="nav-grp">
       ${item('#/phong-van', 'phong-van', 'message-square', 'Phỏng vấn', 0, hasIvActive ? 'Có buổi phỏng vấn đang dở' : '')}
       ${item('#/phong-van-cv', 'phong-van-cv', 'file-text', 'Phỏng vấn theo CV', cvBadge)}
-      ${item('#/tu-vung?scope=tech', 'tu-vung-it', 'layers', 'Từ vựng IT', itVocabBadge)}
+      ${item('#/tu-vung?scope=tech', 'tu-vung-it', 'layers', 'Từ vựng IT', itVocabBadge)}</div>
+      <div class="nav-grp">
       ${item('#/dsa', 'dsa', 'code-xml', 'DSA', dsaBadge)}
       ${item('#/thuat-toan', 'thuat-toan', 'sigma', 'Thuật toán C++', caBadge)}
       ${item('#/kotlin', 'kotlin', 'graduation-cap', 'Kotlin &amp; Android', ktBadge)}
       ${item('#/react-native', 'react-native', 'smartphone', 'React Native', rnBadge)}
-      ${item('#/du-an', 'du-an', 'target', 'Dự án', projBadge)}
-      <div class="nav-label">Khác</div>
+      ${item('#/du-an', 'du-an', 'target', 'Dự án', projBadge)}</div>
+      <div class="nav-grp">${item('#/tien-do', 'tien-do', 'trending-up', 'Tiến độ')}</div>
+      <details class="nav-more" data-nav-more${extraOn || NAV_MORE ? ' open' : ''}><summary>${I('chevron-down')}Mục khác</summary>
       ${item('#/lo-trinh', 'lo-trinh', 'flag', 'Lộ trình', rmBadge)}
-      ${item('#/tien-do', 'tien-do', 'trending-up', 'Tiến độ')}
       ${item('#/lich-su', 'lich-su', 'history', 'Lịch sử')}
       ${item('#/cai-dat', 'cai-dat', 'settings-2', 'Cài đặt')}
+      ${archiveLink}</details>
       ${spaceLink('ielts')}
-      ${archiveLink}
-      ${noteHtml}`;
+      </nav>`;
+      navMoreBind();
       return;
     }
     // 20/12: số cạnh mỗi kỹ năng = mục tới hạn ôn của kỹ năng đó (câu sai đề sách và đề tự soạn, nghe chép, luyện đọc, bài cần viết/nói lại)
@@ -1241,33 +1249,36 @@
     const rvTotal = skRv.listening + skRv.reading + skRv.writing + skRv.speaking + pronRv;
     const ownDraft = S && S.ielts && S.ielts.ownDraft;
     const lrDraft = sk => (ieActive && S.ielts.active.skill === sk) || (ownDraft && ownDraft.skill === sk);
+    // 22/12: chỉ để lại chỗ vào học mỗi ngày, xếp theo cụm bằng khoảng trống; mục ít dùng gập trong "Mục khác" (tự mở khi đang đứng ở đó)
+    const extraOn = ['ielts', 'lich-su', 'ielts-b', 'cai-dat'].includes(active);
     sidebar.innerHTML = `
-      <div class="nav-label">Hôm nay</div>
-      ${item('#/', 'home', 'house', 'Học hôm nay', todayBadge)}
-      <div class="nav-label">Bốn kỹ năng</div>
+      <nav aria-label="Khu IELTS">
+      <div class="nav-grp">${item('#/', 'home', 'house', 'Học hôm nay', todayBadge)}</div>
+      <div class="nav-grp">
       ${item('#/ielts/ky-nang/nghe', 'ly-nghe', 'headphones', 'Nghe', '', lrDraft('listening') ? 'Có bài Nghe đang làm dở' : '')}
       ${item('#/ielts/ky-nang/doc', 'ly-doc', 'book-open', 'Đọc', '', lrDraft('reading') ? 'Có bài Đọc đang làm dở' : '')}
       ${item('#/ielts/ky-nang/viet', 'ly-viet', 'pen-line', 'Viết', '', wDraft || (S && S.ielts && C.ieltsGuideStarted(S.ielts.wGuide)) ? 'Có bài viết đang dở' : '')}
-      ${item('#/ielts/ky-nang/noi', 'ly-noi', 'mic', 'Nói', '')}
-      <div class="nav-label">Ngôn ngữ</div>
+      ${item('#/ielts/ky-nang/noi', 'ly-noi', 'mic', 'Nói', '')}</div>
+      <div class="nav-grp">
       ${item('#/tu-vung', 'tu-vung', 'layers', 'Từ vựng', vocabBadge)}
       ${item('#/ngu-phap', 'ngu-phap', 'text-cursor', 'Ngữ pháp', gDue)}
-      ${item('#/ielts/phat-am', 'ielts-pa', 'volume-2', 'Phát âm', pronRv || '')}
-      <div class="nav-label">Sửa lỗi và ôn</div>
+      ${item('#/ielts/phat-am', 'ielts-pa', 'volume-2', 'Phát âm', pronRv || '')}</div>
+      <div class="nav-grp">
       ${rmNav ? item('#/ielts/lo-trinh', 'ielts-lt', 'flag', 'Lộ trình sau thi thử') : ''}
       ${item('#/ielts/va-loi', 'ielts-va', 'wrench', 'Vá lỗi')}
-      ${item('#/ielts/on-tap', 'ielts-on', 'rotate-ccw', 'Ôn tập', rvTotal || '')}
-      <div class="nav-label">Thi và kết quả</div>
+      ${item('#/ielts/on-tap', 'ielts-on', 'rotate-ccw', 'Ôn tập', rvTotal || '')}</div>
+      <div class="nav-grp">
       ${item('#/ielts/thi-thu', 'ielts-t', 'trophy', 'Thi thử', '', fmOpen ? 'Có lần thi thử đang làm dở' : '')}
-      ${item('#/ielts', 'ielts', 'gauge', 'Tổng quan và band', '', ieActive && !lrDraft('listening') && !lrDraft('reading') ? 'Có đề IELTS đang dở' : '')}
-      ${item('#/tien-do', 'tien-do', 'trending-up', 'Tiến độ')}
-      ${item('#/lich-su', 'lich-su', 'history', 'Lịch sử')}
-      <div class="nav-label">Khác</div>
+      ${item('#/tien-do', 'tien-do', 'trending-up', 'Tiến độ')}</div>
+      <details class="nav-more" data-nav-more${extraOn || NAV_MORE ? ' open' : ''}><summary>${I('chevron-down')}Mục khác</summary>
+      ${item('#/ielts', 'ielts', 'gauge', 'Hồ sơ band', '', ieActive && !lrDraft('listening') && !lrDraft('reading') ? 'Có đề IELTS đang dở' : '')}
       ${item('#/ielts/sach', 'ielts-b', 'library', 'Tủ sách')}
+      ${item('#/lich-su', 'lich-su', 'history', 'Lịch sử')}
       ${item('#/cai-dat', 'cai-dat', 'settings-2', 'Cài đặt')}
+      ${archiveLink}</details>
       ${spaceLink('career')}
-      ${archiveLink}
-      ${noteHtml}`;
+      </nav>`;
+    navMoreBind();
   }
   // Mở một mục của khu kia (link cũ, bước kế hoạch…): vẫn học được, kèm dòng nhắc mở đúng tab
   function renderSpaceNote() {
@@ -1325,7 +1336,8 @@
       <p class="small muted">${o.desc}</p>${boxes}
       <div class="card">${rows || `<div class="empty small">${esc(o.empty)}</div>`}${items.length > max ? `<div class="empty small">… và ${items.length - max} mục nữa</div>` : ''}</div>`;
   }
-  const head = (title, desc, eyebrow) => `<div class="page-head"><h1>${title}</h1>${eyebrow ? `<div class="eyebrow">${eyebrow}</div>` : ''}${desc ? `<p>${desc}</p>` : ''}</div>`;
+  // 22/12: bỏ nhãn nhóm nhỏ dưới tiêu đề ("IELTS", "Khác"…) vì thanh bên đã cho biết đang ở đâu; chỉ giữ khi nó là đường dẫn quay lại
+  const head = (title, desc, eyebrow) => `<div class="page-head"><h1>${title}</h1>${eyebrow && /<a\s/.test(eyebrow) ? `<div class="eyebrow">${eyebrow}</div>` : ''}${desc ? `<p>${desc}</p>` : ''}</div>`;
 
   // 20/12: phần luyện 4 kỹ năng (trang kỹ năng, đề tự soạn, chữa theo bước, vá lỗi, viết có hướng dẫn, nói từng câu) nằm ở js/luyen.js
   let LY_MOD = null;
@@ -8589,7 +8601,6 @@
   }, 1000);
 
   // ================= HÔM NAY, THẺ "HÔM NAY Ở ĐÂY", KHÓA LUẬN & DỰ ÁN =================
-  const PLAN_GROUP_LABEL = { ielts: 'IELTS', thesis: 'Khóa luận', job: 'Đi làm', review: 'Ôn tập' };
   // Nơi ôn của từng mục (bấm chip ở bước Ôn tập)
   const REVIEW_HOME = { interview: ['Phỏng vấn', '#/phong-van'], dsa: ['DSA', '#/dsa'], cppAlgo: ['Thuật toán C++', '#/thuat-toan'], kotlin: ['Kotlin', '#/kotlin'], rn: ['React Native', '#/react-native/lam?on=1'], flows: ['Luồng dự án', '#/luong-du-an'] };
   // Mở mục ôn kế tiếp, hết thì về Hôm nay.
@@ -8631,12 +8642,6 @@
     if (x.reason === 'chua-xong') return '#/dsa/' + encodeURIComponent(x.problem.id);
     const pick = C.dsaReviewPick(DSA.problems || [], S.dsa, x.problem.id);
     return pick ? '#/dsa/' + encodeURIComponent(pick.id) + '?on-cho=' + encodeURIComponent(x.problem.id) : '#/dsa/' + encodeURIComponent(x.problem.id) + '?on=1';
-  }
-
-  function rerollHintFor(q) {
-    if (!q) return 'Đổi việc (1 lần/ngày)';
-    if (q.id === 'job') return 'Đổi sang việc Đi làm hợp lệ khác (1 lần/ngày)';
-    return 'Đổi sang bản nhẹ giảm một nửa (1 lần/ngày)';
   }
 
   function renderStudyPlanCollapsible() {
@@ -8874,236 +8879,210 @@
     return '';
   }
 
+  // ----- Trang Hôm nay, làm lại 22/12: một việc chính ở trên cùng, các bước gom theo loại việc, chi tiết chỉ mở khi cần -----
+  const TODAY_OPEN = new Set();   // bước đang mở chi tiết, giữ khi trang vẽ lại
+  const minText = v => { const n = Math.max(0, Math.round(Number(v) || 0)); if (n < 60) return n + ' phút'; const h = Math.floor(n / 60), r = n % 60; return h + ' giờ' + (r ? ' ' + r + ' phút' : ''); };
+  // Kế hoạch phỏng vấn (Motorola, Endava): các phần của ngày, bấm được từng phần
+  function stepMotoHtml(q) {
+    let motoHtml = '';
+    if ((q.kind === 'motorola' || q.id === 'motorola') && q.motorola && q.motorola.topics) {
+      // Kế hoạch Endava theo chủ đề: bài Lý thuyết, chủ đề câu phỏng vấn, bài Thuật toán, phỏng vấn thử; phần dồn từ hôm trước viền nét đứt
+      const m = q.motorola;
+      const allCards = Array.isArray(m.cards) ? m.cards : [];
+      const cards = allCards.filter(x => !x.say);
+      const says = allCards.filter(x => x.say);   // đợt Endava vòng 2: lượt Nói liên tục (#/phong-van-cv/noi)
+      const lts = Array.isArray(m.lt) ? m.lt : [];
+      const algos = Array.isArray(m.algo) ? m.algo : [];
+      const shortTitle = t => String(t || '').replace(/\s*\([^)]*\)\s*$/, '');
+      const ltName = id => { const meta = ltMetaOf(id); const t = meta ? meta.title : id; return t.length > 42 ? t.split(':')[0] : t; };
+      const chip = (href, label, done, carry) => `<a class="badge ${done ? 'ok' : 'soft'} moto-link${done ? ' is-done' : ''}${carry ? ' is-carry' : ''}" href="${esc(href)}"${carry ? ' title="Còn từ hôm trước"' : ''}>${done ? I('check') : carry ? I('history') : ''}${esc(label)}</a>`;
+      const group = (label, info, chips) => chips.length
+        ? `<div class="moto-line moto-group"><b>${esc(label)}:</b> <span>${esc(info)}</span></div><div class="plan-chips moto-links">${chips.join('')}</div>`
+        : '';
+      const carryN = allCards.filter(x => x.carry).length + lts.filter(x => x.carry).length + algos.filter(x => x.carry).length;
+      const sayCount = says.reduce((a, x) => a + Math.min(x.count, x.n), 0), sayN = says.reduce((a, x) => a + x.n, 0);
+      motoHtml = `<div class="moto-lines">
+        ${m.title ? `<div class="moto-line"><b>Hôm nay:</b> <span>${esc(m.title)}</span></div>` : ''}
+        ${carryN ? `<div class="moto-line"><b>Còn từ hôm trước:</b> <span>${carryN} phần (viền nét đứt), nên làm trước</span></div>` : ''}
+        ${group('Lý thuyết C++', (m.ltDone || 0) + '/' + lts.length + ' bài · đọc rồi làm quiz cuối bài', lts.map(x => chip('#/phong-van-cv/ly-thuyet/' + encodeURIComponent(x.id), ltName(x.id), x.done, x.carry)))}
+        ${group('Nói liên tục (tiếng Anh)', sayCount + '/' + sayN + ' câu · nói xong bấm Enter sang câu tiếp, AI chấm ở nền', says.map(x => chip(C.cvqHref(x.topics, x.mode, x.from), cvNoiTitle(x.topics) + ' · ' + CVQ_MODE_LABEL[x.mode] + ' ' + x.count + '/' + x.n, x.count >= x.n, x.carry)))}
+        ${group('Câu phỏng vấn', cards.reduce((a, x) => a + Math.min(x.count, x.n), 0) + '/' + cards.reduce((a, x) => a + x.n, 0) + ' câu · nút Luyện chỉ hỏi câu chưa luyện', cards.map(x => chip('#/phong-van-cv/luyen?topic=' + encodeURIComponent(x.topic), shortTitle(cvTopicTitle(x.topic)) + ' ' + x.count + '/' + x.n, x.count >= x.n, x.carry)))}
+        ${group('Thuật toán C++', (m.algoDone || 0) + '/' + algos.length + ' bài', algos.map(x => chip('#/thuat-toan/bai/' + encodeURIComponent(x.lesson) + '?ex=' + encodeURIComponent(x.id), x.title, x.done, x.carry)))}
+        ${m.mock ? group('Phỏng vấn thử', m.mockDone ? 'Đã làm hôm nay' : 'Một buổi như thật, khoảng 30–40 phút, chấm sau khi xong', [chip('#/phong-van-cv/thu', 'Phỏng vấn thử Endava', m.mockDone, false)]) : ''}
+        ${m.note ? `<div class="moto-line moto-group"><b>Ghi chú:</b> <span>${esc(m.note)}</span></div>` : ''}
+      </div>`;
+    } else if ((q.kind === 'motorola' || q.id === 'motorola') && q.motorola) {
+      const m = q.motorola;
+      const dsaDoneSet = new Set(Array.isArray(m.dsaDone) ? m.dsaDone : []);
+      const dsaLine = m.dsaText || (Array.isArray(m.dsa) && m.dsa.length ? m.dsa.join(', ') : 'Ôn lại các bài đã sai');
+      const tName = id => (id === C.CV_DRILL_ALL ? (C.CV_ONLY_PROJECTS ? 'Trộn các dự án' : 'Trộn mọi chủ đề CV') : id === C.CV_DRILL_CPP ? 'Trộn C++ & JD Endava' : (C.cvTopicById(id) || {}).title || id);
+      // Kế hoạch phỏng vấn 3/12–17/12: CV, kiến thức (C++ & JD Endava), DSA, luyện nói, phỏng vấn thử
+      const rows = m.cvTopic || m.ktN ? [
+        ['CV', m.cvTopic ? tName(m.cvTopic) + ` (${Math.min(m.cvCount || 0, m.cvN)}/${m.cvN} câu)` : ''],
+        ['Kiến thức', (m.kt || []).length ? (m.kt || []).map(tName).join(' + ') + ` (${Math.min(m.ktCount || 0, m.ktN)}/${m.ktN} câu, đọc trước rồi luyện)` : ''],
+        ['DSA', Array.isArray(m.dsa) && m.dsa.length ? dsaLine + ` (${(m.dsaDone || []).length}/${m.dsa.length})` : ''],
+        ['Luyện nói', m.speak || ''],
+        ['Phỏng vấn thử', m.mock ? (m.mockDone ? 'Đã làm' : 'Một buổi như thật, khoảng 30–40 phút, chấm sau khi xong') : ''],
+        ['Ghi chú', m.note || ''],
+      ].filter(r => r[1]) : [
+        ['DSA', dsaLine],
+        ['Dự án', m.project || ''],
+        ['CV & nền tảng', m.cv || ''],
+        ['Luyện nói', m.speak || ''],
+      ].filter(r => r[1]);
+      const linesHtml = rows.length
+        ? `<div class="moto-lines">${rows.map(r => `<div class="moto-line"><b>${esc(r[0])}:</b> <span>${esc(r[1])}</span></div>`).join('')}</div>`
+        : '';
+      const linksHtml = Array.isArray(m.links) && m.links.length
+        ? `<div class="plan-chips moto-links">${m.links.map(l => {
+            const mt = String(l.href || '').match(/^#\/dsa\/([^/?#]+)/);
+            const pid = mt ? decodeURIComponent(mt[1]) : '';
+            const solved = !!(pid && dsaDoneSet.has(pid));
+            return `<a class="badge ${solved ? 'ok' : 'soft'} moto-link${solved ? ' is-done' : ''}" href="${esc(l.href)}">${solved ? I('check') : ''}${esc(l.label)}</a>`;
+          }).join('')}</div>`
+        : '';
+      motoHtml = linesHtml + linksHtml;
+    }
+    return motoHtml;
+  }
+  // Chi tiết của một bước: câu mô tả và các phần bấm được (việc của lộ trình, mục ôn, phiên khóa luận, kế hoạch phỏng vấn)
+  function stepParts(q, k, planCtx) {
+    let detail = C.planStepDetail(q, k, planCtx), extra = '';
+    if (q.kind === 'ielts_yeu' && Array.isArray(q.taskIds) && q.taskIds.length > 1) {
+      const rmQ = (ieltsState().roadmaps || []).find(r => r.id === q.rmId);
+      const tks = rmQ ? q.taskIds.map(id => rmQ.tasks.find(x => x.id === id)).filter(Boolean) : [];
+      if (tks.length) {
+        detail = 'Tuần ' + tks[0].week + '/' + rmQ.weeks + ' của lộ trình sau thi thử. Việc nào xong cũng tính.';
+        extra += `<div class="plan-tasks">${tks.map((x, i) => `<a class="plan-task${x.doneDay ? ' is-done' : ''}" href="#/ielts/lo-trinh?viec=${encodeURIComponent(x.id)}">${x.doneDay ? I('check') : `<i>${i + 1}</i>`}<span>${esc(x.title)}</span><small>${Number(x.minutes) || 0} phút</small></a>`).join('')}</div>`;
+      }
+    }
+    if (q.kind === 'on_tap') {
+      const rc = C.planReviewCounts(planCtx, k);
+      const chips = Object.keys(REVIEW_HOME).filter(key => rc[key] > 0).map(key => `<a class="badge soft" href="${REVIEW_HOME[key][1]}">${esc(REVIEW_HOME[key][0])} ${rc[key]}</a>`).join('');
+      if (chips) extra += `<div class="plan-chips">${chips}</div>`;
+    }
+    if (q.id === 'thesis' || q.kind === 'thesis') {
+      const pipOpen = isPipOpen();
+      const pipBtn = `<button type="button" class="btn sm${pipOpen ? ' primary' : ''}" data-pip-toggle title="${pipOpen ? 'Đóng đồng hồ nổi' : 'Mở đồng hồ nổi (PiP)'}">${I('picture-in-picture-2')}${pipOpen ? 'Đang nổi' : 'Đồng hồ nổi'}</button>`;
+      if (S.thesisRun) {
+        const paused = C.focusIsPaused(S.thesisRun);
+        extra += `<div class="row"><span class="badge soft thesis-step-badge${paused ? ' is-paused' : ''}">${I(paused ? 'pause' : 'timer')}<b data-thesis-left>${fmtTime(thesisLeft())}</b>${paused ? ' · Tạm dừng' : ''}</span>${pipBtn}</div>`;
+      } else if (S.breakRun) {
+        extra += `<div class="row"><span class="badge soft thesis-step-badge is-break">${I('coffee')}Nghỉ <b data-break-left>${fmtTime(breakLeft())}</b></span>${pipBtn}</div>`;
+      }
+    }
+    return { detail, extra: extra + stepMotoHtml(q) };
+  }
   function viewToday() {
     const k = today();
     currentDay = k;
     const d = ensureDay();
     const allSteps = Array.isArray(d.quests) ? d.quests : [];
-    const steps = C.filterPlanBySpace(allSteps, SPACE);   // Đợt 1b: mỗi khu một kế hoạch ngày
     const planCtx = buildPlanCtx(k);
+    const secs = C.planSections(C.filterPlanBySpace(allSteps, SPACE));   // mỗi khu một kế hoạch ngày
+    const steps = secs.reduce((a, g) => a.concat(g.steps), []);           // thứ tự làm = thứ tự hiện
     const sum = C.planSummary(steps);
-    const lv = C.levelInfo(S.xp);
     const st = C.streakNow(S.streak, k);
-    const vs = C.vocabStats(V, k);
-    const hr = new Date().getHours();
-    const hello = hr < 11 ? 'Chào buổi sáng' : hr < 14 ? 'Chào buổi trưa' : hr < 18 ? 'Chào buổi chiều' : 'Chào buổi tối';
-    const dateEyebrow = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric' });
-    const summaryLine = `Hôm nay ${sum.totalSteps} bước ${C.SPACE_LABEL[SPACE]} · khoảng ${sum.studyMinutes} phút${sum.thesisSessions > 0 ? ' + ' + sum.thesisSessions + ' phiên khóa luận' : ''}`;
-    // Khu Sự nghiệp: nhắc khi phần IELTS hôm nay chưa xong
-    const ieSum = SPACE === 'career' ? C.planSummary(C.filterPlanBySpace(allSteps, 'ielts')) : null;
-    const ieltsNudgeHtml = ieSum && ieSum.totalSteps > 0 && !ieSum.allDone
-      ? `<div class="banner space-note">${I('target')}<span>Phần IELTS hôm nay còn <b>${ieSum.remainingSteps}/${ieSum.totalSteps} bước</b>.</span><a class="btn sm" href="${spaceHref('ielts')}" target="${spaceTarget('ielts')}">Mở khu IELTS${I('external-link')}</a></div>`
-      : '';
+    const left = secs.reduce((a, g) => a + g.minutesLeft, 0);
+    const now = sum.nextStep;
+    const dateText = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long' });
 
-    const nextIdx = sum.nextStep ? steps.findIndex(q => q.id === sum.nextStep.id) + 1 : 0;
-    let heroCtaHtml = '';
-    if (!steps.length) {
-      heroCtaHtml = '';   // khu này hôm nay chưa có bước nào: không chúc mừng "xong 0 bước"
-    } else if (!sum.allDone && sum.nextStep) {
-      heroCtaHtml = `<div class="today-hero-cta">
-        <a class="btn primary" href="${esc(C.planStepHref(sum.nextStep, k, planCtx))}">${I('play')}Làm bước tiếp theo${I('arrow-right')}</a>
-        <span class="small muted">Bước ${nextIdx}/${sum.totalSteps}: <b>${esc(sum.nextStep.label)}</b></span>
-      </div>`;
-    } else {
-      const todayJob = steps.find(q => q.id === 'job');
-      const altJobs = SPACE === 'ielts'
-        ? [{ kind: 'para', label: 'Luyện thêm Paraphrase', href: '#/ielts/paraphrase' }, { kind: 'speak', label: 'Nói thêm 1 phần Speaking', href: '#/ielts/speaking/tiep-theo' }]
-        : [
-          { kind: 'interview', label: 'Phỏng vấn ngắn', href: '#/phong-van' },
-          { kind: 'dsa', label: 'Giải thêm 1 bài DSA', href: '#/dsa' },
-          { kind: 'kotlin', label: 'Học thêm 1 bài Kotlin', href: '#/kotlin/tiep-theo' },
-        ].filter(x => !todayJob || x.kind !== todayJob.kind).slice(0, 2);
-      heroCtaHtml = `<div class="today-done-banner">
-        <div class="row" style="gap:8px;margin-bottom:6px">${I('trophy')}<b>Trọn vẹn cả ${sum.totalSteps} bước hôm nay rồi! Tuyệt vời!</b></div>
-        <div class="row" style="gap:8px">
-          <span class="small muted">Muốn học thêm:</span>
-          ${SPACE === 'ielts' ? '<a class="btn sm" href="#/tu-vung/lat-the">Ôn nhẹ thêm từ vựng</a>' : ''}
-          ${altJobs.map(a => `<a class="btn sm" href="${a.href}">${esc(a.label)}</a>`).join('')}
-        </div>
-      </div>`;
-    }
-
-    const pipOpen = isPipOpen();
     const tmrDay = S.days[tomorrowKey()] || null;
     const tmrStep = kind => (tmrDay && Array.isArray(tmrDay.quests) ? tmrDay.quests.find(x => x && x.kind === kind) : null);
-    // 21/12: kế hoạch toàn bước IELTS thì khỏi gắn nhãn nhóm cho từng bước (nhãn chỉ có ích khi trộn nhiều nhóm)
-    const oneGroup = new Set(steps.map(q => q.group || 'ielts')).size <= 1;
-    const questsHtml = steps.length
-      ? steps.map((q, idx) => {
-        const pct = Math.min(100, Math.round((100 * (Number(q.progress) || 0)) / Math.max(1, q.target)));
-        const isNext = !q.done && sum.nextStep && sum.nextStep.id === q.id;
-        const grpLabel = PLAN_GROUP_LABEL[q.group] || 'Học';
-        let liveDetail = C.planStepDetail(q, k, planCtx);
-        // Bước Sửa điểm yếu giao 2 việc: mỗi việc một dòng bấm được (mở đúng việc trong lộ trình), xong thì có dấu tích
-        let rmTasksHtml = '';
-        if (q.kind === 'ielts_yeu' && Array.isArray(q.taskIds) && q.taskIds.length > 1) {
-          const rmQ = (ieltsState().roadmaps || []).find(r => r.id === q.rmId);
-          const tks = rmQ ? q.taskIds.map(id => rmQ.tasks.find(x => x.id === id)).filter(Boolean) : [];
-          if (tks.length) {
-            liveDetail = 'Tuần ' + tks[0].week + '/' + rmQ.weeks + ' · việc nào xong cũng tính';
-            rmTasksHtml = `<div class="plan-tasks">${tks.map((x, i) => `<a class="plan-task${x.doneDay ? ' is-done' : ''}" href="#/ielts/lo-trinh?viec=${encodeURIComponent(x.id)}">${x.doneDay ? I('check') : `<i>${i + 1}</i>`}<span>${esc(x.title)}</span><small>${Number(x.minutes) || 0}p</small></a>`).join('')}</div>`;
-          }
-        }
-        let thesisLiveHtml = '';
-        if (q.id === 'thesis' || q.kind === 'thesis') {
-          if (S.thesisRun) {
-            const paused = C.focusIsPaused(S.thesisRun);
-            thesisLiveHtml = `<span class="badge soft thesis-step-badge${paused ? ' is-paused' : ''}">${I(paused ? 'pause' : 'timer')}<b data-thesis-left>${fmtTime(thesisLeft())}</b>${paused ? ' · Tạm dừng' : ''}</span>` +
-              `<button type="button" class="btn sm${pipOpen ? ' primary' : ''}" data-pip-toggle title="${pipOpen ? 'Đóng đồng hồ nổi' : 'Mở đồng hồ nổi (PiP)'}">${I('picture-in-picture-2')}${pipOpen ? 'Đang nổi' : 'Đồng hồ nổi'}</button>`;
-          } else if (S.breakRun) {
-            thesisLiveHtml = `<span class="badge soft thesis-step-badge is-break">${I('coffee')}Nghỉ <b data-break-left>${fmtTime(breakLeft())}</b></span>` +
-              `<button type="button" class="btn sm${pipOpen ? ' primary' : ''}" data-pip-toggle title="${pipOpen ? 'Đóng đồng hồ nổi' : 'Mở đồng hồ nổi (PiP)'}">${I('picture-in-picture-2')}${pipOpen ? 'Đang nổi' : 'Đồng hồ nổi'}</button>`;
-          }
-        }
-        let chipsHtml = '';
-        if (q.kind === 'on_tap') {
-          const rc = C.planReviewCounts(planCtx, k);
-          chipsHtml = Object.keys(REVIEW_HOME).filter(key => rc[key] > 0)
-            .map(key => `<a class="badge soft" href="${REVIEW_HOME[key][1]}">${esc(REVIEW_HOME[key][0])} ${rc[key]}</a>`).join('');
-          if (chipsHtml) chipsHtml = `<div class="plan-chips">${chipsHtml}</div>`;
-        }
-        let motoHtml = '';
-        if ((q.kind === 'motorola' || q.id === 'motorola') && q.motorola && q.motorola.topics) {
-          // Kế hoạch Endava theo chủ đề: bài Lý thuyết, chủ đề câu phỏng vấn, bài Thuật toán, phỏng vấn thử; phần dồn từ hôm trước viền nét đứt
-          const m = q.motorola;
-          const allCards = Array.isArray(m.cards) ? m.cards : [];
-          const cards = allCards.filter(x => !x.say);
-          const says = allCards.filter(x => x.say);   // đợt Endava vòng 2: lượt Nói liên tục (#/phong-van-cv/noi)
-          const lts = Array.isArray(m.lt) ? m.lt : [];
-          const algos = Array.isArray(m.algo) ? m.algo : [];
-          const shortTitle = t => String(t || '').replace(/\s*\([^)]*\)\s*$/, '');
-          const ltName = id => { const meta = ltMetaOf(id); const t = meta ? meta.title : id; return t.length > 42 ? t.split(':')[0] : t; };
-          const chip = (href, label, done, carry) => `<a class="badge ${done ? 'ok' : 'soft'} moto-link${done ? ' is-done' : ''}${carry ? ' is-carry' : ''}" href="${esc(href)}"${carry ? ' title="Còn từ hôm trước"' : ''}>${done ? I('check') : carry ? I('history') : ''}${esc(label)}</a>`;
-          const group = (label, info, chips) => chips.length
-            ? `<div class="moto-line moto-group"><b>${esc(label)}:</b> <span>${esc(info)}</span></div><div class="plan-chips moto-links">${chips.join('')}</div>`
-            : '';
-          const carryN = allCards.filter(x => x.carry).length + lts.filter(x => x.carry).length + algos.filter(x => x.carry).length;
-          const sayCount = says.reduce((a, x) => a + Math.min(x.count, x.n), 0), sayN = says.reduce((a, x) => a + x.n, 0);
-          motoHtml = `<div class="moto-lines">
-            ${m.title ? `<div class="moto-line"><b>Hôm nay:</b> <span>${esc(m.title)}</span></div>` : ''}
-            ${carryN ? `<div class="moto-line"><b>Còn từ hôm trước:</b> <span>${carryN} phần (viền nét đứt), nên làm trước</span></div>` : ''}
-            ${group('Lý thuyết C++', (m.ltDone || 0) + '/' + lts.length + ' bài · đọc rồi làm quiz cuối bài', lts.map(x => chip('#/phong-van-cv/ly-thuyet/' + encodeURIComponent(x.id), ltName(x.id), x.done, x.carry)))}
-            ${group('Nói liên tục (tiếng Anh)', sayCount + '/' + sayN + ' câu · nói xong bấm Enter sang câu tiếp, AI chấm ở nền', says.map(x => chip(C.cvqHref(x.topics, x.mode, x.from), cvNoiTitle(x.topics) + ' · ' + CVQ_MODE_LABEL[x.mode] + ' ' + x.count + '/' + x.n, x.count >= x.n, x.carry)))}
-            ${group('Câu phỏng vấn', cards.reduce((a, x) => a + Math.min(x.count, x.n), 0) + '/' + cards.reduce((a, x) => a + x.n, 0) + ' câu · nút Luyện chỉ hỏi câu chưa luyện', cards.map(x => chip('#/phong-van-cv/luyen?topic=' + encodeURIComponent(x.topic), shortTitle(cvTopicTitle(x.topic)) + ' ' + x.count + '/' + x.n, x.count >= x.n, x.carry)))}
-            ${group('Thuật toán C++', (m.algoDone || 0) + '/' + algos.length + ' bài', algos.map(x => chip('#/thuat-toan/bai/' + encodeURIComponent(x.lesson) + '?ex=' + encodeURIComponent(x.id), x.title, x.done, x.carry)))}
-            ${m.mock ? group('Phỏng vấn thử', m.mockDone ? 'Đã làm hôm nay' : 'Một buổi như thật, khoảng 30–40 phút, chấm sau khi xong', [chip('#/phong-van-cv/thu', 'Phỏng vấn thử Endava', m.mockDone, false)]) : ''}
-            ${m.note ? `<div class="moto-line moto-group"><b>Ghi chú:</b> <span>${esc(m.note)}</span></div>` : ''}
-          </div>`;
-        } else if ((q.kind === 'motorola' || q.id === 'motorola') && q.motorola) {
-          const m = q.motorola;
-          const dsaDoneSet = new Set(Array.isArray(m.dsaDone) ? m.dsaDone : []);
-          const dsaLine = m.dsaText || (Array.isArray(m.dsa) && m.dsa.length ? m.dsa.join(', ') : 'Ôn lại các bài đã sai');
-          const tName = id => (id === C.CV_DRILL_ALL ? (C.CV_ONLY_PROJECTS ? 'Trộn các dự án' : 'Trộn mọi chủ đề CV') : id === C.CV_DRILL_CPP ? 'Trộn C++ & JD Endava' : (C.cvTopicById(id) || {}).title || id);
-          // Kế hoạch phỏng vấn 3/12–17/12: CV, kiến thức (C++ & JD Endava), DSA, luyện nói, phỏng vấn thử
-          const rows = m.cvTopic || m.ktN ? [
-            ['CV', m.cvTopic ? tName(m.cvTopic) + ` (${Math.min(m.cvCount || 0, m.cvN)}/${m.cvN} câu)` : ''],
-            ['Kiến thức', (m.kt || []).length ? (m.kt || []).map(tName).join(' + ') + ` (${Math.min(m.ktCount || 0, m.ktN)}/${m.ktN} câu, đọc trước rồi luyện)` : ''],
-            ['DSA', Array.isArray(m.dsa) && m.dsa.length ? dsaLine + ` (${(m.dsaDone || []).length}/${m.dsa.length})` : ''],
-            ['Luyện nói', m.speak || ''],
-            ['Phỏng vấn thử', m.mock ? (m.mockDone ? 'Đã làm' : 'Một buổi như thật, khoảng 30–40 phút, chấm sau khi xong') : ''],
-            ['Ghi chú', m.note || ''],
-          ].filter(r => r[1]) : [
-            ['DSA', dsaLine],
-            ['Dự án', m.project || ''],
-            ['CV & nền tảng', m.cv || ''],
-            ['Luyện nói', m.speak || ''],
-          ].filter(r => r[1]);
-          const linesHtml = rows.length
-            ? `<div class="moto-lines">${rows.map(r => `<div class="moto-line"><b>${esc(r[0])}:</b> <span>${esc(r[1])}</span></div>`).join('')}</div>`
-            : '';
-          const linksHtml = Array.isArray(m.links) && m.links.length
-            ? `<div class="plan-chips moto-links">${m.links.map(l => {
-                const mt = String(l.href || '').match(/^#\/dsa\/([^/?#]+)/);
-                const pid = mt ? decodeURIComponent(mt[1]) : '';
-                const solved = !!(pid && dsaDoneSet.has(pid));
-                return `<a class="badge ${solved ? 'ok' : 'soft'} moto-link${solved ? ' is-done' : ''}" href="${esc(l.href)}">${solved ? I('check') : ''}${esc(l.label)}</a>`;
-              }).join('')}</div>`
-            : '';
-          motoHtml = linesHtml + linksHtml;
-        }
-        // Đã xong hôm nay: được chọn làm luôn phần ngày mai (trừ ôn từ đến hạn và Ôn tập)
-        let aheadHtml = '';
-        if (C.canWorkAhead(q)) {
-          const nq = tmrStep(q.kind);
-          if (!q.ahead) {
-            aheadHtml = `<div class="plan-ahead"><button type="button" class="btn sm" data-ahead="${esc(q.id)}" title="Phần làm thêm sẽ ghi vào kế hoạch ngày mai, tới mai bước này đã xong sẵn">${I('calendar-days')}Làm luôn phần ngày mai</button></div>`;
-          } else if (nq && nq.done) {
-            aheadHtml = `<div class="plan-ahead">${I('circle-check-big')}<span>Ngày mai: <b>đã làm trước xong</b> (${nq.progress}/${nq.target}${nq.unit ? ' ' + esc(nq.unit) : ''})</span></div>`;
-          } else {
-            aheadHtml = `<div class="plan-ahead">${I('calendar-days')}<span>Đang làm trước cho ngày mai: <b>${nq ? nq.progress : 0}/${nq ? nq.target : q.target}${q.unit ? ' ' + esc(q.unit) : ''}</b></span><a class="btn sm primary" href="${esc(q.href)}">Làm tiếp${I('arrow-right')}</a></div>`;
-          }
-        }
-        return `<div class="quest plan-step ${q.done ? 'done' : ''} ${isNext ? 'is-next' : ''} ${q.done && q.ahead ? 'is-ahead' : ''}${q.kind === 'motorola' ? ' is-motorola' : ''}">
-          <span class="qcheck" title="${q.done ? 'Đã hoàn thành' : 'Bước ' + (idx + 1)}">${q.done ? I('check') : (idx + 1)}</span>
-          <div class="qbody">
-            <div class="qtitle-row">
-              <b>${esc(q.label)}</b>
-              ${oneGroup ? '' : `<span class="badge soft grp-${esc(q.group || 'ielts')}">${esc(grpLabel)}</span>`}
-            </div>
-            ${liveDetail ? `<div class="qdetail" data-qd title="Bấm để xem đủ">${esc(liveDetail)}${q.doneAhead ? ' · đã làm trước từ hôm qua' : ''}</div>` : (q.doneAhead ? '<div class="qdetail">Đã làm trước từ hôm qua</div>' : '')}
-            ${rmTasksHtml}
-            ${chipsHtml}
-            ${motoHtml}
-            <div class="progress thin"><i style="width:${pct}%"></i></div>
-            ${aheadHtml}
-          </div>
-          <div class="qmeta">
-            ${thesisLiveHtml}
-            <span class="qnum">${q.progress || 0}/${q.target}${q.unit ? ' ' + esc(q.unit) : ''}</span>
-            <span class="badge soft qmin">${I('clock')}~${Number(q.minutes) || 0}p</span>
-            <span class="badge soft hide-sm">+${q.xp} XP</span>
-            ${q.done ? '' : `<a class="btn sm ${isNext ? 'primary' : ''}" href="${esc(C.planStepHref(q, k, planCtx))}">Đi${I('arrow-right')}</a>`}
-            ${!q.done && !d.rerolled && q.kind !== 'motorola' && !String(q.kind).startsWith('ielts_diag') ? `<button class="btn sm ghost" data-reroll="${esc(q.id)}" title="${esc(rerollHintFor(q))}">${I('shuffle')}</button>` : ''}
-          </div>
-        </div>`;
-      }).join('')
-      : (SPACE === 'ielts'
-        ? `<div class="empty">Hôm nay chưa có bước IELTS nào${allSteps.length ? ' (kế hoạch đang dồn cho khu Sự nghiệp)' : ''}. Kiểm tra mục Track trong <a href="#/cai-dat" style="text-decoration:underline">Cài đặt</a>.</div>`
-        : '<div class="empty">Hôm nay chưa có bước Sự nghiệp nào. Kiểm tra mục Track trong <a href="#/cai-dat" style="text-decoration:underline">Cài đặt</a>.</div>');
+    const canReroll = q => !q.done && !d.rerolled && q.kind !== 'motorola' && !String(q.kind).startsWith('ielts_diag');
+    const rerollBtn = q => (canReroll(q) ? `<button type="button" class="btn sm ghost" data-reroll="${esc(q.id)}" title="Mỗi ngày đổi được một việc">${I('shuffle')}${q.id === 'job' ? 'Đổi việc khác' : 'Giảm một nửa'}</button>` : '');
+    // Bước đã xong: được chọn làm luôn phần ngày mai (trừ ôn từ đến hạn và Ôn tập)
+    const aheadHtml = q => {
+      if (!C.canWorkAhead(q)) return '';
+      const nq = tmrStep(q.kind), unit = q.unit ? ' ' + esc(q.unit) : '';
+      if (!q.ahead) return `<button type="button" class="btn sm ghost" data-ahead="${esc(q.id)}" title="Phần làm thêm ghi vào kế hoạch ngày mai, tới mai bước này đã xong sẵn">${I('calendar-days')}Làm luôn phần ngày mai</button>`;
+      if (nq && nq.done) return `<span class="small muted">Phần ngày mai đã xong (${nq.progress}/${nq.target}${unit})</span>`;
+      return `<span class="small muted">Phần ngày mai: ${nq ? nq.progress : 0}/${nq ? nq.target : q.target}${unit}</span><a class="btn sm" href="${esc(q.href)}">Làm tiếp${I('arrow-right')}</a>`;
+    };
+    const pctOf = q => (q.done ? 100 : Math.min(100, Math.round((100 * (Number(q.progress) || 0)) / Math.max(1, Number(q.target) || 1))));
+    const rowHtml = (q, i) => {
+      const prog = Number(q.progress) || 0;
+      const p = q.done ? { detail: '', extra: '' } : stepParts(q, k, planCtx);
+      const body = (p.detail ? `<p>${esc(p.detail)}</p>` : '') + p.extra + rerollBtn(q);
+      const canOpen = !q.done && !!body;
+      const open = canOpen && TODAY_OPEN.has(q.id);
+      return `<li class="td-step${q.done ? ' is-done' : ''}">
+        <div class="td-row">
+          <a class="td-go" href="${esc(C.planStepHref(q, k, planCtx))}">
+            <span class="td-mark" style="--p:${pctOf(q)}%">${q.done ? I('check') : ''}</span>
+            <span class="td-name">${esc(q.label)}${q.doneAhead ? '<small>đã làm trước từ hôm qua</small>' : ''}</span>
+            ${prog && !q.done ? `<span class="td-prog">${prog}/${q.target}${q.unit ? ' ' + esc(q.unit) : ''}</span>` : ''}
+            <span class="td-min">${minText(q.minutes)}</span>
+          </a>
+          ${canOpen ? `<button type="button" class="td-more" data-td-more="${esc(q.id)}" aria-expanded="${open}" aria-controls="td-b-${i}" aria-label="Chi tiết: ${esc(q.label)}">${I('chevron-down')}</button>` : ''}
+        </div>
+        ${q.done ? `<div class="td-ahead">${aheadHtml(q)}</div>` : ''}
+        ${canOpen ? `<div class="td-body" id="td-b-${i}"${open ? '' : ' hidden'}>${body}</div>` : ''}
+      </li>`;
+    };
+    let idx = 0;
+    // Việc đang tới lượt đã nằm ở khối trên cùng nên danh sách chỉ còn các bước sau nó
+    const listHtml = C.planSections(steps.filter(q => !q.done && !(now && q.id === now.id))).map(g => {
+      const open = g.steps;
+      return `<section class="td-sec"><h2>${esc(g.label)}<span>${minText(g.minutesLeft)}</span></h2><ul class="td-list">${open.map(q => rowHtml(q, idx++)).join('')}</ul></section>`;
+    }).join('');
+    const doneSteps = steps.filter(q => q.done);
+    const aheadList = C.aheadProgressList(tmrDay);
+    const doneHtml = doneSteps.length ? `<details class="td-done" data-td-done${TODAY_OPEN.has('#done') || sum.allDone ? ' open' : ''}><summary>${I('chevron-down')}Đã xong ${doneSteps.length} bước</summary>
+        <ul class="td-list">${doneSteps.map(q => rowHtml(q, idx++)).join('')}</ul>
+        ${aheadList.length ? `<p class="small muted">Ngày mai đã làm trước: ${aheadList.map(x => esc(x.label) + ' (' + x.progress + '/' + x.target + ')').join('; ')}. Sáng mai web tính lại kế hoạch và giữ nguyên phần này.</p>` : ''}</details>` : '';
 
-    const rmOv = (ROADMAP && ROADMAP.tracks && ROADMAP.tracks.length) ? C.roadmapOverview(ROADMAP, S.roadmap && S.roadmap.done, k) : null;
-    const rmHot = rmOv ? rmOv.tracks.filter(x => x.status.highlight).slice(0, 2) : [];
-    const rmMiniHtml = rmOv ? `<div class="card boss boss-mini">
-      <div class="boss-head"><b>Lộ trình</b><span class="badge soft">${rmOv.doneMilestones}/${rmOv.totalMilestones} mốc</span></div>
-      <div class="progress thin"><i style="width:${rmOv.pct}%"></i></div>
-      <div class="small muted">${rmHot.length ? 'Đang tới hạn: ' + rmHot.map(x => esc(x.track.short || x.track.title)).join(' · ') : 'Mọi track mở ngay · tiến độ ' + rmOv.pct + '%'}</div>
-      <div class="row" style="margin-top:auto;padding-top:4px"><a class="btn sm" href="#/lo-trinh">${I('flag')}Xem dòng thời gian</a></div>
-    </div>` : '';
+    // Việc đang tới lượt: khối duy nhất có nút chính trên trang
+    let nowHtml = '';
+    if (now) {
+      const p = stepParts(now, k, planCtx), prog = Number(now.progress) || 0;
+      nowHtml = `<section class="td-now" aria-label="Việc đang tới lượt">
+        <div class="td-now-t"><h2>${esc(now.label)}</h2>${p.detail ? `<p class="td-now-d" data-qd title="Bấm để xem đủ">${esc(p.detail)}</p>` : ''}${p.extra}</div>
+        <div class="td-now-a"><a class="btn primary td-start" href="${esc(C.planStepHref(now, k, planCtx))}">${prog ? 'Làm tiếp' : 'Bắt đầu'}${I('arrow-right')}</a>
+          <span>${prog ? prog + '/' + now.target + (now.unit ? ' ' + esc(now.unit) : '') + ' · ' : ''}${minText(now.minutes)}</span>${rerollBtn(now)}</div>
+      </section>`;
+    } else if (steps.length) {
+      const more = SPACE === 'ielts'
+        ? [['Ôn thêm từ vựng', '#/tu-vung/lat-the'], ['Luyện Paraphrase', '#/ielts/paraphrase'], ['Nói thêm một phần', '#/ielts/speaking/tiep-theo']]
+        : [['Phỏng vấn ngắn', '#/phong-van'], ['Giải thêm một bài DSA', '#/dsa'], ['Học thêm một bài Kotlin', '#/kotlin/tiep-theo']];
+      nowHtml = `<section class="td-now is-done"><div class="td-now-t"><h2>${I('trophy')}Xong trọn ${sum.totalSteps} bước hôm nay</h2><p>Nghỉ được rồi. Còn sức thì học thêm:</p><div class="row">${more.map(x => `<a class="btn sm" href="${x[1]}">${esc(x[0])}</a>`).join('')}</div></div></section>`;
+    }
+    const barHtml = steps.length ? `<div class="td-bar" role="img" aria-label="Đã xong ${sum.doneSteps} trên ${sum.totalSteps} bước">${secs.map(g => `<span style="flex-grow:${Math.max(1, g.minutes)}">${g.steps.map(q => `<i style="flex-grow:${Math.max(1, Number(q.minutes) || 1)}" title="${esc(q.label)}, ${minText(q.minutes)}"><b style="width:${pctOf(q)}%"></b></i>`).join('')}</span>`).join('')}</div>` : '';
+    const headLine = !steps.length ? ''
+      : sum.allDone ? 'Đã xong cả ' + sum.totalSteps + ' bước.'
+        : (sum.doneSteps ? 'Đã xong ' + sum.doneSteps + '/' + sum.totalSteps + ' bước, còn khoảng ' : sum.totalSteps + ' bước, khoảng ') + minText(left) + '.';
+    const xpLine = [st.count ? 'Chuỗi ' + st.count + ' ngày' + (st.atRisk ? ', học một bước để giữ chuỗi' : '') : '', d.xp ? '+' + d.xp + ' XP hôm nay' : ''].filter(Boolean).join(' · ');
+
+    // Khu Sự nghiệp: nhắc khi phần IELTS hôm nay chưa xong
+    const ieSum = SPACE === 'career' ? C.planSummary(C.filterPlanBySpace(allSteps, 'ielts')) : null;
+    const nudge = ieSum && ieSum.totalSteps > 0 && !ieSum.allDone
+      ? `<div class="banner space-note">${I('target')}<span>Phần IELTS hôm nay còn <b>${ieSum.remainingSteps}/${ieSum.totalSteps} bước</b>.</span><a class="btn sm" href="${spaceHref('ielts')}" target="${spaceTarget('ielts')}">Mở khu IELTS${I('external-link')}</a></div>` : '';
+    const emptyHtml = steps.length ? '' : `<div class="empty">${SPACE === 'ielts'
+      ? 'Hôm nay chưa có bước IELTS nào' + (allSteps.length ? ' (kế hoạch đang dồn cho khu Sự nghiệp)' : '')
+      : 'Hôm nay chưa có bước Sự nghiệp nào'}. Kiểm tra mục Track trong <a href="#/cai-dat" style="text-decoration:underline">Cài đặt</a>.</div>`;
 
     view.innerHTML = page(`
-      ${ieltsNudgeHtml}
-      <div class="card card-pad today-hero">
-        <h1 class="today-hello">${hello}!</h1>
-        <div class="eyebrow">${esc(dateEyebrow)}</div>
-        <p class="today-sum">${esc(summaryLine)}${sum.doneSteps > 0 && !sum.allDone ? ` · đã xong <b>${sum.doneSteps}/${sum.totalSteps}</b>` : ''}</p>
-        ${heroCtaHtml}
-      </div>
-
-      <div class="section-title">${I('list-checks')}Kế hoạch ${C.SPACE_LABEL[SPACE]} hôm nay <span class="spacer"></span><span class="small muted">${sum.doneSteps}/${sum.totalSteps} bước${d.rerolled ? ' · đã đổi 1 việc' : ' · được đổi 1 việc'}</span></div>
-      <div class="card quests">${questsHtml}</div>
-      ${SPACE === 'ielts' ? lyHtml('todayFixHtml') : ''}
-      ${(() => {
-        const list = C.aheadProgressList(tmrDay);
-        if (!list.length) return '';
-        return `<div class="section-title">${I('calendar-days')}Ngày mai đã làm trước <span class="spacer"></span><span class="small muted">${list.filter(x => x.done).length}/${(tmrDay.quests || []).length} bước xong sẵn</span></div>
-        <div class="card ahead-card">${list.map(x => `<div class="list-row"><div class="title"><b>${esc(x.label)}</b><span>${x.done ? 'Xong sẵn, mai không cần làm' : 'Đã làm trước một phần, mai làm nốt'}</span></div><span class="badge ${x.done ? 'ok' : 'soft'}">${x.progress}/${x.target}${x.unit ? ' ' + esc(x.unit) : ''}</span></div>`).join('')}
-        <div class="empty small">Kế hoạch ngày mai được tính lại vào sáng mai (số từ đến hạn, mục cần ôn…) nhưng giữ nguyên phần đã làm trước.</div></div>`;
-      })()}
-
-      <div class="grid cols-4 today-metrics">
-        <div class="card stat-mini"><div class="k">${I('zap')}Cấp ${lv.level}</div><div class="v">${lv.pct}%</div><div class="progress thin" style="margin-top:5px"><i style="width:${lv.pct}%"></i></div></div>
-        <div class="card stat-mini"><div class="k">${I('sparkles')}Tổng XP</div><div class="v">${S.xp.toLocaleString('vi-VN')}</div><div class="s">Hôm nay +${d.xp || 0} XP</div></div>
-        <div class="card stat-mini"><div class="k">${I('flame')}Chuỗi ngày</div><div class="v">${st.count} <small>ngày</small></div><div class="s">${st.shields} khiên${st.atRisk ? ' · giữ chuỗi hôm nay' : ''}</div></div>
-        <div class="card stat-mini"><div class="k">${I('layers')}Từ cần ôn hôm nay</div><div class="v">${vocabLeftToday()} <small>từ</small></div><div class="s">${vs.mastered} đã thuộc · ${vs.total} đã học</div></div>
-      </div>
-
-      ${renderStudyPlanCollapsible()}
-
-      <div class="grid cols-2 today-bottom-grid">
-        ${SPACE === 'ielts' ? ieltsBossHtml(k) : rmMiniHtml}
-      </div>`);
+      ${nudge}
+      <header class="td-head">
+        <h1>${esc(dateText)}</h1>
+        <p>${esc(headLine)}${xpLine ? ` <span class="muted">${esc(xpLine)}</span>` : ''}</p>
+        ${barHtml}
+      </header>
+      <div class="td-grid">
+        <div class="td-main">${nowHtml}${listHtml}${emptyHtml}${doneHtml}${renderStudyPlanCollapsible()}</div>
+        <aside class="td-side">${SPACE === 'ielts' ? roadSideHtml(k) + bandSideHtml() : careerSideHtml(k)}</aside>
+      </div>`, 'today');
 
     view.onclick = e => {
+      const more = e.target.closest('[data-td-more]');
+      if (more) {
+        const id = more.dataset.tdMore, open = !TODAY_OPEN.has(id);
+        if (open) TODAY_OPEN.add(id); else TODAY_OPEN.delete(id);
+        more.setAttribute('aria-expanded', String(open));
+        const box = document.getElementById(more.getAttribute('aria-controls'));
+        if (box) box.hidden = !open;
+        return;
+      }
       const ah = e.target.closest('[data-ahead]');
       if (ah) {
         const dk = today();
@@ -9112,7 +9091,7 @@
         ensureTomorrow();
         save();
         toast('Phần làm thêm từ giờ ghi vào ngày mai', 'ok');
-        if (step && step.href) location.hash = step.href;
+        if (step && step.href) location.hash = C.planStepHref(step, dk, buildPlanCtx(dk));
         else refreshToday();
         return;
       }
@@ -9126,8 +9105,115 @@
       renderSidebar();
       refreshToday();
     };
+    const dn = view.querySelector('[data-td-done]');
+    if (dn) dn.ontoggle = () => { if (dn.open) TODAY_OPEN.add('#done'); else TODAY_OPEN.delete('#done'); };
   }
 
+  // ----- Đường tới 7.5: học hết kho lúc nào (C.coveragePlan). Dùng ở cột bên trang Hôm nay và bảng đầy đủ ở Tiến độ -----
+  // Mục lục bài học và kho đề: nạp một lần lúc mở web. lessons đưa vào C.lessonWorkload, C.lessonQueue; bank đưa vào C.ieltsBankWorkload.
+  let PLAN_IDX = { lessons: {}, bank: {} };
+  async function loadPlanIndexes() {
+    const get = p => fetch(p, { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
+    const [grammar, skill, strat, ws, err, pron, index, own] = await Promise.all([
+      'data/grammar/bai-hoc/muc-luc.json', 'data/ielts/bai-hoc/muc-luc.json', 'data/ielts/lr-strategies.json', 'data/ielts/lessons.json',
+      'data/ielts/error-lessons.json', 'data/ielts/pron-drills.json', 'data/ielts/tu-soan/muc-luc.json', 'data/ielts/tu-soan/viet-noi.json',
+    ].map(get));
+    PLAN_IDX = {
+      lessons: { grammar, skill, strategies: (strat && strat.strategies) || [], ws: (ws && ws.lessons) || [], errors: (err && err.lessons) || [], pron: (pron && pron.items) || [] },
+      bank: { index, ws: own },
+    };
+  }
+  const lessonQueueNow = () => (typeof C.lessonQueue === 'function' ? C.lessonQueue(S, PLAN_IDX.lessons) || [] : []);
+  function coverGroups(k) {
+    const out = [];
+    const safe = f => { try { return (f() || []).filter(Boolean); } catch (e) { console.warn('Không tính được khối lượng kho', e); return []; } };
+    const track = SET.enabledTracks || {};
+    if (typeof C.vocabWorkload === 'function') out.push({ kind: 'vocab', rows: safe(() => C.vocabWorkload(V, null, k, { state: S, settings: SET })) });
+    const topics = (GRAMMAR && GRAMMAR.topics) || [];
+    if (topics.length && track.grammar !== false) {
+      const q = C.grammarQueue(topics, S.grammar || {}, S.studyPlan, k);
+      out.push({ kind: 'grammar', rows: [{ id: 'ngu-phap', label: 'Ngữ pháp', unit: 'chủ điểm', total: q.total, done: q.total - q.fresh.length, minPer: 20, href: '#/ngu-phap' }] });
+    }
+    if (track.ielts === false) return out;
+    // Bài ngữ pháp đã tính ở dòng Ngữ pháp; unit Tủ sách là phần đọc thêm theo từng chủ điểm, không chia vào lịch ngày
+    if (typeof C.lessonWorkload === 'function') out.push({ kind: 'bai', rows: safe(() => C.lessonWorkload(S, PLAN_IDX.lessons)).filter(r => !['ngu-phap', 'unit-sach', 'phat-am-cau'].includes(r.id)) });
+    if (typeof C.ieltsBankWorkload === 'function') {
+      const bank = safe(() => C.ieltsBankWorkload(S.ielts, Object.assign({ today: k, settings: SET, books: (IE_SCAN && IE_SCAN.books) || [] }, PLAN_IDX.bank)));
+      // Viết và Nói: kế hoạch giao mỗi ngày một bài từ 01/01/2027, trừ ngày thi thử (Chủ nhật), nên tính 6 bài mỗi tuần
+      const from = C.addDays(C.IELTS_WARMUP.end, 1);
+      [['nghe', 'Đề Nghe', 'Part', /-nghe$/], ['doc', 'Đề Đọc', 'Passage', /-doc$/], ['viet', 'Đề Viết', 'bài', /-viet(-\d)?$/], ['noi', 'Đề Nói', 'bộ', /-noi$/]].forEach(([id, label, unit, re], i) => {
+        out.push(Object.assign({ kind: 'bank', merge: true, id, label, unit, href: '#/ielts/ky-nang/' + id + '?tab=kho', rows: bank.filter(r => re.test(r.id)) }, i > 1 ? { rate: 6 / 7, from } : {}));
+      });
+    }
+    return out;
+  }
+  const coverNow = k => C.coveragePlan(coverGroups(k), k, SET);
+  const viDM = day => (day ? viDate(day).slice(0, 5) : '');
+  // Câu tóm tắt nhịp học: phần kiến thức (từ, ngữ pháp, bài học) xong khi nào, đề luyện rải tới đâu
+  function coverLead(p) {
+    const last = kinds => p.rows.filter(r => r.left > 0 && kinds.includes(r.kind)).map(r => r.finish).filter(Boolean).sort().pop() || '';
+    const kn = last(['vocab', 'grammar', 'bai']), bk = last(['bank']);
+    if (!kn && !bk) return 'Đã học hết kho. Từ giờ ôn và thi thử.';
+    if (p.late.length) return 'Theo nhịp này còn ' + p.late.length + ' phần chưa kịp mốc ' + viDM(p.ready) + ', xem dòng ghi "trễ".';
+    return [kn ? 'Kiến thức học xong ' + viDM(kn) : 'Kiến thức đã học xong', bk ? 'đề luyện rải tới ' + viDM(bk) : ''].filter(Boolean).join(', ') + '. Mốc sẵn sàng ' + viDate(p.ready) + '.';
+  }
+  const coverNum = n => Number(n).toLocaleString('vi-VN');
+  const coverPct = r => (r.total ? Math.max(r.done ? 1 : 0, Math.round(100 * r.done / r.total)) : 0);
+  const coverEnd = r => (!r.left ? 'đã xong' : (r.late ? 'trễ, ' : '') + (r.finish ? 'xong ' + viDM(r.finish) : 'chưa kịp mốc'));
+  function roadSideHtml(k) {
+    const p = coverNow(k);
+    if (!p.rows.length) return '';
+    return `<section class="td-road"><h2>Đường tới 7.5</h2><p>${esc(coverLead(p))}</p>
+      <ul>${p.rows.map(r => `<li><a href="${esc(r.href || '#/tien-do')}"><span class="td-road-n">${esc(r.label)}</span><span class="td-road-c">${coverNum(r.done)}/${coverNum(r.total)}</span><i class="progress thin"><i style="width:${coverPct(r)}%"></i></i><small${r.late ? ' class="td-late"' : ''}>${esc(coverEnd(r))}</small></a></li>`).join('')}</ul>
+      <a class="td-link" href="#/tien-do">Xem lịch học hết kho${I('arrow-right')}</a></section>`;
+  }
+  // Bảng đầy đủ ở đầu trang Tiến độ
+  function coverTableHtml(k) {
+    const p = coverNow(k);
+    if (!p.rows.length) return '';
+    const week = r => (r.left ? coverNum(r.perWeek) + ' ' + r.unit + '/tuần' : '');
+    const cells = r => `<span class="cv-n">${esc(r.label)}</span><span class="cv-c">${coverNum(r.done)}/${coverNum(r.total)} ${esc(r.unit)}</span><i class="progress thin"><i style="width:${coverPct(r)}%"></i></i><span class="cv-w">${esc(week(r))}</span><span class="cv-m">${r.left && r.minPerDay ? minText(r.minPerDay) + '/ngày' : ''}</span><span class="cv-e${r.late ? ' td-late' : ''}">${esc(coverEnd(r))}</span>`;
+    const row = r => (r.parts && r.parts.length > 1
+      ? `<li><details><summary class="cv-row">${cells(r)}${I('chevron-down')}</summary><ul class="cv-parts">${r.parts.map(x => `<li><a href="${esc(x.href)}">${esc(x.label)}</a><span>${coverNum(x.done)}/${coverNum(x.total)}</span></li>`).join('')}</ul></details></li>`
+      : `<li><a class="cv-row" href="${esc(r.href)}">${cells(r)}${I('chevron-right')}</a></li>`);
+    const rev = p.daily.filter(r => r.total > 0);
+    return `<section class="cv" aria-label="Lịch học hết kho"><h2>Học hết kho</h2>
+      <p>${esc(coverLead(p))} Phần mới chiếm khoảng <b>${minText(p.minPerDay)}</b> mỗi ngày${p.dailyMinutes ? `, ôn từ hôm nay thêm ${minText(p.dailyMinutes)}` : ''}. Kho có thêm bài thì nhịp mỗi ngày tự tăng theo.</p>
+      <ul class="cv-list">${p.rows.map(row).join('')}</ul>
+      ${rev.length ? `<p class="small muted">Ôn hôm nay: ${rev.map(r => `<a href="${esc(r.href)}">${esc(r.label.toLowerCase())} ${coverNum(r.done)}/${coverNum(r.total)}</a>`).join(' · ')}</p>` : ''}
+      ${p.extra.length ? `<p class="small muted">Không chia vào lịch vì sách không kèm đáp án: ${p.extra.map(r => `<a href="${esc(r.href)}">${esc(r.label)} (${coverNum(r.total)})</a>`).join(', ')}.</p>` : ''}
+    </section>`;
+  }
+  function bandSideHtml() {
+    const rd = C.ieltsReadiness(S && S.ielts), tg = C.IELTS_TARGET;
+    const bt = b => (b === null || b === undefined ? 'chưa đo' : C.ieltsBandText(b));
+    return `<section class="td-band"><h2>Band gần nhất</h2><dl>${[['listening', 'Nghe'], ['reading', 'Đọc'], ['writing', 'Viết'], ['speaking', 'Nói']].map(([sk, l]) => `<div><dt>${l}</dt><dd><b>${bt(rd.bands[sk])}</b><span>đích ${C.ieltsBandText(tg[sk])}</span></dd></div>`).join('')}</dl><a class="td-link" href="#/ielts">Xem hồ sơ band${I('arrow-right')}</a></section>`;
+  }
+  function careerSideHtml(k) {
+    const rmOv = (ROADMAP && ROADMAP.tracks && ROADMAP.tracks.length) ? C.roadmapOverview(ROADMAP, S.roadmap && S.roadmap.done, k) : null;
+    if (!rmOv) return '';
+    const hot = rmOv.tracks.filter(x => x.status.highlight).slice(0, 3);
+    return `<section class="td-road"><h2>Lộ trình</h2><p>${rmOv.doneMilestones}/${rmOv.totalMilestones} mốc đã xong.${hot.length ? ' Đang tới hạn: ' + hot.map(x => esc(x.track.short || x.track.title)).join(', ') + '.' : ''}</p><i class="progress thin"><i style="width:${rmOv.pct}%"></i></i><a class="td-link" href="#/lo-trinh">Xem dòng thời gian${I('arrow-right')}</a></section>`;
+  }
+
+  // Trang dài: mỗi tiêu đề .section-title ngay trong trang thành một dòng bấm mới mở. Khối đang mở được nhớ khi trang vẽ lại.
+  const FOLD_OPEN = new Set();
+  function foldSections(pageId) {
+    const root = view.querySelector('.page');
+    if (!root) return;
+    Array.from(root.children).filter(el => el.classList.contains('section-title')).forEach(h => {
+      const key = pageId + '|' + h.textContent.trim();
+      const box = document.createElement('details');
+      box.className = 'pg-fold';
+      box.open = FOLD_OPEN.has(key);
+      const sum = document.createElement('summary');
+      sum.innerHTML = `<h2>${h.innerHTML}</h2>${I('chevron-down')}`;
+      box.appendChild(sum);
+      while (h.nextSibling && !(h.nextSibling.classList && h.nextSibling.classList.contains('section-title'))) box.appendChild(h.nextSibling);
+      h.replaceWith(box);
+      box.addEventListener('toggle', () => { if (box.open) FOLD_OPEN.add(key); else FOLD_OPEN.delete(key); });
+    });
+  }
   // ================= TIẾN ĐỘ (#/tien-do, Đợt 1c) =================
   // Band từng kỹ năng so với bài đầu vào, mốc quý và đích; chuỗi ngày, cấp độ; 7 ngày gần nhất của hai kế hoạch.
   // ----- Đợt 5c: band theo thời gian (đường mốc quý), lệch mốc, báo cáo tuần -----
@@ -9237,6 +9323,7 @@
     }
     view.innerHTML = page(`
       ${head('Tiến độ IELTS', daysLeft >= 0 ? `Còn ${daysLeft} ngày tới mốc nội bộ ${viDate(ready)}. Thi thật tháng 10–11/2027, tháng 12 để thi lại nếu một kỹ năng hụt.` : 'Đã qua mốc nội bộ ' + viDate(ready) + '.')}
+      ${coverTableHtml(k)}
       ${diagHtml}
       <div class="card pg-table-card"><table class="pg-table">
         <thead><tr><th>Kỹ năng</th><th title="Lần thi thử đủ 4 kỹ năng đầu tiên; chưa có thì bài có band đầu tiên">Xuất phát</th><th>Gần nhất</th><th>Mốc quý</th><th>Đích</th><th>Tình hình</th></tr></thead>
@@ -9247,6 +9334,7 @@
       ${pgRoadmapHtml(k)}
       ${pgWeekHtml(k)}
       ${lyHtml('progressHtml')}
+      <div class="section-title">${I('flame')}Chuỗi ngày, cấp độ và 7 ngày gần nhất</div>
       <div class="grid cols-2">
         <div class="card card-pad"><h2>Chuỗi ngày và cấp độ</h2>
           <p><b>${st.count}</b> ngày liên tiếp · ${st.shields} khiên tuần này${st.atRisk ? ' · <span class="pg-far">học hôm nay để giữ chuỗi</span>' : ''}</p>
@@ -9257,6 +9345,7 @@
           <table class="pg-mini"><thead><tr><th>Ngày</th><th>IELTS</th><th>Sự nghiệp</th></tr></thead><tbody>${last7.join('')}</tbody></table>
         </div>
       </div>`);
+    foldSections('tien-do');
   }
 
   // ================= KHÓA LUẬN (#/khoa-luan) =================
@@ -27255,7 +27344,7 @@
       return body;
     }
 
-    view.innerHTML = page(`${head('Cài đặt', 'Ngày thi, mục tiêu, track nhiệm vụ hằng ngày và nguồn AI.', 'Khác')}
+    view.innerHTML = page(`${head('Cài đặt', 'Ngày thi, mục tiêu, phần học bật mỗi ngày và nguồn AI. Dữ liệu học lưu ở <code>data/user</code> trên máy bạn, dùng chung cho hai khu. Câu AI soạn mà thấy sai thì bấm <b>Báo sai</b> ngay ở câu đó.', 'Khác')}
       <div class="card card-pad"><form id="setForm" class="form">
         <label><span>Ngày thi IELTS Academic <small>dự kiến, mặc định 31/12/2027 · đích overall ${C.ieltsBandText(C.IELTS_TARGET.overall)} (L/R ${C.ieltsBandText(C.IELTS_TARGET.listening)}, W/S ${C.ieltsBandText(C.IELTS_TARGET.writing)})</small></span><input class="input" type="date" name="ieltsDate" value="${esc(C.ieltsExamDate(SET))}"></label>
         <label><span>Mốc nội bộ sẵn sàng thi <small>mặc định 30/09/2027 · mốc Q1, Q2 và đường mốc ở Tiến độ tính theo ngày này; hụt giờ hai tuần liền thì dời mốc ở đây</small></span><input class="input" type="date" name="ieltsReadyDate" value="${esc(C.ieltsReadyDate(SET))}"></label>
@@ -30424,6 +30513,7 @@
       const prevGKeys = Object.keys(S.grammar || {}).length;
       S.grammar = C.initGrammarState(GRAMMAR.topics || [], S.grammar || {}, S.studyPlan, today());
       if (Object.keys(S.grammar).length !== prevGKeys) save();
+      await loadPlanIndexes();
       ensureDay();
     } catch (e) {
       view.innerHTML = '<div class="card card-pad empty">Không kết nối được server của Trạm học.<br>Nhấp đúp <code>start.bat</code> (hoặc chạy <code>node server/server.js</code>) rồi mở <b>http://localhost:8777</b>.</div>';
@@ -30446,6 +30536,8 @@
     fmCatchUp();
     pollAi();
     fetchThesisData(false).catch(() => {});
+    // Đếm đề Viết, Nói khai trong thư mục sách cần lần quét này; quét xong thì cập nhật số ở Hôm nay và Tiến độ
+    if (SPACE === 'ielts') ieltsScan().then(() => { if (isTodayRoute()) refreshToday(); else if (location.hash.startsWith('#/tien-do')) rerenderHere(); }).catch(() => {});
     // Khổ luyện 20/12: chạy bù lộ trình sau thi thử và từ B2–C1 của các bài đã làm (mỗi bài một lần)
     setTimeout(() => { if (!staleTab) { rmAutoSync(); deWordsBackfill(); } }, 3000);
   }

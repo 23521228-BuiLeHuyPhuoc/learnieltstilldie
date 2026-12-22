@@ -20,6 +20,10 @@
   --on-solid: oklch(100% 0 0);           /* chữ trên nền đặc xanh, đỏ, lục */
   --accent: oklch(42.2% 0.116 251);         /* liên kết, viền focus */
   --accent-soft: oklch(95.1% 0.014 248);    /* #e8f0f8 */
+  --bar: oklch(30% 0.082 251);              /* thanh trên cùng: xanh phổ đậm, chữ trắng 12:1 */
+  --bar-fg: oklch(98% 0.006 251);
+  --bar-2: oklch(84% 0.032 251);            /* chữ phụ trên thanh, 7:1 */
+  --bar-line: oklch(100% 0 0 / .18);
   --ok: oklch(51.6% 0.106 159.8);           /* #1d7a52 */
   --ok-soft: oklch(96% 0.015 164.7);
   --ok-border: oklch(85% 0.05 162);
@@ -80,6 +84,10 @@
   --on-solid: oklch(18.9% 0.028 255.9);
   --accent: oklch(75.2% 0.092 247.7);
   --accent-soft: oklch(75.2% 0.092 247.7 / .12);
+  --bar: oklch(24.5% 0.05 253);
+  --bar-fg: oklch(94% 0.01 251);
+  --bar-2: oklch(77% 0.03 251);
+  --bar-line: oklch(100% 0 0 / .14);
   --ok: oklch(74.8% 0.116 160.9);
   --ok-soft: oklch(74.8% 0.116 160.9 / .1);
   --ok-border: oklch(74.8% 0.116 160.9 / .35);
@@ -132,36 +140,47 @@ blockquote { margin: 1em 0; padding: 12px 16px; background: var(--warn-soft); bo
 /* ---------- Khung ---------- */
 .topbar {
   position: sticky; top: 0; z-index: 40; height: 60px; display: flex; align-items: center; gap: 12px; padding: 0 20px;
-  background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: saturate(1.6) blur(12px); -webkit-backdrop-filter: saturate(1.6) blur(12px);
-  border-bottom: 1px solid var(--border);
+  background: var(--bar); color: var(--bar-fg);
 }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; letter-spacing: -.01em; white-space: nowrap; }
-.brand-mark { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--primary); color: var(--primary-fg); }
-.brand-sub { color: var(--muted); font-weight: 500; }
+.brand-mark { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--bar-fg); color: var(--bar); }
+.brand-sub { color: var(--bar-2); font-weight: 500; }
 .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 .icon-btn { width: 36px; height: 36px; display: grid; place-items: center; border-radius: var(--radius-sm); border: 1px solid transparent; background: none; color: var(--muted); transition: background var(--dur) var(--ease), color var(--dur) var(--ease); }
 .icon-btn:hover { background: var(--surface-2); color: var(--fg); }
 .menu-btn { display: none; }
+.topbar .icon-btn { color: var(--bar-2); }
+.topbar .icon-btn:hover { background: var(--bar-line); color: var(--bar-fg); }
+.topbar :focus-visible { outline-color: var(--bar-fg); }
 .pill { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--border); background: var(--surface); font-size: var(--fs-xs); color: var(--fg-2); white-space: nowrap; }
 .pill b { color: var(--fg); font-weight: 650; }
+.topbar .pill { background: none; border-color: var(--bar-line); color: var(--bar-2); }
+.topbar .pill b { color: var(--bar-fg); }
+.topbar a.pill:hover, .topbar button.pill:hover { background: var(--bar-line); color: var(--bar-fg); }
 
 .layout { display: flex; min-height: calc(100vh - 60px); }
-.sidebar { width: 264px; flex-shrink: 0; padding: 16px 12px 24px; border-right: 1px solid var(--border); position: sticky; top: 60px; height: calc(100vh - 60px); overflow-y: auto; background: var(--surface-2); }
-.nav-label { margin: 20px 10px 6px; font-size: var(--fs-xs); font-weight: 600; color: var(--muted); letter-spacing: .02em; }
-.nav-label:first-child { margin-top: 4px; }
-.nav-item { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 6px 10px; line-height: 1.3; border-radius: var(--radius-sm); color: var(--muted); font-size: var(--fs-sm); font-weight: 500; transition: background var(--dur) var(--ease), color var(--dur) var(--ease); }
-.nav-item:hover { background: var(--surface-2); color: var(--fg); }
-.nav-item.active { background: var(--surface); color: var(--fg); font-weight: 600; box-shadow: 0 0 0 1px var(--border); }
+.sidebar { width: 232px; flex-shrink: 0; padding: 12px 10px 24px; border-right: 1px solid var(--border); position: sticky; top: 60px; height: calc(100vh - 60px); overflow-y: auto; background: var(--surface-2); }
+.nav-grp { margin-bottom: 14px; }
+.nav-more { margin-bottom: 14px; }
+.nav-more > summary { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 6px 10px; border-radius: var(--radius-sm); font-size: var(--fs-sm); color: var(--muted); }
+.nav-more > summary:hover { background: var(--surface); }
+.nav-more > summary .i { transition: transform var(--dur) var(--ease); transform: rotate(-90deg); }
+.nav-more[open] > summary .i { transform: none; }
+.nav-item { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 6px 10px; line-height: 1.3; border-radius: var(--radius-sm); color: var(--fg-2); font-size: var(--fs-sm); font-weight: 500; transition: background var(--dur) var(--ease), color var(--dur) var(--ease); }
+.nav-item > .i { color: var(--muted); }
+.nav-item:hover { background: var(--surface); color: var(--fg); }
+.nav-item.active { background: color-mix(in oklab, var(--primary) 14%, var(--surface)); color: var(--primary); font-weight: 650; }
+.nav-item.active > .i, .nav-item.active .count { color: var(--primary); }
 .nav-item .count { margin-left: auto; font-size: var(--fs-xs); color: var(--muted); font-variant-numeric: tabular-nums; }
 .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
 .dot.A { background: var(--A); } .dot.B { background: var(--B); } .dot.C { background: var(--C); } .dot.D { background: var(--D); }
-.sidebar-note { margin: 24px 10px 0; padding: 12px; border-radius: var(--radius-sm); background: var(--surface); font-size: var(--fs-xs); color: var(--muted); line-height: 1.5; }
 .backdrop { display: none; }
 
 .view { overflow-wrap: break-word; flex: 1; min-width: 0; padding: 36px 44px 96px; }
 .page { max-width: 1040px; margin: 0 auto; }
 .page.animate { animation: enter var(--dur-slow) var(--ease); }
 .page.narrow { max-width: 800px; }
+.page.today { max-width: 1080px; }
 @keyframes enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
 /* ---------- Thành phần ---------- */

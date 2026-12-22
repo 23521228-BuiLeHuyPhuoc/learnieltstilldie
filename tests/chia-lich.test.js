@@ -231,5 +231,67 @@ test('học đều theo kế hoạch: 133 chủ điểm ngữ pháp học hết 
   assert.ok(k <= '2027-04-30', 'xong ngày ' + k);
   assert.ok(maxTarget <= 6, 'ngày nhiều nhất ' + maxTarget + ' chủ điểm');
 });
+
+// ----- Trang Hôm nay: gom bước theo loại việc -----
+test('planSections: mỗi bước vào đúng một nhóm, không mất bước, giữ thứ tự trong nhóm', () => {
+  const st = (id, kind, group, minutes, more) => Object.assign({ id, kind, group, minutes, target: 1, progress: 0, done: false }, more || {});
+  const steps = [st('review', 'vocab', 'ielts', 46, { target: 200, progress: 100 }), st('grammar', 'grammar', 'ielts', 28), st('new', 'vocab_new', 'ielts', 13), st('ielts_bai', 'ielts_bai', 'ielts', 15),
+    st('ielts_nghe', 'ielts_nghe', 'ielts', 45, { done: true, progress: 1 }), st('ielts_va', 'ielts_va', 'ielts', 20), st('on_tap', 'on_tap', 'review', 36), st('thesis', 'thesis', 'thesis', 200), st('job', 'dsa', 'job', 60), null];
+  const g = C.planSections(steps);
+  assert.deepStrictEqual(g.map(x => [x.id, x.steps.map(q => q.id)]), [
+    ['tu-vung', ['review', 'new']], ['bai-moi', ['grammar', 'ielts_bai']], ['ky-nang', ['ielts_nghe']], ['sua-on', ['ielts_va', 'on_tap']], ['khoa-luan', ['thesis']], ['di-lam', ['job']]]);
+  assert.strictEqual(g[0].minutes, 59);
+  assert.strictEqual(g[0].minutesLeft, 23 + 13);
+  assert.strictEqual(g[2].minutesLeft, 0);
+  assert.strictEqual(g[2].done, 1);
+  g.forEach(x => assert.ok(x.label));
+  assert.deepStrictEqual(C.planSections(null), []);
+});
+test('planSections: kế hoạch thật mọi ngày từ 22/12/2026 tới 30/09/2027 đều gom đủ bước, không nhóm trống', () => {
+  const topics = topicsOf(133), queue = lessonsOf(60);
+  for (let k = START; k <= '2027-09-30'; k = C.addDays(k, 9)) {
+    const steps = C.dailyPlan(k, { state: { grammar: {} }, settings: SET, grammarTopics: topics, lessonQueue: queue, vocab: [], today: k });
+    const g = C.planSections(steps);
+    assert.strictEqual(g.reduce((a, x) => a + x.steps.length, 0), steps.length, k);
+    assert.ok(g.every(x => x.steps.length && x.minutes >= 0 && C.PLAN_SECTION_LABEL[x.id]), k);
+    assert.strictEqual(new Set(g.map(x => x.id)).size, g.length, k);
+  }
+});
+// ----- Bảng học hết kho với số liệu của từ vựng và kho đề -----
+test('coveragePlan: việc ôn trong ngày để riêng, đề không đáp án để riêng, không lẫn vào kho phải học', () => {
+  const p = C.coveragePlan([
+    { kind: 'vocab', rows: [{ id: 'tu-moi', label: 'Từ mới', unit: 'từ', total: 4000, done: 1000, minPer: 1.2, perDay: 15, finish: '2027-07-09' }, { id: 'hop-1', label: 'Hộp 1', unit: 'từ', total: 60, done: 20, minPer: 0.5, daily: true, perDay: 60 }, { id: 'kiem', total: 0, done: 0, daily: true }] },
+    { kind: 'bank', merge: true, id: 'nghe', label: 'Đề Nghe', unit: 'Part', rows: [{ id: 'sach-nghe', total: 100, done: 10, minPer: 12, perDay: 0.7, finish: '2027-09-30' }, { id: 'tu-soan-nghe', total: 8, done: 0, minPer: 12 }, { id: 'khong-dap-an-nghe', total: 24, done: 0, minPer: 12, noKey: true }] },
+  ], START, SET);
+  assert.deepStrictEqual(p.rows.map(r => r.id), ['tu-moi', 'nghe']);
+  assert.deepStrictEqual(p.daily.map(r => [r.id, r.minutes]), [['hop-1', 20]]);
+  assert.strictEqual(p.dailyMinutes, 20);
+  assert.deepStrictEqual(p.extra.map(r => r.id), ['khong-dap-an-nghe']);
+  const n = p.rows[1];
+  assert.strictEqual(n.total, 108); assert.strictEqual(n.left, 98); assert.strictEqual(n.finish, '2027-09-30'); assert.strictEqual(n.late, false);
+  assert.ok(n.perDay > 0.7 && n.perDay < 2, 'nhịp ' + n.perDay);
+  assert.ok(Math.abs(n.minPerDay - n.parts.reduce((a, r) => a + r.minPerDay, 0)) < 1e-9);
+});
+test('coveragePlan: kho báo không kịp mốc (finish null) thì ghi trễ, cả dòng gộp cũng trễ', () => {
+  const rows = [{ id: 'sach-doc', total: 900, done: 0, minPer: 25, perDay: 2, finish: null }];
+  assert.strictEqual(C.coveragePlan([{ kind: 'bank', rows }], START, SET).rows[0].late, true);
+  const m = C.coveragePlan([{ kind: 'bank', merge: true, id: 'doc', label: 'Đề Đọc', rows: rows.concat([{ id: 'x', total: 1, done: 0, minPer: 5 }]) }], START, SET);
+  assert.strictEqual(m.rows[0].late, true);
+  assert.deepStrictEqual(m.late, ['doc']);
+});
+test('coveragePlan: nhóm có nhịp chung (Viết, Nói) tính từ ngày bắt đầu, mỗi ngày một bài trừ ngày thi thử', () => {
+  const g = { kind: 'bank', merge: true, id: 'viet', label: 'Đề Viết', unit: 'bài', rate: 6 / 7, from: '2027-01-01', rows: [{ id: 'sach-viet-1', total: 30, done: 0, minPer: 30 }, { id: 'sach-viet-2', total: 30, done: 0, minPer: 50 }] };
+  const r = C.coveragePlan([g], START, SET).rows[0];
+  assert.strictEqual(r.perWeek, 6);
+  assert.strictEqual(r.finish, C.addDays('2027-01-01', 69));
+  assert.ok(Math.abs(r.minPerDay - (6 / 7) * 40) < 1e-9);
+  assert.ok(r.parts.every(x => x.finish === '' && !x.late), 'từng phần không có ngày xong riêng');
+  // qua ngày bắt đầu thì tính từ hôm nay
+  assert.strictEqual(C.coveragePlan([g], '2027-03-01', SET).rows[0].finish, C.addDays('2027-03-01', 69));
+});
+test('coveragePlan: số lạ, nhóm lạ, dòng thiếu trường đều không làm hỏng bảng', () => {
+  const p = C.coveragePlan([null, { kind: 'la' }, { kind: 'bank' }, { kind: 'bank', rows: [null, { id: 'a' }, { id: 'b', total: 'x' }, { id: 'c', total: 3, done: -4, minPer: 'k' }] }], START, SET);
+  assert.deepStrictEqual(p.rows.map(r => [r.id, r.done, r.left, r.minPerDay]), [['c', 0, 3, 0]]);
+});
 console.log('\n' + pass + ' đạt, ' + fail + ' lỗi');
 if (fail) process.exit(1);
