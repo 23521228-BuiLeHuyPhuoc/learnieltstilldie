@@ -109,7 +109,7 @@ class NgheMoc {
         if (e) reject(e); else resolve();
       };
       const kill = () => { try { child.kill(); } catch (e) { /* đã thoát */ } };
-      const beat = () => { clearTimeout(timer); timer = setTimeout(() => { kill(); end(new Error('Whisper đứng yên quá lâu')); }, IM_LANG_MS); };
+      const beat = () => { clearTimeout(timer); timer = setTimeout(() => { kill(); end(new Error('Whisper đứng yên quá lâu')); }, IM_LANG_MS); timer.unref(); };
       try { child = this.spawn(w.exe, mocArgs(w.model, src, j.from, j.to), { windowsHide: true }); } catch (e) { return end(new Error('Không chạy được Whisper: ' + e.message)); }
       this.child = child;
       try { os.setPriority(child.pid, os.constants.priority.PRIORITY_BELOW_NORMAL); } catch (e) { /* không đổi được thì chạy thường */ }

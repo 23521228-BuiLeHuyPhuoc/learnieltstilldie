@@ -3844,3 +3844,27 @@ Người dùng báo: bài học IELTS có các bước, nhưng bài tập của 
 - Khi chấm câu tự viết, AI so với gợi ý của sách và không thấy trang sách.
 
 **Vận hành:** có đổi `server/` (route mới, prompt mới) nên 8777 phải bật lại.
+
+## Câu làm sai: lời thoại, giải thích, nghe lại đúng đoạn (23/12/2026)
+
+Người dùng báo: ở Ôn câu sai (`#/ielts/on`), nghe rồi ghi sai thì web chỉ nêu đáp án, không cho biết người nói nói gì. Giờ câu sai hiện: câu hỏi in trong sách, nút "Nghe lại đoạn này" và "Chỉ câu có đáp án" (có nút chậm 0,75×), lời thoại có tô chỗ chứa đáp án, bản dịch, vì sao đáp án đúng, vì sao chữ mình ghi sai. Bài đọc thì hiện câu trong bài và số đoạn.
+
+**Chỗ hiện**
+- Ôn câu sai (`viewIeltsReview`): trả lời sai thì mở sẵn, trả lời đúng thì gập lại.
+- Trang kết quả một đề Nghe/Đọc (`viewIeltsAttempt`): dưới từng câu sai, cuộn tới đâu hỏi AI phần đó.
+
+**Cách chạy**
+- `js/cau-sai.js` (`window.TramCauSai(K)`; `app.js` gọi qua `whyHtml(spec)`, `csMod().prefetch`) dựng thẻ `<cau-sai>`. Thẻ tự tải, tự chờ, tự báo lỗi, có nút Thử lại. `ieWhySpec(lần làm, số câu)` gom mọi câu sai cùng Part để chỉ tốn một lượt AI.
+- `POST /api/ielts/cau-sai`: ghép trang đề với trang lời thoại thành một PDF nhỏ, gọi task `ielts_book_why` (strong, chờ tối đa 300 giây). Chỉ hỏi câu chưa có lời giải; đáp án của đề bị sửa thì hỏi lại câu đó. File lời thoại gộp cả cuốn thì đưa khoảng trang của đề trước (`transcriptWindow`), không thấy mới đưa cả file.
+- `POST /api/ielts/nghe-moc`: whisper-cli nghe file audio ở nền (4 luồng, ưu tiên thấp, mỗi lúc một file), có chữ tới đâu trả tới đó. Trang hỏi lại 2,5 giây một lần. `C.ieltsQuoteAt` dò câu in trong sách với chữ máy nghe (chịu được chữ nghe nhầm, số viết chữ hay chữ số), `C.ieltsWhyClip` ra đoạn cần phát. Không dò được thì báo rõ và để người học nghe cả phần.
+- Đề không kèm lời thoại (Trainer 2, Plus 3): AI đọc chữ Whisper nghe được, web ghi rõ là chữ do máy nghe.
+- Mở trang kết quả hoặc Ôn câu sai thì web tìm sẵn ở nền cho các câu kế.
+- Server cũ chưa có hai địa chỉ này thì khối báo cần mở lại `start.bat`, không gọi nhầm việc AI khác. `/api/ielts/book-read` cũng từ chối `kind` lạ.
+
+**Dữ liệu:** `data/user/ielts-book-why.json` (`why#<đề>#<Part>` → `{ t, items: { <câu>: { q, opts, para, lines, hit, vi, why, you, key, user } } }`), `data/user/ielts-nghe-moc.json` (`<file>|<cỡ>` → `{ t, segs: [[giây đầu, giây cuối, chữ]] }`). Chỉ nằm trên máy, không lên git.
+
+**Đo thật (Cambridge 15 Test 1):** một Part mất 60–100 giây AI; Whisper nghe một Part 6–8 phút mất khoảng 2,5–4 phút, câu nằm đầu băng có đoạn nghe sớm hơn.
+
+Test: `tests/cau-sai.test.js`.
+
+**Vận hành:** có đổi `server/` nên 8777 phải bật lại.
