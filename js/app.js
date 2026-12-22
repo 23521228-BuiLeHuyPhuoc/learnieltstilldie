@@ -1748,7 +1748,7 @@
   function ieFigHtml(o) {
     const src = '/api/ielts/hinh?ma=' + encodeURIComponent(o.ma || '') + (o.pdf ? '&pdf=' + encodeURIComponent(o.pdf) + '&p=' + (Number(o.page) || 1) : '');
     const wh = HS_SEEN[src];
-    return `<figure class="hs${wh ? ' is-in' : ''}" data-hs="${esc(o.ma || '')}" data-hs-pdf="${esc(o.pdf || '')}" data-hs-page="${Number(o.page) || 0}">
+    return `<figure class="hs${wh ? ' is-in' : ''}" data-hs="${esc(o.ma || '')}" data-hs-pdf="${esc(o.pdf || '')}" data-hs-page="${Number(o.page) || 0}"${o.note ? ' data-hs-own' : ''}>
       <button type="button" class="hs-pic" data-hs-zoom title="Phóng to hình"><span class="hs-wait">Đang lấy hình từ sách…</span><img src="${esc(src)}" alt="${esc(o.alt || 'Hình trong đề')}"${wh ? ` width="${wh[0]}" height="${wh[1]}"` : ''}></button>
       <figcaption>${I('zoom-in')}<span>${o.cap ? 'Hình gốc: ' + esc(o.cap) + '. ' : ''}${o.note ? esc(o.note) + ' ' : ''}Bấm vào hình để phóng to.</span></figcaption></figure>`;
   }
@@ -1762,7 +1762,7 @@
     try { has = !!pdf && (await fetch(ieltsFileUrl(pdf), { method: 'HEAD' })).ok; } catch (err) { has = false; }
     if (!fig.isConnected) return;
     fig.innerHTML = has
-      ? `<iframe class="ie-pdf-frame hs-frame" src="${esc(ieltsFileUrl(pdf, page, 0, true))}" title="Trang sách có hình"></iframe><figcaption><span>Chưa cắt riêng được hình nên web mở cả trang sách, hình ở trang ${page}.</span>${iePdfLinkHtml(pdf, page, 'Mở tab riêng')}</figcaption>`
+      ? `<iframe class="ie-pdf-frame hs-frame" src="${esc(ieltsFileUrl(pdf, page, 0, true))}" title="Trang sách có hình"></iframe><figcaption><span>Chưa cắt riêng được hình nên web mở cả trang sách, hình ở trang ${page}.${fig.dataset.hsOwn !== undefined ? ' Chỉ dùng hình: câu hỏi in trên trang đó là của sách, không phải của bài này.' : ''}</span>${iePdfLinkHtml(pdf, page, 'Mở tab riêng')}</figcaption>`
       : `<div class="banner bad">${I('circle-x')}<span>Chưa mở được hình${pdf ? ': máy chưa có file ' + esc(pdf.split('/').pop()) : ''}. Kiểm tra thư mục sách trong Thư viện.</span><a class="btn sm" href="#/ielts/thu-vien">Mở Thư viện</a></div>`;
   }
   function ieFigZoom(fig) {
