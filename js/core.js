@@ -10300,6 +10300,17 @@
     const got = st.items.reduce((s, x) => s + (x.done ? x.need : x.got.length), 0);
     return { total: st.items.length, done: st.items.filter(x => x.done).length, pct: need ? Math.round((100 * got) / need) : 100 };
   }
+  // Từ đang luyện trong lượt. Từ mới chưa đạt thì bản trong sổ còn trống nghĩa, ví dụ, mẹo nhớ (nằm ở thẻ học), nên lấy bản trong lượt
+  // làm chính, sổ lấp chỗ trống. Riêng phần "Cách nhớ" ghi thẳng vào sổ giữa lượt thì theo sổ.
+  function vtLive(inBook, inRound) {
+    if (!inBook || !inRound) return inBook || inRound || null;
+    const has = v => (Array.isArray(v) ? v.length > 0 : typeof v === 'string' ? v.trim() !== '' : v !== undefined && v !== null);
+    const n = Object.assign({}, inBook);
+    Object.keys(inRound).forEach(k => {
+      if (has(inRound[k]) && !(['mnemonic_vi', 'explain_vi', 'etymology_vi', 'phonetic_vi', 'mySent'].includes(k) && has(inBook[k]))) n[k] = inRound[k];
+    });
+    return n;
+  }
   // Màn đổi cách học cho từ sai nhiều: tối đa 2 từ hay nhầm (từng chọn nhầm trước, rồi từ gần mặt chữ), mẹo nhớ, câu tự đặt.
   function vtRescue(w, pool) {
     const byKey = k => (Array.isArray(pool) ? pool : []).find(v => v && v.id !== w.id && normalizeText(v.word) === k);
@@ -15313,7 +15324,7 @@
     // Chỗ export riêng của từng gói việc 22/12 (docs/chia-viec-22-12.md): thêm tên hàm mới ngay dưới dòng của mình để khỏi đụng khi gộp.
     // [tu-vung]
     BOX1_DAY, BOX1_WORD_MIN, newWordsDetail, NEW_WORD_MIN, REVIEWS_PER_MIN, VOCAB_REST_DAYS, reviewIsLate, vocabReviewCost, vocabUnkRate, vocabKho, vocabPace, vocabWorkload, vocabTodayRows, vocabInBox1, vocabBox1Target, vocabBox1Stats, vocabBox1Queue, vocabBox1Done,
-    VT_KINDS, VT_GROUPS, vtGroups, vtGroupToggle, vtGroupsText, vtUseGroups, VT_HIST, VT_GAP, VT_MAX_WRONG, VT_LEECH, VT_CLUSTER, applyLearnCard, vtMerge, vtCardDrills, vtCleanDrills, vtAddDrills, vtDrillSid, vtSid, vtHist, vtNeedDrills, vtSameMeaning, vtCloze, vtGaps, vtConfusers, vtBuild, vtCheck, vtTexts, vtLeak, vtSession, vtCtx, vtNext, vtAnswer, vtShown, vtProgress, vtMark, vtAddMix, vtIsLeech, vtRescue, vtHoldout,
+    VT_KINDS, VT_GROUPS, vtGroups, vtGroupToggle, vtGroupsText, vtUseGroups, VT_HIST, VT_GAP, VT_MAX_WRONG, VT_LEECH, VT_CLUSTER, applyLearnCard, vtMerge, vtCardDrills, vtCleanDrills, vtAddDrills, vtDrillSid, vtSid, vtHist, vtNeedDrills, vtSameMeaning, vtCloze, vtGaps, vtConfusers, vtBuild, vtCheck, vtTexts, vtLeak, vtSession, vtCtx, vtNext, vtAnswer, vtShown, vtProgress, vtMark, vtAddMix, vtIsLeech, vtLive, vtRescue, vtHoldout,
 
     // [kho-de]
     strayPress, IELTS_R_YNNG_LABEL, IELTS_R_WORDS, ieltsRIsGap, ieltsRWordCount, ieltsROverLimit,

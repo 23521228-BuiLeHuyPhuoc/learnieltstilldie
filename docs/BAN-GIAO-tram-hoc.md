@@ -3775,3 +3775,13 @@ Học từ mới và Hộp 1 đã chọn được kiểu bài từ chiều. Ph�
 - **Lật thẻ có hàng "Kiểu thẻ":** Trộn (mặc định), Từ → nghĩa, Nghĩa → từ tiếng Anh, Điền từ vào câu, Nghe → nghĩa. Mở sẵn ở thẻ đầu, sang thẻ sau gọn một dòng. Nhớ ở `state.flashKinds` (chuỗi như `word,listen`, rỗng là trộn). Từ thiếu nghĩa hoặc câu ví dụ thì hỏi kiểu khác, không bỏ qua từ.
 - **Không đổi:** cách chọn từ, cách lên hộp, số từ mỗi ngày. Từ hộp 1 vẫn có màn riêng.
 - Hàng nút chọn kiểu dùng chung `mixChips` (giao diện) và `mixPick`, `mixToggle` (`js/core.js`). Test: `tests/tu-vung-bai-tap.test.js`, `tests/motorola-plan.test.js`.
+
+## Chấm câu tự đặt: sửa theo ý người học; model AI từ mức high (tối 22/12/2026)
+
+Người dùng đặt câu với "a noticeable exception", viết sai "resisted from assign" (ý là được miễn thi). AI đoán thành "restricted" (bị cấm) và sửa ngược nghĩa mà không báo là đang đoán.
+
+- **Mất nghĩa ở màn "Từ này hay sai, đổi cách học":** từ mới chưa đạt thì trong sổ còn trống nghĩa, phiên âm, ví dụ, mẹo nhớ (nằm ở `learnCard`), mà màn này đọc từ sổ. Giờ đọc qua `C.vtLive`: lấy bản trong lượt, sổ lấp chỗ trống, riêng phần "Cách nhớ" theo sổ. AI chấm câu cũng nhận đủ nghĩa.
+- **Ô "Ý bạn muốn nói, ghi tiếng Việt"** (không bắt buộc) ở màn đổi cách học và game Đặt câu. Prompt `grade_sentence` nhận `intent`: có ý thì `fixed` phải nói đúng ý đó và `why_vi` chỉ ra từ làm lệch nghĩa. Câu dùng đúng từ nhưng lệch ý vẫn được tính đúng.
+- **Không ghi ý:** AI trả thêm `understood_vi`, web hiện "AI đang hiểu câu của bạn là: …" khi câu bị sửa. Game Đặt câu có nút "Không đúng ý tui, ghi ý rồi chấm lại". Chấm lại không tính thêm vào hộp ôn.
+- **Model:** người dùng chốt mọi model từ mức high trở lên. Model nhanh đổi từ `gemini-4-hydrogen-medium` sang `gemini-helium-high`. `modelTooLow` (`server/ai.js`) ẩn low/medium khỏi Cài đặt, chặn khi lưu, và thay bằng mặc định nếu file cài đặt cũ còn giữ. Đo ngày 22/12: chấm một câu 16 giây, chép 6 giây ghi âm 16 giây.
+- Phần `server/` có đổi nên 8777 phải bật lại mới nhận ô ý. Test: `tests/tu-vung-bai-tap.test.js`, `tests/prompts.test.js`, `tests/ai-queue.test.js`.

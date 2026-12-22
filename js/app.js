@@ -12686,12 +12686,20 @@
     return `<details class="grammar-saved-discuss"><summary>Xem lại bàn luận (${list.length} tin nhắn)</summary><div class="chat">${bubbles}</div></details>`;
   }
 
+  // Chấm một câu tự đặt (game Đặt câu và màn đổi cách học). intent: ý người học muốn nói bằng tiếng Việt, để AI sửa theo ý đó chứ không đoán.
+  const INTENT_LABEL = 'Ý bạn muốn nói, ghi tiếng Việt (không bắt buộc)';
+  const INTENT_HINT = 'Có ý thì AI sửa theo ý bạn';
+  const gradeSentenceAI = (w, sentence, intent) => runAI('grade_sentence', { word: w.word, pos: w.pos || '', meaning: w.meaning || '', sentence, intent: intent || '', kind: w.kind || '' });
+  const sentChanged = (r, sentence) => !!r.fixed && C.normalizeText(r.fixed) !== C.normalizeText(sentence);
+  // Chấm mà không biết ý: nói rõ AI đang hiểu câu thế nào để người học biết nó đoán đúng hay sai (server bỏ trống khi đã có ý)
+  const understoodHtml = (r, sentence, tail) => (r.understood_vi && (!r.ok || sentChanged(r, sentence)) ? `<p class="small">AI đang hiểu câu của bạn là: <b>${esc(r.understood_vi)}</b> ${tail}</p>` : '');
+
   function gameSentence() {
     const k = today();
     const scope = currentVocabScope();
     const list = C.pickWordsForScope(box2up(scope, 10).filter(w => String(w.meaning || '').trim()), k, 5, scope);
     if (!list.length) return noWords({ gameName: 'Đặt câu' });
-    let i = 0, phase = 'write', draft = '', res = null, err = null, okN = 0, xp = 0, dead = false;
+    let i = 0, phase = 'write', draft = '', intent = '', res = null, err = null, okN = 0, xp = 0, dead = false;
     let dOpen = true, dMsgs = [], dDraft = '', dBusy = false, dErr = '', dStart = 0, dTimer = null;
     const graded = new Set();
     const log = [];
@@ -12705,6 +12713,7 @@
       let body = '';
       if (phase === 'write') {
         body = `<textarea class="input sent-input" id="sent" rows="3" placeholder="Viết một câu tiếng Anh có dùng “${esc(w.word)}”… (Ctrl+Enter để chấm)" spellcheck="false">${esc(draft)}</textarea>
+          <div class="sent-intent"><label class="small muted" for="sentIntent">${INTENT_LABEL}</label><input class="input" id="sentIntent" maxlength="300" autocomplete="off" spellcheck="false" placeholder="${INTENT_HINT}" value="${esc(intent)}"></div>
           ${err ? `<div class="explain bad"><div class="verdict">${I('circle-alert')}${esc(err)}</div></div>` : ''}
           <div class="row center"><button class="btn primary" data-act="grade">${I('sparkles')}${err ? 'Thử chấm lại' : 'Chấm câu'} <kbd>Ctrl+Enter</kbd></button><button class="btn ghost sm" data-act="skip">Chịu, xem câu ví dụ</button></div>`;
       } else if (phase === 'wait') {
@@ -12714,7 +12723,7 @@
         body = `<div class="explain bad"><div class="verdict">${I('circle-x')}Lần sau thử nhé</div>${ex.length ? ex.map(x => `<p>${esc(x.en)} <button class="icon-btn" data-say="${esc(x.en)}">${I('volume-2')}</button>${x.vi ? `<br><span class="small muted">${esc(x.vi)}</span>` : ''}</p>`).join('') : '<p class="small muted">Từ này chưa có câu ví dụ trong sổ.</p>'}</div>
           <div class="row center"><button class="btn primary" data-act="next">Từ tiếp theo <kbd>Enter</kbd></button></div>`;
       } else {
-        const changed = res.fixed && C.normalizeText(res.fixed) !== C.normalizeText(draft);
+        const changed = sentChanged(res, draft);
         const sChips = res.ok
           ? ['Câu của mình đã tự nhiên chưa?', 'Cho thêm 2 ví dụ', 'Có cách diễn đạt công sở nào hay hơn?']
           : ['Vì sao câu mình sai?', 'Cho thêm 2 ví dụ', 'Viết lại câu của mình cho tự nhiên hơn'];
@@ -12737,10 +12746,11 @@
               hintAttr: 'data-sdhint',
             })
           : '';
-        body = `<div class="explain ${res.ok ? 'ok' : 'bad'}"><div class="verdict">${I(res.ok ? 'circle-check-big' : 'circle-x')}${res.ok ? 'Câu đúng rồi!' : 'Chưa ổn'}</div>
-            <p><span class="small muted">Câu của bạn:</span><br>${esc(draft)}</p>
+        body = `<div class="explain ${res.ok ? 'ok' : 'bad'}"><div class="verdict">${I(res.ok ? 'circle-check-big' : 'circle-x')}${!res.ok ? 'Chưa ổn' : intent && changed ? 'Dùng đúng từ, xem bản chỉnh cho đúng ý bạn' : 'Câu đúng rồi!'}</div>
+            <p><span class="small muted">Câu của bạn:</span><br>${esc(draft)}${intent ? `<br><span class="small muted">Ý bạn muốn nói: ${esc(intent)}</span>` : ''}</p>
             ${changed ? `<p><span class="small muted">Sửa lại:</span><br><b>${esc(res.fixed)}</b></p>` : ''}
             <p>${esc(res.why_vi)}</p>
+            ${understoodHtml(res, draft, '<button type="button" class="btn ghost sm" data-act="intent">Không đúng ý tui, ghi ý rồi chấm lại</button>')}
             ${res.better ? `<p><span class="small muted">Câu mẫu:</span><br>${esc(res.better)} <button class="icon-btn" data-say="${esc(res.better)}">${I('volume-2')}</button></p>` : ''}</div>
           <div class="grammar-res-acts">${res.ok ? '' : `<button type="button" class="btn sm" data-act="rewrite">${I('rotate-ccw')}Viết lại</button>`}${!dOpen ? `<button type="button" class="btn sm" data-act="s-discuss-toggle">${I('message-square')}Bàn luận thêm${dMsgs.length ? ' (' + dMsgs.length + ')' : ''}</button>` : ''}<button type="button" class="btn ghost sm" data-act="report">${I('flag')}Báo sai</button></div>
           ${discussHtml}
@@ -12762,6 +12772,7 @@
       if (phase !== 'write') return;
       const ta = $('#sent');
       draft = (ta ? ta.value : draft).trim();
+      intent = intent.trim();
       if (C.countWords(draft) < 3) return toast('Viết một câu đầy đủ (ít nhất 3 từ) nhé', 'bad');
       const w = list[i];
       phase = 'wait'; err = null; render();
@@ -12769,7 +12780,7 @@
       const tk = setInterval(() => { const el = $('#el'); if (el) el.textContent = Math.round((Date.now() - t0) / 1000); }, 1000);
       onCleanup(() => clearInterval(tk));
       let r;
-      try { r = await runAI('grade_sentence', { word: w.word, pos: w.pos, meaning: w.meaning, sentence: draft, kind: w.kind || '' }); }
+      try { r = await gradeSentenceAI(w, draft, intent); }
       catch (e) {
         clearInterval(tk);
         if (dead) return;
@@ -12786,6 +12797,10 @@
         xp += r.ok ? C.XP.sentence_ok : C.XP.sentence_try;
         if (r.ok) okN++;
         log.push({ w, sentence: draft, res: r, discuss: [] });
+      } else {
+        // Chấm lại không tính vào hộp ôn, chỉ thay câu hiện ở trang kết quả
+        const old = log.find(x => x.w.id === w.id);
+        if (old) { old.sentence = draft; old.last = r; }
       }
       if (dead) return;
       res = r; phase = 'result'; render();
@@ -12819,7 +12834,7 @@
       try {
         const reply = await runAI('grammar_discuss', {
           word: { word: w.word, pos: w.pos || '', meaning: w.meaning || '' },
-          question: { mode: 'sentence', prompt_vi: 'Đặt 1 câu tiếng Anh có dùng từ "' + w.word + '" (' + (w.meaning || '') + ').' },
+          question: { mode: 'sentence', prompt_vi: 'Đặt 1 câu tiếng Anh có dùng từ "' + w.word + '" (' + (w.meaning || '') + ').' + (intent ? ' Ý người học muốn nói: ' + intent : '') },
           sentence: draft,
           result: { ok: res.ok, fixed: res.fixed, why_vi: res.why_vi, better: res.better },
           discuss: dMsgs.map(m => ({ role: m.role, text: m.text })),
@@ -12848,7 +12863,7 @@
     }
     function next() {
       stopDTimer();
-      i++; phase = 'write'; draft = ''; res = null; err = null;
+      i++; phase = 'write'; draft = ''; intent = ''; res = null; err = null;
       dOpen = true; dMsgs = []; dDraft = ''; dBusy = false; dErr = ''; dStart = 0;
       render();
     }
@@ -12856,11 +12871,12 @@
       stopDTimer();
       addXp(xp); save(); renderTop();
       if (okN === list.length) celebrate();
-      const rows = log.map(x => `<div class="issue"><div><b>${esc(x.w.word)}</b> ${x.res ? (x.res.ok ? '<span class="badge ok">đúng</span>' : '<span class="badge bad">chưa ổn</span>') : '<span class="badge">bỏ qua</span>'}</div>${x.sentence ? `<span>${esc(x.res && !x.res.ok ? x.res.fixed : x.sentence)}</span>` : ''}${renderSavedDiscussDetails(x.discuss)}</div>`).join('');
+      const rows = log.map(x => `<div class="issue"><div><b>${esc(x.w.word)}</b> ${x.res ? (x.res.ok ? '<span class="badge ok">đúng</span>' : '<span class="badge bad">chưa ổn</span>') : '<span class="badge">bỏ qua</span>'}</div>${x.sentence ? `<span>${esc(x.res && !(x.last || x.res).ok ? (x.last || x.res).fixed : x.sentence)}</span>` : ''}${renderSavedDiscussDetails(x.discuss)}</div>`).join('');
       view.innerHTML = page(gameHead(scopedGameTitle('Đặt câu', scope), 'Xong!') + gameEnd(okN === list.length ? 'Câu nào cũng chuẩn!' : 'Xong lượt đặt câu!', [['Đúng', okN + '/' + list.length], ['XP', '+' + xp]], rows ? `<div class="mistakes"><div class="res-title">Các câu bạn viết (câu sai hiện bản đã sửa)</div>${rows}</div>` : ''), 'game');
     }
     view.oninput = e => {
       if (e.target.id === 'sent') draft = e.target.value;
+      if (e.target.id === 'sentIntent') intent = e.target.value;
       if (e.target.id === 'sDiscussMsg') dDraft = e.target.value;
     };
     view.onclick = e => {
@@ -12877,8 +12893,13 @@
       if (act === 'grade') return grade();
       if (act === 'skip') return skip();
       if (act === 'next') return next();
-      if (act === 'rewrite') { stopDTimer(); dBusy = false; dErr = ''; dDraft = ''; phase = 'write'; res = null; return render(); }
-      if (act === 'report') return report({ kind: 'grade_sentence', word: list[i].word, sentence: draft, result: res });
+      if (act === 'rewrite' || act === 'intent') {
+        stopDTimer(); dBusy = false; dErr = ''; dDraft = ''; phase = 'write'; res = null; render();
+        const y = act === 'intent' && $('#sentIntent');
+        if (y) y.focus();
+        return;
+      }
+      if (act === 'report') return report({ kind: 'grade_sentence', word: list[i].word, sentence: draft, intent, result: res });
       if (act === 's-discuss-toggle') { dOpen = !dOpen; return render(); }
       if (act === 's-discuss-send') return sendSentenceDiscuss(undefined, false);
       if (act === 's-discuss-retry') return sendSentenceDiscuss(undefined, true);
@@ -13344,11 +13365,11 @@
   function vtRunner(o) {
     const st = o.st;
     let q = null, res = null, phase = 'ask';   // ask | shown | rescue | end
-    let typed = '', rescue = null, sent = '', sentBusy = false, sentRes = null, sentErr = '';
+    let typed = '', rescue = null, sent = '', intent = '', sentBusy = false, sentRes = null, sentErr = '';
     let shownAt = 0;   // lúc hiện đáp án: Enter bấm dồn trong 0,4 giây đầu không được lướt qua phần giải thích
     let kindsOpen = !!o.kindsOpen;
     C.vtUseGroups(st, S.vtKinds);
-    const live = id => V.find(x => x.id === id) || st.words.get(id);
+    const live = id => C.vtLive(V.find(x => x.id === id), st.words.get(id));
     // Chép lịch sử dạng bài và từ hay chọn nhầm vào sổ, để hôm sau không hỏi lại đúng dạng, đúng câu đó
     function keep(id) {
       const i = V.findIndex(x => x.id === id), w = st.words.get(id);
@@ -13405,7 +13426,7 @@
       if (phase === 'shown') {
         if (res && res.r.rescue) {
           rescue = C.vtRescue(live(q.wordId), V);
-          sent = ''; sentBusy = false; sentRes = null; sentErr = '';
+          sent = ''; intent = ''; sentBusy = false; sentRes = null; sentErr = '';
           phase = 'rescue';
           return render();
         }
@@ -13417,14 +13438,15 @@
       }
     }
     async function gradeSent() {
-      const inp = $('#vtSent');
+      const inp = $('#vtSent'), inpY = $('#vtIntent');
       sent = (inp ? inp.value : sent).trim();
+      intent = (inpY ? inpY.value : intent).trim();
       const w = live(q.wordId);
       if (sentBusy || !sent || !w) return;
       const id = w.id;
       sentBusy = true; sentErr = ''; sentRes = null; render();
       try {
-        const r = await runAI('grade_sentence', { word: w.word, pos: w.pos || '', meaning: w.meaning || rescue.meaning, sentence: sent, kind: w.kind || '' });
+        const r = await gradeSentenceAI(w, sent, intent);
         const i = V.findIndex(x => x.id === id);
         if (r.ok && i >= 0) { V[i] = Object.assign({}, V[i], { mySent: String(r.fixed || sent).slice(0, 240) }); saveVocab(); }
         if (o.dead() || phase !== 'rescue' || !q || q.wordId !== id) return;
@@ -13506,11 +13528,13 @@
           ${x.example ? `<p>${formatHighlight(x.example.en, x.word)}${x.example.vi ? `<br><span class="small muted">${esc(x.example.vi)}</span>` : ''}</p>` : ''}
           ${x.mnemonic ? `<div class="mnemonic-box"><div class="mnemonic-head">${I('lightbulb')}<b>Mẹo nhớ</b></div><div>${nl2br(x.mnemonic)}</div></div>` : `<div class="row"><button type="button" class="btn sm" data-word-guide="${esc(w.id || '')}">${I('lightbulb')}Nhờ AI soạn mẹo nhớ</button></div>`}
           <form class="row vt-form" id="vtSentForm">
-            <input class="input" id="vtSent" autocomplete="off" spellcheck="false" placeholder="Đặt một câu với “${esc(x.word)}”" value="${esc(sent)}" ${sentBusy ? 'disabled' : ''}>
+            <input class="input vt-full" id="vtSent" autocomplete="off" spellcheck="false" placeholder="Đặt một câu với “${esc(x.word)}”" aria-label="Câu của bạn với “${esc(x.word)}”" value="${esc(sent)}" ${sentBusy ? 'disabled' : ''}>
+            <label class="small muted vt-full" for="vtIntent">${INTENT_LABEL}</label>
+            <input class="input" id="vtIntent" maxlength="300" autocomplete="off" spellcheck="false" placeholder="${INTENT_HINT}" value="${esc(intent)}" ${sentBusy ? 'disabled' : ''}>
             <button class="btn" type="submit" ${sentBusy ? 'disabled' : ''}>${I('sparkles')}${sentBusy ? 'Đang chấm…' : 'Chấm câu'}</button>
           </form>
           ${sentErr ? `<p class="small bad-text">${esc(sentErr)}</p>` : ''}
-          ${sentRes ? `<div class="explain ${sentRes.ok ? 'ok' : 'bad'}"><div class="verdict">${I(sentRes.ok ? 'circle-check-big' : 'circle-x')}${sentRes.ok ? 'Câu dùng đúng từ, đã lưu' : 'Chưa đúng'}</div><p>${esc(sentRes.fixed || '')}</p><p class="small">${esc(sentRes.why_vi || '')}</p></div>` : ''}
+          ${sentRes ? `<div class="explain ${sentRes.ok ? 'ok' : 'bad'}"><div class="verdict">${I(sentRes.ok ? 'circle-check-big' : 'circle-x')}${sentRes.ok ? 'Câu dùng đúng từ, đã lưu' : 'Chưa đúng'}</div><p>${esc(sentRes.fixed || '')}</p><p class="small">${esc(sentRes.why_vi || '')}</p>${understoodHtml(sentRes, sent, 'Không phải ý này thì ghi ý của bạn vào ô trên rồi chấm lại.')}</div>` : ''}
           <div class="row vt-next"><span class="spacer"></span><button type="button" class="btn primary" data-vt="next">Học tiếp ${I('arrow-right')}</button></div>
         </div>`;
     }

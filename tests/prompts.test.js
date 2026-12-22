@@ -942,6 +942,18 @@ t('chấm theo mức hiểu: phỏng vấn chỉ chấm điều đã hỏi, có 
   assert.ok(TASKS.grade_sentence.prompt({ word: 'reimburse', sentence: 'The company will reimburse you.' }).includes('Judge meaning generously'));
 });
 
+t('grade_sentence: có ý tiếng Việt thì sửa theo ý, không có thì AI phải ghi đang hiểu câu thế nào', () => {
+  const T = TASKS.grade_sentence;
+  const base = { word: 'a noticeable exception', pos: 'phrase', meaning: 'một ngoại lệ đáng chú ý', sentence: 'They have a noticeable exception.' };
+  const no = T.prompt(base), yes = T.prompt(Object.assign({ intent: ' các bạn đó được miễn thi ' }, base));
+  assert.ok(no.includes('did not say what they meant') && no.includes('"understood_vi"'));
+  assert.ok(yes.includes('"""các bạn đó được miễn thi"""') && !yes.includes('understood_vi') && !yes.includes('did not say'));
+  const out = () => ({ ok: false, fixed: 'x', why_vi: 'y', understood_vi: ' các bạn đó bị cấm thi ' });
+  assert.strictEqual(T.validate(out(), base).understood_vi, 'các bạn đó bị cấm thi');
+  assert.strictEqual(T.validate(out(), Object.assign({ intent: 'miễn thi' }, base)).understood_vi, '');
+  assert.strictEqual(T.validate({ ok: true, why_vi: 'y' }, base).understood_vi, '', 'AI bỏ sót thì để trống, không báo lỗi');
+});
+
 t('kotlin_variant: bài ôn MỚI cùng kiến thức, đúng định dạng, chặn code đụng file/mạng/hệ thống', () => {
   const T = TASKS.kotlin_variant;
   assert.strictEqual(T.tier, 'strong');

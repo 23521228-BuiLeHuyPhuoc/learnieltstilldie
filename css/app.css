@@ -1245,6 +1245,7 @@ details .bubble { margin-top: 8px; }
   line-height: 1.5;
   resize: vertical;
 }
+.sentence-card .sent-intent { display: grid; gap: 4px; }
 .sentence-card .explain { margin-top: 0; }
 .sentence-card .center-col { padding: 18px 0; }
 @media (max-width: 560px) {

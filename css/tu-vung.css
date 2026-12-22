@@ -9,6 +9,7 @@
 .vt-listen { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
 .vt-form { margin-top: 14px; gap: 8px; }
 .vt-form .input { flex: 1 1 220px; min-width: 0; }
+.vt-form .vt-full { flex: 1 1 100%; }
 .vt-next { margin-top: 14px; }
 .vt-rescue h3 { margin: 0 0 6px; }
 .vt-vs { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 14px 0; }

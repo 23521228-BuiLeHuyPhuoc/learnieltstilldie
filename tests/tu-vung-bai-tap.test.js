@@ -228,6 +228,22 @@ t('đổi cách học: đối chiếu với từ từng chọn nhầm trước, 
   assert.strictEqual(x.mnemonic, 'mẹo');
 });
 
+t('đổi cách học ở từ mới: sổ còn trống nghĩa thì lấy từ thẻ học, mẹo nhớ mới lưu trong sổ được ưu tiên', () => {
+  const card = { word: 'a noticeable exception', ipa: '/x/', pos: 'phrase', meaning_vi: 'một ngoại lệ đáng chú ý', mnemonic_vi: 'mẹo trên thẻ', examples: [{ en: 'Germany remained a noticeable exception.', vi: 'Đức vẫn là ngoại lệ.' }] };
+  const book = { id: 'nx', word: 'a noticeable exception', ipa: '', pos: '', meaning: '', examples: [], box: 1, status: 'new', learnCard: card };
+  const round = C.vtMerge(book, card);
+  const x = C.vtRescue(C.vtLive(book, round), clone());
+  assert.strictEqual(x.meaning, 'một ngoại lệ đáng chú ý');
+  assert.strictEqual(x.ipa, '/x/');
+  assert.strictEqual(x.mnemonic, 'mẹo trên thẻ');
+  assert.strictEqual(x.example.en, card.examples[0].en);
+  assert.strictEqual(C.vtLive(Object.assign({}, book, { mnemonic_vi: 'mẹo mới' }), round).mnemonic_vi, 'mẹo mới');
+  assert.strictEqual(C.vtLive(book, undefined), book);
+  assert.strictEqual(C.vtLive(undefined, round), round);
+  assert.strictEqual(C.vtLive(undefined, undefined), null);
+  assert.strictEqual(book.meaning, '', 'không sửa thẳng vào từ trong sổ');
+});
+
 // ---------------- 22/12 chiều: đáp án không lộ qua mặt chữ, dạng "cùng họ" chỉ hỏi trong họ ----------------
 const EXTRA = [
   ['go into effect', 'phrase', 'có hiệu lực'], ['settle on', 'phrase', 'quyết định chọn'], ['as a result', 'phrase', 'kết quả là'], ['in the foreground', 'phrase', 'ở tiền cảnh'],

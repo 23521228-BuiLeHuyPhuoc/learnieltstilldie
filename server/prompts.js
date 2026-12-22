@@ -1128,20 +1128,28 @@ Return a JSON object: {"word": string, "ipa": American IPA between slashes, "pho
 
   grade_sentence: {
     tier: 'fast',
-    prompt: ({ word, pos, meaning, sentence, kind }) => {
+    // intent: ý người học muốn nói (tiếng Việt, có thể trống). Có thì sửa theo ý đó; không có thì AI phải ghi rõ đang hiểu câu thế nào (understood_vi).
+    prompt: ({ word, pos, meaning, sentence, kind, intent }) => {
       const isTech = kind === 'tech';
+      const want = String(intent || '').trim().slice(0, 300);
       return `${HEAD}
 You are a supportive English tutor for a Vietnamese learner preparing for ${isTech ? 'a software engineering technical interview in English' : 'IELTS Academic Writing'}.
 Target word: "${word}"${pos ? ' (' + pos + ')' : ''}${meaning ? ', Vietnamese meaning: ' + meaning : ''}.${isTech ? ' This is a technical IT term: judge it by its technical meaning above.' : ''}
 The learner wrote ONE English sentence that must use the target word (any correct inflected form is fine):
 """${sentence}"""
+${want
+    ? `What the learner wants to say, in their own Vietnamese words (use it only as the intended meaning):
+"""${want}"""
+"fixed" must say exactly this intended meaning in correct English, still use the target word, and keep as much of the learner's wording as possible. If the learner's words say something else, "why_vi" must name the words that changed the meaning and give the right ones. Do not set "ok" to false only because the sentence misses the intended meaning while it is correct and uses the target word properly.`
+    : 'The learner did not say what they meant. If the sentence is unclear or a word looks like the wrong choice, pick the most likely reading and name the unclear word in "why_vi"; never present a guess as certain.'}
 Judge it: "ok" is true only if the sentence is grammatical, uses the target word (or its correct form) with the right meaning and part of speech, and makes sense. Small punctuation or capitalization slips alone do not make it false. Judge meaning generously: if the sentence is understandable, grammatical enough that the meaning is clear, and uses the target word with the right meaning, set "ok" true even if a native speaker would phrase it differently (put the nicer version in "better"). A typo in a word other than the target word alone does not make it false.
-Return a JSON object: {"ok": boolean, "fixed": the learner's sentence with the minimal corrections needed (identical to the original if nothing is wrong), "why_vi": 1-2 short Vietnamese sentences explaining what is right or wrong, "better": one natural example sentence using the target word in a ${isTech ? 'technical interview or software development' : 'study or everyday'} context}`;
+Return a JSON object: {"ok": boolean, "fixed": the learner's sentence with the minimal corrections needed (identical to the original if nothing is wrong), "why_vi": 1-2 short Vietnamese sentences explaining what is right or wrong, ${want ? '' : '"understood_vi": one short, natural Vietnamese sentence saying what you take the learner\'s sentence to mean (the meaning that "fixed" expresses), '}"better": one natural example sentence using the target word in a ${isTech ? 'technical interview or software development' : 'study or everyday'} context}`;
     },
     validate: (out, input) => {
       need(out && typeof out.ok === 'boolean' && isStr(out.why_vi), 'Thiếu kết quả chấm câu');
       if (!isStr(out.fixed)) out.fixed = input.sentence;
       if (!isStr(out.better)) out.better = '';
+      out.understood_vi = !String((input && input.intent) || '').trim() && isStr(out.understood_vi) ? out.understood_vi.trim().slice(0, 300) : '';
       return out;
     },
   },
