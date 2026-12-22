@@ -44,10 +44,10 @@ Mỗi gói một file riêng ở gốc thư mục sách, web tự gộp (đã c�
 - Đề của các bộ Vol và IELTS Buddy ghi `"src": "cong-dong"` ở đầu file (hoặc ở từng đề). Web hiện nhãn "đề cộng đồng", xếp sau sách có nguồn, không lấy điểm làm band gần nhất. Đề của IDP là nguồn chính thức, không ghi `src`.
 - **Tên đề:** `Actual Tests Listening Vol 1 Test 1`, `Actual Tests Reading Vol 1 Test 1`, `Original Exams Vol 3 Test 5`, `IDP Academic Reading A`, `IELTS Buddy Listening Test 2`. Tên sách (`book`): `Recent Actual Tests Listening Vol 1`, `Recent Actual Tests Reading Vol 1`, `Vol Original Exams 3`, `IDP IELTS`, `IELTS Buddy`. Không để tên trông như "IELTS 12" hay "Cam 12": web sẽ tưởng là Cambridge.
 - **Đáp án (`key`):** mảng 40 chuỗi. Các cách viết được chấp nhận ngăn bằng ` / `, phần có hay không cũng được để trong ngoặc: `(the) river / stream`. Chọn 2 trong 5 mà thứ tự nào cũng được thì cả hai câu ghi giống nhau: `B / E`. T/F/NG ghi `TRUE`, `FALSE`, `NOT GIVEN`; Y/N/NG ghi `YES`, `NO`, `NOT GIVEN`; headings ghi số La Mã thường `iv`.
-- **`types`** phải phủ đủ câu 1–40. Nghe: `form`, `mcq`, `matching`, `map`, `sentence`, `short`, `diagram`, `summary`… Đọc: `headings`, `match-info`, `match-features`, `endings`, `tfng`, `ynng`, `mcq`, `summary`, `sentence`, `short`, `diagram`, `form`. Danh sách đúng ở `IELTS_TYPES` trong `js/core.js`.
+- **`types`** phải phủ đủ câu 1–40. Nghe chỉ có `form` (form, ghi chú, bảng, flow-chart, tóm tắt), `mcq`, `matching`, `map` (bản đồ, sơ đồ), `sentence`, `short`. Đọc: `tfng`, `ynng`, `headings`, `match-info`, `match-features`, `endings`, `mcq`, `sentence`, `summary` (tóm tắt, ghi chú, bảng, flow-chart), `diagram`, `short`.
 - Bài đọc lẻ (một Passage): một đề, `secPages` chỉ có một số khác 0, thêm `secQ` nếu số câu khác thường.
 - Phần trùng với đề khác trong kho: phiên điều phối so tự động ở cuối rồi điền `dupOf`. Bạn cứ khai đủ.
-- Kiểm file khai: `node scripts/kiem-de-json.js "<thư mục sách>/de-nghe.json"` (phiên điều phối đang viết, sẽ báo khi có trên `tram-hoc-mvp`).
+- Kiểm file khai: `node scripts/kiem-de-json.js "<thư mục sách>/de-nghe.json"` (có từ commit sau bảng này, `git merge tram-hoc-mvp` vào nhánh của bạn để lấy). LỖI là web không nhận hoặc sẽ chấm sai, NGỜ là nên mở ảnh trang xem lại.
 
 ## Chữ đã đọc sẵn
 
