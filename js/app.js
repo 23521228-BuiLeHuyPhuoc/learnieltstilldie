@@ -5549,7 +5549,7 @@
         const pk = key + ':' + part;
         if (deInfo(pk)) continue;
         const secName = C.IELTS_SKILLS[a.skill].sections[part - 1][0];
-        const pg = rd ? C.ieltsPartPages(lib, 'reading', part) : { page: Number(lib.transcriptPage) || 0, pageTo: (Number(lib.transcriptPage) || 0) + 10 };
+        const pg = rd ? C.ieltsPartPages(lib, 'reading', part) : C.ieltsPartTranscript(lib, part, 10);
         try {
           const res = await api('/ielts/book-read', 'POST', { kind: 'words', cacheKey: 'w#' + canon + '#' + part, part, pdf, page: pg.page, pageTo: pg.pageTo, skill: a.skill,
             testNum: lib.testNum || C.ieltsTestNumOf(a.name) || 1, printTest: lib.printTest || 0, name: a.name, fresh: !!opt.fresh });
@@ -7241,7 +7241,7 @@
       ${a.noKey ? `<div class="card card-pad" style="margin-top:12px"><b>${I('info')}${selfReady ? 'Đề này nay đã có đáp án tự giải' : 'Đề này chưa có đáp án'}</b>${selfReady ? `<div class="row" style="margin:8px 0 2px"><button type="button" class="btn sm primary" data-act="self-grade">${I('check')}Chấm bài này</button></div>` : ''}<p class="small muted" style="margin:6px 0 0">${selfReady ? 'Sách không kèm đáp án, web chấm theo đáp án tự giải nên có thể sai vài câu.' : 'Web giữ các câu bạn đã trả lời. Có đáp án thì mở mục "Nhập đáp án để chấm" bên dưới, gõ vào rồi bấm Chấm lại.'} Câu trả lời của bạn: ${esc(Object.keys(a.answers || {}).map(Number).sort((x, y) => x - y).filter(n => String(a.answers[n] || '').trim()).map(n => n + ' ' + a.answers[n]).join(' · ') || '(chưa ghi câu nào)')}</p></div>` : `<div class="section-title">${I('circle-x')}Câu sai (${(a.wrong || []).length})</div>
       <p class="small muted">Chọn nguyên nhân cho từng câu (1 chạm, bấm lại để bỏ). Sau vài đề web sẽ thấy bạn hay mất điểm vì đâu. Các câu này đã vào mục Ôn tập.</p>`}
       ${attLib && (attLib.pdf || attLib.transcriptPdf) && (a.wrong || []).length ? `<div class="card card-pad" style="margin-bottom:10px"><p class="small muted" style="margin-top:0">${a.skill === 'listening' ? 'Xem lời thoại và nghe lại đoạn của từng câu sai bên dưới, rồi chọn nguyên nhân: nghe sót, không nhận ra paraphrase hay không biết từ. Cần cả bài thì mở transcript.' : 'Mở lại bài đọc, tìm câu chứa đáp án của từng câu sai rồi chọn nguyên nhân.'}</p>
-        <div class="row" style="gap:12px;flex-wrap:wrap;align-items:flex-start">${a.skill === 'listening' ? iePdfToggleHtml('ieAttTs', 'Transcript', attLib.transcriptPdf, attLib.transcriptPage || 0, 560) : ''}${iePdfToggleHtml('ieAttPdf', 'Đề trong sách', attPdf, attPage, 560)}</div></div>` : ''}
+        <div class="row" style="gap:12px;flex-wrap:wrap;align-items:flex-start">${a.skill === 'listening' ? iePdfToggleHtml('ieAttTs', 'Transcript', attLib.transcriptPdf, attSec >= 0 ? C.ieltsPartTranscript(attLib, attSec + 1).page : attLib.transcriptPage || 0, 560) : ''}${iePdfToggleHtml('ieAttPdf', 'Đề trong sách', attPdf, attPage, 560)}</div></div>` : ''}
       ${a.noKey ? '' : `<div class="card">${wrongRows || '<div class="empty small">Không sai câu nào.</div>'}</div>`}
       <details class="card card-pad" id="ieRekey" style="margin-top:12px"><summary><b>${a.noKey ? 'Nhập đáp án để chấm' : 'Sửa đáp án rồi chấm lại'}</b> <span class="small muted">${a.noKey ? '(khi bạn có đáp án của sách này)' : '(' + (selfKey ? 'bạn có đáp án của sách, hoặc thấy đáp án tự giải sai' : 'AI đọc nhầm hoặc gõ nhầm đáp án') + ')'}</span></summary>
         <form class="form" id="ieRekeyForm" style="margin-top:10px"><label><span>Đáp án trong sách <small>mỗi dòng một câu; dấu / ngăn các đáp án đều đúng, chữ trong ngoặc không bắt buộc</small></span>
@@ -7363,7 +7363,7 @@
             <b>${I(audRel ? 'headphones' : 'file-text')}${audRel ? 'Nghe lại' : 'Đề trong sách'}</b>
             ${lib.pdf ? `<div class="row" style="gap:6px"><button type="button" class="btn sm" data-act="rev-pdf">${I('eye')}Mở/ẩn đề</button><a class="btn sm ghost" id="ieRevTab" href="${esc(ieltsFileUrl(revPdf, revPage))}" target="_blank" rel="noopener">${I('external-link')}Tab riêng</a></div>` : ''}
           </div>
-          ${audRel ? csMod().listen({ k: item.id, n: item.n, audio: { path: audRel, from: revSeg ? revSeg[0] : 0, to: revSeg ? revSeg[1] : 0 }, loi: lib.transcriptPdf ? { pdf: lib.transcriptPdf, page: lib.transcriptPage || 1 } : null }) : ''}
+          ${audRel ? csMod().listen({ k: item.id, n: item.n, audio: { path: audRel, from: revSeg ? revSeg[0] : 0, to: revSeg ? revSeg[1] : 0 }, loi: lib.transcriptPdf ? { pdf: lib.transcriptPdf, page: C.ieltsPartTranscript(lib, partIdx + 1).page || 1 } : null }) : ''}
           ${lib.pdf ? `<div id="ieRevPdf" style="display:none;margin-top:10px"><iframe class="ie-pdf-frame" style="height:460px" src="" title="PDF ôn câu sai"></iframe></div>` : ''}
         </div>` : '';
     view.innerHTML = page(`${head('Ôn câu sai · ' + esc(item.name), C.IELTS_SKILLS[item.skill].label + ' · ' + esc(C.ieltsTypeLabel(item.skill, item.type)) + (pool ? ' · đã làm lại ' + (pool.length - todo.size) + '/' + pool.length + ' câu của việc này' : ' · còn ' + list.length + ' câu cần ôn'), rmT ? 'IELTS · Lộ trình' : 'IELTS · Ôn tập')}

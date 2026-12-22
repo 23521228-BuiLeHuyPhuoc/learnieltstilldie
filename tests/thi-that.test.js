@@ -334,6 +334,11 @@ t('hai câu "in either order" cùng ghi B/D: mỗi chữ tính một lần; B/D 
   assert.strictEqual(raw({ 21: 'E', 22: 'A', 23: 'C' }, { 21: 'A/C/E', 22: 'A/C/E', 23: 'A/C/E' }), 3);
   assert.strictEqual(raw({ 5: 'ten', 6: 'ten' }, { 5: '10/ten', 6: '10/ten' }), 2, 'đáp án chữ thì không đụng tới');
   assert.strictEqual(raw({ 5: 'B', 9: 'B' }, { 5: 'B/D', 9: 'B/D' }), 2, 'không liền nhau thì là hai câu riêng');
+  // 23/12: câu 27–28 và 29–30 là hai nhóm "chọn hai" liền nhau, tình cờ cùng đáp án D, E
+  const two = { 27: 'D / E', 28: 'D / E', 29: 'D / E', 30: 'D / E' };
+  assert.strictEqual(raw({ 27: 'D', 28: 'E', 29: 'E', 30: 'D' }, two), 4);
+  assert.strictEqual(raw({ 27: 'D', 28: 'D', 29: 'E', 30: 'E' }, two), 2, 'mỗi nhóm ghi một chữ hai lần thì chỉ được một câu');
+  assert.strictEqual(raw({ 27: 'D', 28: 'E', 29: 'D', 30: 'A' }, two), 3);
 });
 
 t('chấm lại sau khi sửa đáp án AI đọc nhầm: điểm, câu sai, hộp ôn cập nhật; giữ nguyên nhân câu vẫn sai', () => {

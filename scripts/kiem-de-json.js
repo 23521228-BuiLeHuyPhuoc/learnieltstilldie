@@ -44,6 +44,7 @@ function checkTest(t) {
   if (noKey.length && !byAi) errors.push('thiếu đáp án câu ' + rangeText(noKey));
   if (noType.length && (Object.keys(ty).length || !byAi)) errors.push('thiếu dạng câu ' + rangeText(noType));
   if (byAi) warns.push('chưa khai sẵn đáp án, web nhờ AI đọc trang đáp án');
+  if (L && t.transcriptPdf && live.length > 1 && !Core.ieltsTsPages(t.transcriptPages)) warns.push('chưa khai "transcriptPages" (trang lời thoại của từng Part): đề có lời thoại dài hơn 7 trang thì web không thấy lời thoại Part cuối');
   if (t.selfKey !== true && t.noKey !== true && !t.keyPdf) warns.push('chưa khai "keyPdf" (trang đáp án để người học đối chiếu)');
   need.forEach(q => {
     const k = key[q], id = ty[q];
@@ -56,9 +57,9 @@ function checkTest(t) {
       if (alts(k).some(x => x > LETTER_TYPES[id])) warns.push(at + ': chữ cái xa bất thường: ' + k);
       const n = alts(k).length;
       if (n > 1) {
-        // "B / E" cho hai câu liền nhau: số chữ bằng số câu mang cùng đáp án
+        // "B / E" cho hai câu liền nhau: số chữ bằng số câu mang cùng đáp án (hai nhóm liền nhau trùng đáp án thì gấp đôi)
         let a = q, b = q; while (key[a - 1] === k) a--; while (key[b + 1] === k) b++;
-        if (b - a + 1 !== n && q === a) warns.push('câu ' + a + (b > a ? '–' + b : '') + ' (' + id + '): "' + k + '" có ' + n + ' chữ cho ' + (b - a + 1) + ' câu');
+        if ((b - a + 1) % n && q === a) warns.push('câu ' + a + (b > a ? '–' + b : '') + ' (' + id + '): "' + k + '" có ' + n + ' chữ cho ' + (b - a + 1) + ' câu');
       }
       return;
     }
