@@ -86,7 +86,8 @@ function checkFile(full, scan) {
   if (!Cambridge.MANIFEST_FILE.test(file)) out.errors.push('Tên file phải là de.json hoặc de-<chữ thường, số, gạch nối>.json');
   const book = scan.books.find(b => b.name === name);
   if (!book) { out.errors.push('Web không thấy thư mục sách ' + name); return out; }
-  const mt = Core.ieltsManifestTests([Object.assign({}, book, { manifest: Core.ieltsMergeManifests([{ file, data: man }]), manifestError: undefined })]);
+  // Audio, PDF có thể nằm ở thư mục sách khác nên vẫn đưa đủ các thư mục, chỉ giữ lại file khai đang kiểm
+  const mt = Core.ieltsManifestTests(scan.books.map(b => Object.assign({}, b, { manifest: b === book ? Core.ieltsMergeManifests([{ file, data: man }]) : undefined, manifestError: undefined })));
   out.errors.push(...mt.errors);
   out.tests = (man.tests || []).map(t => Object.assign({ name: t && t.name, skill: t && t.skill, pdf: t && t.pdf, last: Math.max(0, ...((t && t.secPages) || []).map(Number)) }, checkTest(t || {})));
   out.ws = (man.ws || []).length; out.guide = (man.guide || []).length;
