@@ -129,6 +129,8 @@ window.TramCauSai = K => {
     const btn = (w, seg, text) => `<button type="button" class="btn sm${w === 'ca' ? ' primary' : ''}" data-cs="${w}" aria-pressed="${on(w)}">${I(on(w) ? 'square' : 'volume-2')}${on(w) ? 'Dừng' : text + ` <span class="cs-giay">${Math.max(1, Math.round((seg[1] - seg[0])))} giây</span>`}</button>`;
     let h;
     if (c) h = btn('ca', c.ca, 'Nghe lại đoạn này') + (c.dich ? btn('dich', c.dich, 'Chỉ câu có đáp án') : '') + (set ? `<button type="button" class="btn sm" data-cs="nhom" aria-pressed="${on('nhom')}">${I(on('nhom') ? 'square' : 'volume-2')}${on('nhom') ? 'Dừng' : 'Từ đầu ' + setName(set)}</button>` : '') + `<button type="button" class="chip${AU.slow ? ' active' : ''}" data-cs="cham" aria-pressed="${AU.slow}">Chậm 0,75×</button>`;
+    // Bài tập trong sách: trích dẫn có thể là chữ in trên trang (câu đoán trước khi nghe), băng không có thì khỏi báo
+    else if (m.skill === 'bai-tap' && x.state === 'xong') h = '';
     else {
       const wait = x.state !== 'xong' && x.state !== 'loi';
       const url = K.fileUrl(m.audio.path) + (m.audio.to ? '#t=' + m.audio.from + ',' + m.audio.to : '');

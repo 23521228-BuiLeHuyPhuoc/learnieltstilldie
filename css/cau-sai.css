@@ -11,6 +11,7 @@ cau-sai { display: block; }
 .cs-q { font-weight: 600; }
 .cs-opts { padding-left: 0; list-style: none; }
 .cs-nghe { gap: 8px; flex-wrap: wrap; align-items: center; min-height: 36px; }
+.cs-nghe:empty { display: none; }
 .cs-nghe audio { width: 100%; max-width: 420px; }
 .cs-giay { font-weight: 400; opacity: .8; font-variant-numeric: tabular-nums; }
 .cs-loi { padding: 10px 12px; background: var(--surface-2); border-radius: var(--radius-sm); }
