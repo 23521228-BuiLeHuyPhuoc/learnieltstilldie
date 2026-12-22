@@ -9235,36 +9235,35 @@ button.list-row[data-cvd-go]:hover { background: var(--surface-2); }
 .ie-causes { margin-top: 6px; gap: 6px; flex-wrap: wrap; }
 
 /* IELTS Academic · đề bài, biểu đồ và phần nhận xét */
-.ie-chart {
-  --ie-c1: #2473be;
-  --ie-c2: #ce572c;
-  --ie-c3: #14816c;
-  --ie-c4: #8253b3;
-  --ie-c5: #ae7712;
-  --ie-c6: #b34178;
-  min-width: 0;
-  margin: 16px 0;
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  overflow-x: auto;
+/* Hình trong đề: cắt thẳng từ PDF sách, nền trắng như trang giấy ở cả giao diện tối */
+.hs { margin: 14px 0; min-width: 0; }
+.hs-pic {
+  display: block; position: relative; width: 100%; min-height: 160px; padding: 8px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: #fff; cursor: zoom-in;
 }
-.ie-chart-title { font-weight: 600; text-align: center; margin-bottom: 10px; }
-.ie-svg { display: block; width: 100%; min-width: 440px; margin: auto; max-width: 800px; }
-.ie-grid { stroke: var(--border); stroke-dasharray: 4 3; }
-.ie-axis { stroke: var(--muted); }
-.ie-ax { fill: var(--fg-2); font-size: var(--fs-xs); }
-.ie-pies, .ie-legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px 18px; }
-.ie-pie { flex: 0 1 200px; margin: 0; text-align: center; font-size: var(--fs-sm); }
-.ie-pie svg { display: block; width: 100%; }
-.ie-pie-lab { fill: white; font-weight: 600; font-size: var(--fs-xs); paint-order: stroke; stroke: #0005; stroke-width: 2px; text-anchor: middle; }
-.ie-legend { margin-top: 10px; font-size: var(--fs-sm); }
-.ie-legend span { display: inline-flex; gap: 6px; align-items: center; }
-.ie-legend i { width: 12px; height: 12px; border-radius: 3px; }
+.hs.is-in .hs-pic { min-height: 0; }
+.hs-pic:hover { border-color: var(--border-strong, var(--primary)); }
+.hs-pic:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.hs-pic img { display: block; max-width: 100%; max-height: 74vh; width: auto; height: auto; margin: 0 auto; }
+.hs:not(.is-in) .hs-pic img { opacity: 0; }
+.hs-wait { position: absolute; inset: 0; display: grid; place-items: center; color: #5c6370; font-size: var(--fs-sm); }
+.hs.is-in .hs-wait { display: none; }
+.hs figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 6px; color: var(--muted); font-size: var(--fs-xs); }
+.hs figcaption .i { width: 14px; height: 14px; flex: none; }
+.hs figcaption span { flex: 1 1 200px; }
+.hs-frame { height: 70vh; min-height: 420px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.hs-dlg {
+  width: min(1500px, 97vw); max-width: none; height: 95vh; max-height: none; padding: 0; margin: auto; overflow: hidden;
+  border: 0; border-radius: var(--radius); background: var(--surface); color: var(--fg);
+}
+.hs-dlg[open] { display: flex; flex-direction: column; }
+.hs-dlg::backdrop { background: rgb(0 0 0 / .62); }
+.hs-bar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+.hs-full { flex: 1; min-height: 0; overflow: auto; padding: 10px; background: #fff; }
+.hs-full img { display: block; width: 100%; height: 100%; object-fit: contain; cursor: zoom-in; }
+.hs-dlg.is-big .hs-full img { width: auto; height: auto; max-width: none; margin: 0 auto; cursor: zoom-out; }
 .ie-table-wrap { max-width: 100%; overflow-x: auto; }
-.ie-data { font-variant-numeric: tabular-nums; }
-.ie-data :is(td, th):not(:first-child) { text-align: right; white-space: nowrap; }
 .ie-prompt, .ie-cue, .ie-q-big, .ie-better {
   margin: 14px 0;
   padding: 14px 16px;
@@ -9921,25 +9920,6 @@ button.cvd-dot {
 .rd-gap-in { display: grid; gap: 4px; }
 .rd-hlist { display: grid; gap: 4px; margin-top: 6px; font-size: var(--fs-sm); }
 .rd-hlist b { display: inline-block; min-width: 2.4em; color: var(--muted); }
-/* 22/12: hình của dạng Diagram label (các lớp xếp chồng, hoặc các bộ phận nối nhau) */
-.rd-dia { margin: 0; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface-2); }
-.rd-dia figcaption { display: grid; gap: 2px; margin-bottom: 8px; font-weight: 600; font-size: var(--fs-sm); }
-.rd-dia figcaption .small { font-weight: 400; }
-.rd-dia ol { list-style: none; margin: 0; padding: 0; display: grid; }
-.rd-dia li { display: grid; grid-template-columns: 44px 10px minmax(0, 1fr); align-items: center; min-height: 32px; }
-.rd-dia li::before { content: ''; grid-column: 2; grid-row: 1; height: 1px; background: var(--border-strong, var(--border)); }
-.rd-dia-p { grid-column: 1; grid-row: 1; align-self: stretch; border: 1px solid var(--border-strong, var(--border)); border-bottom: 0; background: var(--surface); }
-.rd-dia li:last-child .rd-dia-p { border-bottom: 1px solid var(--border-strong, var(--border)); }
-.rd-dia-p.p0 { background-image: radial-gradient(var(--muted) 1px, transparent 1.5px); background-size: 9px 9px; }
-.rd-dia-p.p1 { background-image: repeating-linear-gradient(45deg, var(--border) 0 1px, transparent 1px 7px); }
-.rd-dia-p.p2 { background-image: repeating-linear-gradient(0deg, var(--border) 0 1px, transparent 1px 8px); }
-.rd-dia-t { grid-column: 3; grid-row: 1; padding: 4px 0 4px 6px; font-size: var(--fs-sm); line-height: 1.35; }
-.rd-dia li.is-cur .rd-dia-p { background-color: var(--accent-soft); border-color: var(--accent); border-bottom: 1px solid var(--accent); }
-.rd-dia li.is-cur .rd-dia-t { font-weight: 600; }
-.rd-dia.is-sys ol { gap: 14px; }
-.rd-dia.is-sys .rd-dia-p { position: relative; border: 1px solid var(--border-strong, var(--border)); border-radius: 6px; }
-.rd-dia.is-sys li:not(:last-child) .rd-dia-p::after { content: ''; position: absolute; left: 50%; bottom: -16px; height: 16px; width: 1px; background: var(--muted); }
-.rd-dia.is-sys li:not(:last-child) .rd-dia-p::before { content: ''; position: absolute; left: 50%; bottom: -16px; margin-left: -4px; border: 4px solid transparent; border-top-color: var(--muted); border-bottom: 0; }
 
 /* ---------------- IELTS Đợt 7: kho đề theo Part/Passage, đề trong sách, Tủ sách ---------------- */
 .ie-next { border-color: var(--accent); background: var(--accent-soft); margin-bottom: 12px; }

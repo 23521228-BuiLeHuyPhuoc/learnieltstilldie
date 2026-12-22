@@ -7,12 +7,8 @@ const { BUFFER, TASKS, cppAlgoUnsafe } = require('../server/prompts.js');
 let pass = 0;
 function t(name, fn) { try { fn(); pass++; } catch (e) { console.error('✗', name, '\n ', e.message); process.exitCode = 1; } }
 
-t('Kho IELTS lọc đúng dạng Writing, kiểm số liệu và giữ liên kết ba phần Speaking', () => {
-  const chart = { kind: 'bar', title: 'Visits', labels: ['A', 'B'], series: [{ name: 'Visits', values: [4, 8] }] };
-  const w1 = { topic: 'Libraries', type: 'bar', prompt: 'Compare visits.', charts: [chart] };
-  assert.strictEqual(BUFFER.ielts_w1.validate([w1], { type: 'bar' })[0].charts[0].series[0].values[1], 8);
-  assert.throws(() => BUFFER.ielts_w1.validate([w1], { type: 'line' }));
-  assert.throws(() => BUFFER.ielts_w1.validate([{ ...w1, charts: [{ ...chart, labels: ['A'] }] }]));
+t('Kho IELTS lọc đúng dạng Writing Task 2, không soạn Task 1 và giữ liên kết ba phần Speaking', () => {
+  assert.ok(!BUFFER.ielts_w1, 'Task 1 chỉ lấy đề có hình thật trong sách, AI không bịa số liệu để web vẽ');
   const w2 = { type: 'opinion', topic: 'Libraries', question: 'Some people think that public libraries should be open at weekends for all local residents. To what extent do you agree?' };
   assert.strictEqual(BUFFER.ielts_w2.validate([w2], { type: 'opinion' })[0].question, w2.question);
   assert.throws(() => BUFFER.ielts_w2.validate([w2], { type: 'discussion' }));

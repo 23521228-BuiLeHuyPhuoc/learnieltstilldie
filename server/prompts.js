@@ -814,44 +814,6 @@ Return a JSON array; each item: {"wordId": string, "sentence": string containing
       return items;
     },
   },
-  ielts_w1: {
-    target: 6, batch: 3,
-    prompt: ({ n, avoid, type, topics }) => `${HEAD}
-Create ${n} original IELTS Academic Writing Task 1 practice tasks with realistic, plausible data (do not copy any published test).
-Task types:
-- "line": a line graph, 2-4 series over 4-8 time points.
-- "bar": a bar chart, 2-4 series across 3-6 categories or years.
-- "pie": one pie chart (or two pies for two years), each pie's values are percentages summing to 100.
-- "table": a table of 3-5 rows and 3-5 numeric columns.
-- "mixed": TWO charts that belong together, e.g. a line or bar chart plus a pie chart or a table.
-${type ? `Every task must be of type "${type}".` : 'Use a different type for each task.'}
-${Array.isArray(topics) && topics.length ? 'Base the tasks on these subjects, one per task: ' + JSON.stringify(topics) + '.' : ''}
-Each task:
-- "topic": a short English label (2-5 words).
-- "type": one of "line", "bar", "pie", "table", "mixed".
-- "prompt": the task wording as in the real test, e.g. "The graph below shows the percentage of households with internet access in three countries between 2000 and 2020. Summarise the information by selecting and reporting the main features, and make comparisons where relevant."
-- "charts": 1 chart (2 for "mixed"). Each chart: {"kind": "line"|"bar"|"pie"|"table", "title": string, "unit": e.g. "%" or "millions" or "tonnes", "labels": [x-axis points, categories, pie segments, or table column headers], "series": [{"name": series name or table row name, "values": [one number per label]}]}. A pie chart has exactly one series per pie.
-The data must have clear features worth an overview: a highest and lowest, a clear rise or fall, a crossing point or a peak. Use realistic non-negative values and short axis labels (at most 16 characters).${avoidLine(avoid)}
-Return a JSON array of {"topic", "type", "prompt", "charts"}.`,
-    validate: (out, input) => {
-      const types = ['line', 'bar', 'pie', 'table', 'mixed'];
-      const items = arr(out).map(it => {
-        if (!it || !isStr(it.topic) || !isStr(it.prompt) || !types.includes(it.type)) return null;
-        const charts = arr(it.charts).filter(ch => Core.ieltsChartOk(ch)).map(ch => ({
-          kind: ch.kind, title: isStr(ch.title) ? ch.title.trim() : '', unit: isStr(ch.unit) ? ch.unit.trim() : '',
-          labels: ch.labels.map(x => String(x).trim()), series: ch.series.map(s => ({ name: String(s.name).trim(), values: s.values.map(Number) })),
-        }));
-        const pieOk = charts.every(ch => ch.kind !== 'pie' || ch.series.every(s => Math.abs(s.values.reduce((a, b) => a + b, 0) - 100) <= 2));
-        if (!pieOk) return null;
-        if (it.type === 'mixed' ? charts.length !== 2 : charts.length !== 1) return null;
-        if (it.type !== 'mixed' && charts[0].kind !== it.type) return null;
-        if (input && input.type && it.type !== input.type) return null;
-        return { topic: it.topic.trim(), type: it.type, prompt: it.prompt.trim(), charts };
-      }).filter(Boolean);
-      need(items.length, 'Không có đề Task 1 hợp lệ');
-      return items;
-    },
-  },
   ielts_w2: {
     target: 8, batch: 4,
     prompt: ({ n, avoid, type, topics }) => `${HEAD}
@@ -908,8 +870,9 @@ Return a JSON array of {"topic", "part1", "part2", "part3"}.`,
   // Đợt 5a: bài đọc học thuật tự soạn cho Luyện đọc (đọc lướt có bấm giờ + săn paraphrase). Câu chứng cứ phải chép đúng
   // từng chữ trong bài: validate (Core.ieltsRFromAI) tìm lại từng câu, câu nào không tìm được thì bỏ, không đoán.
   // Đợt 6c: type = headings | summary | mcq là bài riêng một dạng câu (luyện điểm yếu); không có type là bài thường.
-  // 22/12/2026: thêm ynng | match-features | endings | sentence | diagram | short, đủ các dạng Reading ghi trên ielts.org. Mỗi câu của
-  // sáu dạng này có "also": đáp án khác AI thấy cũng đúng; có gì trong đó thì web bỏ câu. Bài dài 750–900 từ như một bài đề thật.
+  // 22/12/2026: thêm ynng | match-features | endings | sentence | short. Mỗi câu của năm dạng này có "also": đáp án khác AI thấy cũng
+  // đúng; có gì trong đó thì web bỏ câu. Bài dài 750–900 từ như một bài đề thật. Diagram label completion không cho AI soạn vì hình
+  // phải là hình thật: dạng đó luyện bằng đề trong sách.
   ielts_r_set: {
     target: 2, batch: 1, tier: 'strong',
     prompt: ({ n, avoid, topics, type }) => {
@@ -936,7 +899,7 @@ Return a JSON array of {"title", "topic" (2-5 words), "paragraphs": [strings], "
 For every question give "evidence": ONE sentence copied EXACTLY, word for word, from the passage that proves the answer, ${pairsNote} (the question text is the question plus the correct option), and "why_vi": one or two Vietnamese sentences on why the answer is right and why the most tempting wrong option is wrong.
 ${tail}
 Return a JSON array of {"title", "topic" (2-5 words), "paragraphs": [strings], "gist": [{"q", "options": [4 strings], "answer", "why_vi"}], "mcq": [{"q", "options": [4 strings], "answer", "evidence", "pairs", "why_vi"}]}`;
-      // Phần chung của sáu dạng thêm 22/12
+      // Phần chung của các dạng thêm 22/12
       const evNote = '"evidence": ONE sentence copied EXACTLY, word for word, from the passage';
       const alsoNote = '"also": [] (any other answer that a careful reader could also defend; if there is one, change the question so that this list is empty)';
       const head6 = '"title", "topic" (2-5 words), "paragraphs": [strings], "gist": [{"q", "options": [4 strings], "answer", "why_vi"}]';
@@ -970,13 +933,6 @@ ${gapNote}
 For every question give "answer", "alts", ${evNote} that contains the answer, ${pairsNote}, ${alsoNote} (here: other words from the passage that would also answer the question), and "why_vi": one or two Vietnamese sentences.
 ${tail}
 Return a JSON array of {${head6}, "limit": 3, "short": [{"q", "answer", "alts", "evidence", "pairs", "also", "why_vi"}]}`;
-      if (f === 'diagram') return common + `This set practises Diagram label completion. Instructions to the candidate: choose NO MORE THAN TWO WORDS AND/OR A NUMBER from the passage for each answer.
-One or two neighbouring paragraphs of the passage must describe, in 8 or more sentences, the physical structure of ONE object: either something built in layers from top to bottom (for example a green roof, a road, a well, a museum case) or a machine or system whose parts are connected one after another (for example a water filter, a solar oven, a tidal mill). Say clearly which part is above, below, next to or connected to which, and what each part is made of or does.
-"diagram": {"kind": "layers" (from top to bottom) or "system" (in the order things move through it), "title": what the diagram shows, "limit": 2, "parts": [...], "gaps": [...]}. "parts": 6-8 label strings in the order of the drawing, each 3-10 words; exactly 5 of them contain one gap written as [1], [2], [3], [4], [5] in order, the others are complete labels that help the reader find their place. A label names or describes a part, for example "sheet of [2] that keeps water out". Paraphrase the passage; the answer must fit the gap exactly as written in the passage and must not appear in any other label.
-${gapNote}
-Each gap: {"n": 1-5, "answer", "alts", ${evNote} that contains the answer, ${pairsNote} (the question text is the label), ${alsoNote} (here: other words from the passage that would also fit this label), "why_vi": one or two Vietnamese sentences}.
-${tail}
-Return a JSON array of {${head6}, "diagram": {"kind", "title", "limit", "parts": [strings], "gaps": [{"n", "answer", "alts", "evidence", "pairs", "also", "why_vi"}]}}`;
       return common + `"tfng": exactly 5 True/False/Not Given statements in passage order, with at least one TRUE, one FALSE and one NOT GIVEN. Paraphrase every statement: use synonyms or a different structure instead of the passage's key words. A FALSE statement must contradict the passage; a NOT GIVEN statement must be about something the passage mentions without giving that information.
 "matching": exactly 3 items of the type "Which paragraph contains ...?" (for example "a reference to an unexpected result", "an example of ..."), each answered by a different paragraph.
 For every tfng and matching item give "evidence": ONE sentence copied EXACTLY, word for word, from the passage (for NOT GIVEN: the sentence that discusses the same topic), and "pairs": 1-3 pairs [words in the statement, the matching words in the evidence sentence] that show the paraphrase, both copied exactly from their texts. For matching items also give "paragraph": the letter (A for the first paragraph, B for the second...).
@@ -1591,7 +1547,7 @@ Return a JSON object: {"items": [{"i": 0, "ok": true, "note_vi": "...", "better"
         ? (Array.isArray(charts) && charts.length
           ? 'Data shown to the learner (the exact numbers of the visual): ' + JSON.stringify(charts)
           : isStr(dataNote)
-            ? 'The visual is from a book; the learner noted its key data as: """' + String(dataNote).slice(0, 2000) + '"""'
+            ? 'The visual is printed in a book and the learner looked at the original picture. Its key data, noted from the page by the learner or by an AI reading the scan (small reading errors are possible, so do not mark a value wrong when it is only slightly off this note): """' + String(dataNote).slice(0, 2000) + '"""'
             : 'You cannot see the visual (it is in a book). Judge Task Achievement only on whether the response has a clear overview, selects key features and makes comparisons in a way consistent with the prompt; do not invent data errors, and say in criteria_vi.ta that this band is approximate.')
         : '';
       return `${HEAD}

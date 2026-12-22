@@ -17,6 +17,7 @@ const ItVocab = require('./it-vocab.js');
 const Cambridge = require('./cambridge.js');
 const BookUnits = require('./book-units.js');
 const PdfTrang = require('./pdf-trang');
+const HinhSach = require('./hinh-sach.js');
 // Ba việc AI đọc sách scan: đề Writing/Speaking, đáp án L/R, dạng câu L/R. Mỗi việc một file cache trong data/user.
 const BOOK_READ = {
   ws: { file: 'ielts-book-ws.json', task: 'ielts_book_ws' },
@@ -47,6 +48,7 @@ let fixbot = null;   // chatbot sửa app, tạo sau khi có cài đặt
 const ROOT = path.join(__dirname, '..');
 // Chạy từ bản sao phụ (E:\ai-thucchien-hoc…) thì vẫn dùng dữ liệu thật ở thư mục dự án chính (xem server/user-dir.js)
 const USER = require('./user-dir.js').defaultUserDir(ROOT);
+const hinhCutter = HinhSach.createCutter({ dir: path.join(USER, 'ielts-hinh') });   // ảnh hình trong sách đã cắt
 const argv = process.argv.slice(2);
 const PORT = Number((argv[argv.indexOf('--port') + 1]) || process.env.PORT || 8777) || 8777;
 
@@ -309,10 +311,10 @@ function bufferInput(kind, opts) {
 // lẫn lượt soạn gấp, hai lượt cùng danh sách "tránh chủ đề" nên AI ra đề trùng nhau.
 const inflight = {};
 // Kho đề IELTS; Writing lọc được theo dạng đề (opts.type)
-const IELTS_BUF = ['ielts_w1', 'ielts_w2', 'ielts_s_set', 'ielts_r_set'];
+// Không soạn sẵn Writing Task 1: biểu đồ, bản đồ, bảng phải là hình thật trong sách (22/12/2026)
+const IELTS_BUF = ['ielts_w2', 'ielts_s_set', 'ielts_r_set'];
 function ieltsBufType(kind, opts) {
   const t = opts && opts.type ? String(opts.type).trim() : '';
-  if (kind === 'ielts_w1') return Core.IELTS_W1_AI_TYPES.includes(t) ? t : '';
   if (kind === 'ielts_w2') return Core.IELTS_W_TASKS[2].types.some(x => x.id === t) ? t : '';
   if (kind === 'ielts_r_set') return Core.ieltsRFocusOk(t);   // Đợt 6c: bài luyện đọc riêng một dạng câu
   return '';
@@ -1239,6 +1241,27 @@ async function api(req, res, pathname, query) {
     } finally {
       try { fs.unlinkSync(tmp); } catch (e) { /* đã xóa */ }
     }
+  }
+  // 22/12: hình trong đề (bản đồ, sơ đồ, biểu đồ, bảng) cắt thẳng từ trang PDF sách, web không vẽ lại.
+  // ?ma=<mã trong data/ielts/hinh-sach.json>&pdf=<file Thư viện thấy>&p=<trang>. Chưa có vị trí hình thì trả cả trang.
+  if (pathname === '/api/ielts/hinh' && m === 'GET') {
+    const root = bookReadDir();
+    const real = {};
+    const find = rel => real[rel] || (real[rel] = Cambridge.safeResolveFile(root, rel));
+    const fig = HinhSach.figureFor(readStaticJson('data/ielts/hinh-sach.json'), query.get('ma'), {
+      pdf: query.get('pdf'), page: query.get('p'), sizeOf: rel => { const x = find(rel); return x.ok ? x.size : 0; },
+    });
+    if (!fig) return send(res, 404, { error: 'Chưa biết hình này nằm ở file nào' });
+    const f = find(fig.pdf);
+    if (!f.ok) return send(res, f.status, { error: f.error });
+    if (f.ext !== '.pdf') return send(res, 400, { error: 'Chỉ cắt được hình từ file PDF' });
+    const pic = await hinhCutter.get(f.file, f.rel, fs.statSync(f.file), fig.parts);
+    if (!pic.ok) return send(res, pic.missing ? 501 : 500, { error: 'Chưa cắt được hình: ' + pic.reason });
+    const tag = '"' + pic.name.replace('.jpg', '') + '"';
+    const head = { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, no-cache', ETag: tag };
+    if (req.headers['if-none-match'] === tag) { res.writeHead(304, head); return res.end(); }
+    res.writeHead(200, Object.assign(head, { 'Content-Length': fs.statSync(pic.file).size }));
+    return fs.createReadStream(pic.file).pipe(res);
   }
   if (pathname === '/api/ielts/file' && (m === 'GET' || m === 'HEAD')) {
     const customDir = String(settings.cambridgeDir || '').trim();

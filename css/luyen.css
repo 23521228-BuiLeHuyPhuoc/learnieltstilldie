@@ -143,24 +143,6 @@ a.ly-tool:hover { border-color: var(--border-strong); background: var(--surface-
 .ly-box ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .ly-box li { display: flex; gap: 10px; }
 .ly-box li b { min-width: 26px; flex: none; color: var(--fg-2); }
-.ly-map { display: block; width: 100%; max-width: 600px; height: auto; margin: 0 0 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
-.ly-map .m-path { fill: color-mix(in srgb, var(--surface-2) 70%, transparent); stroke: var(--border-strong); stroke-width: 2; }
-.ly-map .m-water { fill: none; stroke: color-mix(in srgb, var(--sk-l) 55%, transparent); stroke-width: 9; stroke-linecap: round; }
-.ly-map .m-road { fill: none; stroke: var(--border-strong); stroke-width: 14; stroke-linecap: round; stroke-linejoin: round; }
-.ly-map .m-pond { fill: color-mix(in srgb, var(--sk-l) 22%, transparent); stroke: color-mix(in srgb, var(--sk-l) 55%, transparent); stroke-width: 2; }
-.ly-map .m-tree { fill: color-mix(in srgb, var(--ok) 35%, transparent); stroke: var(--ok); stroke-width: 1.5; }
-.ly-map .m-text { fill: var(--fg-2); font: 600 14px var(--sans); }
-.ly-map .m-pt { fill: var(--surface); stroke: var(--primary); stroke-width: 2.5; }
-.ly-map .m-pl { fill: var(--primary); font: 700 14px var(--sans); }
-/* Sơ đồ mặt cắt của dạng điền sơ đồ */
-.ly-dia .d-than { fill: color-mix(in srgb, var(--warn) 16%, var(--surface)); stroke: var(--border-strong); stroke-width: 2.5; stroke-linejoin: round; }
-.ly-dia .d-dat { fill: color-mix(in srgb, var(--fg) 7%, transparent); }
-.ly-dia .d-rong { fill: var(--surface); stroke: var(--border-strong); stroke-width: 1.5; stroke-linejoin: round; }
-.ly-dia .d-net { fill: none; stroke: var(--border-strong); stroke-width: 2; }
-.ly-dia .d-chu { fill: color-mix(in srgb, var(--ok) 45%, transparent); stroke: var(--ok); stroke-width: 1.2; }
-.ly-dia .d-mui { fill: none; stroke: var(--sk-l); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.ly-dia .d-lead { fill: none; stroke: var(--primary); stroke-width: 1.5; }
-.ly-dia .d-dot { fill: var(--primary); }
 
 /* Bài đọc và lời thoại */
 .ly-ptitle { font-family: var(--serif); font-size: var(--fs-lg); line-height: 1.3; margin: 0 0 14px; }

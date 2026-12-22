@@ -29,10 +29,7 @@ t('Task 2: khác hoa thường, dấu câu, khoảng trắng vẫn là cùng đ�
   assert.strictEqual(keyW2(a), keyW2(b));
 });
 
-t('Task 1, Speaking, Reading: khóa theo đề bài, thẻ Part 2, nội dung bài đọc', () => {
-  const p = 'The graph below shows the percentage of households with internet access in three countries between 2000 and 2020.';
-  assert.strictEqual(C.ieltsBufKey('ielts_w1', { topic: 'Internet', prompt: p }), C.ieltsBufKey('ielts_w1', { topic: 'Households', prompt: p }));
-  assert.notStrictEqual(C.ieltsBufKey('ielts_w1', { topic: 'Internet', prompt: p }), C.ieltsBufKey('ielts_w1', { topic: 'Internet', prompt: p.replace('three', 'four') }));
+t('Speaking, Reading: khóa theo thẻ Part 2, nội dung bài đọc', () => {
   const s1 = { topic: 'Books', part1: { theme: 'music' }, part2: { title: 'Describe a book you enjoyed reading' } };
   const s2 = { topic: 'Reading', part1: { theme: 'weather' }, part2: { title: 'Describe a book you enjoyed reading.' } };
   const s3 = { topic: 'Books', part1: { theme: 'music' }, part2: { title: 'Describe a library you have visited' } };

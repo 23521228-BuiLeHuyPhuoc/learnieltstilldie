@@ -1,6 +1,6 @@
-// node tests/doc-sau-dang.test.js — 22/12/2026: sáu dạng thêm của Luyện đọc (Yes/No/Not Given, Matching features, Matching sentence
-// endings, Sentence completion, Diagram label, Short answer). Bài mẫu là bài Gemini soạn thật; mỗi phép thử làm hỏng một chỗ rồi xem
-// bộ lọc có bỏ đúng câu đó không.
+// node tests/doc-sau-dang.test.js — 22/12/2026: năm dạng thêm của Luyện đọc (Yes/No/Not Given, Matching features, Matching sentence
+// endings, Sentence completion, Short answer). Bài mẫu là bài Gemini soạn thật; mỗi phép thử làm hỏng một chỗ rồi xem bộ lọc có bỏ
+// đúng câu đó không. Dạng thứ sáu, Diagram label completion, không cho AI soạn nữa vì hình phải là hình thật trong sách.
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
@@ -11,8 +11,8 @@ const FX = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'doc-sau-
 
 let pass = 0;
 function t(name, fn) { try { fn(); pass++; } catch (e) { console.error('✗', name, '\n ', e.message); process.exitCode = 1; } }
-const TYPES = ['ynng', 'match-features', 'endings', 'sentence', 'diagram', 'short'];
-const LIST = { ynng: r => r.ynng, 'match-features': r => r.features.items, endings: r => r.endings.items, sentence: r => r.sentences, diagram: r => r.diagram.gaps, short: r => r.short };
+const TYPES = ['ynng', 'match-features', 'endings', 'sentence', 'short'];
+const LIST = { ynng: r => r.ynng, 'match-features': r => r.features.items, endings: r => r.endings.items, sentence: r => r.sentences, short: r => r.short };
 // Bản sao của bài mẫu sau khi sửa một chỗ
 const mut = (type, fn) => { const r = JSON.parse(JSON.stringify(FX[type])); if (fn) fn(r, LIST[type](r)); return C.ieltsRFromAI(r, type); };
 const N = {}; TYPES.forEach(k => { N[k] = LIST[k](FX[k]).length; });
@@ -35,8 +35,7 @@ t('Thiếu câu chứng cứ, hoặc câu chứng cứ không có trong bài: b�
   TYPES.forEach(k => {
     [undefined, '', 'The mayor opened a new swimming pool next to the old cinema last summer.'].forEach(ev => {
       const s = mut(k, (r, l) => { l[l.length - 1].evidence = ev; });
-      // Hình có chỗ trống không kiểm được thì bỏ cả bài; ynng: câu cuối là Not Given, bài vẫn còn một câu Not Given khác
-      if (k === 'diagram') return assert.strictEqual(s, null, 'hình có nhãn không chứng cứ');
+      // ynng: câu cuối là Not Given, bài vẫn còn một câu Not Given khác
       assert.ok(s, k); assert.strictEqual(s.hunt.length, N[k] - 1, k + ' với chứng cứ ' + JSON.stringify(ev));
     });
     assert.strictEqual(mut(k, (r, l) => { l.forEach((x, i) => { if (i >= 3) x.evidence = ''; }); }), null, k + ': còn 3 câu');
@@ -51,10 +50,9 @@ t('Hai đáp án cùng đúng: AI tự ghi đáp án khác ở "also" thì bỏ 
   });
 });
 
-t('Ba dạng gõ từ: đáp án phải nằm trong câu chứng cứ, đủ ngắn, không lộ trong câu hỏi', () => {
-  ['sentence', 'diagram', 'short'].forEach(k => {
-    // Dạng hình: đáp án sai mà vẫn in lên hình thì người học đọc nhãn sai, nên bỏ cả bài
-    const drop = (why, fn) => { const s = mut(k, fn); assert.strictEqual(k === 'diagram' ? s : s.hunt.length, k === 'diagram' ? null : N[k] - 1, k + ': ' + why); };
+t('Hai dạng gõ từ: đáp án phải nằm trong câu chứng cứ, đủ ngắn, không lộ trong câu hỏi', () => {
+  ['sentence', 'short'].forEach(k => {
+    const drop = (why, fn) => assert.strictEqual(mut(k, fn).hunt.length, N[k] - 1, k + ': ' + why);
     drop('đáp án không có trong bài', (r, l) => { l[0].answer = 'purple balloons'; });
     drop('đáp án có trong bài nhưng ở câu khác', (r, l) => { l[0].answer = l[1].answer; });
     assert.strictEqual(mut(k, (r, l) => { l[0].answer = l[0].evidence.split(' ').slice(0, 5).join(' '); }).hunt.length, N[k] - 1, k + ': quá số từ');
@@ -120,16 +118,10 @@ t('Matching sentence endings: vế sau xáo, dư ít nhất hai vế, hai vế g
   assert.strictEqual(mut('endings', (r, l) => { l[1].ending = l[0].ending; }), null, 'hai câu chung một vế: còn 3 câu nên bỏ cả bài');
 });
 
-t('Diagram: chỗ trống hỏng thì hiện đáp án trên hình; số chỗ trống không khớp thì bỏ cả bài', () => {
-  const s = mut('diagram');
-  assert.strictEqual(s.diagram.parts.length, FX.diagram.diagram.parts.length);
-  s.hunt.forEach(h => { assert.strictEqual(s.diagram.parts.filter(p => p.includes('[' + h.n + ']')).length, 1); assert.ok(h.q.includes('____')); });
-  const b = mut('diagram', (r, l) => { l[4].also = ['foam']; });
-  assert.strictEqual(b.hunt.length, 4);
-  assert.ok(b.diagram.parts.some(p => p.includes(FX.diagram.diagram.gaps[4].answer)) && !b.diagram.parts.some(p => p.includes('[5]')));
-  assert.strictEqual(mut('diagram', r => { r.diagram.parts.push('hidden part made of [6]'); }), null, 'hình có số không ai hỏi');
-  assert.strictEqual(mut('diagram', r => { r.diagram.parts = r.diagram.parts.slice(0, 3); }), null);
-  assert.strictEqual(mut('diagram', r => { r.diagram.kind = 'whatever'; }).diagram.kind, 'layers');
+t('Diagram label completion: không cho AI soạn vì hình phải là hình thật trong sách', () => {
+  assert.strictEqual(C.ieltsRFocusOk('diagram'), '');
+  assert.ok(!Object.keys(C.IELTS_R_FOCUS).includes('diagram') && C.ieltsTypeLabel('reading', 'diagram') === 'Diagram label completion', 'vẫn là một dạng câu của đề thật');
+  assert.ok(!/"diagram"/.test(R.prompt({ n: 1, type: 'diagram', topics: ['Water'], avoid: [] })), 'xin dạng này thì ra bài thường');
 });
 
 t('Chấm câu gõ từ: số viết bằng chữ hay bằng số, gạch nối, chính tả Anh hay Mỹ, a/an/the, quá số từ', () => {
@@ -172,7 +164,7 @@ t('Làm một lượt: câu sai vào hộp ôn đúng dạng, số đo có đủ
 });
 
 t('Yêu cầu soạn: mỗi dạng hỏi đúng khối của mình, có "also", không vượt giới hạn lệnh; bài quá ngắn thì báo để soạn lại', () => {
-  const key = { ynng: '"ynng"', 'match-features': '"features"', endings: '"endings"', sentence: '"sentences"', diagram: '"diagram"', short: '"short"' };
+  const key = { ynng: '"ynng"', 'match-features': '"features"', endings: '"endings"', sentence: '"sentences"', short: '"short"' };
   TYPES.forEach(k => {
     assert.strictEqual(C.ieltsRFocusOk(k), k);
     assert.ok(C.ieltsTypeLabel('reading', k) !== k, k + ' phải là dạng có trong bảng dạng câu Reading');
@@ -189,4 +181,4 @@ t('Yêu cầu soạn: mỗi dạng hỏi đúng khối của mình, có "also", 
   assert.strictEqual(AI.printTimeoutSec('ielts_r_set'), 300); assert.strictEqual(AI.printTimeoutSec('vocab_quiz'), 180);
 });
 
-console.log(process.exitCode ? '' : '✓ ' + pass + ' test sáu dạng đọc đều qua');
+console.log(process.exitCode ? '' : '✓ ' + pass + ' test năm dạng đọc đều qua');

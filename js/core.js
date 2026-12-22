@@ -777,7 +777,8 @@
       pronReview: obj(r.pronReview),   // Đợt 4c: hộp ôn phát âm 'p:<id>'
       // Đợt 5a: bộ bài đọc { [id]: { id, t, title, topic, paras: [{ l, s: [câu] }], words, gist, hunt } }, lượt luyện đọc,
       // hộp ôn 'g:<bộ>:<câu>' (ý chính) và 'h:<bộ>:<câu>' (săn paraphrase)
-      rSets: (() => { const o = {}; Object.values(obj(r.rSets)).forEach(s => { if (s && s.id && Array.isArray(s.paras) && Array.isArray(s.hunt) && Array.isArray(s.gist)) o[s.id] = s; }); return o; })(),
+      // (bỏ bài có hình do web vẽ, diagram: từ 22/12 dạng điền sơ đồ chỉ làm với hình thật trong sách)
+      rSets: (() => { const o = {}; Object.values(obj(r.rSets)).forEach(s => { if (s && s.id && !s.diagram && Array.isArray(s.paras) && Array.isArray(s.hunt) && Array.isArray(s.gist)) o[s.id] = s; }); return o; })(),
       rRuns: Array.isArray(r.rRuns) ? r.rRuns.filter(x => x && x.id && x.set && x.gist && x.hunt).slice(-300) : [],
       rReview: obj(r.rReview),
       // Đợt 5b: thi thử 4 kỹ năng { id, t, day, l, r, w1, w2, s } (id bài làm của từng phần, chưa làm là null)
@@ -1623,11 +1624,12 @@
       add('tu-soan-' + (L ? 'nghe' : 'doc'), ten + ': ' + unit + ' tự soạn, có chữa từng câu', unit, d.own.total, d.own.total - d.own.left, min, kho, { finish: d.own.finish, perDay: share(d.own.left) });
       add('khong-dap-an-' + (L ? 'nghe' : 'doc'), ten + ': ' + unit + ' chưa có đáp án', unit, sum.noKey[0], sum.noKey[1], min, kho, { noKey: true });
     });
+    // Task 1 có hướng dẫn viết theo đề trong sách (mang book) đã nằm trong hàng đề sách, không đếm hai lần
     const W = ieltsBookWSList(st, 'writing', c.books).filter(x => x.use === 'practice');
     [1, 2].forEach(t => add('sach-viet-' + t, 'Viết: đề ' + IELTS_W_TASKS[t].label + ' trong sách', 'bài', W.length, W.filter(x => x.done[t]).length, IELTS_W_TASKS[t].minutes + 10, '#/ielts/ky-nang/viet?tab=kho'));
     const S = ieltsBookWSList(st, 'speaking', c.books).filter(x => x.use === 'practice');
     add('sach-noi', 'Nói: bộ câu hỏi Part 1–3 trong sách', 'bộ', S.length, S.filter(x => x.done[1] && x.done[2] && x.done[3]).length, 20, '#/ielts/ky-nang/noi?tab=kho');
-    const ownW = new Set(st.writing.map(a => a.own).filter(Boolean)), ws = (c.ws && c.ws.writing) || [];
+    const ownW = new Set(st.writing.map(a => a.own).filter(Boolean)), ws = ((c.ws && c.ws.writing) || []).filter(x => !x.book);
     add('tu-soan-viet', 'Viết: bài có hướng dẫn', 'bài', ws.length, ws.filter(x => ownW.has(x.id)).length, 50, '#/ielts/ky-nang/viet?tab=kho');
     const said = new Set(st.sOne.map(x => String(x.id))), ss = (c.ws && c.ws.speaking) || [];
     add('tu-soan-noi', 'Nói: bộ luyện từng câu', 'bộ', ss.length, ss.filter(x => [1, 2, 3].every(p => said.has(x.id + ':' + p + ':0'))).length, 20, '#/ielts/ky-nang/noi?tab=kho');
@@ -1716,6 +1718,56 @@
       return cam[0] || list.find(x => x.use !== 'mock') || null;
     }
     return list[0] || null;
+  }
+  // 22/12/2026: hình của đề Task 1 (biểu đồ, bảng, bản đồ, quy trình) luôn cắt thẳng từ PDF sách, web không vẽ lại và AI không
+  // soạn đề thay. figs là data/ielts/hinh-sach.json: w1[mã đề] = { type, fig }, rieng[mã hình] = { pdf, src, fig }.
+  function ieltsFigEntry(figs, ma) {
+    const own = (o, k) => (o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : null);
+    return own(figs && figs.rieng, ma) || own(figs && figs.w1, ma) || null;
+  }
+  // Dạng của một đề Writing trong sách: Task 1 theo hình đã xem (hinh-sach.json), chưa có thì theo lần AI đọc đề (cache)
+  function ieltsBookWType(ref, task, figs, cache) {
+    const t = Number(task) === 1 ? 1 : 2;
+    const e = t === 1 && figs && figs.w1 ? ieltsFigEntry({ w1: figs.w1 }, ref) : null;
+    if (e && ieltsWType(1, e.type)) return e.type;
+    const w = cache && cache[ref] && cache[ref]['w' + t];
+    return w && ieltsWType(t, w.type) ? w.type : '';
+  }
+  // Đề Writing mà bước kế hoạch mở. o: { type, figs, cache, mode }. → { ref, other: true khi hết đề đúng dạng nên lấy dạng khác }.
+  // Hết đề mới: Task 1 không có đề AI soạn (hình phải là hình thật) nên viết lại đề cũ có band thấp nhất, lâu chưa viết nhất
+  // → { redo: mã bài gốc }; Task 2 trả null để bên gọi dùng đề AI soạn.
+  function ieltsBookWPlan(ielts, task, books, o) {
+    const c = o || {};
+    const t = Number(task) === 1 ? 1 : 2;
+    if (c.mode === 'dau-vao') { const x = ieltsBookWSPick(ielts, 'writing', t, books, 'dau-vao'); return x ? { ref: x.ref } : null; }
+    const open = ieltsBookWSList(ielts, 'writing', books).filter(x => x.use !== 'old' && !x.reserved && !x.done[t]);
+    const hit = c.type ? open.find(x => ieltsBookWType(x.ref, t, c.figs, c.cache) === c.type) : open[0];
+    if (hit) return { ref: hit.ref };
+    if (t !== 1) return null;
+    if (open.length) return { ref: open[0].ref, other: true };
+    const list = ieltsWSList(ielts, 'writing').filter(a => Number(a.task) === 1);
+    const roots = list.filter(a => !a.redoOf).map(a => {
+      const tries = list.filter(x => x.id === a.id || x.redoOf === a.id).sort((x, y) => (Number(y.t) || 0) - (Number(x.t) || 0));
+      const last = tries.find(x => x.result && ieltsIsBand(x.result.band));
+      return { id: a.id, type: a.type, band: last ? Number(last.result.band) : 0, t: Number(tries[0].t) || 0 };
+    }).sort((x, y) => x.band - y.band || x.t - y.t);
+    const r = roots.find(x => !c.type || x.type === c.type) || roots[0];
+    return r ? { redo: r.id } : null;
+  }
+  // Khung đoạn của bài viết có hướng dẫn: Task 2 theo dạng đề; Task 1 bản đồ, quy trình có khung riêng vì không có số liệu để so sánh
+  function ieltsGuideFrames(frames, p) {
+    const f = frames && typeof frames === 'object' ? frames : {};
+    const x = Number(p.task) === 1 ? f['1-' + p.type] || f['1'] : f[p.type];
+    return Array.isArray(x) ? x : [];
+  }
+  // Bài viết có hướng dẫn còn mới: chưa làm; bài theo đề trong sách (book) thì sách phải có trên máy và Task đó chưa viết
+  function ieltsGuideFresh(ielts, list, books) {
+    const st = normalizeIelts(ielts);
+    const all = Array.isArray(list) ? list : [];
+    const used = new Set(st.writing.map(a => a.own).filter(Boolean));
+    const book = {};
+    if (all.some(p => p && p.book)) ieltsBookWSList(st, 'writing', books).forEach(x => { book[x.ref] = x; });
+    return all.filter(p => p && !used.has(p.id) && (!p.book || (!!book[p.book] && !book[p.book].done[Number(p.task)])));
   }
   // Đường dẫn bước kế hoạch Writing/Speaking: trang đề trong sách tự mở đề kế tiếp (de=tiep) hoặc đề đầu vào (de=dau-vao)
   function ieltsWSPlanHref(kind, unit, opt) {
@@ -2274,8 +2326,6 @@
       ],
     },
   };
-  // Dạng Task 1 mà AI soạn được đề có số liệu để web vẽ lại (map, process cần hình trong sách)
-  const IELTS_W1_AI_TYPES = ['line', 'bar', 'pie', 'table', 'mixed'];
   const IELTS_W_CRITERIA = [
     { key: 'ta', label: 'Task Achievement / Task Response', short: 'TA/TR' },
     { key: 'cc', label: 'Coherence and Cohesion', short: 'CC' },
@@ -3260,22 +3310,22 @@
     headings: { label: 'Matching headings', min: 4 },
     summary: { label: 'Summary completion', min: 4 },
     mcq: { label: 'Multiple choice', min: 3 },
-    // 22/12/2026: sáu dạng còn lại của đề Reading Academic (ielts.org, mục Types of question)
+    // 22/12/2026: năm dạng nữa của đề Reading Academic (ielts.org, mục Types of question). Diagram label completion không có ở đây:
+    // hình phải là hình thật nên dạng đó luyện bằng đề trong sách (Kho đề, lọc theo dạng).
     ynng: { label: 'Yes/No/Not Given', min: 4 },
     'match-features': { label: 'Matching features', min: 4 },
     endings: { label: 'Matching sentence endings', min: 4 },
     sentence: { label: 'Sentence completion', min: 4 },
-    diagram: { label: 'Diagram label completion', min: 4 },
     short: { label: 'Short-answer questions', min: 4 },
   };
   const IELTS_R_HUNT_LABEL = {
     tfng: 'True/False/Not Given', match: 'Đoạn nào chứa thông tin', heading: 'Matching headings', summary: 'Summary completion', mcq: 'Multiple choice',
-    ynng: 'Yes/No/Not Given', feature: 'Matching features', ending: 'Matching sentence endings', sentence: 'Sentence completion', diagram: 'Diagram label completion', short: 'Short-answer questions',
+    ynng: 'Yes/No/Not Given', feature: 'Matching features', ending: 'Matching sentence endings', sentence: 'Sentence completion', short: 'Short-answer questions',
   };
   const IELTS_R_YNNG = { yes: 'Y', y: 'Y', no: 'N', n: 'N', 'not given': 'NG', ng: 'NG', notgiven: 'NG' };
   const IELTS_R_YNNG_LABEL = { Y: 'Yes', N: 'No', NG: 'Not Given' };
   // Các dạng gõ từ lấy trong bài
-  const IELTS_R_GAP_TYPES = ['summary', 'sentence', 'diagram', 'short'];
+  const IELTS_R_GAP_TYPES = ['summary', 'sentence', 'short'];
   function ieltsRIsGap(h) { return !!h && IELTS_R_GAP_TYPES.includes(h.type); }
   // Độ dài một bài: ielts.org ghi ba bài dài tổng cộng 2.150–2.750 từ, tức khoảng 717–917 từ một bài. Bài AI soạn hụt quá 10% thì bỏ.
   const IELTS_R_WORDS = { lo: 750, hi: 900, min: 645 };
@@ -3286,7 +3336,6 @@
   function ieltsBufKey(kind, it) {
     if (!it || typeof it !== 'object') return '';
     if (kind === 'ielts_w2') return normalizeText(it.question);
-    if (kind === 'ielts_w1') return normalizeText(it.prompt);
     if (kind === 'ielts_s_set') return it.part2 && typeof it.part2 === 'object' ? normalizeText(it.part2.title) : '';
     if (kind === 'ielts_r_set') {
       // Bài đã qua ieltsRFromAI có paras [{ l, s: [câu] }]; dữ liệu thô của AI có paragraphs [chuỗi]
@@ -3539,26 +3588,6 @@
         return Object.assign({ type: fx }, g);
       }).filter(Boolean)));
       return out(list, fx === 'short' ? 'q' : 'n', { limit });
-    }
-    if (fx === 'diagram') {
-      // Hình vẽ từ danh sách bộ phận: layers = mặt cắt từ trên xuống, system = các bộ phận nối nhau theo chiều đi
-      const d = r.diagram && typeof r.diagram === 'object' ? r.diagram : {};
-      const limit = limitOf(d.limit, 2);
-      const parts = arrOf(d.parts).map(x => str(x && typeof x === 'object' ? x.label || x.text : x)).filter(Boolean);
-      const whole = parts.join('\n');
-      const list = [];
-      if (parts.length < 4 || parts.length > 9 || parts.some(t => (t.match(/\[\d+\]/g) || []).length > 1)) return null;
-      arrOf(d.gaps).forEach(x => {
-        const n = Number(x && x.n), mark = '[' + n + ']';
-        if (!Number.isInteger(n) || n < 1 || whole.split(mark).length !== 2) return;
-        const g = gap(x, parts.find(t => t.includes(mark)).replace(mark, '____'), limit);
-        if (g && !list.some(h => rNorm(h.ans) === rNorm(g.ans))) list.push(Object.assign({ type: 'diagram', n }, g));
-      });
-      // Chỗ trống bị loại thì hiện đáp án luôn trên hình, nhưng chỉ khi câu chứng cứ có đúng chữ đó. Không thì hình ghi sai nên bỏ cả bài.
-      const proven = x => { const a = str(x && x.answer).replace(/[.;:,]+$/, ''); return a && ieltsRFindSents(sents, x.evidence).some(i => has(sents[i], a)) ? a : ''; };
-      const shown = parts.map(t => t.replace(/\[(\d+)\]/, (m, k) => { if (list.some(h => h.n === Number(k))) return m; const x = arrOf(d.gaps).find(y => Number(y && y.n) === Number(k)); return proven(x) || '[?]'; }));
-      if (shown.some(t => t.includes('[?]'))) return null;
-      return out(list.sort((a, b) => a.n - b.n), 'd', { diagram: { kind: d.kind === 'system' ? 'system' : 'layers', title: str(d.title), parts: shown, limit } });
     }
     return null;
   }
@@ -4722,17 +4751,6 @@
       }
     });
     return out;
-  }
-  // Đề luyện Task 1 do AI soạn: kiểm số liệu đủ để vẽ (mỗi chuỗi đúng số nhãn, số hợp lệ)
-  function ieltsChartOk(ch) {
-    if (!ch || typeof ch !== 'object') return false;
-    const kinds = ['line', 'bar', 'pie', 'table'];
-    if (!kinds.includes(ch.kind)) return false;
-    const labels = Array.isArray(ch.labels) ? ch.labels : [];
-    const series = Array.isArray(ch.series) ? ch.series : [];
-    if (labels.length < 2 || labels.length > 12 || !series.length || series.length > 6) return false;
-    return series.every(s => s && typeof s.name === 'string' && Array.isArray(s.values) && s.values.length === labels.length &&
-      s.values.every(v => Number.isFinite(v) && (ch.kind === 'table' || v >= 0)));
   }
 
   // ---------------- Kế hoạch hằng ngày & Bật/tắt track (đợt H, mục 5 & mục 7) ----------------
@@ -6287,9 +6305,10 @@
     if (part.lines) return (q.ev || []).map(i => part.lines[i] && part.lines[i][1]).filter(Boolean);
     return [q.ev, q.ev2].filter(Boolean).map(([l, i]) => { const p = part.paras.find(x => x.l === l); return p && p.s[i]; }).filter(Boolean);
   }
+  // Hình của nhóm câu bản đồ, sơ đồ (22/12/2026): fig { ma, alt } trỏ tới hình cắt từ PDF sách trong hinh-sach.json (o.figs), không tự vẽ.
   function validateOwnTest(test, o) {
     const errs = [];
-    const voices = (o && o.voices) || null;
+    const voices = (o && o.voices) || null, figs = (o && o.figs) || null;
     if (!test || !test.id || !IELTS_SKILLS[test.skill] || !Array.isArray(test.parts)) return ['thiếu id, skill hoặc parts'];
     const types = new Set((IELTS_TYPES[test.skill] || []).map(x => x.id));
     const letters = n => Array.from({ length: n }, (_, i) => String.fromCharCode(65 + i));
@@ -6306,11 +6325,12 @@
         if (!types.has(g.type)) errs.push(lb + ': dạng lạ ' + g.type);
         if (!g.ins) errs.push(lb + ': nhóm ' + g.from + ' thiếu lời dặn');
         const nums = g.qs.map(q => q.n);
-        if (g.type === 'diagram') {
-          const mk = ((g.dia && g.dia.marks) || []).map(m => m[0]);
-          if (mk.slice().sort((a, b) => a - b).join() !== nums.join()) errs.push(lb + ': sơ đồ chưa đánh số đúng các câu ' + g.from + '–' + g.to);
-          g.qs.forEach(q => { if (!String(q.q).includes('{' + q.n + '}')) errs.push('câu ' + q.n + ': chú thích sơ đồ thiếu chỗ trống'); });
+        if (g.map || g.dia) errs.push(lb + ': nhóm ' + g.from + ' có hình tự vẽ, phải dùng hình trong PDF sách (fig)');
+        if (g.type === 'map' || g.type === 'diagram' || g.fig) {
+          if (!g.fig || !g.fig.ma || !String(g.fig.alt || '').trim()) errs.push(lb + ': nhóm ' + g.from + ' thiếu hình trong sách (fig.ma, fig.alt)');
+          else if (figs && !ieltsFigEntry(figs, g.fig.ma)) errs.push(lb + ': hình ' + g.fig.ma + ' không có trong hinh-sach.json');
         }
+        if (g.type === 'map' && !(g.letters && g.letters.length) && !(g.box && g.box.length)) errs.push(lb + ': nhóm ' + g.from + ' thiếu các chữ cái để chọn');
         if (nums[0] !== g.from || nums[nums.length - 1] !== g.to) errs.push(lb + ': nhóm ' + g.from + '–' + g.to + ' không khớp số câu');
         if (g.body) { const inBody = [...g.body.join(' ').matchAll(/\{(\d+)\}/g)].map(m => +m[1]); if (inBody.join() !== nums.join()) errs.push(lb + ': chỗ trống trong bài tóm tắt không khớp câu ' + g.from + '–' + g.to); }
         g.qs.forEach(q => {
@@ -6323,7 +6343,7 @@
           const text = flat(ev.join(' '));
           if (!Array.isArray(q.pair) || q.pair.length !== 2) errs.push(ql + ': thiếu cặp diễn đạt');
           else if (g.type !== 'map') q.pair[1].split('…').map(flat).filter(Boolean).forEach(f => { if (!text.includes(f)) errs.push(ql + ': cụm "' + f + '" không có trong dẫn chứng'); });
-          const opts = g.type === 'mcq' ? letters(q.opts.length) : g.type === 'headings' ? ROMANS.slice(0, g.box.length) : g.type === 'match-info' ? g.letters : g.type === 'map' ? g.letters : g.box ? letters(g.box.length) : g.type === 'tfng' ? ['TRUE', 'FALSE', 'NOT GIVEN'] : g.type === 'ynng' ? ['YES', 'NO', 'NOT GIVEN'] : null;
+          const opts = g.type === 'mcq' ? letters(q.opts.length) : g.type === 'headings' ? ROMANS.slice(0, g.box.length) : g.type === 'match-info' ? g.letters : g.type === 'map' && g.letters ? g.letters : g.box ? letters(g.box.length) : g.type === 'tfng' ? ['TRUE', 'FALSE', 'NOT GIVEN'] : g.type === 'ynng' ? ['YES', 'NO', 'NOT GIVEN'] : null;
           if (opts) {
             if (!opts.includes(q.a)) errs.push(ql + ': đáp án ' + q.a + ' ngoài danh sách');
             Object.keys(q.trap || {}).forEach(k => { if (!opts.includes(k) || k === q.a) errs.push(ql + ': bẫy ' + k + ' không hợp lệ'); });
@@ -6635,19 +6655,20 @@
     return out;
   }
   // Đề Viết, Nói trong sách thành danh sách như Nghe, Đọc: mỗi Test một dòng, mỗi Task hoặc Part một nút.
-  // cache: đề AI đã đọc { [ref]: { w1, w2, s1, s2, s3 } }. → [{ ref, name, book, use, reserved, old, done, units: [{ u, label, done, note, href }] }]
-  function ieltsBankWSRows(ielts, skill, books, cache) {
+  // cache: đề AI đã đọc { [ref]: { w1, w2, s1, s2, s3 } }; figs: hinh-sach.json, để biết dạng Task 1 mà không cần AI đọc.
+  // → [{ ref, name, book, use, reserved, old, done, units: [{ u, label, done, note, type, href }] }]
+  function ieltsBankWSRows(ielts, skill, books, cache, figs) {
     const W = skill === 'writing';
     const st = normalizeIelts(ielts);
     const read = cache && typeof cache === 'object' ? cache : {};
     return ieltsBookWSList(st, W ? 'writing' : 'speaking', books).map(x => {
       const it = read[x.ref] || {};
       const note = u => {
-        if (W) { const w = it['w' + u]; const t = w && w.type ? ieltsWType(u, w.type) : null; return t ? t.label : ''; }
+        if (W) { const t = ieltsWType(u, ieltsBookWType(x.ref, u, figs, read)); return t ? t.label : ''; }
         return u === 1 ? (it.s1 && it.s1.topic) || '' : u === 2 ? (it.s2 && it.s2.title) || '' : ((it.s3 && it.s3.topics) || []).join(', ');
       };
       const units = (W ? [1, 2] : [1, 2, 3]).map(u => ({
-        u, label: (W ? 'Task ' : 'Part ') + u, done: !!x.done[u], note: note(u), type: W ? ((it['w' + u] || {}).type || '') : '',
+        u, label: (W ? 'Task ' : 'Part ') + u, done: !!x.done[u], note: note(u), type: W ? ieltsBookWType(x.ref, u, figs, read) : '',
         href: '#/ielts/' + (W ? 'writing/lam?task=' : 'speaking/lam?part=') + u + '&nguon=sach&de=' + encodeURIComponent(x.ref),
       }));
       return { ref: x.ref, name: x.name, book: x.bookNum ? 'Cambridge ' + x.bookNum : (x.old ? 'Cambridge ' + ieltsBookNum(x.name) : x.book || 'Sách khác'), use: x.use, reserved: !!x.reserved, old: x.use === 'old', level: x.level || null, done: units.every(y => y.done), units };
@@ -6720,9 +6741,8 @@
     const rv = ieltsWSReviewList(st, k).find(x => x.skill === skill);
     if (rv) return { kind: 'lai', label: skill === 'writing' ? 'Viết lại một đề cũ' : 'Nói lại một đề cũ', why: rv.title, href: rv.href };
     if (skill === 'writing') {
-      const used = new Set(st.writing.map(a => a.own).filter(Boolean));
       const t = ieltsNextWritingTask(st);
-      const list = ((c.ws && c.ws.writing) || []).filter(x => !used.has(x.id));
+      const list = ieltsGuideFresh(st, c.ws && c.ws.writing, c.books);
       const p = list.find(x => x.task === t) || list[0];
       if (p) return { kind: 'hoc', label: 'Viết có hướng dẫn: Task ' + p.task, why: p.topic, href: '#/ielts/viet/huong-dan/' + encodeURIComponent(p.id) };
       return { kind: 'hoc', label: 'Viết một bài mới', why: 'Đề trong sách luyện', href: ieltsWSPlanHref('writing', t) };
@@ -6789,21 +6809,24 @@
     return Object.assign({}, st, { sOne: st.sOne.filter(x => x.id !== o.id).concat([Object.assign({}, old, { q: o.q, part: o.part, tries })]).slice(-120) });
   }
 
-  // Kiểm đề Writing, bộ câu hỏi Speaking tự soạn và file khóa học. Trả mảng lỗi.
-  function validateOwnWS(d) {
-    const errs = [], ids = new Set();
+  // Kiểm đề Writing, bộ câu hỏi Speaking tự soạn và file khóa học. Trả mảng lỗi. Task 1 có hướng dẫn đi theo đề trong sách:
+  // book là mã đề, lời đề và hình lấy từ PDF trên máy người học nên file này không mang prompt hay số liệu. figs: hinh-sach.json.
+  function validateOwnWS(d, figs) {
+    const errs = [], ids = new Set(), books = new Set();
     const str = x => typeof x === 'string' && x.trim().length > 0;
     const uniq = x => { if (!str(x.id) || ids.has(x.id)) errs.push((x.id || '?') + ': thiếu hoặc trùng id'); ids.add(x.id); };
     const frames = (d && d.frames) || {};
     ((d && d.writing) || []).forEach(w => {
       uniq(w);
       if (!ieltsWType(w.task, w.type)) errs.push(w.id + ': dạng đề lạ ' + w.type);
-      if (!str(w.prompt) || !str(w.topic)) errs.push(w.id + ': thiếu đề');
+      if (!str(w.topic) || (w.task === 2 && !str(w.prompt))) errs.push(w.id + ': thiếu đề');
       if (!Array.isArray(w.ask) || w.ask.length < 2 || !str(w.trap)) errs.push(w.id + ': thiếu phần phân tích đề');
-      if (!Array.isArray(frames[w.task === 1 ? '1' : w.type])) errs.push(w.id + ': thiếu khung đoạn');
+      if (!ieltsGuideFrames(frames, w).length) errs.push(w.id + ': thiếu khung đoạn');
       if (w.task === 1) {
-        if (!Array.isArray(w.charts) || !w.charts.length || !w.charts.every(ieltsChartOk)) errs.push(w.id + ': biểu đồ không hợp lệ');
-        else w.charts.filter(x => x.kind === 'pie').forEach(x => x.series.forEach(s => { if (Math.abs(s.values.reduce((a, b) => a + b, 0) - 100) > 0.5) errs.push(w.id + ': biểu đồ tròn không đủ 100%'); }));
+        if (w.charts || w.prompt) errs.push(w.id + ': Task 1 lấy lời đề và hình từ sách (book), không tự soạn số liệu hay chép đề');
+        if (!str(w.book) || !str(w.bookName) || books.has(w.book)) errs.push(w.id + ': thiếu hoặc trùng đề trong sách (book, bookName)');
+        else if (figs && ieltsBookWType(w.book, 1, figs) !== w.type) errs.push(w.id + ': ' + w.book + ' chưa có hình hoặc khác dạng trong hinh-sach.json');
+        books.add(w.book);
         if (!Array.isArray(w.key) || w.key.length < 2) errs.push(w.id + ': thiếu đặc điểm chính');
       } else if (!Array.isArray(w.ideas) || w.ideas.length < 4 || w.ideas.some(x => x.length !== 3 || !x.every(str))) errs.push(w.id + ': thiếu gợi ý ý tưởng');
     });
@@ -15046,7 +15069,7 @@
 
   const Core = {
     dayKey, parseDay, addDays, diffDays, weekKey, hashStr, rng, shuffle,
-    IELTS_TOPICS, IELTS_W_TASKS, IELTS_W1_AI_TYPES, IELTS_W_CRITERIA, IELTS_S_CRITERIA, IELTS_S_PARTS, ieltsTopic, ieltsWType, ieltsCriteriaBand, ieltsWritingBand, ieltsWordCheck, ieltsWSQuality, ieltsWSList, ieltsWSFind, ieltsWSAdd, ieltsWSUpdate, ieltsWSSetResult, ieltsWSLabel, ieltsWSReviewList, ieltsWSReviewBoxes, ieltsWSStats, ieltsNextWritingTask, ieltsNextSpeakingPart, ieltsSpeechTotals, ieltsSpeechTrend, IELTS_S_MUST_FIX, ieltsClipAround, ieltsSpeakingMustFix, ieltsSpeakingUpgrade, IELTS_S_SESSIONS, ieltsSMockAdd, ieltsSMockFind, ieltsSMockResult, ieltsSMockThisWeek, IELTS_NGHE_MODES, IELTS_NGHE_DAILY, IELTS_NGHE_BATCH, IELTS_SENT_DAILY, ieltsRedoPick, ieltsNgheNormClip, ieltsSegmentWords, ieltsPickCuts, ieltsDictTokens, ieltsSpellKey, ieltsDictDiff, ieltsNgheQuality, ieltsNgheSaveClip, ieltsNgheRemoveClip, ieltsNgheRecord, ieltsNgheReviewList, ieltsNgheBoxes, ieltsNgheStats, IELTS_PRON_ENDINGS, ieltsPronEndingRule, ieltsPronRecord, ieltsPronReviewList, ieltsPronBoxes, ieltsPronPick, ieltsPronStats, ieltsChartOk,
+    IELTS_TOPICS, IELTS_W_TASKS, IELTS_W_CRITERIA, IELTS_S_CRITERIA, IELTS_S_PARTS, ieltsTopic, ieltsWType, ieltsCriteriaBand, ieltsWritingBand, ieltsWordCheck, ieltsWSQuality, ieltsWSList, ieltsWSFind, ieltsWSAdd, ieltsWSUpdate, ieltsWSSetResult, ieltsWSLabel, ieltsWSReviewList, ieltsWSReviewBoxes, ieltsWSStats, ieltsNextWritingTask, ieltsNextSpeakingPart, ieltsSpeechTotals, ieltsSpeechTrend, IELTS_S_MUST_FIX, ieltsClipAround, ieltsSpeakingMustFix, ieltsSpeakingUpgrade, IELTS_S_SESSIONS, ieltsSMockAdd, ieltsSMockFind, ieltsSMockResult, ieltsSMockThisWeek, IELTS_NGHE_MODES, IELTS_NGHE_DAILY, IELTS_NGHE_BATCH, IELTS_SENT_DAILY, ieltsRedoPick, ieltsNgheNormClip, ieltsSegmentWords, ieltsPickCuts, ieltsDictTokens, ieltsSpellKey, ieltsDictDiff, ieltsNgheQuality, ieltsNgheSaveClip, ieltsNgheRemoveClip, ieltsNgheRecord, ieltsNgheReviewList, ieltsNgheBoxes, ieltsNgheStats, IELTS_PRON_ENDINGS, ieltsPronEndingRule, ieltsPronRecord, ieltsPronReviewList, ieltsPronBoxes, ieltsPronPick, ieltsPronStats,
     IELTS_R_TFNG_LABEL, ieltsRSplit, ieltsRFindSents, ieltsRFromAI, ieltsRSents, ieltsRWpm, ieltsRHuntCheck, ieltsRQuality, ieltsRSaveSet, ieltsRRecordRun, ieltsRReviewList, ieltsRReviewRecord, ieltsRBoxes, ieltsRStats,
     IELTS_FM_SLOTS, ieltsFMFilled, ieltsFMFind, ieltsFMOpen, ieltsFMStart, ieltsFMAttach, ieltsFMResult, ieltsFMDue,
     IELTS_RT, ieltsRTValid, ieltsRTPhases, ieltsRTCandidates, ieltsRTPick, ieltsRTStart, ieltsRTAudioEnd, ieltsRTDeadline, ieltsRTAudioPos, ieltsRTWTab, ieltsRTSubmit, ieltsRTAdvance, ieltsRTBlank, ieltsRTTrim, ieltsRTStop, ieltsRTWCandidates, ieltsRTPickW, ieltsRTToGrade, ieltsRTWritingAtts, ieltsFMReport,
@@ -15059,7 +15082,7 @@
     ieltsKeyPart, ieltsAttemptKey, ieltsRegrade, ieltsRTSubmitted,
     ieltsSentReviewItems, ieltsSentReviewList, ieltsSentReviewRecord, ieltsSentReviewBoxes, IELTS_SKILLS, IELTS_BAND_ANCHORS, ieltsBandFromRaw, ieltsIsBand, ieltsBandText, ieltsOverall, IELTS_TYPES, IELTS_CAUSES, ieltsTypeLabel, ieltsCausesFor, ieltsNorm, ieltsKeyVariants, ieltsAnswerOk, ieltsParseKey, ieltsKeyText, ieltsTypesFromRanges, ieltsRangesFromTypes, ieltsTypesPages, ieltsTypeQueue, ieltsTypePick, ieltsTypeWeakSecs, ieltsRoadmapLrTask, ieltsAttemptTypeStats, ieltsGrade, ieltsTestId, normalizeIelts, ieltsSectionSpec, IELTS_FM_MIN_BOOK, IELTS_PLAN_MIN_BOOK, ieltsBookNum, ieltsBookUse, ieltsSaveLibraryItem, ieltsDeleteLibraryItem, ieltsToggleStrategyRead, ieltsGuessAudio,
     ieltsTestNumOf, ieltsCanonTest, ieltsKeyPages, ieltsPrintOffset, ieltsCamFiles, ieltsAutoLibrary, ieltsAttemptSections, ieltsDoneSections,
-    ieltsPracticeTests, ieltsPracticeQueue, ieltsBaselinePick, ieltsPoolStats, ieltsTrackLabel, IELTS_LR_DOSE, ieltsLRDose, ieltsLRDoseText, ieltsAudioUse, ieltsBookRef, ieltsBookWSList, ieltsBookWSNext, ieltsBookWSPick, ieltsWSPlanHref, ieltsOfficialSamples, ieltsToggleOfficialDone, ieltsOfficialProgress, ieltsOfficialIsDone, ieltsDupRels, ieltsKeyNotes, ieltsManifestTests, ieltsOfficialAudioSid,
+    ieltsPracticeTests, ieltsPracticeQueue, ieltsBaselinePick, ieltsPoolStats, ieltsTrackLabel, IELTS_LR_DOSE, ieltsLRDose, ieltsLRDoseText, ieltsAudioUse, ieltsBookRef, ieltsBookWSList, ieltsBookWSNext, ieltsBookWSPick, ieltsFigEntry, ieltsBookWType, ieltsBookWPlan, ieltsGuideFrames, ieltsGuideFresh, ieltsWSPlanHref, ieltsOfficialSamples, ieltsToggleOfficialDone, ieltsOfficialProgress, ieltsOfficialIsDone, ieltsDupRels, ieltsKeyNotes, ieltsManifestTests, ieltsOfficialAudioSid,
     IELTS_SHELF_AREAS, IELTS_SHELF_ROLE, ieltsShelf, ieltsShelfSetPage,
     IELTS_UNIT_RATES, ieltsUnitId, ieltsUnitHref, ieltsUnitFind, ieltsUnitGuide, ieltsBookShort, ieltsGuideName, ieltsGuidePick, ieltsOfficialTopic, ieltsOfficialSets, ieltsUnitRecord, ieltsUnitReviewList, ieltsUnitStats, ieltsUnitBoxes, ieltsAttemptBand, ieltsRecordAttempt, ieltsSetCause, ieltsStats, ieltsReadiness, ieltsNextSkill, ieltsReviewId, ieltsReviewList, ieltsReviewRecord, ieltsReviewBoxes,
     BOX_DAYS, IVL_LADDER, KNOWN_PASS_IVL, dueSplit, VOCAB_MIN_DEFAULT, KNOWN_CHECK_CAP, addRecallTally, recallRate, expectedReviews, vocabBudgetPlan, vocabPlanFor, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, ALBUM_TITLE_RULES, albumTitle, levelMixLabel, wordLevelLabel, TECH_ALBUM_KEY, VOCAB_SCOPES, isTechWord, wordMatchesAlbum, normVocabScope, isTechScope, isNewWord, isLearnedWord, learnedWords, isNotNeededWord, isPendingNewWord, techOrderFromAlbums, newWordsList, notNeededList, vocabPool, isDue, dueList, review, setWordBox, wordBoxFilter, pageList, dictationOutcome, dictationQueue, dictationQueueForScope, dictationKeyAction, vocabStats, vocabStatsForScope, pickWords, pickWordsForScope, localMcq, hardWords, hardWordsForScope, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, encodeWav16, CARD_STALE_DAYS, cardStale,

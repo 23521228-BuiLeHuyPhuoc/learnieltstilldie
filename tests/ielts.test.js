@@ -315,13 +315,6 @@ t('ieltsNextWritingTask / ieltsNextSpeakingPart', () => {
   assert.strictEqual(C.ieltsNextSpeakingPart(sp), 1);
 });
 
-t('ieltsChartOk: đủ nhãn, số liệu khớp số nhãn', () => {
-  assert.strictEqual(C.ieltsChartOk({ kind: 'line', labels: ['2000', '2010'], series: [{ name: 'A', values: [1, 2] }] }), true);
-  assert.strictEqual(C.ieltsChartOk({ kind: 'line', labels: ['2000', '2010'], series: [{ name: 'A', values: [1] }] }), false);
-  assert.strictEqual(C.ieltsChartOk({ kind: 'map', labels: ['a', 'b'], series: [{ name: 'A', values: [1, 2] }] }), false);
-  assert.strictEqual(C.ieltsChartOk({ kind: 'pie', labels: ['a', 'b'], series: [{ name: 'A', values: [1, 'x'] }] }), false);
-  assert.strictEqual(C.ieltsChartOk({ kind: 'pie', labels: ['a', 'b'], series: [{ name: 'A', values: [-5, 105] }] }), false);
-});
 
 t('Kế hoạch ngày có bước IELTS Writing và Speaking; Ôn tập đếm cả bài W/S cần làm lại', () => {
   const settings = { enabledTracks: C.DEFAULT_ENABLED_TRACKS };

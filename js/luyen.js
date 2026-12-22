@@ -27,8 +27,12 @@ window.TramLuyen = function (K) {
   const banks = () => load('data/ielts/bai-va.json').then(d => d.banks);
   async function testOf(id) {
     const x = (await index()).tests.find(t => t.id === id);
-    return x ? load('data/ielts/tu-soan/' + x.file) : null;
+    if (!x) return null;
+    const [t, f] = await Promise.all([load('data/ielts/tu-soan/' + x.file), K.figs()]);
+    FIGS = f || {};
+    return t;
   }
+  let FIGS = {};   // data/ielts/hinh-sach.json: hình của đề nằm ở trang nào trong PDF sách
   let typesCache = null;
   const typesOf = () => (typesCache ? Promise.resolve(typesCache) : api('/ielts/book-read?kind=types').then(r => (typesCache = r.cache || {})).catch(() => ({})));
   const isLR = sk => sk === 'listening' || sk === 'reading';
@@ -40,8 +44,8 @@ window.TramLuyen = function (K) {
     const scan = tab === 'kho' && K.scan ? K.scan().catch(() => null) : null;
     let late = false;
     const quick = scan && Promise.race([scan, new Promise(f => setTimeout(() => { late = true; f(null); }, 1200))]);
-    const [ix, ws, cs, tc, books, read] = await Promise.all([index(), wsData(), courses(), isLR(skill) ? typesOf() : {}, quick, full ? wsRead() : {}]);
-    return { today: today(), index: ix, ws, course: cs[skill] || [], typesCache: tc, settings: K.settings ? K.settings() : {}, books: books && books.length ? books : undefined, read, late: late && !books ? scan : null };
+    const [ix, ws, cs, tc, books, read, figs] = await Promise.all([index(), wsData(), courses(), isLR(skill) ? typesOf() : {}, quick, full ? wsRead() : {}, skill === 'writing' ? K.figs() : {}]);
+    return { today: today(), index: ix, ws, course: cs[skill] || [], typesCache: tc, settings: K.settings ? K.settings() : {}, books: books && books.length ? books : undefined, read, figs, late: late && !books ? scan : null };
   }
   // Chạy phần bất đồng bộ; người học đã sang trang khác thì bỏ
   async function guard(f) {
@@ -259,11 +263,8 @@ window.TramLuyen = function (K) {
   const ownHistHtml = max => st().ownRuns.slice().sort((a, b) => b.t - a.t).slice(0, max || 15).map(ownHistItem).map(histRow).join('');
 
   // ---------- Viết, Nói ----------
-  const ownUsed = ie => new Set(ie.writing.map(a => a.own).filter(Boolean));
-  function ownPrompt(ie, ws, task, types) {
-    const used = ownUsed(ie);
-    return ws.writing.find(p => p.task === task && !used.has(p.id) && (!types || !types.length || types.includes(p.type))) || null;
-  }
+  // Bài viết có hướng dẫn chưa làm. Task 1 đi theo một đề trong sách nên sách phải có trên máy và đề đó chưa viết.
+  const ownPrompt = (ie, ctx, task, types) => C.ieltsGuideFresh(ie, ctx.ws.writing, ctx.books).find(p => p.task === task && (!types || !types.length || types.includes(p.type))) || null;
   const saidN = (ie, setId, part) => ie.sOne.filter(x => x.id.startsWith(setId + ':' + part + ':')).length;
   const sayTotal = part => (part === 2 ? 1 : 4);
   const nextSaySet = (ie, ws, part) => ws.speaking.find(s => saidN(ie, s.id, part) < sayTotal(part)) || ws.speaking[0];
@@ -278,7 +279,7 @@ window.TramLuyen = function (K) {
     const href = l => (W ? '#/ielts/writing/bai-hoc/' : '#/ielts/speaking/bai-hoc/') + encodeURIComponent(l);
     const html = ctx.course.map((m, i) => {
       const s = C.ieltsWSModuleState(m, ie, skill), b = STATE_BADGE[s.state];
-      const p = W ? ownPrompt(ie, ctx.ws, m.task, m.wtypes) : null;
+      const p = W ? ownPrompt(ie, ctx, m.task, m.wtypes) : null;
       const act = W ? (p ? `<a class="btn" href="#/ielts/viet/huong-dan/${encodeURIComponent(p.id)}">${I('play')}Viết có hướng dẫn</a>` : `<a class="btn" href="#/ielts/writing/lam?task=${m.task}${m.wtypes.length ? '&type=' + m.wtypes[0] : ''}&nguon=sach">${I('play')}Viết đề sách</a>`)
         : `<a class="btn" href="#/ielts/noi/cau/${encodeURIComponent(nextSaySet(ie, ctx.ws, m.part).id)}?part=${m.part}">${I('mic')}Nói từng câu</a>`;
       return `<article class="ly-mod"><span class="ly-mod-n">${i + 1}</span><div class="ly-mod-b"><div class="ly-mod-h"><h2>${esc(m.title)}</h2><span class="badge ${b[0]}">${b[1]}</span></div>
@@ -291,12 +292,11 @@ window.TramLuyen = function (K) {
   function wTypesTab(ie, ctx) {
     const block = task => `<div class="section-title">Task ${task}: ${task === 1 ? '20 phút, ít nhất 150 chữ' : '40 phút, ít nhất 250 chữ, chiếm 2/3 điểm'}</div><div class="card ly-types">${C.IELTS_W_TASKS[task].types.map(t => {
       const s = C.ieltsWSModuleState({ task, wtypes: [t.id] }, ie, 'writing');
-      const p = ownPrompt(ie, ctx.ws, task, [t.id]);
-      const ai = task === 2 || C.IELTS_W1_AI_TYPES.includes(t.id);
+      const p = ownPrompt(ie, ctx, task, [t.id]);
       return `<div class="ly-type is-2"><div class="ly-type-n"><b>${esc(t.label)}</b><span class="small muted">${s.n ? s.n + ' bài' + (s.band !== null ? ' · band gần nhất ' + bt(s.band) : '') : 'Chưa viết'}</span></div>
-        <div class="ly-type-a"><a class="btn sm ghost" href="#/ielts/writing/bai-hoc/w${task}-${t.id}">${I('book-open')}Bài giảng</a>${p ? `<a class="btn sm" href="#/ielts/viet/huong-dan/${encodeURIComponent(p.id)}">${I('lightbulb')}Có hướng dẫn</a>` : ''}<a class="btn sm ${p ? 'ghost' : ''}" href="#/ielts/writing/lam?task=${task}&type=${t.id}&nguon=${ai ? 'ai' : 'sach'}">${I('timer')}Viết có giờ</a></div></div>`;
+        <div class="ly-type-a"><a class="btn sm ghost" href="#/ielts/writing/bai-hoc/w${task}-${t.id}">${I('book-open')}Bài giảng</a>${p ? `<a class="btn sm" href="#/ielts/viet/huong-dan/${encodeURIComponent(p.id)}">${I('lightbulb')}Có hướng dẫn</a>` : ''}<a class="btn sm ${p ? 'ghost' : ''}" href="#/ielts/writing/lam?task=${task}&type=${t.id}&nguon=${task === 1 ? 'sach&de=tiep' : 'ai'}">${I('timer')}Viết có giờ</a></div></div>`;
     }).join('')}</div>`;
-    return `<p class="ly-note">"Có hướng dẫn" đi từng bước: phân tích đề, tìm ý, dàn ý, viết từng đoạn, tự soát. "Viết có giờ" như phòng thi, không có gợi ý.</p>${block(2)}${block(1)}`;
+    return `<p class="ly-note">"Có hướng dẫn" đi từng bước: phân tích đề, tìm ý, dàn ý, viết từng đoạn, tự soát. "Viết có giờ" như phòng thi, không có gợi ý. Hình của Task 1 luôn là hình gốc trong sách.</p>${block(2)}${block(1)}`;
   }
   function sPartsTab(ie, ctx) {
     return `<p class="ly-note">"Nói từng câu" cho xem gợi ý ý tưởng, nói xong được nhận xét ngay rồi nói lại. "Như phòng thi" hỏi liền các câu, không có gợi ý.</p>${[1, 2, 3].map(p => `<div class="section-title">Part ${p}: ${esc(C.IELTS_S_PARTS[p].desc)}</div><div class="card">${ctx.ws.speaking.map(x => {
@@ -307,7 +307,7 @@ window.TramLuyen = function (K) {
   // Kho đề Viết, Nói: đề tự soạn rồi tới danh sách đề trong sách, mỗi Test một dòng, mỗi Task hoặc Part một nút
   function wsBankTab(skill, ie, ctx) {
     const W = skill === 'writing';
-    const all = C.ieltsBankWSRows(ie, skill, ctx.books, ctx.read);
+    const all = C.ieltsBankWSRows(ie, skill, ctx.books, ctx.read, ctx.figs);
     const list = all.filter(r => r.use !== 'mock');   // Cambridge 15 trở lên để thi thử, đếm ở đầu trang
     const f = FILTER[skill] || (FILTER[skill] = { book: '', type: '', all: false, max: 20 });
     const books = Array.from(new Set(list.map(r => r.book))).map(b => { const rs = list.filter(r => r.book === b); return { book: b, total: rs.length, done: rs.filter(r => r.done).length, old: rs[0].old }; });
@@ -320,7 +320,7 @@ window.TramLuyen = function (K) {
         ${list.length ? `<div class="ly-filter"><label><span>Nguồn</span><select class="input" data-f="book">${bookOptions(books, f.book)}</select></label>
           ${types.length ? `<label><span>Dạng đề</span><select class="input" data-f="type"><option value="">Tất cả</option>${types.map(([t, xs]) => `<optgroup label="Task ${t}">${xs.map(x => `<option value="${t}:${x.id}" ${f.type === t + ':' + x.id ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</optgroup>`).join('')}</select></label>` : ''}
           <label class="ly-check"><input type="checkbox" data-f="all" ${f.all ? 'checked' : ''}> Hiện cả đề đã làm hết</label></div>
-        <p class="ly-note">Mở một đề lần đầu, AI đọc đề từ bản scan khoảng 40 giây rồi nhớ luôn.${types.length ? ' Lọc theo dạng chỉ thấy những đề AI đã đọc.' : ''}</p>
+        <p class="ly-note">Mở một đề lần đầu, AI đọc đề từ bản scan khoảng 40 giây rồi nhớ luôn.${types.some(x => x[0] === 2) ? ' Lọc theo dạng Task 2 chỉ thấy những đề AI đã đọc.' : ''}</p>
         <div class="small muted ly-count">${rows.length} Test${f.all ? '' : ' còn ' + (W ? 'bài chưa viết' : 'phần chưa nói')}</div>
         <div class="card">${rows.slice(0, f.max).map(r => { const nt = r.units.filter(u => u.note).map(u => u.label + ': ' + u.note).join(' · ');
           return `<div class="ly-row"><div class="ly-row-t"><b>${esc(r.name)}</b>${nt ? `<span>${esc(nt)}</span>` : ''}</div>${r.level ? K.lvHtml(r.level) : ''}${r.old ? '<span class="badge soft">đề cũ</span>' : ''}<div class="ly-units">${r.units.map(un).join('')}</div></div>`; }).join('') || '<div class="empty small">Không có đề nào khớp bộ lọc.</div>'}</div>
@@ -335,13 +335,18 @@ window.TramLuyen = function (K) {
     } };
   }
   function wBankTab(ie, ctx) {
+    const inBook = {};
+    C.ieltsBookWSList(ie, 'writing', ctx.books).forEach(x => { inBook[x.ref] = x; });
     const row = p => {
-      const a = ie.writing.filter(x => x.own === p.id).sort((x, y) => y.t - x.t)[0];
-      return `<div class="ly-row"><div class="ly-row-t"><b>${esc(p.topic)}</b><span>Task ${p.task} · ${esc(wTypeL(p.task, p.type))}</span></div>${a ? `<a class="badge soft" href="#/ielts/writing/bai/${encodeURIComponent(a.id)}">${a.result ? 'band ' + bt(a.result.band) : 'chưa chấm'}</a>` : ''}<a class="btn sm" href="#/ielts/viet/huong-dan/${encodeURIComponent(p.id)}">${I('lightbulb')}Có hướng dẫn</a><a class="btn sm ghost" href="#/ielts/writing/lam?tu-soan=${encodeURIComponent(p.id)}">${I('timer')}Viết có giờ</a></div>`;
+      const bk = p.book ? inBook[p.book] : null;
+      const a = ie.writing.filter(x => x.own === p.id || (p.book && x.bookRef === p.book && Number(x.task) === p.task)).sort((x, y) => y.t - x.t)[0];
+      const acts = p.book && !bk ? '<a class="btn sm ghost" href="#/ielts/thu-vien">Máy chưa có sách này</a>'
+        : `<a class="btn sm" href="#/ielts/viet/huong-dan/${encodeURIComponent(p.id)}">${I('lightbulb')}Có hướng dẫn</a><a class="btn sm ghost" href="#/ielts/writing/lam?tu-soan=${encodeURIComponent(p.id)}">${I('timer')}Viết có giờ</a>`;
+      return `<div class="ly-row"><div class="ly-row-t"><b>${esc(p.topic)}</b><span>Task ${p.task} · ${esc(wTypeL(p.task, p.type))}${p.book ? ' · ' + esc(p.bookName) : ''}</span></div>${a ? `<a class="badge soft" href="#/ielts/writing/bai/${encodeURIComponent(a.id)}">${a.result ? 'band ' + bt(a.result.band) : 'chưa chấm'}</a>` : ''}${acts}</div>`;
     };
-    return `<div class="section-title">Đề tự soạn</div><p class="ly-note">Đề do Trạm học viết mới, có phân tích đề và gợi ý ý tưởng. Số liệu Task 1 là giả định.</p><div class="card">${ctx.ws.writing.map(row).join('')}</div>
+    return `<div class="section-title">Bài có hướng dẫn</div><p class="ly-note">Có phân tích đề và gợi ý ý tưởng. Task 2 là đề Trạm học viết mới. Task 1 là đề trong sách của bạn, hình cắt thẳng từ PDF.</p><div class="card">${ctx.ws.writing.map(row).join('')}</div>
       <div id="lyBooks"></div>
-      <div class="section-title">Đề AI soạn mới</div><div class="grid cols-2">${[2, 1].map(t => `<a class="card card-pad ly-tool" href="#/ielts/writing/lam?task=${t}&nguon=ai"><b>${I('sparkles')}Task ${t} ngẫu nhiên</b><span>${t === 1 ? 'Biểu đồ, bảng có số liệu giả định.' : 'Năm dạng đề, chủ đề không cần kiến thức chuyên môn.'}</span></a>`).join('')}</div>`;
+      <div class="section-title">Đề kế tiếp</div><div class="grid cols-2"><a class="card card-pad ly-tool" href="#/ielts/writing/lam?task=2&nguon=ai"><b>${I('sparkles')}Task 2 do AI soạn</b><span>Năm dạng đề, chủ đề không cần kiến thức chuyên môn.</span></a><a class="card card-pad ly-tool" href="#/ielts/writing/lam?task=1&nguon=sach&de=tiep"><b>${I('book-open')}Task 1 trong sách</b><span>Mở luôn đề chưa viết, có hình gốc trong sách.</span></a></div>`;
   }
   function sBankTab(ctx) {
     return `<div class="section-title">Bộ câu hỏi tự soạn</div><div class="card">${ctx.ws.speaking.map(x => `<div class="ly-row"><div class="ly-row-t"><b>${esc(x.topic)}</b><span>Part 1: ${esc(x.part1.theme)}. Part 2 và 3 cùng chủ đề.</span></div><a class="btn sm" href="#/ielts/noi/cau/${encodeURIComponent(x.id)}?part=1">${I('mic')}Nói từng câu</a><a class="btn sm ghost" href="#/ielts/speaking/lam?part=1&bo=${encodeURIComponent(x.id)}">${I('timer')}Như phòng thi</a></div>`).join('')}</div>
@@ -382,15 +387,10 @@ window.TramLuyen = function (K) {
     }).join('')}</div>`;
   }
   const fillGaps = (text, g, o) => esc(text).replace(/\{(\d+)\}/g, (_, n) => { const q = g.qs.find(x => x.n === Number(n)); return q ? gapHtml(g, q, o) : ''; });
-  function mapSvg(m) {
-    if (!m) return '';
-    const path = (d, cls) => `<path d="${esc(d)}" class="${cls}"/>`;
-    return `<svg class="ly-map" viewBox="${esc(m.viewBox || '0 0 600 410')}" role="img" aria-label="Bản đồ">${(m.paths || []).map(d => path(d, 'm-path')).join('')}${m.stream ? path(m.stream, 'm-water') : ''}${m.road ? path(m.road, 'm-road') : ''}${m.pond ? `<ellipse cx="${m.pond[0]}" cy="${m.pond[1]}" rx="${m.pond[2]}" ry="${m.pond[3]}" class="m-pond"/>` : ''}${(m.trees || []).map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="7" class="m-tree"/>`).join('')}${(m.labels || []).map(l => `<text x="${l[0]}" y="${l[1]}" class="m-text">${esc(l[2])}</text>`).join('')}${Object.keys(m.points || {}).map(k => `<g><circle cx="${m.points[k][0]}" cy="${m.points[k][1]}" r="14" class="m-pt"/><text x="${m.points[k][0]}" y="${m.points[k][1] + 5}" text-anchor="middle" class="m-pl">${k}</text></g>`).join('')}</svg>`;
-  }
-  // Sơ đồ của dạng điền sơ đồ: shapes [[lớp, đường vẽ]], labels [[x, y, chữ]], marks [[số câu, x số, y số, x đích, y đích]]
-  function diaSvg(d) {
-    if (!d) return '';
-    return `<svg class="ly-map ly-dia" viewBox="${esc(d.viewBox || '0 0 600 420')}" role="img" aria-label="${esc(d.alt || 'Sơ đồ')}">${(d.shapes || []).map(([c, p]) => `<path d="${esc(p)}" class="d-${esc(c)}"/>`).join('')}${(d.labels || []).map(([x, y, t]) => `<text x="${x}" y="${y}" class="m-text" text-anchor="middle">${esc(t)}</text>`).join('')}${(d.marks || []).map(([n, x, y, a, b]) => `<path d="M${x} ${y} L${a} ${b}" class="d-lead"/><circle cx="${a}" cy="${b}" r="3.5" class="d-dot"/><circle cx="${x}" cy="${y}" r="14" class="m-pt"/><text x="${x}" y="${y + 5}" class="m-pl" text-anchor="middle">${n}</text>`).join('')}</svg>`;
+  // Hình của câu bản đồ, sơ đồ: cắt thẳng từ PDF, web không tự vẽ. Lời thoại và câu hỏi thì vẫn là của Trạm học.
+  function figOf(f) {
+    const e = C.ieltsFigEntry(FIGS, f.ma) || {};
+    return K.figHtml({ ma: f.ma, alt: f.alt, cap: e.src || '', note: 'Lời thoại và câu hỏi do Trạm học soạn mới.' });
   }
   function groupHtml(g, o) {
     const only = o.only ? g.qs.filter(q => q.n === o.only) : g.qs;
@@ -413,7 +413,7 @@ window.TramLuyen = function (K) {
         return `<div class="ly-q is-line"><span class="ly-q-l">${esc(q.q)}</span>${gapHtml(g, q, o)}</div>`;
       }).join('');
     }
-    return `<section class="ly-g">${rng}${g.type === 'map' ? mapSvg(g.map) : g.type === 'diagram' ? diaSvg(g.dia) : ''}${box}${body}</section>`;
+    return `<section class="ly-g">${rng}${g.fig ? figOf(g.fig) : ''}${box}${body}</section>`;
   }
   const partOfQ = (test, n) => { for (let i = 0; i < test.parts.length; i++) for (const g of test.parts[i].groups) { const q = g.qs.find(x => x.n === n); if (q) return { pi: i, part: test.parts[i], g, q }; } return null; };
   const secName = (skill, i) => C.IELTS_SKILLS[skill].sections[i][0];
@@ -792,7 +792,7 @@ window.TramLuyen = function (K) {
         if (step === 0) {
           const toks = stem.split(/(\s+)/).map((t, i) => (/^\s*$/.test(t) || /^_+/.test(t) ? esc(t) : `<button type="button" class="ly-tok${keys.has(i) ? ' on' : ''}" data-k="${i}">${esc(t)}</button>`)).join('');
           const gap = !optLetters(g, q);
-          b = `<p>Bấm vào 1 tới 3 từ bạn sẽ dựa vào để ${L ? 'nghe' : 'tìm'} trong bài.${gap ? ' Đoán luôn chỗ trống cần loại từ gì: số, danh từ, tính từ hay động từ.' : ''}</p><div class="ly-stem">${toks}</div>${g.type === 'mcq' ? `<ul class="ly-optlist">${q.opts.map((o, i) => `<li><b>${letter(i)}</b>${esc(o)}</li>`).join('')}</ul>` : ''}${g.type === 'map' ? mapSvg(g.map) : g.type === 'diagram' ? diaSvg(g.dia) : ''}${g.words ? `<p class="small muted">Giới hạn: ${g.words === 1 ? 'một từ' : g.words + ' từ'}${/NUMBER/i.test(g.ins) ? ' và/hoặc một số' : ''}.</p>` : ''}
+          b = `<p>Bấm vào 1 tới 3 từ bạn sẽ dựa vào để ${L ? 'nghe' : 'tìm'} trong bài.${gap ? ' Đoán luôn chỗ trống cần loại từ gì: số, danh từ, tính từ hay động từ.' : ''}</p><div class="ly-stem">${toks}</div>${g.type === 'mcq' ? `<ul class="ly-optlist">${q.opts.map((o, i) => `<li><b>${letter(i)}</b>${esc(o)}</li>`).join('')}</ul>` : ''}${g.fig ? figOf(g.fig) : ''}${g.words ? `<p class="small muted">Giới hạn: ${g.words === 1 ? 'một từ' : g.words + ' từ'}${/NUMBER/i.test(g.ins) ? ' và/hoặc một số' : ''}.</p>` : ''}
             <div class="row"><button type="button" class="btn primary" data-a="next">${L ? 'Nghe lại' : 'Tìm trong bài'}${I('arrow-right')}</button></div>`;
         } else if (L && step === 1) {
           const left = 3 - plays;
@@ -1096,24 +1096,60 @@ window.TramLuyen = function (K) {
   // ======================= VIẾT CÓ HƯỚNG DẪN =======================
   const W_CHECK = {
     1: ['Câu mở đầu nói hình cho biết gì, không chép nguyên đề', 'Có overview nêu hai, ba đặc điểm chính', 'Thân bài có số liệu cụ thể và có so sánh', 'Không nêu ý kiến hay lý do riêng của bạn', 'Từ 150 chữ trở lên'],
+    map: ['Câu mở đầu nói bản đồ vẽ nơi nào, năm nào, không chép nguyên đề', 'Có overview nêu những thay đổi lớn nhất', 'Thân bài nói rõ cái gì mất, thêm, giữ nguyên và nằm ở đâu', 'Không nêu ý kiến hay lý do riêng của bạn', 'Từ 150 chữ trở lên'],
+    process: ['Câu mở đầu nói sơ đồ cho biết gì, không chép nguyên đề', 'Có overview nêu số giai đoạn, bước đầu và bước cuối', 'Thân bài đủ các bước, đúng thứ tự, có con số trong hình', 'Không nêu ý kiến hay lý do riêng của bạn', 'Từ 150 chữ trở lên'],
     2: ['Mở bài nêu rõ quan điểm hoặc hướng trả lời', 'Trả lời đủ mọi phần của câu hỏi', 'Mỗi đoạn thân bài có một ý chính ngay câu đầu', 'Mỗi ý có giải thích hoặc ví dụ', 'Kết bài nhắc lại quan điểm, không thêm ý mới', 'Từ 250 chữ trở lên'],
   };
   const W_SRC = [{ label: 'ielts.org: Writing band descriptors', url: 'https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf' }, { label: 'ielts.org: định dạng bài Writing', url: 'https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-writing' }];
   const guideHas = g => C.ieltsGuideStarted(g);
+  // Task 1 có hướng dẫn đi theo một đề trong sách của người học: lời đề do AI đọc từ trang PDF (đọc một lần rồi nhớ), hình là hình
+  // gốc cắt từ trang đó. Trả về bài đã có đủ lời đề, hoặc null khi đã hiện lý do chưa mở được.
+  async function guideFromBook(p, gone) {
+    const say = html => { view.innerHTML = page(`${head(esc(p.topic), '', 'Viết có hướng dẫn · Task 1 · ' + esc(wTypeL(1, p.type)))}${html}`); };
+    const wait = msg => say(`<div class="card card-pad center-col"><div class="spinner"></div><p class="small muted">${esc(msg)}</p></div>`);
+    const find = books => C.ieltsBookWSList(st(), 'writing', books).find(x => x.ref === p.book) || null;
+    wait('Đang mở đề trong sách…');
+    let x = find();
+    if (!x) x = find(await K.scan().catch(() => undefined));
+    if (gone()) return null;
+    if (!x) {
+      say(`<div class="banner">${I('file-text')}<span>Bài này đi theo đề ${esc(p.bookName)}. Thư mục sách trên máy chưa có file đó.</span><a class="btn sm" href="#/ielts/thu-vien">Mở Thư viện</a><a class="btn sm ghost" href="${skHref('writing', 'kho')}">Chọn bài khác</a></div>`);
+      return null;
+    }
+    let it = (await wsRead())[p.book];
+    if (gone()) return null;
+    if (!it || !it.w1) {
+      wait('AI đang đọc lời đề từ trang sách, khoảng 20–40 giây. Lần sau mở là có ngay.');
+      try {
+        it = (await api('/ielts/book-read', 'POST', { kind: 'ws', cacheKey: x.ref, pdf: x.wsPdf, page: x.wsPage || 0, pageTo: x.pageTo || 0, name: x.name })).item;
+        if (!it || !it.w1) throw new Error('trang này không có đề Task 1');
+      } catch (e) {
+        if (gone()) return null;
+        say(`<div class="banner bad">${I('circle-x')}<span>AI chưa đọc được lời đề: ${esc(e.message)}.</span><button type="button" class="btn sm" data-a="again">${I('rotate-ccw')}Thử lại</button></div>${K.pdfToggle('lyGuidePdf', 'Xem trang sách', x.wsPdf, x.wsPage || 1, 620)}`);
+        view.onclick = ev => { if (K.pdfClick(ev)) return; if (ev.target.closest('[data-a="again"]')) viewGuide(p.id); };
+        return null;
+      }
+    }
+    if (gone()) return null;
+    return Object.assign({}, p, { prompt: String(it.w1.prompt || ''), att: { source: 'book', topic: x.name, bookRef: x.ref, bookPdf: x.wsPdf, bookPage: x.wsPage || 0, samplePdf: x.samplePdf || '', samplePage: x.samplePage || 0, dataNote: [it.w1.visual, it.w1.data].filter(Boolean).join(': ') } });
+  }
   function viewGuide(id) {
     return guard(async gone => {
       const ws = await wsData();
       if (gone()) return;
-      const p = ws.writing.find(x => x.id === id);
-      if (!p) return notFound('Không có đề này trong kho tự soạn.', skHref('writing', 'kho'), 'Về kho đề');
+      const own = ws.writing.find(x => x.id === id);
+      if (!own) return notFound('Không có bài này trong kho có hướng dẫn.', skHref('writing', 'kho'), 'Về kho đề');
+      const g0 = st().wGuide;
+      if (g0 && g0.id !== id && guideHas(g0) && !confirm('Bạn đang viết dở bài có hướng dẫn "' + g0.topic + '". Mở đề này thì bài dở sẽ mất. Vẫn mở?')) { location.hash = '#/ielts/viet/huong-dan/' + encodeURIComponent(g0.id); return; }
+      const p = own.book ? await guideFromBook(own, gone) : own;
+      if (!p || gone()) return;
       let g = st().wGuide;
       if (!g || g.id !== id) {
-        if (guideHas(g) && !confirm('Bạn đang viết dở bài có hướng dẫn "' + g.topic + '". Mở đề này thì bài dở sẽ mất. Vẫn mở?')) { location.hash = '#/ielts/viet/huong-dan/' + encodeURIComponent(g.id); return; }
         // Chỉ lưu bài khi bạn gõ chữ hoặc chuyển bước; mở xem đề thì chưa thành bài dở
         if (g) put(Object.assign({}, st(), { wGuide: null }), true);
         g = { id, task: p.task, type: p.type, topic: p.topic, prompt: p.prompt, step: 0, mine: '', shown: false, pick: [], own: '', outline: {}, paras: {}, checks: {}, startedAt: Date.now() };
       }
-      runGuide(p, ws.frames[p.task === 1 ? '1' : p.type] || [], g);
+      runGuide(p, C.ieltsGuideFrames(ws.frames, p), g);
     });
   }
   function runGuide(p, frames, g0) {
@@ -1127,12 +1163,16 @@ window.TramLuyen = function (K) {
     onCleanup(() => { if (saveT) persist(true); });
     const essay = () => frames.map((_, i) => String(g.paras[i] || '').trim()).filter(Boolean).join('\n\n');
     const wc = () => C.ieltsWordCheck(essay(), p.task);
-    const promptBox = () => `<div class="card card-pad ly-wprompt">${K.wPromptHtml({ task: p.task, type: p.type, prompt: p.prompt, charts: p.charts || [], topic: p.topic })}</div>`;
+    const att = p.att || { source: 'tu-soan', topic: p.topic, dataNote: '' };
+    // Khung đề dựng một lần, đổi bước vẫn giữ nguyên để hình trong sách không phải tải lại
+    const box = document.createElement('div');
+    box.className = 'card card-pad ly-wprompt';
+    box.innerHTML = K.wPromptHtml(Object.assign({ task: p.task, type: p.type, prompt: p.prompt }, att)) + (att.bookPdf ? `<div style="margin-top:10px">${K.pdfToggle('lyGuidePdf', 'Xem cả trang trong sách', att.bookPdf, att.bookPage || 0, 480)}</div>` : '');
     function stepBody() {
       if (g.step === 0) return `<p>Đọc đề, rồi viết một hai câu: đề hỏi gì, cần trả lời những phần nào. Viết tiếng Việt cũng được.</p>
         <textarea class="input" data-f="mine" rows="3" placeholder="Đề hỏi…">${esc(g.mine)}</textarea>
         ${g.shown ? `<div class="ly-exp"><p><b>Đề này hỏi:</b></p><ul class="ly-ul">${p.ask.map(x => `<li>${esc(x)}</li>`).join('')}</ul><p class="ly-why bad"><b>Dễ sai:</b> ${esc(p.trap)}</p></div>` : `<div class="row"><button type="button" class="btn" data-a="show">${I('eye')}So với gợi ý</button></div>`}`;
-      if (g.step === 1 && T1) return `<p>Nhìn cả hình trước khi nhìn từng số. Hai, ba đặc điểm lớn nhất là gì? Đây sẽ là câu overview.</p>
+      if (g.step === 1 && T1) return `<p>Nhìn cả hình trước khi nhìn từng ${p.type === 'map' ? 'chỗ' : p.type === 'process' ? 'bước' : 'số'}. Hai, ba đặc điểm lớn nhất là gì? Đây sẽ là câu overview.</p>
         <textarea class="input" data-f="own" rows="3" placeholder="Đặc điểm lớn nhất…">${esc(g.own)}</textarea>
         ${g.shownKey ? `<div class="ly-exp"><p><b>Đặc điểm nên có trong overview:</b></p><ul class="ly-ul">${(p.key || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : `<div class="row"><button type="button" class="btn" data-a="showkey">${I('eye')}So với gợi ý</button></div>`}`;
       if (g.step === 1) return `<p>Chọn 2–3 ý bạn có thể giải thích và cho ví dụ, hoặc tự viết ý của bạn. Ý dễ phát triển tốt hơn ý nghe hay mà không biết nói gì thêm.</p>
@@ -1145,7 +1185,7 @@ window.TramLuyen = function (K) {
         <div class="ly-paras">${frames.map((f, i) => `<label class="ly-para"><span><b>${esc(f[0])}</b>${g.outline[i] ? ` <small class="muted">· ${esc(g.outline[i])}</small>` : ''}</span><small>${esc(f[1])}</small><textarea class="input" data-p="${i}" rows="${i === 0 || i === frames.length - 1 ? 3 : 5}" spellcheck="false">${esc(g.paras[i] || '')}</textarea></label>`).join('')}</div>
         <p class="small muted" id="lyWc">Đang có <b>${w.words}</b>/${w.min} chữ.</p>`; }
       const w = wc();
-      const list = W_CHECK[p.task];
+      const list = (T1 && W_CHECK[p.type]) || W_CHECK[p.task];
       return `<p>Đọc lại cả bài và tick từng ý. Ý nào chưa đạt thì quay lại bước Viết từng đoạn để sửa.</p>
         <div class="ly-checks">${list.map((c, i) => `<label class="ly-check"><input type="checkbox" data-c="${i}" ${g.checks[i] ? 'checked' : ''}> ${esc(c)}</label>`).join('')}</div>
         <p class="small muted">Bài đang có ${w.words}/${w.min} chữ.${w.ok ? '' : ' Thiếu chữ bị trừ điểm Task Achievement hoặc Task Response.'}</p>
@@ -1158,8 +1198,9 @@ window.TramLuyen = function (K) {
       const keep = window.scrollY;
       view.innerHTML = page(`${head(esc(p.topic), '', 'Viết có hướng dẫn · Task ' + p.task + ' · ' + esc(wTypeL(p.task, p.type)))}
         <ol class="ly-steps">${STEPS.map((s, i) => `<li class="${i === g.step ? 'on' : i < g.step ? 'done' : ''}"><button type="button" data-step="${i}"><span>${i + 1}</span>${s}</button></li>`).join('')}</ol>
-        <div class="ly-guide">${promptBox()}<div class="card card-pad ly-step">${stepBody()}
+        <div class="ly-guide"><div id="lyDe"></div><div class="card card-pad ly-step">${stepBody()}
           <div class="row ly-foot">${g.step > 0 ? `<button type="button" class="btn ghost" data-step="${g.step - 1}">${I('chevron-left')}Bước trước</button>` : ''}${g.step < 4 ? `<button type="button" class="btn primary" data-step="${g.step + 1}">${STEPS[g.step + 1]}${I('arrow-right')}</button>` : ''}<span class="spacer"></span><button type="button" class="btn ghost sm" data-a="drop">${I('trash-2')}Bỏ bài này</button></div></div></div>`, 'ly-page');
+      $('#lyDe').replaceWith(box);
       if (keep) window.scrollTo(0, keep);
     }
     view.oninput = e => {
@@ -1174,6 +1215,7 @@ window.TramLuyen = function (K) {
       if (t.dataset.c !== undefined) { g.checks[t.dataset.c] = t.checked; later(); }
     };
     view.onclick = e => {
+      if (K.pdfClick(e)) return;
       const s = e.target.closest('[data-step]');
       if (s) { g.step = Math.max(0, Math.min(4, Number(s.dataset.step))); persist(); render(); window.scrollTo(0, 0); return; }
       const b = e.target.closest('[data-a]');
@@ -1189,7 +1231,7 @@ window.TramLuyen = function (K) {
         sent = true;
         clearTimeout(saveT);
         const now = Date.now();
-        K.submitWriting({ id: K.uid(), t: now, task: p.task, type: p.type, source: 'tu-soan', topic: p.topic, prompt: p.prompt, charts: p.charts || [], dataNote: '', answer: essay(), seconds: Math.max(1, Math.round((now - (g.startedAt || now)) / 1000)), redoOf: null, own: p.id, guided: true });
+        K.submitWriting(Object.assign({ id: K.uid(), t: now, task: p.task, type: p.type, prompt: p.prompt, charts: [], answer: essay(), seconds: Math.max(1, Math.round((now - (g.startedAt || now)) / 1000)), redoOf: null, own: p.id, guided: true }, att));
       }
     };
     render();
