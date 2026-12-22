@@ -435,7 +435,6 @@ a.ly-tool:hover { border-color: var(--border-strong); background: var(--surface-
 .ly-page .pg-fold > summary h2 { flex: 1 1 auto; }
 
 /* Ôn câu sai phần nghe: lời thoại bấm để hiện, dòng ngoài nhóm câu làm mờ */
-.ly-chu { margin-top: 14px; }
-.ly-chu-ds { position: relative; max-height: 340px; overflow: auto; margin-top: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.ly-chu-ds { position: relative; max-height: 340px; overflow: auto; margin: 10px 0 14px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
 .ly-line-h { margin: 8px 6px 4px; font-family: var(--sans); font-size: var(--fs-sm); font-weight: 600; }
 .ly-line.is-out p { color: var(--muted); }

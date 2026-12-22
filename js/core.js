@@ -1022,7 +1022,8 @@
     let cur = null;
     (segs || []).forEach(x => {
       if (cur && x[0] - cur[1] < 2.5) { cur[1] = x[1]; cur[2] += ' ' + x[2]; } else { if (cur) out.push(cur); cur = x.slice(0, 3); }
-      if (/[.?!]["”’']?$/.test(cur[2]) || cur[2].length > 220) { out.push(cur); cur = null; }
+      // Câu quá dài thì ngắt ở dấu phẩy, hết cách mới ngắt giữa chừng
+      if (/[.?!]["”’']?$/.test(cur[2]) || (cur[2].length > 160 && /[,;:]$/.test(cur[2])) || cur[2].length > 420) { out.push(cur); cur = null; }
     });
     if (cur) out.push(cur);
     return out;

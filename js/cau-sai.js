@@ -257,7 +257,7 @@ window.TramCauSai = K => {
     box.innerHTML = `<p class="small muted">Chữ do máy nghe từ băng nên tên riêng và số có thể sai. Bấm giờ để nghe từ câu đó.${m.loi ? ` <a class="ie-link" href="${esc(K.fileUrl(m.loi.pdf, m.loi.page, 0, true))}" target="_blank" rel="noopener">Mở bản in trong sách</a>` : ''}</p>
       <div class="cs-chu-ds" tabindex="0" role="region" aria-label="Lời thoại">${ls.map(l => { const on = inSet(l), hd = s && on && !headed ? (headed = true, `<p class="cs-chu-dau">Từ đây là ${setName(s)}</p>`) : ''; return `${hd}<p class="cs-chu-l${on ? '' : ' ngoai'}" data-a="${l[0]}" data-b="${l[1]}"><button type="button" class="cs-gio" data-nn-at="${on && s ? Math.max(l[0], s.from) : l[0]}" aria-label="Nghe từ phút ${clock(l[0])}">${clock(l[0])}</button><span lang="en">${esc(l[2])}</span></p>`; }).join('') || '<p class="small muted">Chưa có chữ nào.</p>'}${wait ? '<p class="small muted"><span class="spinner sm"></span> Máy đang nghe tiếp…</p>' : ''}</div>`;
     const ds = box.querySelector('.cs-chu-ds'), at = box.querySelector('.cs-chu-dau');
-    ds.scrollTop = first ? (at ? at.offsetTop - ds.offsetTop : 0) : top;
+    ds.scrollTop = first ? (at ? Math.max(0, at.offsetTop - 6) : 0) : top;   // khung có position: relative nên offsetTop đã tính từ khung
   }
   class NgheNhom extends HTMLElement {
     connectedCallback() {
@@ -282,7 +282,7 @@ window.TramCauSai = K => {
         if (old) old.classList.remove('dang');
         if (!now) return;
         now.classList.add('dang');
-        const y = now.offsetTop - ds.offsetTop;
+        const y = now.offsetTop;
         if (y < ds.scrollTop || y + now.offsetHeight > ds.scrollTop + ds.clientHeight) ds.scrollTop = y - 24;
       });
       this.onclick = e => {
