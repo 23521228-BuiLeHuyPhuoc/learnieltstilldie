@@ -4,6 +4,7 @@ const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const Core = require('../js/core.js');
 const Cambridge = require('../server/cambridge.js');
 
 let pass = 0;
@@ -138,6 +139,25 @@ t('scanLibrary Đợt 7: file trùng từng byte mang cùng fp, file khác nội
     assert.strictEqual(sach.manifest.tests[0].name, 'Official Guide Test 1');
     assert.ok(!sach.pdfs.some(f => f.name === 'de.json'));
     assert.ok(/Hong\/de\.json/.test(res.books.find(b => b.name === 'Hong').manifestError));
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+t('manifestReads: đọc đáp án và dạng câu khai trong de.json, sửa file thì đọc lại, file hỏng thì bỏ qua', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tram-cam-key-'));
+  try {
+    assert.deepStrictEqual(Cambridge.manifestReads(path.join(tmp, 'khong-co')), { key: {}, types: {} });
+    fs.mkdirSync(path.join(tmp, 'Sach'));
+    fs.mkdirSync(path.join(tmp, 'Hong'));
+    fs.writeFileSync(path.join(tmp, 'Hong', 'de.json'), '{ hỏng');
+    const f = path.join(tmp, 'Sach', 'de.json');
+    fs.writeFileSync(f, JSON.stringify({ tests: [{ skill: 'reading', name: 'Bộ Đề Test 1', key: ['A', 'B'], types: [[1, 2, 'mcq']] }] }));
+    const id = Core.ieltsCanonTest('reading', 'Bộ Đề Test 1');
+    assert.strictEqual(Cambridge.manifestReads(tmp).key[id].key[2], 'B');
+    assert.strictEqual(Cambridge.manifestReads(tmp).types[id].types[1], 'mcq');
+    fs.writeFileSync(f, JSON.stringify({ tests: [{ skill: 'reading', name: 'Bộ Đề Test 1', key: ['A', 'CC'] }] }));
+    assert.strictEqual(Cambridge.manifestReads(tmp).key[id].key[2], 'CC');
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

@@ -45,61 +45,6 @@
    }
   },
   {
-   "id": "thay-the-tranh-lap",
-   "file": "bo-sung.json",
-   "title": "One, that of, such, do so: nói lại mà không lặp",
-   "n": 8,
-   "min": 7,
-   "level": {
-    "cefr": "C1",
-    "why": "British Council xếp chủ điểm này vào phần ngữ pháp C1"
-   }
-  },
-  {
-   "id": "tinh-luoc",
-   "file": "bo-sung.json",
-   "title": "Bỏ bớt từ mà câu vẫn đủ nghĩa",
-   "n": 8,
-   "min": 7,
-   "level": {
-    "cefr": "C1",
-    "why": "British Council xếp chủ điểm này vào phần ngữ pháp C1"
-   }
-  },
-  {
-   "id": "bo-nghia-danh-tu",
-   "file": "bo-sung.json",
-   "title": "Ba cách ghép hai danh từ",
-   "n": 8,
-   "min": 7,
-   "level": {
-    "cefr": "C1",
-    "why": "British Council xếp chủ điểm này vào phần ngữ pháp C1"
-   }
-  },
-  {
-   "id": "tuong-phan-while-whereas",
-   "file": "bo-sung.json",
-   "title": "While, whereas, even though, much as",
-   "n": 8,
-   "min": 7,
-   "level": {
-    "cefr": "C1",
-    "why": "British Council xếp chủ điểm này vào phần ngữ pháp C1"
-   }
-  },
-  {
-   "id": "trat-tu-phrasal-verb",
-   "file": "bo-sung.json",
-   "title": "Turn it off, không phải turn off it",
-   "n": 8,
-   "min": 7,
-   "level": {
-    "cefr": "C1",
-    "why": "British Council xếp chủ điểm này vào phần ngữ pháp C1"
-   }
-  },
-  {
    "id": "used-to-would-will",
    "file": "bo-sung.json",
    "title": "Used to, would, will: kể chuyện quen làm",
@@ -204,6 +149,61 @@
    "title": "Except, except for, apart from",
    "n": 8,
    "min": 6
+  },
+  {
+   "id": "tranh-lap-tu",
+   "file": "c1.json",
+   "title": "Tránh lặp từ: one, that of, such, do so",
+   "n": 10,
+   "min": 9,
+   "level": {
+    "cefr": "C1",
+    "why": "English Grammar Profile: that of, those of ở C1; those who ở B2; one, ones ở B1"
+   }
+  },
+  {
+   "id": "tinh-luoc",
+   "file": "c1.json",
+   "title": "Tỉnh lược: bỏ phần người nghe đã biết",
+   "n": 9,
+   "min": 8,
+   "level": {
+    "cefr": "C1",
+    "why": "British Council xếp bài tỉnh lược ở C1; English Grammar Profile: bỏ động từ sau should, used to ở B2"
+   }
+  },
+  {
+   "id": "bo-nghia-danh-tu",
+   "file": "c1.json",
+   "title": "Bổ nghĩa danh từ: 's, of, hay danh từ đứng trước",
+   "n": 9,
+   "min": 8,
+   "level": {
+    "cefr": "C1",
+    "why": "British Council xếp bài sở hữu và danh từ bổ nghĩa ở C1; English Grammar Profile: danh từ + cụm giới từ ở B1"
+   }
+  },
+  {
+   "id": "whereas-much-as",
+   "file": "c1.json",
+   "title": "Whereas, while, much as: đặt hai ý trái nhau trong một câu",
+   "n": 9,
+   "min": 8,
+   "level": {
+    "cefr": "C1",
+    "why": "British Council xếp bài whereas, while, much as ở C1; English Grammar Profile: whereas ở B2"
+   }
+  },
+  {
+   "id": "trat-tu-phrasal-verb",
+   "file": "c1.json",
+   "title": "Phrasal verb: khi nào chen tân ngữ vào giữa",
+   "n": 10,
+   "min": 8,
+   "level": {
+    "cefr": "C1",
+    "why": "English Grammar Profile: chen đại từ vào giữa với nhiều phrasal verb khác nhau ở C1; động từ + tiểu từ + tân ngữ ở B2"
+   }
   },
   {
    "id": "there-be",
@@ -1458,11 +1458,6 @@
   "cau-bi-dong-voi-hai-tan-ngu": "bi-dong-hai-tan-ngu",
   "bi-dong-tuong-thuat-khach-quan": "bi-dong-tuong-thuat",
   "bi-dong-voi-get-get-passive": "bi-dong-get",
-  "bo-sung-thay-the-tranh-lap": "thay-the-tranh-lap",
-  "bo-sung-tinh-luoc": "tinh-luoc",
-  "bo-sung-bo-nghia-danh-tu": "bo-nghia-danh-tu",
-  "bo-sung-tuong-phan-while-whereas-much-as": "tuong-phan-while-whereas",
-  "bo-sung-trat-tu-phrasal-verb": "trat-tu-phrasal-verb",
   "bo-sung-used-to-will-would-thoi-quen": "used-to-would-will",
   "bo-sung-kha-nang-must-may-could": "kha-nang-must-may-could",
   "bo-sung-cau-hoi-wh-phu-dinh": "cau-hoi-wh-phu-dinh",
@@ -1473,6 +1468,11 @@
   "bo-sung-tinh-tu-to-v-that": "tinh-tu-to-v-that",
   "bo-sung-trang-tu-nhan-only-even": "trang-tu-only-even",
   "bo-sung-ngoai-le-except": "ngoai-le-except",
+  "bo-sung-thay-the-tranh-lap-tu": "tranh-lap-tu",
+  "bo-sung-tinh-luoc": "tinh-luoc",
+  "bo-sung-bo-nghia-danh-tu": "bo-nghia-danh-tu",
+  "bo-sung-tuong-phan-whereas-much-as": "whereas-much-as",
+  "bo-sung-trat-tu-phrasal-verb": "trat-tu-phrasal-verb",
   "chu-ngu-gia-there-existential-there": "there-be",
   "chu-ngu-gia-it-dummy-it": "it-chu-ngu-gia",
   "vi-tri-trang-tu-tan-suat": "trang-tu-tan-suat",

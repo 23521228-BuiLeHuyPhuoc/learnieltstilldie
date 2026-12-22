@@ -77,7 +77,7 @@ t('mục mà bản trên server chưa có không bị xóa khỏi tab này', () 
 });
 
 // ----- Kế hoạch ngày -----
-const vocab = (due, done) => Array.from({ length: due }, (_, i) => ({ id: 'v' + i, word: 'w' + i, meaning: 'm', box: 1, n: 1, due: i < done ? '2026-12-25' : k }));
+const vocab = (due, done) => Array.from({ length: due }, (_, i) => ({ id: 'v' + i, word: 'w' + i, meaning: 'm', box: 2, n: 1, due: i < done ? '2026-12-25' : k }));
 const set = { ieltsDate: '2027-12-31', thesisDate: '2026-12-31', dailyNewWords: 10, vocabMinutes: 60, enabledTracks: C.DEFAULT_ENABLED_TRACKS };
 const ctx = (done, ielts) => ({ vocab: vocab(120, done), state: { ielts: ielts || {}, thesis: [], attempts: [] }, settings: set, today: k, grammarTopics: [], roadmap: { tracks: [] } });
 

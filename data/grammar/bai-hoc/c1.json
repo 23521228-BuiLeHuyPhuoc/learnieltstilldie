@@ -1,0 +1,263 @@
+{
+  "lessons": [
+    {
+      "id": "tranh-lap-tu",
+      "topics": ["bo-sung-thay-the-tranh-lap-tu"],
+      "title": "Tránh lặp từ: one, that of, such, do so",
+      "lead": "Học xong bài này bạn viết được câu so sánh như **The cost of a flat is lower than that of a house** mà không lặp **the cost**.",
+      "level": { "cefr": "C1", "why": "English Grammar Profile: that of, those of ở C1; those who ở B2; one, ones ở B1" },
+      "sections": [
+        { "h": "Thay cho danh từ", "blocks": [
+          { "table": { "head": ["Từ thay", "Dùng khi", "Ví dụ"], "rows": [
+            ["**one, ones**", "danh từ đếm được", "My phone is old. I need a new **one**."],
+            ["**that of**", "danh từ số ít hoặc không đếm được, văn trang trọng", "The cost of a flat is lower than **that of** a house."],
+            ["**those of**", "danh từ số nhiều, văn trang trọng", "Her marks were better than **those of** her classmates."],
+            ["**those who**", "những người mà", "**Those who** arrive late must wait outside."]
+          ] } }
+        ] },
+        { "h": "Such: loại vừa nhắc", "blocks": [
+          { "p": "**Such** + danh từ nghĩa là “loại như vậy”. Danh từ đếm được số ít cần **a/an** đứng giữa. Sau **the only**, **the first**, **no** thì không cần." },
+          { "ex": [
+            { "en": "Some games teach maths. **Such games** can help young children.", "vi": "Những trò chơi như vậy" },
+            { "en": "The museum opened in May. It is **the only such** museum in the region.", "vi": "bảo tàng duy nhất thuộc loại này" }
+          ] }
+        ] },
+        { "h": "Do so: thay cho cả hành động", "blocks": [
+          { "p": "**Do so** nghĩa là “làm như vậy”. Nó trang trọng hơn **do it**, hợp với IELTS Writing. **Do** chia thì như bình thường." },
+          { "ex": [
+            { "en": "The company promised to cut waste, and it **did so** within a year." },
+            { "en": "Many people want to move abroad, but few are able to **do so**." }
+          ] }
+        ] },
+        { "h": "Lỗi hay gặp", "blocks": [
+          { "wrong": [
+            { "wrong": "The cost of a flat is lower than a house.", "right": "The cost of a flat is lower than that of a house.", "why": "Phải so chi phí với chi phí, không so chi phí với cái nhà." },
+            { "wrong": "I need some information. Can you give me one?", "right": "I need some information. Can you give me some?", "why": "Information không đếm được nên không dùng one." },
+            { "wrong": "The results of girls were better than that of boys.", "right": "The results of girls were better than those of boys.", "why": "Results là số nhiều nên dùng those." }
+          ] }
+        ] }
+      ],
+      "practice": [
+        { "type": "mcq", "q": "The price of a train ticket is higher than ___ of a bus ticket.", "options": ["those", "that", "one"], "answer": ["that"], "why": "Thay cho the price, số ít." },
+        { "type": "mcq", "q": "Houses in the north are cheaper than ___ in the south.", "options": ["those", "that", "them"], "answer": ["those"], "why": "Thay cho houses, số nhiều." },
+        { "type": "mcq", "q": "The council agreed to repair the road, but it has not ___ yet.", "options": ["so done", "did so", "done so"], "answer": ["done so"], "why": "Sau has là V3: done so." },
+        { "type": "mcq", "q": "___ work at night often find it hard to sleep.", "options": ["Those who", "That who", "Those which"], "answer": ["Those who"], "why": "Những người mà: those who." },
+        { "type": "gap", "q": "This printer is very slow, so we want to buy a faster ___. (một từ, thay cho “printer”)", "answer": ["one"], "why": "Printer đếm được, số ít nên dùng one." },
+        { "type": "gap", "q": "The library stays open all night. It is the only ___ library in the city. (một từ, nghĩa “loại như vậy”)", "answer": ["such"], "why": "The only such + danh từ." },
+        { "type": "gap", "q": "Some staff chose to work from home, but others refused to ___ so. (một từ)", "answer": ["do"], "why": "Sau to là động từ nguyên mẫu: to do so." },
+        { "type": "fix", "q": "The weather in the north is colder than the south.", "answer": ["The weather in the north is colder than that in the south.", "The weather in the north is colder than that of the south.", "The weather in the north is colder than in the south.", "The weather in the north is colder than the weather in the south.", "The weather in the north is colder than it is in the south."], "why": "So thời tiết với thời tiết, không so với cả miền Nam." },
+        { "type": "fix", "q": "The salaries of nurses are lower than that of doctors.", "answer": ["The salaries of nurses are lower than those of doctors.", "The salaries of nurses are lower than the salaries of doctors.", "The salaries of nurses are lower than doctors' salaries.", "The salaries of nurses are lower than doctors'."], "why": "Salaries là số nhiều nên dùng those." },
+        { "type": "fix", "q": "I asked for advice, but nobody gave me one.", "answer": ["I asked for advice, but nobody gave me any.", "I asked for advice, but nobody gave me any advice.", "I asked for some advice, but nobody gave me any.", "I asked for advice, but nobody gave any to me."], "why": "Advice không đếm được nên không dùng one." }
+      ],
+      "sources": [
+        { "label": "British Council LearnEnglish, Avoiding repetition in a text (C1)", "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/c1/avoiding-repetition-text" },
+        { "label": "Cambridge Dictionary, Grammar: Substitution", "url": "https://dictionary.cambridge.org/grammar/british-grammar/substitution" }
+      ]
+    },
+    {
+      "id": "tinh-luoc",
+      "topics": ["bo-sung-tinh-luoc"],
+      "title": "Tỉnh lược: bỏ phần người nghe đã biết",
+      "lead": "Học xong bài này bạn nói **I can't drive, but my sister can**, không cần lặp lại **drive**.",
+      "level": { "cefr": "C1", "why": "British Council xếp bài tỉnh lược ở C1; English Grammar Profile: bỏ động từ sau should, used to ở B2" },
+      "sections": [
+        { "h": "Sau and, but, or: bỏ chủ ngữ lặp lại", "blocks": [
+          { "p": "Hai vế cùng chủ ngữ thì bỏ được chủ ngữ ở vế sau. Bỏ được cả **be** hoặc trợ động từ đi cùng." },
+          { "ex": [
+            { "en": "She opened the window and **looked** outside.", "vi": "bỏ she" },
+            { "en": "The shop is open on Saturdays but **closed** on Sundays.", "vi": "bỏ it is" }
+          ] },
+          { "p": "Sau **because, when, while, before, after** thì phải giữ chủ ngữ khi động từ đã chia." }
+        ] },
+        { "h": "Sau trợ động từ và động từ khuyết thiếu", "blocks": [
+          { "p": "Giữ lại trợ động từ, bỏ phần sau nó. Trợ động từ phải hợp với câu trước." },
+          { "ex": [
+            { "en": "I can't drive, but my sister **can**." },
+            { "en": "He hasn't finished, but I **have**." },
+            { "en": "My brother likes coffee, but I **don't**." }
+          ] }
+        ] },
+        { "h": "Sau to", "blocks": [
+          { "p": "Bỏ động từ lặp lại nhưng **giữ to**." },
+          { "ex": [
+            { "en": "I don't travel as much as I **used to**." },
+            { "en": "I can't stay tonight, but I'd **like to**." }
+          ] }
+        ] },
+        { "h": "Khi nói chuyện thân mật", "blocks": [
+          { "p": "Lúc nói, người ta hay bỏ chủ ngữ hoặc cả trợ động từ ở đầu câu. Dùng được khi nói chuyện, không dùng trong bài IELTS Writing." },
+          { "ex": [
+            { "en": "**Ready** to go?", "vi": "Are you ready to go?" },
+            { "en": "**Hope** you feel better soon.", "vi": "I hope you feel better soon." }
+          ] }
+        ] },
+        { "h": "Lỗi hay gặp", "blocks": [
+          { "wrong": [
+            { "wrong": "He went home because was tired.", "right": "He went home because he was tired.", "why": "Sau because phải có chủ ngữ." },
+            { "wrong": "I like spicy food, but my wife isn't.", "right": "I like spicy food, but my wife doesn't.", "why": "Like là động từ thường nên dùng doesn't." },
+            { "wrong": "I can't come, but I would love.", "right": "I can't come, but I would love to.", "why": "Bỏ come nhưng giữ to." }
+          ] }
+        ] }
+      ],
+      "practice": [
+        { "type": "mcq", "q": "I don't play football as often as I ___.", "options": ["used", "used to", "use to"], "answer": ["used to"], "why": "Bỏ play nhưng giữ to." },
+        { "type": "mcq", "q": "She hasn't replied to the email, but her manager ___.", "options": ["has", "does", "is"], "answer": ["has"], "why": "Câu trước dùng hasn't nên vế sau dùng has." },
+        { "type": "mcq", "q": "He missed the train because ___ late.", "options": ["was", "he", "he was"], "answer": ["he was"], "why": "Sau because phải đủ chủ ngữ và động từ." },
+        { "type": "mcq", "q": "“Are you going to apply for the job?” “___”", "options": ["Yes, I hope to.", "Yes, I hope.", "Yes, I hope apply."], "answer": ["Yes, I hope to."], "why": "Bỏ apply nhưng giữ to." },
+        { "type": "gap", "q": "I would love to help you, but I ___. (can, phủ định)", "answer": ["can't", "cannot", "can not"], "why": "Giữ can't, bỏ help you." },
+        { "type": "gap", "q": "The first film was funny, and the second one ___ too. (một từ)", "answer": ["was"], "why": "Giữ was, bỏ funny." },
+        { "type": "fix", "q": "My brother loves coffee, but I am not.", "answer": ["My brother loves coffee, but I don't.", "My brother loves coffee, but I don't love it.", "My brother loves coffee, but I don't love coffee."], "why": "Loves là động từ thường nên dùng don't." },
+        { "type": "fix", "q": "They were late because had missed the bus.", "answer": ["They were late because they had missed the bus.", "They were late because they missed the bus.", "They were late because of missing the bus."], "why": "Sau because phải có chủ ngữ." },
+        { "type": "fix", "q": "I can't go to the concert, but I would like.", "answer": ["I can't go to the concert, but I would like to.", "I can't go to the concert, but I would like to go."], "why": "Would like phải có to đi sau." }
+      ],
+      "sources": [
+        { "label": "British Council LearnEnglish, Ellipsis (C1)", "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/c1/ellipsis" },
+        { "label": "Cambridge Dictionary, Grammar: Ellipsis", "url": "https://dictionary.cambridge.org/grammar/british-grammar/ellipsis" }
+      ]
+    },
+    {
+      "id": "bo-nghia-danh-tu",
+      "topics": ["bo-sung-bo-nghia-danh-tu"],
+      "title": "Bổ nghĩa danh từ: 's, of, hay danh từ đứng trước",
+      "lead": "Học xong bài này bạn chọn được giữa **last week's meeting**, **the middle of winter** và **a city bus**.",
+      "level": { "cefr": "C1", "why": "British Council xếp bài sở hữu và danh từ bổ nghĩa ở C1; English Grammar Profile: danh từ + cụm giới từ ở B1" },
+      "sections": [
+        { "h": "Thứ tự quanh danh từ chính", "blocks": [
+          { "table": { "head": ["Từ hạn định", "Tính từ", "Danh từ chỉ loại", "Danh từ chính", "Cụm giới từ"], "rows": [
+            ["a", "small", "city", "**library**", "near the station"],
+            ["the", "new", "bus", "**routes**", "in the north"]
+          ] } },
+          { "p": "Tính từ và danh từ chỉ loại đứng **trước** danh từ chính, cụm giới từ đứng **sau**." }
+        ] },
+        { "h": "Chọn 's, of hay danh từ đứng trước", "blocks": [
+          { "table": { "head": ["Cách", "Dùng cho", "Ví dụ"], "rows": [
+            ["**'s**", "người, con vật, tổ chức, nơi chốn, thời gian", "my sister**'s** flat, the government**'s** plan, last week**'s** meeting"],
+            ["**of**", "đồ vật, vị trí, một phần của cái gì", "the roof **of** the house, the middle **of** winter"],
+            ["**danh từ + danh từ**", "nói loại, không nói của ai", "a **city** bus, a **stone** bridge"]
+          ] } },
+          { "p": "Danh từ số nhiều có -s thì chỉ thêm dấu phẩy trên: **my parents' house**. Số nhiều không có -s thì thêm 's: **children's books**." }
+        ] },
+        { "h": "Lỗi hay gặp", "blocks": [
+          { "wrong": [
+            { "wrong": "We talked about it at last week meeting.", "right": "We talked about it at last week's meeting.", "why": "Thời gian đứng trước danh từ thì thêm 's." },
+            { "wrong": "They crossed a stone's bridge.", "right": "They crossed a stone bridge.", "why": "Stone nói loại cầu, không nói cầu của ai." },
+            { "wrong": "He works in a near the station café.", "right": "He works in a café near the station.", "why": "Cụm giới từ đứng sau danh từ." }
+          ] }
+        ] }
+      ],
+      "practice": [
+        { "type": "mcq", "q": "They made the decision at ___.", "options": ["last month meeting", "last month's meeting", "last months meeting"], "answer": ["last month's meeting"], "why": "Thời gian đứng trước danh từ thì thêm 's." },
+        { "type": "mcq", "q": "The village is usually cut off in ___.", "options": ["the middle of winter", "winter's middle", "the winter middle"], "answer": ["the middle of winter"], "why": "Nói vị trí, một phần của cái gì thì dùng of." },
+        { "type": "mcq", "q": "She lives in ___.", "options": ["a near the park small flat", "a flat small near the park", "a small flat near the park"], "answer": ["a small flat near the park"], "why": "Tính từ đứng trước, cụm giới từ đứng sau." },
+        { "type": "mcq", "q": "The chart shows ___ between 2010 and 2020.", "options": ["a rise in house prices", "a house rise in prices", "a rise prices of house"], "answer": ["a rise in house prices"], "why": "Danh từ chính là rise, cụm in house prices đứng sau." },
+        { "type": "gap", "q": "The ___ (government) new housing plan will start in June.", "answer": ["government's"], "why": "Tổ chức gồm nhiều người thì dùng 's." },
+        { "type": "gap", "q": "___ (yesterday) newspaper is still on the table.", "answer": ["Yesterday's"], "why": "Từ chỉ thời gian thêm 's." },
+        { "type": "fix", "q": "My parents house is near the beach.", "answer": ["My parents' house is near the beach."], "why": "Số nhiều có -s: thêm dấu phẩy trên sau s." },
+        { "type": "fix", "q": "We took a city's bus to the airport.", "answer": ["We took a city bus to the airport."], "why": "City nói loại xe buýt nên không có 's." },
+        { "type": "fix", "q": "There is a with a red door house on the corner.", "answer": ["There is a house with a red door on the corner.", "On the corner there is a house with a red door."], "why": "With a red door là cụm giới từ nên đứng sau house." }
+      ],
+      "sources": [
+        { "label": "British Council LearnEnglish, Possession and noun modifiers (C1)", "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/c1/possession-noun-modifiers" },
+        { "label": "Cambridge Dictionary, Grammar: Noun phrases: order", "url": "https://dictionary.cambridge.org/grammar/british-grammar/noun-phrases-order" },
+        { "label": "Cambridge Dictionary, Grammar: Apostrophe", "url": "https://dictionary.cambridge.org/grammar/british-grammar/apostrophe" }
+      ]
+    },
+    {
+      "id": "whereas-much-as",
+      "topics": ["bo-sung-tuong-phan-whereas-much-as"],
+      "title": "Whereas, while, much as: đặt hai ý trái nhau trong một câu",
+      "lead": "Học xong bài này bạn viết được câu so sánh cho Task 1 và câu nhượng bộ trang trọng cho Task 2.",
+      "level": { "cefr": "C1", "why": "British Council xếp bài whereas, while, much as ở C1; English Grammar Profile: whereas ở B2" },
+      "sections": [
+        { "h": "Whereas, while: so hai điều khác nhau", "blocks": [
+          { "p": "Hai vế đều có chủ ngữ và động từ. **Whereas** hoặc **while** đứng ở giữa hay ở đầu câu đều được." },
+          { "ex": [
+            { "en": "The north is cold in winter, **whereas** the south stays warm." },
+            { "en": "**While** my sister loves big cities, I prefer the countryside." }
+          ] },
+          { "p": "**While** ở đầu câu còn có nghĩa “mặc dù”: **While I understand your point, I don't agree.**" }
+        ] },
+        { "h": "Much as: dù rất…", "blocks": [
+          { "p": "**Much as** + chủ ngữ + động từ nghĩa là “dù rất”. Trang trọng hơn although." },
+          { "ex": [
+            { "en": "**Much as** I love this city, I can't afford to live here.", "vi": "Dù rất yêu thành phố này, tôi không đủ tiền sống ở đây." },
+            { "en": "**Much as** she admired her boss, she decided to leave." }
+          ] }
+        ] },
+        { "h": "Lỗi hay gặp", "blocks": [
+          { "wrong": [
+            { "wrong": "The north is cold. Whereas the south is warm.", "right": "The north is cold, whereas the south is warm.", "why": "Vế có whereas không đứng một mình thành câu." },
+            { "wrong": "While the bus is cheap, but the train is fast.", "right": "While the bus is cheap, the train is fast.", "why": "Đã có while thì bỏ but." },
+            { "wrong": "Much as his love for the city, he left.", "right": "Much as he loved the city, he left.", "why": "Sau much as là chủ ngữ và động từ." }
+          ] }
+        ] }
+      ],
+      "practice": [
+        { "type": "mcq", "q": "Cities offer more jobs, ___ villages are quieter and cheaper.", "options": ["despite", "whereas", "because of"], "answer": ["whereas"], "why": "Hai vế đều có chủ ngữ và động từ, nói hai điều khác nhau." },
+        { "type": "mcq", "q": "___ I admire her work, I don't agree with her methods.", "options": ["Much as", "Despite", "However"], "answer": ["Much as"], "why": "Dù rất ngưỡng mộ: much as + chủ ngữ + động từ." },
+        { "type": "mcq", "q": "Much as ___, he had to sell the old car.", "options": ["his love for it", "loving it", "he loved it"], "answer": ["he loved it"], "why": "Sau much as phải có chủ ngữ và động từ." },
+        { "type": "mcq", "q": "“Much as I respect him, I think he is wrong.” nghĩa là gì?", "options": ["Tôi rất tôn trọng anh ấy, nhưng tôi nghĩ anh ấy sai.", "Tôi tôn trọng anh ấy vì anh ấy sai.", "Tôi không tôn trọng anh ấy nên nghĩ anh ấy sai."], "answer": ["Tôi rất tôn trọng anh ấy, nhưng tôi nghĩ anh ấy sai."], "why": "Much as nghĩa là dù rất." },
+        { "type": "gap", "q": "___ as I enjoy my job, I need a long holiday. (một từ, cả cụm nghĩa “dù rất”)", "answer": ["Much"], "why": "Much as I enjoy: dù rất thích." },
+        { "type": "gap", "q": "___ some people save every month, others spend all they earn. (một từ bắt đầu bằng “wh”)", "answer": ["While", "Whereas"], "why": "So hai nhóm người: while hoặc whereas." },
+        { "type": "fix", "q": "Public transport is cheap. Whereas taxis are expensive.", "answer": ["Public transport is cheap, whereas taxis are expensive.", "Public transport is cheap whereas taxis are expensive.", "Whereas taxis are expensive, public transport is cheap.", "Whereas public transport is cheap, taxis are expensive.", "Public transport is cheap, while taxis are expensive.", "Public transport is cheap, but taxis are expensive.", "Public transport is cheap. However, taxis are expensive.", "Public transport is cheap. Taxis are expensive."], "why": "Nối hai vế thành một câu." },
+        { "type": "fix", "q": "While men preferred football, but women preferred swimming.", "answer": ["While men preferred football, women preferred swimming.", "Men preferred football, but women preferred swimming.", "Men preferred football, while women preferred swimming.", "Whereas men preferred football, women preferred swimming.", "Men preferred football, whereas women preferred swimming."], "why": "Giữ một trong hai: while hoặc but." },
+        { "type": "fix", "q": "Much as I like the flat, but I can't afford it.", "answer": ["Much as I like the flat, I can't afford it.", "I like the flat, but I can't afford it.", "I like the flat very much, but I can't afford it.", "I like the flat a lot, but I can't afford it.", "Although I like the flat, I can't afford it."], "why": "Đã có much as thì bỏ but." }
+      ],
+      "sources": [
+        { "label": "British Council LearnEnglish, Contrasting ideas (C1)", "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/c1/contrasting-ideas" }
+      ]
+    },
+    {
+      "id": "trat-tu-phrasal-verb",
+      "topics": ["bo-sung-trat-tu-phrasal-verb"],
+      "title": "Phrasal verb: khi nào chen tân ngữ vào giữa",
+      "lead": "Học xong bài này bạn nói **turn it down**, không nói **turn down it**.",
+      "level": { "cefr": "C1", "why": "English Grammar Profile: chen đại từ vào giữa với nhiều phrasal verb khác nhau ở C1; động từ + tiểu từ + tân ngữ ở B2" },
+      "sections": [
+        { "h": "Loại tách được", "blocks": [
+          { "table": { "head": ["Tân ngữ", "Vị trí", "Ví dụ"], "rows": [
+            ["danh từ ngắn", "trước hoặc sau tiểu từ", "take **the rubbish** out, take out **the rubbish**"],
+            ["đại từ (it, them, me…)", "chỉ ở giữa", "take **it** out"],
+            ["cụm dài", "nên để sau tiểu từ", "take out **the rubbish that has been there all week**"]
+          ] } },
+          { "p": "Tiểu từ là những từ nhỏ như **up, down, in, out, off, away** đi cùng động từ." }
+        ] },
+        { "h": "Loại không tách", "blocks": [
+          { "list": [
+            "Cụm **không có tân ngữ**: The plane **took off** late.",
+            "Cụm **ba từ**: **come up with** an idea, **put up with** the noise, **look forward to** the trip, **run out of** milk. Đại từ cũng đứng cuối: put up with **it**."
+          ] }
+        ] },
+        { "h": "Tân ngữ lên trước động từ", "blocks": [
+          { "p": "Trong mệnh đề quan hệ và câu hỏi, tân ngữ lên đầu. Cả cụm động từ giữ nguyên, không rơi từ nào." },
+          { "ex": [
+            { "en": "That is the plan **that she came up with**." },
+            { "en": "What are you **looking forward to**?" }
+          ] }
+        ] },
+        { "h": "Lỗi hay gặp", "blocks": [
+          { "wrong": [
+            { "wrong": "I'll pick up you at six.", "right": "I'll pick you up at six.", "why": "Đại từ đứng giữa." },
+            { "wrong": "We have run milk out of.", "right": "We have run out of milk.", "why": "Cụm ba từ không tách." },
+            { "wrong": "This is the noise that I can't put up.", "right": "This is the noise that I can't put up with.", "why": "Tân ngữ lên trước vẫn phải giữ with." }
+          ] }
+        ] }
+      ],
+      "practice": [
+        { "type": "mcq", "q": "This form is important. Please ___ today.", "options": ["fill in it", "fill it in", "it fill in"], "answer": ["fill it in"], "why": "Đại từ it đứng giữa." },
+        { "type": "mcq", "q": "His uncle offered him a job, but he ___.", "options": ["turned it down", "turned down it", "turned down"], "answer": ["turned it down"], "why": "Đại từ it đứng giữa, và không bỏ được it." },
+        { "type": "mcq", "q": "I can't ___ this noise any longer.", "options": ["put with up", "put up", "put up with"], "answer": ["put up with"], "why": "Put up with là cụm ba từ, nghĩa là chịu đựng." },
+        { "type": "mcq", "q": "Is this the idea that the students ___?", "options": ["came up with it", "came up with", "came up"], "answer": ["came up with"], "why": "That đã thay cho tân ngữ nên không thêm it, và phải giữ with." },
+        { "type": "gap", "q": "The music is too loud. Can you turn ___? (xếp lại: down / it)", "answer": ["it down"], "why": "Đại từ it đứng giữa turn và down." },
+        { "type": "gap", "q": "The plane took ___ two hours late. (một từ, nghĩa “cất cánh”)", "answer": ["off"], "why": "Take off: cất cánh, không có tân ngữ." },
+        { "type": "fix", "q": "Your shoes are dirty. Please take off them.", "answer": ["Your shoes are dirty. Please take them off.", "Your shoes are dirty. Please take off your shoes.", "Your shoes are dirty. Please take your shoes off."], "why": "Đại từ them đứng giữa." },
+        { "type": "fix", "q": "My alarm woke up me at five.", "answer": ["My alarm woke me up at five.", "At five my alarm woke me up."], "why": "Đại từ me đứng giữa." },
+        { "type": "fix", "q": "I look your reply forward to.", "answer": ["I look forward to your reply.", "I am looking forward to your reply.", "I look forward to getting your reply.", "I look forward to receiving your reply."], "why": "Look forward to là cụm ba từ, không tách." },
+        { "type": "fix", "q": "These are the problems that we have to put up.", "answer": ["These are the problems that we have to put up with.", "These are the problems which we have to put up with.", "These are the problems we have to put up with.", "These are the problems with which we have to put up."], "why": "Put up with phải đủ ba từ." }
+      ],
+      "sources": [
+        { "label": "British Council LearnEnglish, Word order with phrasal verbs (C1)", "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/c1/word-order-phrasal-verbs" }
+      ]
+    }
+  ]
+}
