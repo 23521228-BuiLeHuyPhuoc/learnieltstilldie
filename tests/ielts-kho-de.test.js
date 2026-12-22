@@ -277,7 +277,7 @@ t('de.json: đề sách ngoài bộ Cambridge vào kho luyện sau Cambridge 10�
         { skill: 'reading', name: 'Official Guide Test 6', book: 'The Official Cambridge Guide to IELTS', testNum: 6, pdf: 'Sach hoc/og.pdf', secPages: [253, 0, 256], keyPdf: 'Sach hoc/og.pdf', keyPage: 390 },
         { skill: 'listening', name: 'Official Guide Test 1', testNum: 1, pdf: 'Sach hoc/og.pdf', page: 155, audio: [1, 2, 3, 4].map(k => 'Bo sung/Cam' + (38 + k) + '.mp3'), transcriptPdf: 'Sach hoc/og.pdf', transcriptPage: 338 },
         { skill: 'reading', name: 'Official Guide Test 2', pdf: 'Sach hoc/khong-co.pdf' },
-        { skill: 'reading', name: 'Cambridge 9 Test 1', pdf: 'Sach hoc/og.pdf' },
+        { skill: 'reading', name: 'Cambridge 12 Test 1', pdf: 'Sach hoc/og.pdf' },
         { skill: 'listening', name: 'Official Guide Test 3', audio: ['../../ngoai.mp3'] },
         { name: 'thiếu skill' },
       ] } },

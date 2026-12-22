@@ -1374,6 +1374,7 @@
       state: () => ieltsState(),
       put: (ie, now) => { S.ielts = ie; save(!!now); },
       showError, route: () => route(),
+      scan: () => ieltsScan().then(x => (x && x.books) || []),   // sách đã quét, để đếm đề Viết/Nói khai trong de.json
       lvHtml, strategies: () => ieltsStrategies(), lessons: () => ieltsLessons(), strategyId: ieltsStrategyIdFor,
       reviewSection: reviewSectionHtml, wsHistory: sk => ieHistoryHtml(sk), sourcesHtml: ieSourcesHtml, wPromptHtml: d => ieltsWPromptHtml(d),
       fetchTts: url => kokoroFetch(url), speakBrowser: (text, o) => speakBrowser(text, o || {}, speakGen),
@@ -2059,9 +2060,10 @@
         <button type="button" class="btn sm ${x.done[task] || x.reserved ? 'ghost' : ''}" data-wb="${esc(x.ref)}">${I('pen-line')}${x.done[task] ? 'Viết lại' : 'Viết'}</button></div>`;
     };
     const groups = [
-      ['Chưa viết', list.filter(x => !x.reserved && !x.done[task] && matchType(x))],
+      ['Chưa viết', list.filter(x => x.use !== 'old' && !x.reserved && !x.done[task] && matchType(x))],
       ['Đã viết Task ' + task, list.filter(x => x.done[task])],
       ['Để dành thi thử (Cambridge ' + C.IELTS_FM_MIN_BOOK + '+, chưa thi Writing của Test đó)', list.filter(x => x.reserved && !x.done[task])],
+      ['Đề cũ (Cambridge 1–9), không vào kế hoạch', list.filter(x => x.use === 'old' && !x.done[task] && matchType(x))],
     ].filter(g => g[1].length);
     view.innerHTML = page(`${head('Đề ' + C.IELTS_W_TASKS[task].label + ' trong sách', 'Đề trong bộ Cambridge và sách luyện chính thức (Official Guide, Trainer), chấm theo 4 tiêu chí. Mỗi đề viết một lần; viết lại đúng đề cũ thì vào từ hộp ôn hoặc bài đã chấm.', 'IELTS Writing')}
       ${pickNext ? `<div class="card card-pad ie-next"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div style="flex:1;min-width:240px"><b>${I('sparkles')}Đề kế tiếp: ${esc(pickNext.name)} · ${C.IELTS_W_TASKS[task].label}</b><div class="small muted">${cache[pickNext.ref] ? 'Đề đã đọc sẵn, mở là viết.' : 'Lần đầu mở: AI đọc đề từ bản scan khoảng 20–40 giây, các lần sau mở ngay.'}${task === 1 ? ' Hình gốc trong sách mở được ngay cạnh khung viết.' : ''}</div></div><button type="button" class="btn primary" data-wb="${esc(pickNext.ref)}">${I('pen-line')}Viết đề này</button></div></div>`
@@ -2106,7 +2108,8 @@
       location.hash = '#/ielts/writing/lam';
     }
     // Bước kế hoạch (de=tiep, de=dau-vao): tự mở đề trong sách; hết đề phù hợp thì sang đề AI soạn
-    if (de === 'tiep' || de === 'dau-vao') {
+    if (de && list.some(x => x.ref === de)) openRef(de);   // bấm từ Kho đề: mở đúng đề đó
+    else if (de === 'tiep' || de === 'dau-vao') {
       const pick = de === 'dau-vao' ? C.ieltsBookWSPick(ieltsState(), 'writing', task, scanBooks, 'dau-vao') : pickNext;
       if (pick) openRef(pick.ref);
       else {
@@ -5556,9 +5559,10 @@
     const row = x => `<div class="list-row"><div class="title"><b>${esc(x.name)}</b><span>${esc(topicOf(x))} · ${x.done[part] ? 'đã nói' : x.reserved ? 'để dành thi thử' : 'chưa nói'}</span></div>
       <button type="button" class="btn sm ${x.done[part] || x.reserved ? 'ghost' : ''}" data-sb="${esc(x.ref)}">${I('mic')}${x.done[part] ? 'Nói lại' : 'Luyện'}</button></div>`;
     const groups = [
-      ['Chưa nói', list.filter(x => !x.reserved && !x.done[part])],
+      ['Chưa nói', list.filter(x => x.use !== 'old' && !x.reserved && !x.done[part])],
       ['Đã nói ' + C.IELTS_S_PARTS[part].label, list.filter(x => x.done[part])],
       ['Để dành thi thử (Cambridge ' + C.IELTS_FM_MIN_BOOK + '+)', list.filter(x => x.reserved && !x.done[part])],
+      ['Đề cũ (Cambridge 1–9), không vào kế hoạch', list.filter(x => x.use === 'old' && !x.done[part])],
     ].filter(g => g[1].length);
     view.innerHTML = page(`${head('Câu hỏi ' + C.IELTS_S_PARTS[part].label + ' trong sách', 'Câu hỏi trong bộ Cambridge và sách luyện chính thức (Official Guide, Trainer). Giám khảo AI đọc câu hỏi, bạn trả lời như phòng thi rồi được chấm theo 4 tiêu chí.', 'IELTS Speaking')}
       ${next ? `<div class="card card-pad ie-next"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div style="flex:1;min-width:240px"><b>${I('sparkles')}Kế tiếp: ${esc(next.name)} · ${C.IELTS_S_PARTS[part].label}</b><div class="small muted">${cache[next.ref] ? esc(topicOf(next)) : 'Lần đầu mở: AI đọc câu hỏi từ bản scan khoảng 20–40 giây, các lần sau mở ngay.'}</div></div><button type="button" class="btn primary" data-sb="${esc(next.ref)}">${I('mic')}Luyện bộ này</button></div></div>` : ''}
@@ -5597,7 +5601,8 @@
       if (part === 2) return ieltsSpeakingSession(Object.assign(base, { topic: item.s2.title, cue: item.s2, questions: [item.s2.title] }));
       return ieltsSpeakingSession(Object.assign(base, { topic: (item.s3.topics || [])[0] || item.s2.title, questions: item.s3.questions.slice(0, 6) }));
     }
-    if (de === 'tiep' || de === 'dau-vao') {
+    if (de && list.some(x => x.ref === de)) openRef(de);   // bấm từ Kho đề: mở đúng bộ đó
+    else if (de === 'tiep' || de === 'dau-vao') {
       const pick = C.ieltsBookWSPick(ieltsState(), 'speaking', part, scanBooks, de);
       if (pick) openRef(pick.ref);
       else {
@@ -5890,19 +5895,25 @@
   const ieSecLabel = a => (a && a.section !== null && a.section !== undefined && C.IELTS_SKILLS[a.skill] && C.IELTS_SKILLS[a.skill].sections[a.section] ? ' · ' + esc(C.IELTS_SKILLS[a.skill].sections[a.section][0]) : '');
   // ----- Đợt 7: quét thư mục đề một lần mỗi phút, tự thêm đề Cambridge đặt tên chuẩn vào Thư viện -----
   let IE_SCAN = null;
+  let IE_SCAN_RUN = null;
   let IE_SCAN_AT = 0;
   async function ieltsScan(force) {
     if (!force && IE_SCAN && Date.now() - IE_SCAN_AT < 60000) return IE_SCAN;
-    const scan = await api('/ielts/library');
-    IE_SCAN = scan;
-    IE_SCAN_AT = Date.now();
-    ieltsSyncLib(scan);
-    return scan;
+    if (!force && IE_SCAN_RUN) return IE_SCAN_RUN;   // đang quét dở thì chờ chung, quét cả thư mục sách mất vài giây
+    const run = (async () => {
+      const scan = await api('/ielts/library');
+      IE_SCAN = scan;
+      IE_SCAN_AT = Date.now();
+      ieltsSyncLib(scan);
+      return scan;
+    })();
+    IE_SCAN_RUN = run;
+    try { return await run; } finally { if (IE_SCAN_RUN === run) IE_SCAN_RUN = null; }
   }
   function ieltsSyncLib(scan) {
     if (!scan || !Array.isArray(scan.books)) return 0;
     const r = C.ieltsAutoLibrary(ieltsState(), scan.books);
-    if (r.added || r.updated) { S.ielts = r.ielts; save(true); }
+    if (r.added || r.updated || r.wsChanged) { S.ielts = r.ielts; save(true); }
     return r.added;
   }
   // Cấu hình Thư viện của một đề theo khóa chuẩn (quyển + Test), kể cả khi lưu dưới tên khác

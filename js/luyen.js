@@ -32,9 +32,13 @@ window.TramLuyen = function (K) {
   let typesCache = null;
   const typesOf = () => (typesCache ? Promise.resolve(typesCache) : api('/ielts/book-read?kind=types').then(r => (typesCache = r.cache || {})).catch(() => ({})));
   const isLR = sk => sk === 'listening' || sk === 'reading';
-  async function ctxOf(skill) {
-    const [ix, ws, cs, tc] = await Promise.all([index(), wsData(), courses(), isLR(skill) ? typesOf() : {}]);
-    return { today: today(), index: ix, ws, course: cs[skill] || [], typesCache: tc };
+  // Đề Viết/Nói trong sách AI đã đọc (dạng đề, chủ đề) để ghi cạnh tên đề trong Kho đề
+  const wsRead = () => api('/ielts/book-read?kind=ws').then(r => r.cache || {}).catch(() => ({}));
+  async function ctxOf(skill, tab) {
+    const full = !isLR(skill) && tab === 'kho';
+    // Quét sách trước (cache 1 phút) để số đề khớp với file đang có trên máy; quét lỗi thì dùng danh sách đã nhớ
+    const [ix, ws, cs, tc, books, read] = await Promise.all([index(), wsData(), courses(), isLR(skill) ? typesOf() : {}, tab === 'kho' && K.scan ? K.scan().catch(() => null) : null, full ? wsRead() : {}]);
+    return { today: today(), index: ix, ws, course: cs[skill] || [], typesCache: tc, settings: K.settings ? K.settings() : {}, books: books && books.length ? books : undefined, read };
   }
   // Chạy phần bất đồng bộ; người học đã sang trang khác thì bỏ
   async function guard(f) {
@@ -65,18 +69,19 @@ window.TramLuyen = function (K) {
     const want = routeQuery().get('tab');
     const tab = tabs.some(t => t[0] === want) ? want : 'khoa';
     return guard(async gone => {
-      const ctx = await ctxOf(skill);
+      const ctx = await ctxOf(skill, tab);
       const lessons = isLR(skill) ? await K.strategies() : await K.lessons();
       if (gone()) return;
       const ie = st();
       const band = lastBand(skill), target = C.IELTS_TARGET[skill];
       const wk = C.ieltsWeekLine(ie, K.settings ? K.settings() : {}, skill, today());
       const next = C.ieltsSkillNext(ie, skill, ctx);
+      const kho = C.ieltsBankSummary(ie, skill, ctx);
       const body = isLR(skill) ? lrTab(skill, tab, ctx, lessons) : wsTab(skill, tab, ctx, lessons);
       view.innerHTML = page(`
         <div class="ly-head" style="--c:var(${SK[skill][1]})">
           <div class="ly-head-t"><h1>${I(SK[skill][0])}${ten(skill)}</h1>
-            <div class="ly-facts"><span title="${band === null ? 'Chưa có bài nào ra band' : 'Band của bài gần nhất'}">Band gần nhất <b>${bt(band)}</b>, đích <b>${bt(target)}</b></span>
+            <div class="ly-facts">${kho.total ? `<a href="${skHref(skill, 'kho')}" title="Mở Kho đề">Kho có <b>${num(kho.total)}</b> ${esc(UNIT_VI[skill])}, đã làm <b>${num(kho.done)}</b></a>` : ''}<span title="${band === null ? 'Chưa có bài nào ra band' : 'Band của bài gần nhất'}">Band gần nhất <b>${bt(band)}</b>, đích <b>${bt(target)}</b></span>
             <span title="Đếm theo các việc kế hoạch ngày giao cho kỹ năng này">Tuần này ${wk.map(x => `<b>${x.done}${x.target ? '/' + x.target : ''}</b> ${esc(x.label)}${x.per ? ` <small class="muted">(kế hoạch ${esc(x.per)})</small>` : ''}`).join(' · ')}</span></div></div>
           <div class="ly-next"><div><b>${esc(next.label)}</b><span>${esc(next.why)}</span></div><a class="btn primary" href="${esc(next.href)}">${I('play')}Làm ngay</a></div>
         </div>
@@ -94,7 +99,7 @@ window.TramLuyen = function (K) {
     const bank = C.ieltsBankRows(ie, skill, ctx.index, ctx.typesCache);
     if (tab === 'dang') return lrTypesTab(skill, rows, bank);
     if (tab === 'nen') return { html: baseTab(skill) };
-    if (tab === 'kho') return lrBankTab(skill, bank);
+    if (tab === 'kho') return lrBankTab(skill, bank, C.ieltsBankSummary(ie, skill, ctx));
     if (tab === 'chua') return { html: fixTab(skill) };
     const html = ctx.course.map((m, i) => {
       const s = C.ieltsModuleState(m, rows, ie.readStrategies);
@@ -154,27 +159,49 @@ window.TramLuyen = function (K) {
     }).join('')}</div>`;
   }
 
+  // ---------- Kho đề: số đếm chung cho bốn kỹ năng ----------
+  const num = n => Number(n || 0).toLocaleString('vi-VN');
+  const UNIT_VI = { listening: 'Part nghe', reading: 'Passage', writing: 'bài viết', speaking: 'bộ câu hỏi nói' };
+  // Đầu tab Kho đề: có bao nhiêu, đã làm bao nhiêu, chia theo nguồn; đề để dành thi thử và đề cũ ghi riêng vì không chia vào lịch
+  function bankHead(skill, k) {
+    if (!k.total && !k.mock.total && !k.old.total) return `<div class="banner">${I('file-text')}<span>Chưa thấy sách nào trên máy. Thêm file sách rồi quét lại.</span><a class="btn sm" href="#/ielts/thu-vien">Mở Thư viện</a></div>`;
+    const L = isLR(skill), T = L ? 'đề' : 'Test';
+    const mock = k.mock.total ? `${num(k.mock.total)} ${T} Cambridge ${C.IELTS_FM_MIN_BOOK} trở lên để dành cho <a href="#/ielts/thi-thu">Thi thử</a>${k.mock.left < k.mock.total ? ', còn ' + num(k.mock.left) + ' ' + T + ' chưa dùng' : ''}.` : '';
+    const old = k.old.total ? ` ${num(k.old.total)} ${UNIT_VI[skill]} của Cambridge 1–9 là đề cũ, chỉ để làm thêm${k.old.done ? ' (đã làm ' + num(k.old.done) + ')' : ''}: chọn ở ô Nguồn.` : '';
+    return `<section class="ly-bank" aria-label="Số đề trong kho"><p class="ly-bank-t"><b>${num(k.total)}</b> ${esc(UNIT_VI[skill])} để luyện, đã làm <b>${num(k.done)}</b></p>${pctBar(k.done, k.total)}
+      <ul>${k.rows.map(r => `<li><span>${esc(r.label.replace(/^[^:]+: /, '').replace(/^./, c => c.toUpperCase()))}</span><b>${num(r.done)}/${num(r.total)}</b></li>`).join('')}</ul>
+      ${mock || old ? `<p class="ly-note">Không tính ở trên: ${mock}${old}</p>` : ''}</section>`;
+  }
+  // Ô chọn nguồn, ghi luôn số đã làm của từng quyển
+  function bookOptions(books, cur) {
+    const o = b => `<option value="${esc(b.book)}" ${cur === b.book ? 'selected' : ''}>${esc(b.book)} (${b.done}/${b.total})</option>`;
+    const g = (label, list) => (list.length ? `<optgroup label="${esc(label)}">${list.map(o).join('')}</optgroup>` : '');
+    return `<option value="">Tất cả đề luyện</option>${g('Để luyện', books.filter(b => !b.noKey && !b.old))}${g('Chưa có đáp án', books.filter(b => b.noKey && !b.old))}${g('Đề cũ, không vào kế hoạch', books.filter(b => b.old))}`;
+  }
+
   // ---------- Kho đề Nghe, Đọc ----------
   const SHORT_TYPE = { form: 'Điền form', mcq: 'Trắc nghiệm', matching: 'Nối', map: 'Bản đồ', sentence: 'Hoàn thành câu', short: 'Trả lời ngắn', tfng: 'T/F/NG', ynng: 'Y/N/NG', headings: 'Headings', 'match-info': 'Nối thông tin', 'match-features': 'Nối nhóm', endings: 'Nối đuôi câu', summary: 'Điền tóm tắt', diagram: 'Điền sơ đồ' };
   const shortType = t => SHORT_TYPE[t] || t;
   const FILTER = {};   // skill → bộ lọc đang chọn (giữ khi đổi tab)
-  function lrBankTab(skill, bank) {
-    const f = FILTER[skill] || (FILTER[skill] = { book: '', part: '', type: '', all: false, max: 30 });
-    const books = Array.from(new Set(bank.map(r => r.book)));
+  function lrBankTab(skill, bank, kho) {
+    const f = FILTER[skill] || (FILTER[skill] = { book: '', part: '', type: '', cefr: '', all: false, max: 30 });
+    const books = C.ieltsBankBooks(bank);
+    const cefrs = Array.from(new Set(bank.map(r => r.level && r.level.cefr).filter(Boolean))).sort();
+    if (f.cefr && !cefrs.includes(f.cefr)) f.cefr = '';
     const secs = C.IELTS_SKILLS[skill].sections;
     const ie = st();
     const own = bank.filter(r => r.src === 'tu-soan');
     const tests = Array.from(new Set(own.map(r => r.test)));
-    const mockLeft = C.ieltsPoolStats(ie)[skill].mockLeft;
     const draw = () => {
       const list = C.ieltsBankFilter(bank, f);
       const rows = list.slice(0, f.max).map(r => `<div class="ly-row"><div class="ly-row-t"><b>${esc(r.name)} · ${esc(r.label)}</b><span>${r.title ? esc(r.title) + ' · ' : ''}${r.types.length ? r.types.map(t => esc(shortType(t))).join(', ') : 'chưa đọc dạng câu'}</span></div>
+        ${r.level ? K.lvHtml(r.level) : ''}${r.old ? '<span class="badge soft">đề cũ</span>' : ''}${r.noKey ? `<span class="badge ${r.done ? 'soft' : 'warn'}">${r.done ? 'đã làm, chưa chấm' : 'chưa có đáp án'}</span>` : ''}
         ${r.score ? `<a class="badge ${rateCls(r.score.raw, r.score.total) || 'soft'}" href="${esc(r.resultHref)}">${r.score.raw}/${r.score.total}</a>` : ''}
         <a class="btn sm ${r.done ? 'ghost' : ''}" href="${esc(r.href)}">${I(r.done ? 'rotate-ccw' : 'play')}${r.done ? 'Làm lại' : 'Làm'}</a></div>`).join('');
       $('#lyRows').innerHTML = `<div class="small muted ly-count">${list.length} phần${f.all ? '' : ' chưa làm'}</div><div class="card">${rows || '<div class="empty small">Không có phần nào khớp bộ lọc.</div>'}</div>${list.length > f.max ? `<button type="button" class="btn ghost" data-more>Xem thêm ${Math.min(30, list.length - f.max)} phần</button>` : ''}`;
     };
     const opt = (v, l, cur) => `<option value="${esc(v)}" ${String(cur) === String(v) ? 'selected' : ''}>${esc(l)}</option>`;
-    const html = `
+    const html = `${bankHead(skill, kho)}
       ${tests.length ? `<div class="grid cols-2">${tests.map(id => {
         const rs = own.filter(r => r.test === id);
         const full = ie.ownRuns.filter(r => r.set === id && r.part === null).sort((a, b) => b.t - a.t)[0];
@@ -182,13 +209,13 @@ window.TramLuyen = function (K) {
       }).join('')}</div>
       <p class="ly-note">Đề tự soạn do Trạm học viết mới, mỗi câu có giải thích và dẫn chứng. Đề sách lấy từ file trên máy bạn.</p>` : ''}
       <div class="ly-filter">
-        <label><span>Nguồn</span><select class="input" data-f="book">${opt('', 'Tất cả', f.book)}${books.map(b => opt(b, b, f.book)).join('')}</select></label>
+        <label><span>Nguồn</span><select class="input" data-f="book">${bookOptions(books, f.book)}</select></label>
         <label><span>${skill === 'reading' ? 'Bài' : 'Part'}</span><select class="input" data-f="part">${opt('', 'Tất cả', f.part)}${secs.map((s, i) => opt(i, s[0], f.part)).join('')}</select></label>
         <label><span>Dạng câu</span><select class="input" data-f="type">${opt('', 'Tất cả', f.type)}${C.IELTS_TYPES[skill].map(t => opt(t.id, t.label, f.type)).join('')}</select></label>
+        ${cefrs.length ? `<label><span>Độ khó</span><select class="input" data-f="cefr">${opt('', 'Tất cả', f.cefr)}${cefrs.map(c => opt(c, c, f.cefr)).join('')}</select></label>` : ''}
         <label class="ly-check"><input type="checkbox" data-f="all" ${f.all ? 'checked' : ''}> Hiện cả bài đã làm</label>
       </div>
       <div id="lyRows"></div>
-      ${mockLeft ? `<p class="ly-note">Còn ${mockLeft} đề Cambridge ${C.IELTS_FM_MIN_BOOK} trở lên để dành cho <a href="#/ielts/thi-thu">Thi thử</a> nên không hiện ở đây.</p>` : ''}
       <p class="ly-note"><a href="#/ielts/lam/${skill}">Xem đề sách theo từng quyển</a> · <a href="#/ielts/thu-vien">Thêm hoặc sửa file sách</a></p>`;
     return { html, after: () => {
       draw();
@@ -238,7 +265,7 @@ window.TramLuyen = function (K) {
     if (tab === 'nen') return { html: baseTab(skill) };
     if (tab === 'chua') return { html: (W ? compareListHtml() : '') + fixTab(skill) };
     if (tab === 'dang') return { html: W ? wTypesTab(ie, ctx) : sPartsTab(ie, ctx) };
-    if (tab === 'kho') return { html: W ? wBankTab(ie, ctx) : sBankTab(ctx) };
+    if (tab === 'kho') return wsBankTab(skill, ie, ctx);
     const href = l => (W ? '#/ielts/writing/bai-hoc/' : '#/ielts/speaking/bai-hoc/') + encodeURIComponent(l);
     const html = ctx.course.map((m, i) => {
       const s = C.ieltsWSModuleState(m, ie, skill), b = STATE_BADGE[s.state];
@@ -268,18 +295,48 @@ window.TramLuyen = function (K) {
       return `<div class="ly-row"><div class="ly-row-t"><b>${esc(p === 1 ? x.part1.theme : p === 2 ? x.part2.title : x.topic)}</b><span>${n ? 'đã nói ' + n + '/' + sayTotal(p) + ' câu' : 'chưa nói'}</span></div><a class="btn sm" href="#/ielts/noi/cau/${encodeURIComponent(x.id)}?part=${p}">${I('mic')}Nói từng câu</a><a class="btn sm ghost" href="#/ielts/speaking/lam?part=${p}&bo=${encodeURIComponent(x.id)}">${I('timer')}Như phòng thi</a></div>`;
     }).join('')}<div class="ly-row"><div class="ly-row-t"><b>Thêm câu hỏi</b></div><a class="btn sm ghost" href="#/ielts/speaking/lam?part=${p}&nguon=sach">${I('book-open')}Trong sách</a><a class="btn sm ghost" href="#/ielts/speaking/lam?part=${p}&nguon=ai">${I('sparkles')}AI soạn</a></div></div>`).join('')}`;
   }
+  // Kho đề Viết, Nói: đề tự soạn rồi tới danh sách đề trong sách, mỗi Test một dòng, mỗi Task hoặc Part một nút
+  function wsBankTab(skill, ie, ctx) {
+    const W = skill === 'writing';
+    const all = C.ieltsBankWSRows(ie, skill, ctx.books, ctx.read);
+    const list = all.filter(r => r.use !== 'mock');   // Cambridge 15 trở lên để thi thử, đếm ở đầu trang
+    const f = FILTER[skill] || (FILTER[skill] = { book: '', type: '', all: false, max: 20 });
+    const books = Array.from(new Set(list.map(r => r.book))).map(b => { const rs = list.filter(r => r.book === b); return { book: b, total: rs.length, done: rs.filter(r => r.done).length, old: rs[0].old }; });
+    const types = W ? [1, 2].map(t => [t, C.IELTS_W_TASKS[t].types.filter(x => list.some(r => r.units[t - 1].type === x.id))]).filter(x => x[1].length) : [];
+    const draw = () => {
+      const [ft, fy] = f.type ? f.type.split(':') : ['', ''];
+      const rows = list.filter(r => (f.book ? r.book === f.book : !r.old) && (f.all || !r.done) && (!fy || r.units[Number(ft) - 1].type === fy));
+      const un = u => `<a class="btn sm ${u.done ? 'ghost' : ''}" href="${esc(u.href)}"${u.done ? ' title="Đã làm, bấm để làm lại"' : ''}>${u.done ? I('check') : ''}${esc(u.label)}</a>`;
+      $('#lyBooks').innerHTML = `<div class="section-title">${W ? 'Đề' : 'Câu hỏi'} trong sách của bạn</div>
+        ${list.length ? `<div class="ly-filter"><label><span>Nguồn</span><select class="input" data-f="book">${bookOptions(books, f.book)}</select></label>
+          ${types.length ? `<label><span>Dạng đề</span><select class="input" data-f="type"><option value="">Tất cả</option>${types.map(([t, xs]) => `<optgroup label="Task ${t}">${xs.map(x => `<option value="${t}:${x.id}" ${f.type === t + ':' + x.id ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</optgroup>`).join('')}</select></label>` : ''}
+          <label class="ly-check"><input type="checkbox" data-f="all" ${f.all ? 'checked' : ''}> Hiện cả đề đã làm hết</label></div>
+        <p class="ly-note">Mở một đề lần đầu, AI đọc đề từ bản scan khoảng 40 giây rồi nhớ luôn.${types.length ? ' Lọc theo dạng chỉ thấy những đề AI đã đọc.' : ''}</p>
+        <div class="small muted ly-count">${rows.length} Test${f.all ? '' : ' còn ' + (W ? 'bài chưa viết' : 'phần chưa nói')}</div>
+        <div class="card">${rows.slice(0, f.max).map(r => { const nt = r.units.filter(u => u.note).map(u => u.label + ': ' + u.note).join(' · ');
+          return `<div class="ly-row"><div class="ly-row-t"><b>${esc(r.name)}</b>${nt ? `<span>${esc(nt)}</span>` : ''}</div>${r.level ? K.lvHtml(r.level) : ''}${r.old ? '<span class="badge soft">đề cũ</span>' : ''}<div class="ly-units">${r.units.map(un).join('')}</div></div>`; }).join('') || '<div class="empty small">Không có đề nào khớp bộ lọc.</div>'}</div>
+        ${rows.length > f.max ? `<button type="button" class="btn ghost" data-more>Xem thêm ${Math.min(20, rows.length - f.max)} Test</button>` : ''}`
+        : `<div class="banner">${I('file-text')}<span>Chưa thấy đề ${W ? 'Writing' : 'Speaking'} nào trong sách trên máy.</span><a class="btn sm" href="#/ielts/thu-vien">Mở Thư viện</a></div>`}
+        <p class="ly-note">${W ? [1, 2].map(t => `<a href="#/ielts/writing/lam?task=${t}&nguon=sach">Chép tay đề Task ${t} từ sách khác</a>`).join(' · ') : '<a href="#/ielts/speaking/lam?part=1&nguon=sach">Gõ câu hỏi từ sách khác</a>'} · <a href="#/ielts/thu-vien">Thêm hoặc sửa file sách</a></p>`;
+    };
+    return { html: bankHead(skill, C.ieltsBankSummary(ie, skill, ctx)) + (W ? wBankTab(ie, ctx) : sBankTab(ctx)), after: () => {
+      draw();
+      view.onchange = e => { const x = e.target.closest('[data-f]'); if (!x) return; f[x.dataset.f] = x.type === 'checkbox' ? x.checked : x.value; f.max = 20; draw(); const again = $('#lyBooks [data-f="' + x.dataset.f + '"]'); if (again) again.focus(); };
+      view.onclick = e => { if (e.target.closest('[data-more]')) { f.max += 20; draw(); } };
+    } };
+  }
   function wBankTab(ie, ctx) {
     const row = p => {
       const a = ie.writing.filter(x => x.own === p.id).sort((x, y) => y.t - x.t)[0];
       return `<div class="ly-row"><div class="ly-row-t"><b>${esc(p.topic)}</b><span>Task ${p.task} · ${esc(wTypeL(p.task, p.type))}</span></div>${a ? `<a class="badge soft" href="#/ielts/writing/bai/${encodeURIComponent(a.id)}">${a.result ? 'band ' + bt(a.result.band) : 'chưa chấm'}</a>` : ''}<a class="btn sm" href="#/ielts/viet/huong-dan/${encodeURIComponent(p.id)}">${I('lightbulb')}Có hướng dẫn</a><a class="btn sm ghost" href="#/ielts/writing/lam?tu-soan=${encodeURIComponent(p.id)}">${I('timer')}Viết có giờ</a></div>`;
     };
     return `<div class="section-title">Đề tự soạn</div><p class="ly-note">Đề do Trạm học viết mới, có phân tích đề và gợi ý ý tưởng. Số liệu Task 1 là giả định.</p><div class="card">${ctx.ws.writing.map(row).join('')}</div>
-      <div class="section-title">Đề trong sách của bạn</div><div class="grid cols-2">${[2, 1].map(t => `<a class="card card-pad ly-tool" href="#/ielts/writing/lam?task=${t}&nguon=sach"><b>${I('book-open')}Task ${t}</b><span>Danh sách đề trong sách trên máy, lọc được theo dạng và đề chưa viết.</span></a>`).join('')}</div>
+      <div id="lyBooks"></div>
       <div class="section-title">Đề AI soạn mới</div><div class="grid cols-2">${[2, 1].map(t => `<a class="card card-pad ly-tool" href="#/ielts/writing/lam?task=${t}&nguon=ai"><b>${I('sparkles')}Task ${t} ngẫu nhiên</b><span>${t === 1 ? 'Biểu đồ, bảng có số liệu giả định.' : 'Năm dạng đề, chủ đề không cần kiến thức chuyên môn.'}</span></a>`).join('')}</div>`;
   }
   function sBankTab(ctx) {
     return `<div class="section-title">Bộ câu hỏi tự soạn</div><div class="card">${ctx.ws.speaking.map(x => `<div class="ly-row"><div class="ly-row-t"><b>${esc(x.topic)}</b><span>Part 1: ${esc(x.part1.theme)}. Part 2 và 3 cùng chủ đề.</span></div><a class="btn sm" href="#/ielts/noi/cau/${encodeURIComponent(x.id)}?part=1">${I('mic')}Nói từng câu</a><a class="btn sm ghost" href="#/ielts/speaking/lam?part=1&bo=${encodeURIComponent(x.id)}">${I('timer')}Như phòng thi</a></div>`).join('')}</div>
-      <div class="section-title">Câu hỏi trong sách của bạn</div><div class="grid cols-3">${[1, 2, 3].map(p => `<a class="card card-pad ly-tool" href="#/ielts/speaking/lam?part=${p}&nguon=sach"><b>${I('book-open')}Part ${p}</b><span>Chọn Test chưa nói.</span></a>`).join('')}</div>
+      <div id="lyBooks"></div>
       <div class="section-title">Giám khảo thử</div><a class="card card-pad ly-tool" href="#/ielts/speaking/thi-thu/lam"><b>${I('timer')}Part 1 tới 3 liền một mạch</b><span>Giám khảo đọc câu hỏi bằng giọng máy, bạn trả lời có bấm giờ, AI chấm từng Part rồi gộp.</span></a>`;
   }
 
