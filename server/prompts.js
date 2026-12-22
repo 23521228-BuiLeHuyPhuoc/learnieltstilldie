@@ -1452,7 +1452,7 @@ Set "found" to false ONLY if the ${sk} questions of that test are not in the fil
       const T = pt || tn;
       const rd = skill === 'reading';
       const n = Math.max(1, Math.min(rd ? 3 : 4, Math.round(Number(part) || 1)));
-      const pg = Number(page) > 0 ? '; the test starts on page ' + Number(page) + ' of the PDF' : '';
+      const pg = Number(page) > 0 ? '; it is on or after page ' + Number(page) + ' of the PDF' : '';
       const where = rd
         ? `Find Reading Passage ${n} of Test ${T}${pt ? ' (numbered as printed in the book)' : ''}${pg}. Use ONLY the text of Passage ${n}, not the questions and not the other passages.`
         : `Find the audioscript (transcript) of Part ${n} of the Listening test, Test ${T}${pt ? ' (numbered as printed in the book)' : ''}${Number(page) > 0 ? '; the audioscripts start on page ' + Number(page) + ' of the PDF' : ' (usually near the end of the book)'}. Use ONLY what the speakers say in Part ${n}.`;

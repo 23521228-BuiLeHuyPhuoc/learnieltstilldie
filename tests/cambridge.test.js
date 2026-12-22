@@ -56,6 +56,22 @@ t('safeResolveFile: đọc đúng PDF/audio, chặn .., đường dẫn tuyệt 
   }
 });
 
+t('scanLibrary: liên kết trỏ ra ngoài thư mục sách bị bỏ, trỏ vào trong thì vẫn đọc', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tram-cam-link-'));
+  try {
+    const root = path.join(tmp, 'sach'), ngoai = path.join(tmp, 'ngoai');
+    fs.mkdirSync(path.join(root, 'Cambridge 11'), { recursive: true });
+    fs.mkdirSync(ngoai);
+    fs.writeFileSync(path.join(root, 'Cambridge 11', 'de.pdf'), 'a');
+    fs.writeFileSync(path.join(ngoai, 'rieng-tu.pdf'), 'bb');
+    fs.symlinkSync(ngoai, path.join(root, 'Lien ket ngoai'), 'junction');
+    fs.symlinkSync(path.join(root, 'Cambridge 11'), path.join(root, 'Lien ket trong'), 'junction');
+    const names = Cambridge.scanLibrary(root).books.map(b => b.name + ':' + b.pdfs.map(p => p.name).join(','));
+    assert.ok(!names.some(x => /ngoai|rieng-tu/.test(x)), names.join(' | '));
+    assert.ok(names.includes('Cambridge 11:de.pdf') && names.includes('Lien ket trong:de.pdf'), names.join(' | '));
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+});
+
 t('scanLibrary: gom sách theo thư mục con, sắp xếp tự nhiên, bỏ file đuôi lạ và thư mục ẩn', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tram-cam-scan-'));
   try {

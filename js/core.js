@@ -757,6 +757,7 @@
       sSet: r.sSet && typeof r.sSet === 'object' && r.sSet.part1 && r.sSet.part2 && Array.isArray(r.sSet.part3) ? r.sSet : null,
       // Đợt B: cấu hình đề Cambridge trong thư viện (PDF, trang bắt đầu, audio từng Part) và các bài chiến thuật L/R đã đọc
       library: obj(r.library),
+      wsExt: Array.isArray(r.wsExt) ? r.wsExt.filter(x => x && x.ref && x.name && x.wsPdf) : [],   // 22/12: đề Viết/Nói khai trong de.json (lần quét gần nhất)
       readStrategies: obj(r.readStrategies),
       // Đợt 2: lượt viết câu với cụm mới { id, t, day, phrase: { text, meaning_vi, example, src }, topic, texts: [], result, fixes, revealed },
       // hộp ôn câu viết lại (khóa 'c:<lượt>:<câu>' và 'e:<bài Writing>:<lỗi>') và lần luyện bài học trong sổ lỗi
@@ -893,6 +894,8 @@
     if (num === null || num === undefined || num === '' || !Number.isFinite(n)) return 'unknown';
     return n >= IELTS_FM_MIN_BOOK ? 'mock' : n >= IELTS_PLAN_MIN_BOOK ? 'practice' : 'old';
   }
+  // Cambridge 1–9: đề cũ, chỉ nằm trong Kho đề để làm thêm, không vào kế hoạch, hạn mức tuần hay thi thử. Khai được trong de.json.
+  function ieltsIsOldTest(name) { const n = ieltsBookNum(name); return !!n && ieltsBookUse(n) === 'old'; }
   // Lưu hoặc xóa cấu hình đề Cambridge (file PDF, trang, danh sách audio 4 Part) theo testId
   function ieltsSaveLibraryItem(ielts, testId, cfg) {
     const st = normalizeIelts(ielts);
@@ -1121,7 +1124,7 @@
         const sk = t.skill;
         const name = String(t.name || '').replace(/\s+/g, ' ').trim().slice(0, 80);
         if (!name) { errors.push(where + ': thiếu "name"'); return; }
-        if (ieltsBookNum(name)) { errors.push(where + ': tên "' + name + '" giống tên đề Cambridge đánh số, đổi tên khác (ví dụ "Official Guide Test 1")'); return; }
+        if (ieltsBookNum(name) && !ieltsIsOldTest(name)) { errors.push(where + ': tên "' + name + '" giống tên đề Cambridge đánh số, đổi tên khác (ví dụ "Official Guide Test 1")'); return; }
         const pdf = String(t.pdf || '');
         if (pdf && !pdfs.has(pdf)) { errors.push(where + ': không thấy file ' + pdf); return; }
         if (sk === 'reading' && !pdf) { errors.push(where + ': đề Reading cần "pdf"'); return; }
@@ -1140,7 +1143,7 @@
           spdf.forEach((v, k) => { if (v && !sp[k]) sp[k] = 1; });
         }
         const tb = String(t.book || '').trim().slice(0, 80);
-        if (tb && ieltsBookNum(tb)) { errors.push(where + ': tên sách "' + tb + '" giống bộ Cambridge đánh số, đổi tên khác'); return; }
+        if (tb && ieltsBookNum(tb) && ieltsBookNum(tb) !== ieltsBookNum(name)) { errors.push(where + ': tên sách "' + tb + '" giống bộ Cambridge đánh số, đổi tên khác'); return; }
         const entry = { id: ieltsTestId(sk, name), skill: sk, name, book: tb || bookName, testNum: Math.max(1, Math.min(12, Math.round(Number(t.testNum) || 1))),
           pdf, page: pg(t.page) || sp.find(Boolean) || 1, audio: sk === 'listening' ? audio : ['', '', '', ''], updatedAt: 0, auto: true, ext: true };
         if (spdf.some(Boolean)) entry.secPdfs = spdf;
@@ -1178,10 +1181,11 @@
         if (ws.some(x => x.ref === ref)) { errors.push(where + ': trùng "ref" ' + ref); return; }
         const name = String(t.name || '').replace(/\s+/g, ' ').trim().slice(0, 80);
         const pdf = String(t.pdf || '');
-        if (!name || ieltsBookNum(name)) { errors.push(where + ': thiếu "name" hoặc tên giống đề Cambridge đánh số'); return; }
+        if (!name || (ieltsBookNum(name) && !ieltsIsOldTest(name))) { errors.push(where + ': thiếu "name" hoặc tên giống đề Cambridge đánh số'); return; }
         if (!pdfs.has(pdf)) { errors.push(where + ': không thấy file ' + (pdf || '(trống)')); return; }
         const e = { ref, name, book: String(t.book || m.book || b.name || '').trim().slice(0, 80), testNum: Math.max(1, Math.min(12, Math.round(Number(t.testNum) || 1))),
           wsPdf: pdf, wsPage: pg(t.page), samplePdf: '', samplePage: 0, ext: true };
+        if (ieltsIsOldTest(name)) e.old = true;
         // 22/12: sách in Task 1, Task 2, Speaking ở các trang rời nhau thì khai thêm "t2Page", "spPage", "pageTo" (trang cuối của phần Speaking)
         ['t2Page', 'spPage', 'pageTo'].forEach(k => { const v = pg(t[k]); if (v > e.wsPage) e[k] = v; });
         const sp = String(t.samplePdf || '');
@@ -1279,7 +1283,8 @@
       });
     });
     // Đề khai trong de.json: mục tự nhận thì cập nhật theo file khai, mục người học đã sửa tay thì chỉ điền thêm chỗ trống
-    ieltsManifestTests(books).tests.forEach(e => {
+    const man = ieltsManifestTests(books);
+    man.tests.forEach(e => {
       const canon = ieltsCanonTest(e.skill, e.name);
       const oldId = byCanon[canon];
       if (oldId) {
@@ -1298,7 +1303,9 @@
       byCanon[canon] = e.id;
       added++;
     });
-    return { ielts: Object.assign({}, st, { library: lib }), added, updated };
+    // Không quét được thư mục (books rỗng) thì giữ danh sách cũ
+    const ws = Array.isArray(books) && books.length ? man.ws : st.wsExt;
+    return { ielts: Object.assign({}, st, { library: lib, wsExt: ws }), added, updated, wsChanged: JSON.stringify(ws) !== JSON.stringify(st.wsExt) };
   }
   // Phần nào của đề một lượt làm đã đụng tới: lượt ghi section thì đúng phần đó; đủ 40 câu là cả đề;
   // lượt cũ không ghi thì suy từ số câu đã gõ hoặc đã sai; không suy được thì coi như cả đề (giữ an toàn cho kho thi thử).
@@ -1373,6 +1380,25 @@
     const p0 = sp.length ? Math.min(...sp) : Number(x.page) || 0;
     if (!(p0 > 0)) return { page: 0, pageTo: 0 };
     return { page: p0, pageTo: sp.length ? Math.max(...sp) + 5 : p0 + (skill === 'reading' ? 14 : 6) };
+  }
+  // Trang của riêng một Passage (part 1–3) khi đề khai "secPages": tới hết trang đầu của Passage sau, Passage cuối thêm 5 trang.
+  // Không biết thì trả khoảng trang của cả đề.
+  function ieltsPartPages(lib, skill, part) {
+    const x = lib || {};
+    const k = Math.max(0, Math.round(Number(part) || 1) - 1);
+    const own = Array.isArray(x.secPdfs) ? x.secPdfs : [];
+    const sp = (Array.isArray(x.secPages) ? x.secPages : []).map((v, i) => (own[i] ? 0 : Number(v) || 0));
+    if (!(sp[k] > 0)) return ieltsTypesPages(x, skill);
+    const next = sp.slice(k + 1).find(v => v > sp[k]);
+    return { page: sp[k], pageTo: next || sp[k] + 5 };
+  }
+  // Mở một đề sách chọn trong Kho đề khi đang có bản nháp: 'tiep' đúng đề đó (hoặc chưa có nháp), 'doi' nháp chưa viết gì
+  // thì thay bằng đề mới, 'giu' nháp đã viết hoặc đề tự chép tay thì giữ lại và báo người học.
+  function ieltsWDraftFor(draft, ref, task) {
+    if (!draft || !ref) return 'tiep';
+    if (draft.bookRef === ref && Number(draft.task) === Number(task) && !draft.redoOf) return 'tiep';
+    const started = !!draft.startedAt || !!String(draft.answer || '').trim() || !!draft.redoOf;
+    return started || (draft.source === 'book' && !draft.bookRef) ? 'giu' : 'doi';
   }
   // Luyện theo dạng câu bằng đề trong sách: các Part/Passage của kho luyện có câu dạng `type`, theo bảng dạng câu AI đã đọc
   // (cache theo mã chuẩn của đề). Phần chưa làm đứng trước, giữ thứ tự hàng luyện. need: đề luyện chưa có bảng dạng.
@@ -1607,7 +1633,8 @@
   function ieltsAudioUse(ielts, rel) {
     const st = normalizeIelts(ielts);
     const r = String(rel || '');
-    const libs = Object.values(st.library).filter(l => l && l.skill === 'listening' && (l.audio || []).includes(r));
+    // Đề cũ (Cambridge 1–9) không nằm trong lịch nên chép lúc nào cũng được
+    const libs = Object.values(st.library).filter(l => l && l.skill === 'listening' && (l.audio || []).includes(r) && !ieltsIsOldTest(l.name));
     if (!libs.length) return { use: 'free' };
     const seen = ieltsDoneSections(st, 'listening');
     // Một file có thể gồm nhiều Part, nhiều đề (Plus 2): còn phần nào chưa làm thì chưa cho chép
@@ -1641,7 +1668,7 @@
       const ref = ieltsBookRef(b, n);
       if (!seen[ref]) seen[ref] = { ref, bookNum: b, testNum: n, name: 'Cambridge ' + b + ' Test ' + n, wsPdf: x.wsPdf, wsPage: 0, samplePdf: x.samplePdf || '', samplePage: 0, book: x.book || '' };
     });
-    if (books) ieltsManifestTests(books).ws.forEach(e => { if (!seen[e.ref]) seen[e.ref] = Object.assign({ bookNum: 0 }, e); });
+    (books ? ieltsManifestTests(books).ws : st.wsExt).forEach(e => { if (!seen[e.ref]) seen[e.ref] = Object.assign({ bookNum: 0 }, e); });
     const done = {};
     (sk === 'writing' ? st.writing : st.speaking).forEach(w => {
       if (!w.bookRef) return;
@@ -1660,23 +1687,23 @@
       if (!w || !w.bookRef || 'reading:' + w.bookRef === rc) mockR.add(rc);
     });
     return Object.values(seen).map(x => {
-      const use = x.ext ? 'practice' : ieltsBookUse(x.bookNum);
+      const use = x.old ? 'old' : x.ext ? 'practice' : ieltsBookUse(x.bookNum);
       const rc = 'reading:cam' + x.bookNum + '-t' + x.testNum;
       const d = Object.assign({}, done[x.ref] || {});
       if (sk === 'writing' && mockR.has(rc)) { d[1] = true; d[2] = true; }
       return Object.assign({}, x, { use, reserved: sk === 'writing' && use === 'mock' && (!usedR.has(rc) || (mockWait.has(rc) && !mockR.has(rc))), done: d, inMock: sk === 'writing' && mockR.has(rc) });
-    }).sort((a, b) => (a.reserved - b.reserved) || (!!a.ext - !!b.ext) || a.bookNum - b.bookNum || String(a.book).localeCompare(String(b.book)) || a.testNum - b.testNum);
+    }).sort((a, b) => ((a.use === 'old') - (b.use === 'old')) || (a.reserved - b.reserved) || ((a.use === 'mock') - (b.use === 'mock')) || (!!a.ext - !!b.ext) || a.bookNum - b.bookNum || String(a.book).localeCompare(String(b.book)) || a.testNum - b.testNum);
   }
   // Đề kế tiếp chưa làm phần này (Task 1|2 hoặc Part 1|2|3), bỏ đề đang giữ cho thi thử
   function ieltsBookWSNext(ielts, kind, unit, books) {
-    return ieltsBookWSList(ielts, kind, books).find(x => !x.reserved && !x.done[Number(unit)]) || null;
+    return ieltsBookWSList(ielts, kind, books).find(x => x.use !== 'old' && !x.reserved && !x.done[Number(unit)]) || null;
   }
   // 19/12: đề Writing/Speaking cho bước kế hoạch lấy từ sách trước, hết đề trong sách mới để AI soạn.
   // mode 'dau-vao' (bài đầu vào): quyển Cambridge mới nhất của kho luyện, Test nhỏ nhất, giống ieltsBaselinePick của L/R,
   // để luyện thường ngày đi từ Cambridge 10 lên không đụng lại. mode khác: đề kế tiếp (ieltsBookWSNext).
   // Trả về null khi không còn đề phù hợp, khi đó bên gọi chuyển sang đề AI soạn.
   function ieltsBookWSPick(ielts, kind, unit, books, mode) {
-    const list = ieltsBookWSList(ielts, kind, books).filter(x => !x.reserved && !x.done[Number(unit)]);
+    const list = ieltsBookWSList(ielts, kind, books).filter(x => x.use !== 'old' && !x.reserved && !x.done[Number(unit)]);
     if (mode === 'dau-vao') {
       // Chỉ quyển luyện (Cambridge 10–14): Speaking không giữ đề 15+ cho thi thử nhưng bài đầu vào vẫn không lấy đề thi thử
       const cam = list.filter(x => !x.ext && x.bookNum && x.use === 'practice').sort((a, b) => b.bookNum - a.bookNum || a.testNum - b.testNum);
@@ -4781,6 +4808,8 @@
   const PLAN_V = 10;
   const PLAN_KEEP_V = 9;   // từ bản này, soạn lại trong ngày giữ chỉ tiêu của bước đã bắt đầu, kể cả khi vừa lên bản kế hoạch mới
   const ON_TAP_CAP = 6;
+  // Số mục ôn IELTS mỗi ngày: ít nhất 8, tồn nhiều thì một phần năm số tồn, tối đa 15
+  const ieltsReviewTarget = due => Math.min(Math.max(0, due), Math.max(8, Math.min(15, Math.ceil(due / 5))));
   const JOB_ORDER = ['interview', 'dsa', 'project_rn', 'project_kt'];
   const DEFAULT_TRACK_STARTS = {
     kotlin: '2027-01-01',
@@ -4897,7 +4926,7 @@
     }
     if (step.kind === 'ielts_doc') {
       const rs = ieltsRStats(state.ielts, k);
-      return 'Đọc lướt bài học thuật AI soạn mới có bấm giờ, trả lời 4 câu ý chính, rồi bấm đúng câu trong bài khớp với từng câu True/False/Not Given và "đoạn nào"' +
+      return 'Đọc lướt bài học thuật AI soạn mới có bấm giờ, trả lời 4 câu ý chính, rồi làm từng câu hỏi và bấm đúng câu chứng cứ trong bài' +
         (rs.runs ? ' · gần đây ' + (rs.wpm ? rs.wpm + ' từ/phút, ' : '') + 'bấm đúng chỗ ' + rs.locPct + '%' : '');
     }
     if (step.kind === 'ielts_tt') {
@@ -4984,9 +5013,12 @@
       return String(step.detail || '');
     }
 
+    if (step.kind === 'on_tap_ie') {
+      const n = planReviewCounts(c, k).ielts;
+      return n ? 'Còn ' + n + ' mục tới hạn: câu sai Nghe và Đọc, câu viết, câu phát âm, bài học làm chưa tốt. Đúng thì lên hộp, sai thì mai hỏi lại' : 'Đã ôn hết các mục IELTS tới hạn';
+    }
     if (step.kind === 'on_tap' || step.id === 'on_tap') {
-      const rc = planReviewCounts(c, k);
-      const parts = planReviewParts(rc);
+      const parts = planReviewParts(Object.assign({}, planReviewCounts(c, k), { ielts: 0 }));
       return parts.length
         ? 'Đang chờ ôn: ' + parts.join(' · ') + ' · mỗi mục là câu/bài MỚI cùng kiến thức'
         : 'Đã ôn hết các mục đến hạn · làm thêm ở mục Ôn tập của từng phần nếu muốn';
@@ -5953,9 +5985,20 @@
     }
 
     // 5b. Ôn tập: câu/bài MỚI cùng kiến thức cho các mục cũ đến hạn hoặc còn yếu (Phỏng vấn, DSA, Kotlin, IELTS).
+    // 22/12: mỗi khu một bước. Mục IELTS làm nhanh (khoảng 2 phút) và về nhiều hơn nên có chỉ tiêu riêng, tồn càng nhiều giao càng nhiều.
     const rc = planReviewCounts(c, k);
-    if (rc.total > 0) {
-      const target = Math.min(rc.total, ON_TAP_CAP);
+    if (rc.ielts > 0) {
+      const target = ieltsReviewTarget(rc.ielts);
+      const otIe = {
+        id: 'on_tap_ie', kind: 'on_tap_ie', group: 'ielts', label: 'Ôn tập IELTS: làm lại ' + target + ' mục tới hạn', detail: '',
+        target, progress: 0, xp: clampNum(20 + target * 3, 25, 60), href: '#/on-tap/tiep-theo?khu=ielts', unit: 'mục', minutes: target * 2,
+      };
+      otIe.detail = planStepDetail(otIe, k, c);
+      steps.push(otIe);
+    }
+    const otN = rc.total - rc.ielts;
+    if (otN > 0) {
+      const target = Math.min(otN, ON_TAP_CAP);
       const otStep = {
         id: 'on_tap',
         kind: 'on_tap',
@@ -6494,12 +6537,12 @@
       const r = runs[0] || null;
       const total = p.to - p.from + 1;
       const score = r ? { raw: total - r.wrong.filter(w => w.n >= p.from && w.n <= p.to).length, total, day: r.day } : null;
-      out.push({ src: 'tu-soan', book: 'Tự soạn', test: x.id, name: x.name, part: i, label: secs[i][0], title: p.title, topic: p.topic || '', types: p.types || [], done: !!r, score,
+      out.push({ src: 'tu-soan', book: 'Tự soạn', test: x.id, name: x.name, part: i, label: secs[i][0], title: p.title, topic: p.topic || '', types: p.types || [], done: !!r, score, level: p.level || null, from: p.from, to: p.to,
         href: '#/ielts/de/lam/' + encodeURIComponent(x.id) + '?part=' + i, resultHref: r ? '#/ielts/de/ket-qua/' + encodeURIComponent(r.id) : '' });
     }));
     const done = ieltsDoneSections(st, sk);
     const cache = typesCache && typeof typesCache === 'object' ? typesCache : {};
-    ieltsPracticeTests(st, sk).forEach(x => {
+    ieltsPracticeTests(st, sk).concat(ieltsOldTests(st, sk)).forEach(x => {
       const d = done[x.canon] || [];
       const whole = sk === 'listening' && (x.audio || []).filter(Boolean).length === 1;
       const skip = Array.isArray(x.skipSecs) ? x.skipSecs : [];
@@ -6514,23 +6557,83 @@
         const a = atts.find(y => ieltsAttemptSections(y).includes(i === null ? 0 : i)) || null;
         const isDone = i === null ? d.length > 0 : d.includes(i);
         const score = a && !a.noKey ? { raw: to - from + 1 - (a.wrong || []).filter(w => w.n >= from && w.n <= to).length, total: to - from + 1, day: a.day } : null;
-        out.push({ src: 'sach', book: x.bookNum ? 'Cambridge ' + x.bookNum : (x.book || 'Sách khác'), test: x.id, name: x.name, part: i, label: i === null ? 'Cả đề' : secs[i][0], title: '', topic: '', types, done: isDone, score, noKey: !!x.noKey, level: (x.level && i !== null && x.level[i]) || null, from, to,
+        out.push({ src: 'sach', book: x.bookNum ? 'Cambridge ' + x.bookNum : (x.book || 'Sách khác'), test: x.id, name: x.name, part: i, label: i === null ? 'Cả đề' : secs[i][0], title: '', topic: '', types, done: isDone, score, noKey: !!x.noKey, old: !!x.old, level: (x.level && i !== null && x.level[i]) || null, from, to,
           href: '#/ielts/lam/' + sk + '?lib=' + encodeURIComponent(x.id) + (i === null ? '' : '&sec=' + i), resultHref: a ? '#/ielts/bai/' + encodeURIComponent(a.id) : '' });
       });
     });
     return out;
   }
-  // f: { src: ''|'tu-soan'|'sach', book, part: ''|số, type, all: hiện cả bài đã làm }
+  // f: { src: ''|'tu-soan'|'sach', book, part: ''|số, type, cefr: ''|'B2'|'C1'…, all: hiện cả bài đã làm, old: chỉ đề cũ }. Đề cũ
+  // (Cambridge 1–9) chỉ hiện khi chọn old hoặc chọn đúng quyển đó.
   function ieltsBankFilter(rows, f) {
     const o = f || {};
     return (rows || []).filter(r => (!o.src || r.src === o.src) && (!o.book || r.book === o.book)
       && (o.part === '' || o.part === undefined || o.part === null || r.part === Number(o.part))
-      && (!o.type || r.types.includes(o.type)) && (o.all || !r.done));
+      && (!o.type || r.types.includes(o.type)) && (!o.cefr || (!!r.level && r.level.cefr === o.cefr)) && (o.old ? !!r.old : !r.old || r.book === o.book) && (o.all || !r.done));
+  }
+  // Các quyển của kho kèm số phần và số đã làm, theo thứ tự trong kho: [{ book, total, done, noKey, old }]
+  function ieltsBankBooks(rows) {
+    const by = new Map();
+    (rows || []).forEach(r => {
+      const b = by.get(r.book) || { book: r.book, total: 0, done: 0, noKey: !!r.noKey, old: !!r.old };
+      b.total++; if (r.done) b.done++;
+      by.set(r.book, b);
+    });
+    return Array.from(by.values());
+  }
+  // Đề cũ trong Thư viện: Cambridge 1–9, đủ file để làm
+  function ieltsOldTests(ielts, skill) {
+    const st = normalizeIelts(ielts);
+    const sk = skill === 'reading' ? 'reading' : 'listening';
+    return Object.values(st.library).filter(x => x && x.skill === sk && ieltsIsOldTest(x.name) && (sk === 'reading' ? !!x.pdf : (x.audio || []).some(Boolean)))
+      .map(x => Object.assign({}, x, { bookNum: ieltsBookNum(x.name), canon: ieltsCanonTest(sk, x.name), old: true }))
+      .sort((a, b) => a.bookNum - b.bookNum || (Number(a.testNum) || 0) - (Number(b.testNum) || 0));
+  }
+  // Cả kho của một kỹ năng, để trang kỹ năng nói ngay có bao nhiêu và đã làm bao nhiêu. ctx như ieltsBankWorkload.
+  // → { unit, total, done, rows: các hàng khối lượng, mock: { total, left } đề Cambridge 15+ để thi thử, old: { total, done } đề cũ }
+  function ieltsBankSummary(ielts, skill, ctx) {
+    const st = normalizeIelts(ielts);
+    const c = ctx || {};
+    const re = { listening: /-nghe$/, reading: /-doc$/, writing: /-viet(-\d)?$/, speaking: /-noi$/ }[skill] || /-nghe$/;
+    const rows = ieltsBankWorkload(st, c).filter(r => re.test(r.id));
+    const sum = k => rows.reduce((a, r) => a + r[k], 0);
+    const out = { unit: rows.length ? rows[0].unit : '', total: sum('total'), done: sum('done'), rows, mock: { total: 0, left: 0 }, old: { total: 0, done: 0 } };
+    if (skill === 'writing' || skill === 'speaking') {
+      const n = skill === 'writing' ? [1, 2] : [1, 2, 3];
+      const list = ieltsBookWSList(st, skill, c.books);
+      const mock = list.filter(x => x.use === 'mock'), old = list.filter(x => x.use === 'old');
+      out.mock = { total: mock.length, left: mock.filter(x => !n.some(u => x.done[u])).length };
+      out.old = { total: old.length * (skill === 'writing' ? 2 : 1), done: skill === 'writing' ? old.reduce((a, x) => a + n.filter(u => x.done[u]).length, 0) : old.filter(x => n.every(u => x.done[u])).length };
+      return out;
+    }
+    const canons = new Set(Object.values(st.library).filter(x => x && x.skill === skill && ieltsBookUse(ieltsBookNum(x.book, x.name)) === 'mock').map(x => ieltsCanonTest(skill, x.name)));
+    out.mock = { total: canons.size, left: ieltsRTCandidates(st, skill).length };
+    ieltsBankRows(st, skill, null, {}).filter(r => r.old).forEach(r => { out.old.total++; if (r.done) out.old.done++; });
+    return out;
+  }
+  // Đề Viết, Nói trong sách thành danh sách như Nghe, Đọc: mỗi Test một dòng, mỗi Task hoặc Part một nút.
+  // cache: đề AI đã đọc { [ref]: { w1, w2, s1, s2, s3 } }. → [{ ref, name, book, use, reserved, old, done, units: [{ u, label, done, note, href }] }]
+  function ieltsBankWSRows(ielts, skill, books, cache) {
+    const W = skill === 'writing';
+    const st = normalizeIelts(ielts);
+    const read = cache && typeof cache === 'object' ? cache : {};
+    return ieltsBookWSList(st, W ? 'writing' : 'speaking', books).map(x => {
+      const it = read[x.ref] || {};
+      const note = u => {
+        if (W) { const w = it['w' + u]; const t = w && w.type ? ieltsWType(u, w.type) : null; return t ? t.label : ''; }
+        return u === 1 ? (it.s1 && it.s1.topic) || '' : u === 2 ? (it.s2 && it.s2.title) || '' : ((it.s3 && it.s3.topics) || []).join(', ');
+      };
+      const units = (W ? [1, 2] : [1, 2, 3]).map(u => ({
+        u, label: (W ? 'Task ' : 'Part ') + u, done: !!x.done[u], note: note(u), type: W ? ((it['w' + u] || {}).type || '') : '',
+        href: '#/ielts/' + (W ? 'writing/lam?task=' : 'speaking/lam?part=') + u + '&nguon=sach&de=' + encodeURIComponent(x.ref),
+      }));
+      return { ref: x.ref, name: x.name, book: x.bookNum ? 'Cambridge ' + x.bookNum : (x.old ? 'Cambridge ' + ieltsBookNum(x.name) : x.book || 'Sách khác'), use: x.use, reserved: !!x.reserved, old: x.use === 'old', level: x.level || null, done: units.every(y => y.done), units };
+    });
   }
   // Part chưa làm nên luyện cho một dạng câu: Part tự soạn trước (có giải thích từng câu), rồi tới sách
   function ieltsBankPick(rows, types) {
     const want = [].concat(types || []).filter(Boolean);
-    const fresh = (rows || []).filter(r => !r.done);
+    const fresh = (rows || []).filter(r => !r.done && !r.old && !(want.length && r.noKey));   // luyện dạng thì cần đề chấm được
     if (!want.length) return fresh[0] || null;
     return fresh.find(r => r.types.some(x => want.includes(x))) || null;
   }
@@ -6744,7 +6847,7 @@
   function planSectionOf(step) {
     const s = step || {}, kd = String(s.kind || '');
     if (s.group === 'thesis' || kd === 'thesis') return 'khoa-luan';
-    if (['on_tap', 'ielts_yeu', 'ielts_va', 'ielts_wre', 'ielts_sre'].includes(kd)) return 'sua-on';
+    if (['on_tap', 'on_tap_ie', 'ielts_yeu', 'ielts_va', 'ielts_wre', 'ielts_sre'].includes(kd)) return 'sua-on';
     if (s.group === 'job' || kd === 'motorola') return 'di-lam';
     if (kd === 'vocab' || kd === 'vocab_b1' || kd === 'vocab_it' || kd === 'vocab_new') return 'tu-vung';
     if (kd === 'grammar' || kd === 'ielts_bai') return 'bai-moi';
@@ -6809,13 +6912,19 @@
     if (q.kind === 'thesis') return 'Khóa luận: ' + newTarget + ' phiên tập trung 50 phút (bản nhẹ)';
     if (q.kind === 'kotlin') return 'Kotlin: học ' + newTarget + ' bài (bản nhẹ)';
     if (q.kind === 'interview') return 'Phỏng vấn: trả lời ' + newTarget + ' câu mới (bản nhẹ)';
+    if (q.kind === 'on_tap_ie') return 'Ôn tập IELTS: làm lại ' + newTarget + ' mục tới hạn (bản nhẹ)';
     if (q.kind === 'on_tap') return 'Ôn tập: làm ' + newTarget + ' mục cũ bằng câu/bài mới (bản nhẹ)';
+    // Nhãn có ghi số việc thì đổi theo chỉ tiêu mới (22/12: trước đó giảm còn 15 câu mà nhãn vẫn ghi 30 câu)
+    if (q.kind === 'ielts_s' && q.suggestedKind === 'daily3') return 'Nói hằng ngày: ' + newTarget + ' Part có ghi âm (bản nhẹ)';
+    if (q.kind === 'ielts_va' && newTarget === 1) return base.replace(/ và \d+ kiểu nữa$/, '') + ' (bản nhẹ)';
+    if (['ielts_nghe', 'ielts_sent', 'ielts_yeu', 'ielts_bai'].includes(q.kind)) return base.replace(new RegExp('(^|\\D)' + (Number(q.target) || 0) + '(?!\\d)'), (m, p) => p + newTarget) + ' (bản nhẹ)';
     return base + ' (bản nhẹ)';
   }
+  // Bước còn giảm được: từ 2 việc trở lên. Bước 1 việc mà "giảm một nửa" thì không bớt gì, chỉ mất lượt đổi trong ngày.
+  const canLighten = q => !!q && !q.done && q.kind !== 'motorola' && !String(q.kind).startsWith('ielts_diag') && (q.id === 'job' || (Number(q.target) || 1) > 1);
   function lightStepMinutes(q, newTarget) {
     if (q.kind === 'vocab' || q.kind === 'vocab_it') return Math.max(1, Math.round(newTarget / 6));
     if (q.kind === 'vocab_new') return Math.max(1, Math.round(1.2 * newTarget));
-    if (q.kind === 'grammar') return newTarget * 8;
     if (q.kind === 'thesis') return newTarget * 50;
     const oldT = Math.max(1, Number(q.target) || 1);
     return Math.max(1, Math.round((Number(q.minutes) || 10) * (newTarget / oldT)));
@@ -6833,7 +6942,7 @@
     }
     let changed = false;
     const quests = day.quests.map(q => {
-      if (!q || q.id !== questId || q.done || q.kind === 'motorola') return q;
+      if (!q || q.id !== questId || !canLighten(q)) return q;
       changed = true;
       if (q.id === 'job') {
         const refDay = (ctx && ctx.today) || day.date || q.planDate || dayKey();
@@ -6885,7 +6994,7 @@
   // Các bước có chỉ tiêu đếm theo phần CÒN LẠI (từ đến hạn, mục cần ôn, việc lộ trình chưa xong). Soạn lại giữa ngày thì phần còn lại
   // đã trừ phần vừa làm, nên bước đã bắt đầu phải giữ chỉ tiêu cũ; lấy chỉ tiêu mới thì ôn được nửa số từ đã báo xong (21/12: 174/174
   // trong khi sáng đó có 348 từ đến hạn).
-  const PLAN_LEFT_KINDS = ['vocab', 'vocab_b1', 'vocab_it', 'vocab_new', 'on_tap', 'ielts_yeu', 'ielts_va', 'grammar', 'ielts_bai'];
+  const PLAN_LEFT_KINDS = ['vocab', 'vocab_b1', 'vocab_it', 'vocab_new', 'on_tap', 'on_tap_ie', 'ielts_yeu', 'ielts_va', 'grammar', 'ielts_bai'];
   function keepStartedStep(prev, fq, opts) {
     if (!prev || !fq || prev.kind !== fq.kind || !PLAN_LEFT_KINDS.includes(fq.kind)) return null;
     const prog = Math.max(0, Number(prev.progress) || 0);
@@ -6968,6 +7077,8 @@
       }
     }
 
+    // Lần đầu có bước Dọn hộp 1 riêng (bản 10): chỉ tiêu ôn cũ gồm cả từ hộp 1, nên lấy phần đã ôn cộng phần còn lại cho khỏi đếm hai lần
+    const splitB1 = freshList.some(q => q && q.kind === 'vocab_b1') && !prevByKind.has('vocab_b1');
     const out = [];
     const usedIds = new Set();
     const usedKinds = new Set();
@@ -7002,7 +7113,7 @@
         usedKinds.add(fq.kind);
         return;
       }
-      const kept = samePlan && pKind && !usedKinds.has(pKind.kind) ? keepStartedStep(pKind, fq, opts) : null;
+      const kept = samePlan && pKind && !usedKinds.has(pKind.kind) ? keepStartedStep(pKind, fq, splitB1 && fq.kind === 'vocab' ? Object.assign({}, opts, { vocab: true }) : opts) : null;
       if (kept) {
         out.push(Object.assign(kept, { id: fq.id }));
         usedIds.add(fq.id);
@@ -7069,7 +7180,7 @@
   // ---------------- Làm trước việc ngày mai ----------------
   // Bước đã xong hôm nay có thể bật "làm luôn phần ngày mai": phần làm thêm cùng loại ghi vào kế hoạch ngày mai,
   // tới mai bước đó đã xong sẵn. Không áp dụng cho ôn từ đến hạn và Ôn tập (mục của ngày mai chưa tới hạn).
-  const AHEAD_SKIP_KINDS = ['vocab', 'vocab_b1', 'vocab_it', 'on_tap', 'motorola', 'ielts_diag_w', 'ielts_diag_s', 'ielts_diag_l', 'ielts_diag_r'];   // bài đầu vào làm một lần, không làm trước
+  const AHEAD_SKIP_KINDS = ['vocab', 'vocab_b1', 'vocab_it', 'on_tap', 'on_tap_ie', 'motorola', 'ielts_diag_w', 'ielts_diag_s', 'ielts_diag_l', 'ielts_diag_r'];   // bài đầu vào làm một lần, không làm trước
   function canWorkAhead(step) {
     return !!(step && step.done && step.kind && !AHEAD_SKIP_KINDS.includes(step.kind));
   }
@@ -14918,11 +15029,11 @@
 
     // [kho-de]
     IELTS_R_YNNG_LABEL, IELTS_R_WORDS, ieltsRIsGap, ieltsRWordCount, ieltsROverLimit,
-    ieltsSetOwnIndex, ieltsOwnParts, ieltsLRNext, ieltsLRNextHref, ieltsLRStepLabel,
+    ieltsPartPages, ieltsWDraftFor, ieltsIsOldTest, ieltsOldTests, ieltsBankBooks, ieltsBankSummary, ieltsBankWSRows, ieltsSetOwnIndex, ieltsOwnParts, ieltsLRNext, ieltsLRNextHref, ieltsLRStepLabel,
     ieltsBankWorkload, ieltsSecQ, ieltsSecs, ieltsSecQOf, ieltsAudioAt, ieltsSegPos, ieltsLimitMin, ieltsManifestReads, ieltsScoreText,
 
     // [bai-hoc]
-    skillLessonRecord, skillLessonState, skillLessonReview, skillLessonDue, lessonWorkload, lessonQueue,
+    skillLessonRecord, skillLessonState, skillLessonReview, skillLessonDue, lessonWorkload, lessonQueue, ieltsReviewTarget, canLighten,
 
     // [ke-hoach]
     PLAN_SECTION_LABEL, planSectionOf, planSections,

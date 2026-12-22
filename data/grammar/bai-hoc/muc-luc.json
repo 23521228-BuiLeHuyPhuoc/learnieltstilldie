@@ -148,7 +148,11 @@
    "file": "bo-sung.json",
    "title": "Except, except for, apart from",
    "n": 8,
-   "min": 6
+   "min": 6,
+   "level": {
+    "cefr": "B2",
+    "why": "English Grammar Profile: except (that) ở B2"
+   }
   },
   {
    "id": "tranh-lap-tu",
@@ -634,21 +638,33 @@
    "file": "hoa-hop.json",
    "title": "Everyone, nobody, every: động từ số ít",
    "n": 8,
-   "min": 6
+   "min": 6,
+   "level": {
+    "cefr": "B1",
+    "why": "English Grammar Profile: someone, everyone làm chủ ngữ với động từ số ít ở A2; something, nobody ở B1"
+   }
   },
   {
    "id": "a-number-of",
    "file": "hoa-hop.json",
    "title": "A number of và the number of",
    "n": 8,
-   "min": 6
+   "min": 6,
+   "level": {
+    "cefr": "B2",
+    "why": "English Vocabulary Profile: a number of ở B2"
+   }
   },
   {
    "id": "danh-tu-chinh",
    "file": "hoa-hop.json",
    "title": "The price of these shoes is: tìm danh từ chính",
    "n": 8,
-   "min": 7
+   "min": 7,
+   "level": {
+    "cefr": "B1",
+    "why": "English Grammar Profile: cụm danh từ có giới từ theo sau danh từ chính ở B1"
+   }
   },
   {
    "id": "dai-luong-so-it",

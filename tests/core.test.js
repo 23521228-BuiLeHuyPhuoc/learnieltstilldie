@@ -400,7 +400,8 @@ t('Đợt H — applyEvent tách vocab/vocab_new, ngày cũ vẫn gộp; upgrade
   const dMin1 = { planV: 2, quests: [{ id: 'grammar', kind: 'grammar', group: 'toeic', label: 'Ngữ pháp: luyện 1 chủ điểm', target: 1, progress: 0, xp: 35, href: '#/ngu-phap', minutes: 8 }], rerolled: false, full: false };
   const rMin1 = C.rerollQuest(dMin1, 'grammar');
   assert.strictEqual(rMin1.quests[0].target, 1);
-  assert.ok(rMin1.quests[0].label.includes('(bản nhẹ)'));
+  assert.strictEqual(rMin1.quests[0].label, 'Ngữ pháp: luyện 1 chủ điểm', 'bước 1 việc không giảm được nữa thì giữ nguyên');
+  assert.strictEqual(rMin1.rerolled, false, 'và không mất lượt đổi việc trong ngày');
 
   // 5. albumStatusInfo (mục 7 đợt H): album nhập một phần không được ghi "đã học hết"
   const partial = C.albumStatusInfo({ count: 100, inVocab: 8, newCount: 0, learnedCount: 8, knownCount: 0 });

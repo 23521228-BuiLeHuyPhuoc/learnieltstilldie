@@ -949,7 +949,7 @@ details.res-sec[open] > summary::before { transform: rotate(45deg); }
   align-self: flex-end;
   margin-left: auto;
   background: var(--accent);
-  color: var(--on-solid)fff;
+  color: var(--on-solid);
   border-bottom-right-radius: 4px;
 }
 .bubble.thinking {
@@ -1649,7 +1649,7 @@ details .bubble { margin-top: 8px; }
 .seg-chip.sel .key {
   background: var(--accent);
   border-color: var(--accent);
-  color: var(--on-solid)fff;
+  color: var(--on-solid);
 }
 .seg-chip.right {
   border-color: var(--ok-border);
@@ -1658,7 +1658,7 @@ details .bubble { margin-top: 8px; }
 .seg-chip.right .key {
   background: var(--ok);
   border-color: var(--ok);
-  color: var(--on-solid)fff;
+  color: var(--on-solid);
 }
 .seg-chip.wrong {
   border-color: var(--bad-border);
@@ -1667,7 +1667,7 @@ details .bubble { margin-top: 8px; }
 .seg-chip.wrong .key {
   background: var(--bad);
   border-color: var(--bad);
-  color: var(--on-solid)fff;
+  color: var(--on-solid);
 }
 .seg-chip.dim {
   opacity: .55;
@@ -1724,7 +1724,7 @@ details .bubble { margin-top: 8px; }
 }
 .ladder-step.done i {
   background: var(--ok);
-  color: var(--on-solid)fff;
+  color: var(--on-solid);
 }
 .ladder-step.cur {
   border-color: color-mix(in srgb, var(--accent) 45%, transparent);
@@ -1734,7 +1734,7 @@ details .bubble { margin-top: 8px; }
 }
 .ladder-step.cur i {
   background: var(--accent);
-  color: var(--on-solid)fff;
+  color: var(--on-solid);
 }
 .ladder-step.cap {
   opacity: .42;
@@ -3002,6 +3002,7 @@ textarea.dsa-editor:focus {
   border-color: var(--warn-border);
   background: color-mix(in srgb, var(--warn-soft) 52%, var(--surface));
 }
+.import-box > .row > b { display: inline-flex; align-items: center; gap: 8px; }
 .iv-resume-card > .row > b {
   display: inline-flex;
   align-items: center;
@@ -7770,6 +7771,7 @@ pre.rn-q-code code {
 }
 .pf-pick-card {
   display: flex;
+  overflow-wrap: anywhere;
   flex-direction: column;
   align-items: flex-start;
   text-align: left;
@@ -9983,3 +9985,24 @@ summary.grammar-group-head > .i { color: var(--muted); transition: transform var
 .grammar-group[open] > summary > .i { transform: rotate(180deg); }
 .set-fold { border-top: 0; border-bottom: 1px solid var(--border); }
 .set-fold[open] > :not(summary) { margin-bottom: var(--sp-4); }
+/* 22/12: Hồ sơ band, mỗi kỹ năng một dòng */
+.bd-list { border-top: 1px solid var(--border); margin-bottom: var(--sp-3); }
+.bd-row { display: grid; grid-template-columns: 84px minmax(120px, 1fr) 108px minmax(0, 1.2fr) auto; gap: var(--sp-4); align-items: center; min-height: 60px; border-bottom: 1px solid var(--border); }
+.bd-name { display: flex; align-items: center; gap: 8px; color: var(--fg); font-weight: 600; }
+.bd-track { position: relative; height: 6px; border-radius: 3px; background: var(--surface-2); }
+.bd-track i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--accent); }
+.bd-track em { position: absolute; top: -5px; width: 2px; height: 16px; margin-left: -1px; background: var(--fg); }
+.bd-val { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bd-note { color: var(--muted); font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 720px) { .bd-row { grid-template-columns: 1fr auto; gap: 6px var(--sp-3); padding: var(--sp-3) 0; } .bd-track { grid-column: 1 / -1; order: 3; } .bd-note { order: 4; white-space: normal; } .bd-row .btn { order: 5; } }
+/* 22/12: một dòng việc (tên, mô tả, nút cuối dòng) ở trang Writing, Speaking */
+.ie-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 12px; padding: 14px 18px; border-top: 1px solid var(--border); }
+.ie-row:first-child { border-top: 0; }
+.ie-row > .title { flex: 1 1 280px; min-width: 0; }
+.ie-row > .title b, .ie-row > .title span { display: block; }
+.ie-row > .title span { color: var(--muted); font-size: var(--fs-sm); }
+.ie-row > select.input { width: auto; max-width: 220px; }
+.pn-groups { margin: var(--sp-5) 0; }
+.page > .ly-next { margin-bottom: var(--sp-5); max-width: none; }
+.pn-groups p { max-width: 70ch; }
+@media (max-width: 560px) { .ie-row > select.input { width: 100%; max-width: none; } .ie-row > .btn { flex: 1 1 auto; } }
