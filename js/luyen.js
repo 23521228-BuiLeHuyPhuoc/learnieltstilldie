@@ -91,7 +91,7 @@ window.TramLuyen = function (K) {
         <div class="ly-head" style="--c:var(${SK[skill][1]})">
           <div class="ly-head-t"><h1>${I(SK[skill][0])}${ten(skill)}</h1>
             <div class="ly-facts">${kho.total ? `<a href="${skHref(skill, 'kho')}" title="Mở Kho đề">Kho có <b>${num(kho.total)}</b> ${esc(UNIT_VI[skill])}, đã làm <b>${num(kho.done)}</b></a>` : ''}<span title="${band === null && !low ? 'Chưa có bài nào ra band' : isLR(skill) ? 'Lần thi cả đề gần nhất đã xong; bài lẻ và bài bỏ ngang không tính' : 'Band của bài gần nhất'}">${low ? 'Band gần nhất <b>dưới 5.0</b>' : band === null ? 'Chưa đo band' : `Band gần nhất <b>${bt(band)}</b>`}, đích <b>${bt(target)}</b></span>
-            <span title="Đếm theo các việc kế hoạch ngày giao cho kỹ năng này">Tuần này ${wk.map(x => `<b>${x.done}${x.target ? '/' + x.target : ''}</b> ${esc(x.label)}${x.per ? ` <small class="muted">(kế hoạch ${esc(x.per)})</small>` : ''}`).join(' · ')}</span></div></div>
+            <span title="Đếm theo các việc kế hoạch ngày giao cho kỹ năng này">Tuần này ${wk.map(x => `<b>${x.done}${x.target ? '/' + x.target : ''}</b> ${esc(x.label)}${x.per ? ` <small class="muted">(kế hoạch ${esc(x.per)})</small>` : ''}`).join(' · ')}</span>${K.timeHtml ? K.timeHtml(skill) : ''}</div></div>
           <div class="ly-next"><div><b>${esc(next.label)}</b><span>${esc(next.why)}</span></div><a class="btn primary" href="${esc(next.href)}">${I('play')}Làm ngay</a></div>
         </div>
         <nav class="ly-tabs" aria-label="Các phần của trang ${ten(skill)}">${tabs.map(t => `<a href="${skHref(skill, t[0])}" class="${t[0] === tab ? 'on' : ''}" ${t[0] === tab ? 'aria-current="page"' : ''}>${t[1]}</a>`).join('')}</nav>
@@ -119,7 +119,7 @@ window.TramLuyen = function (K) {
       const missing = m.types.filter(t => !rows.some(r => r.id === t && r.pass));
       const p = m.types.length ? C.ieltsBankPick(bank, missing.length ? missing : m.types) : null;
       const read = m.lessons.every(l => ie.readStrategies[l]);
-      const badge = m.types.length ? b : read ? ['ok', 'Đã đọc'] : ['soft', 'Chưa đọc'];
+      const badge = m.types.length ? b : read ? ['ok', 'Đã học'] : ['soft', 'Chưa học'];
       return `<article class="ly-mod"><span class="ly-mod-n">${i + 1}</span><div class="ly-mod-b">
         <div class="ly-mod-h"><h2>${esc(m.title)}</h2><span class="badge ${badge[0]}">${badge[1]}</span></div>
         <p>${esc(m.goal)}</p>

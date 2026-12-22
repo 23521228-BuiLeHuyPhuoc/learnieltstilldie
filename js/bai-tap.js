@@ -39,7 +39,7 @@ window.TramBaiTap = function (K) {
     ['ans', 'over', 'open'].forEach(f => { if (!w[f]) w[f] = {}; });
     ['g', 'skip'].forEach(f => { if (!Array.isArray(w[f])) w[f] = []; });
     Object.keys(w.open).forEach(q => { if (w.open[q].busy) w.open[q] = { v: '', err: 1 }; });   // tắt trang giữa lúc AI đang chấm
-    ['done', 'ok', 'n', 'day', 'xp'].forEach(f => { if (old[f] !== undefined) w[f] = old[f]; });
+    ['done', 'ok', 'n', 'day', 'xp', 'sk'].forEach(f => { if (old[f] !== undefined) w[f] = old[f]; });
     return (WORK[k] = w);
   }
   const dirty = new Map();
@@ -147,7 +147,7 @@ window.TramBaiTap = function (K) {
       const d = run[p] && run[p].done, none = w && !w.includes(p);
       return `<button type="button" class="bt-pg${p === v.page ? ' on' : ''}${d ? ' done' : ''}${none ? ' none' : ''}" data-bt-page="${p}" aria-pressed="${p === v.page}" title="${d ? 'Đã chấm: ' + num(run[p].ok) + '/' + run[p].n + ' câu đúng' : none ? 'Trang này chỉ để đọc' : 'Chưa chấm'}">${d ? I('check') : ''}${p}</button>`;
     }).join('') : ''}</div>
-      <span class="small muted">${sum.done ? 'Đã chấm ' + sum.done + (w ? '/' + w.length : '') + ' trang' + (sum.n ? ', đúng ' + num(sum.ok) + '/' + sum.n + ' câu' : '') : ''}</span>
+      <span class="small muted">${sum.done ? 'Đã chấm ' + sum.done + (w ? '/' + w.length : '') + ' trang' + (sum.n ? ', đúng ' + num(sum.ok) + '/' + sum.n + ' câu' : '') + ', ngày ' + viDate(C.btRunSum(K.state(), m.id).day || today()) : ''}</span>
       <button type="button" class="btn sm ghost bt-full" data-bt="full">${v.full ? 'Thu nhỏ' : 'Mở rộng'}</button>`);
   }
   function drawImg(el) {
@@ -377,12 +377,17 @@ window.TramBaiTap = function (K) {
     let xp = 0;
     if (sc.done) {
       Object.assign(w, { done: 1, ok: sc.ok, n: sc.n, day: edit && w.done && w.day ? w.day : today() });
+      const sk = K.skill ? K.skill() : '';
+      if (sk) w.sk = sk;   // để tính số câu đã chấm của từng kỹ năng trong tuần
+      const ks = Object.keys(sc.per), trong = ks.filter(k => C.btBlank(w.ans[k]) && !(w.over && w.over[k] === 1)).length;
+      if (trong * 2 > ks.length) w.few = 1; else delete w.few;   // bỏ trống quá nửa thì chưa tính là đã làm bài
       if (!w.xp) { w.xp = 1; xp = Math.round(sc.ok) * 3; }
     }
     keep(m, page, true);
     if (xp) K.gain(xp, 'bài tập trong sách');
     if (sc.done) finish(m);
     paint(m.id);
+    if (sc.done && K.graded) K.graded(m.id);
     const lots = edit ? [] : whyLots(m, page, bs, w, sc.per);
     if (lots.length && K.whyPrefetch) K.whyPrefetch(lots);
     if (sc.done) { if (lots.length) setTimeout(() => readNext(m, page), 5000); else readNext(m, page); }
@@ -524,7 +529,12 @@ window.TramBaiTap = function (K) {
         const all = Array.from(this.querySelectorAll('[data-bt-i]:not([readonly]):not([disabled]), .bt-opts > .bt-o:first-child:not([disabled]), [data-bt-cham="het"]')), nx = all[all.indexOf(f) + 1];
         if (nx) nx.focus();
       };
-      if (!v.open) { this.innerHTML = `<button type="button" class="btn sm" data-bt="mo">${I('pen-line')}Làm bài tại đây</button>`; return; }
+      if (!v.open) {
+        const s = C.btRunSum(K.state(), m.id);
+        this.innerHTML = s.pages ? `<div class="bt-da"><span>${I('circle-check-big')}Đã làm ${viDate(s.day)}, đúng ${num(s.ok)}/${s.n} câu</span><button type="button" class="btn sm" data-bt="mo">Xem lại</button></div>`
+          : `<button type="button" class="btn sm" data-bt="mo">${I('pen-line')}Làm bài tại đây</button>`;
+        return;
+      }
       live(this);
     }
     disconnectedCallback() {

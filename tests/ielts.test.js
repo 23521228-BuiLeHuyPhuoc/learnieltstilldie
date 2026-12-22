@@ -106,7 +106,7 @@ t('ieltsTestId: bỏ dấu, gộp ký tự lạ, tách theo kỹ năng', () => {
 });
 
 t('normalizeIelts: dữ liệu hỏng thành khung rỗng, bỏ lượt lỗi, giữ lượt đang làm hợp lệ', () => {
-  assert.deepStrictEqual(C.normalizeIelts(null), { tests: {}, attempts: [], review: {}, active: null, writing: [], speaking: [], wsReview: {}, wDraft: null, sSet: null, library: {}, wsExt: [], readStrategies: {}, sentences: [], sentReview: {}, errPractice: {}, baiHoc: {}, sMocks: [], nghe: {}, ngheReview: {}, ngheLog: [], pronReview: {}, rSets: {}, rRuns: [], rReview: {}, fullMocks: [], fmRun: null, roadmaps: [], shelf: {}, units: {}, offDone: {}, ownRuns: [], ownDraft: null, ownReview: {}, fix: {}, wGuide: null, sOne: [], deWords: {}, exRuns: {} });
+  assert.deepStrictEqual(C.normalizeIelts(null), { tests: {}, attempts: [], review: {}, active: null, writing: [], speaking: [], wsReview: {}, wDraft: null, sSet: null, library: {}, wsExt: [], readStrategies: {}, sentences: [], sentReview: {}, errPractice: {}, baiHoc: {}, sMocks: [], nghe: {}, ngheReview: {}, ngheLog: [], pronReview: {}, rSets: {}, rRuns: [], rReview: {}, fullMocks: [], fmRun: null, roadmaps: [], shelf: {}, units: {}, offDone: {}, ownRuns: [], ownDraft: null, ownReview: {}, fix: {}, wGuide: null, sOne: [], deWords: {}, exRuns: {}, studyTime: {}, lessonRun: {} });
   const n = C.normalizeIelts({ tests: [], attempts: [null, { id: 'a', skill: 'reading' }, { id: 'b', skill: 'writing' }], review: 'x', active: { skill: 'listening', answers: 3 } });
   assert.deepStrictEqual(n.tests, {});
   assert.deepStrictEqual(n.attempts.map(a => a.id), ['a']);

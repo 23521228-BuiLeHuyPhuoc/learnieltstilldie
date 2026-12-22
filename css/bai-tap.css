@@ -105,3 +105,7 @@ bt-bai { display: block; }
 
 /* Trong trang bài học khối này đã có khung riêng: bỏ khung ngoài của dòng sách cho rộng chỗ */
 .ie-off-row.ie-pick:has(> bt-bai[auto]) { padding: 4px 0 8px; border: 0; background: none; }
+/* Bài đã làm mà đang gập */
+.bt-da { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; font-size: var(--fs-sm); }
+.bt-da > span { display: inline-flex; align-items: center; gap: 6px; color: var(--ok); font-variant-numeric: tabular-nums; }
+.bt-da svg { width: 16px; height: 16px; flex: none; }

@@ -810,6 +810,9 @@
       deWords: obj(r.deWords),
       // 22/12: bài tập trong sách và đề mẫu làm ngay tại bước học { 'og:9' | 'mau:<mã>': { [trang]: { t, v, day, ans, over, open, g, skip, ok, n, done, xp } } }
       exRuns: obj(r.exRuns),
+      // 23/12: giờ học thật { [ngày]: { [kỹ năng]: giây } } và lượt học của từng bài (nhóm lessonRun*)
+      studyTime: obj(r.studyTime),
+      lessonRun: obj(r.lessonRun),
     };
   }
   // 22/12: vài đề sách chia câu khác 1–13/14–26/27–40 (ví dụ Passage 2 là 14–27). Đề đó mang secQ [[từ, đến], ...] đủ mọi phần,
@@ -2564,9 +2567,9 @@
     const all = [];
     Object.keys(runs).forEach(k => Object.keys(runs[k]).forEach(q => { if (runs[k][q] && runs[k][q].ans) all.push([k, q, Number(runs[k][q].t) || 0]); }));
     all.sort((a, b) => b[2] - a[2]).slice(BT_KEEP_ANS).forEach(([k, q]) => {
-      const { t, day, ok, n, done, xp } = runs[k][q];
+      const { t, day, ok, n, done, xp, sk, few } = runs[k][q];
       runs[k] = Object.assign({}, runs[k]);
-      if (done) runs[k][q] = { t, day, ok, n, done, xp }; else delete runs[k][q];
+      if (done) runs[k][q] = Object.assign({ t, day, ok, n, done, xp }, sk ? { sk } : {}, few ? { few } : {}); else delete runs[k][q];
       if (!Object.keys(runs[k]).length) delete runs[k];
     });
     return Object.assign({}, st, { exRuns: runs });
@@ -3197,12 +3200,14 @@
   function ieltsErrRecurring(ielts) {
     return ieltsErrorLog(ielts).filter(e => e.status !== 'het-lap' && e.cat !== 'other').slice(0, 6).map(e => e.cat);
   }
-  function ieltsErrPracticeRecord(ielts, cat, score, total, today) {
+  // log: [{ a: câu đã viết, ok }] để lần sau mở lại xem được bài làm
+  function ieltsErrPracticeRecord(ielts, cat, score, total, today, log) {
     const st = normalizeIelts(ielts);
     const k = today || dayKey();
     const prev = st.errPractice[cat] || {};
     const pct = total > 0 ? Math.round((100 * Math.max(0, Number(score) || 0)) / total) : 0;
     const rec = { day: k, last: pct, best: Math.max(pct, Number(prev.best) || 0), n: (Number(prev.n) || 0) + 1 };
+    if (Array.isArray(log)) Object.assign(rec, { ok: Number(score) || 0, total: Number(total) || 0, log: log.map(x => ({ a: String((x && x.a) || '').slice(0, 300), ok: x && x.ok ? 1 : 0 })) });
     return Object.assign({}, st, { errPractice: Object.assign({}, st.errPractice, { [cat]: rec }) });
   }
 
@@ -5183,14 +5188,14 @@
     const k = toDayKey(today === undefined ? dayKey() : today);
     const old = st.roadmaps.find(r => r.fmId === draft.fmId) || null;
     const doneOld = {};
-    (old ? old.tasks : []).forEach(x => { if (x.doneDay) doneOld[x.id] = x.doneDay; });
+    (old ? old.tasks : []).forEach(x => { if (x.doneDay) doneOld[x.id] = x.by ? { doneDay: x.doneDay, by: x.by } : { doneDay: x.doneDay }; });
     const rm = {
       id: old ? old.id : 'rm' + (Number(t) || Date.now()).toString(36), fmId: draft.fmId, fmDay: draft.fmDay, t: Number(t) || Date.now(),
       // Mốc tính tiến bộ: lúc áp dụng lần đầu (áp dụng lại không đếm lại từ đầu)
       since: old ? (Number(old.since) || Number(old.t)) : (Number(t) || Date.now()),
       day: k, start: old ? old.start : k, weeks: draft.weeks, weekly: !!draft.weekly, items: draft.items, dropped: draft.dropped || [],
       skills: Array.isArray(draft.skills) ? draft.skills.slice() : [],
-      tasks: draft.tasks.map(x => Object.assign({}, x, { doneDay: doneOld[x.id] || '' })),
+      tasks: draft.tasks.map(x => Object.assign({}, x, doneOld[x.id] || { doneDay: '' })),
     };
     return Object.assign({}, st, { roadmaps: st.roadmaps.filter(r => r.fmId !== draft.fmId).concat([rm]) });
   }
@@ -5221,7 +5226,8 @@
     const n = now.rm.tasks.filter(x => x.week === now.week).length;
     return Math.max(1, Math.min(IELTS_RM_DAY_MAX, Math.ceil(n / 7)));
   }
-  function ieltsRoadmapToggle(ielts, rmId, taskId, today) {
+  // by: bằng chứng của việc vừa xong { k, id } (ieltsRoadmapTaskState), hoặc { k: 'tay' } khi người học tự đánh dấu
+  function ieltsRoadmapToggle(ielts, rmId, taskId, today, by) {
     const st = normalizeIelts(ielts);
     const k = toDayKey(today === undefined ? dayKey() : today);
     return Object.assign({}, st, {
@@ -5229,7 +5235,13 @@
         if (r.id !== rmId) return r;
         const me = r.tasks.find(x => x.id === taskId);
         const done = me && !me.doneDay ? k : '';
-        return Object.assign({}, r, { tasks: r.tasks.map(x => (x.id === taskId || rmSameRedo(me, x) ? Object.assign({}, x, { doneDay: done }) : x)) });
+        return Object.assign({}, r, { tasks: r.tasks.map(x => {
+          if (x.id !== taskId && !rmSameRedo(me, x)) return x;
+          const y = Object.assign({}, x, { doneDay: done });
+          delete y.by;
+          if (done && by) y.by = by;
+          return y;
+        }) });
       }),
     });
   }
@@ -5248,7 +5260,7 @@
         const twin = r.tasks.find(y => y !== x && y.doneDay && rmSameRedo(x, y));
         if (!twin) return x;
         changed = true;
-        return Object.assign({}, x, { doneDay: twin.doneDay });
+        return Object.assign({}, x, { doneDay: twin.doneDay }, twin.by ? { by: twin.by } : {});
       });
       return Object.assign({}, r, { tasks });
     });
@@ -5277,7 +5289,7 @@
     if (normalizeIelts(ielts).fullMocks.some(m => m.l === att.id || m.r === att.id)) return null;   // đề thi thử để đo, không phải bài luyện
     const secs = ieltsAttemptSections(att);
     const has = ty => Object.keys(att.types).some(n => att.types[n] === ty);
-    const list = now.rm.tasks.filter(x => !x.doneDay && x.lrType && x.week <= now.week && has(x.lrType) &&
+    const list = now.rm.tasks.filter(x => !x.doneDay && x.lrType && (x.week <= now.week || x.open) && has(x.lrType) &&
       (now.rm.items.find(i => i.id === x.wid) || {}).skill === att.skill);
     const secOk = x => x.lrSec === null || x.lrSec === undefined || secs.includes(Number(x.lrSec));
     const mine = list.find(x => x.id === stepTaskId) || null;
@@ -5321,6 +5333,342 @@
       }
     });
     return out;
+  }
+
+  // ---------------- Đo học thật (23/12/2026): giờ học từng kỹ năng, bài tự tính xong, việc lộ trình tự đánh dấu ----------------
+  // Đồng hồ chỉ chạy khi có thao tác (js/do-hoc.js báo lại): mở trang rồi để đó không được tính.
+  const STUDY_SKILLS = { listening: 'Nghe', reading: 'Đọc', writing: 'Viết', speaking: 'Nói', nen: 'Từ vựng, ngữ pháp' };
+  const STUDY_IDLE = 60;        // giây không cuộn, bấm, gõ, nghe hay nói thì ngừng đếm
+  const STUDY_IDLE_PDF = 300;   // con trỏ đang ở trong khung PDF: trình duyệt không cho web thấy thao tác trong đó nên chờ lâu hơn
+  // o: { now, act: lúc thao tác gần nhất, hidden: tab bị che, sound: đang phát băng hoặc đang ghi âm, pdf: con trỏ ở trong khung PDF }
+  function studyActive(o) {
+    const x = o || {};
+    if (x.sound) return true;      // vừa nghe vừa xem đề ở tab khác vẫn là đang nghe
+    if (x.hidden || !(Number(x.act) > 0)) return false;
+    return Number(x.now) - Number(x.act) <= (x.pdf ? STUDY_IDLE_PDF : STUDY_IDLE) * 1000;
+  }
+  // Trang đang mở thuộc kỹ năng nào. Trang danh sách, trang chọn bài và trang ngoài khu học trả ''.
+  // look: { running: kỹ năng của đề đang làm, mock: phần thi thử đang làm, attempt(id), own(id), ownRun(id), lesson(id), fix(id), unit() } → kỹ năng
+  function studySkillOf(parts, look) {
+    const p = Array.isArray(parts) ? parts : [], L = look || {};
+    const map = { 'phat-am': 'speaking', 'tu-vung': 'nen' };
+    const ok = s => (STUDY_SKILLS[s] ? s : STUDY_SKILLS[map[s]] ? map[s] : '');
+    const ask = (f, id) => ok(typeof L[f] === 'function' ? L[f](id) : L[f]);
+    if (p[0] === 'tu-vung' || p[0] === 'ngu-phap') return p[1] ? 'nen' : '';
+    if (p[0] !== 'ielts') return '';
+    const a = p[1], b = p[2];
+    if (a === 'lam') return IELTS_SKILLS[b] && ask('running') === b ? b : '';
+    if (a === 'bai') return b ? ask('attempt', b) : '';
+    if (a === 'on') return ask('review');
+    if (a === 'nghe-chep') return ['bai', 'nhai', 'on', 'danh-dau', 'sua'].includes(b) ? 'listening' : '';
+    if (a === 'doc') return b ? 'reading' : '';
+    if (a === 'chien-thuat') return /^l-/.test(b || '') ? 'listening' : /^r-/.test(b || '') ? 'reading' : '';
+    if (a === 'bai-hoc') return b ? ask('lesson', b) : '';
+    if (a === 'writing' || a === 'speaking') return b ? a : '';
+    if (a === 'viet-cau' || a === 'paraphrase') return 'writing';
+    if (a === 'so-loi') return b ? 'writing' : '';
+    if (a === 'viet') return b ? 'writing' : '';
+    if (a === 'phat-am') return b ? 'speaking' : '';
+    if (a === 'noi') return b ? 'speaking' : '';
+    if (a === 'de') return b === 'ket-qua' || b === 'sua' ? ask('ownRun', p[3]) : b ? ask('own', p[3]) : '';
+    if (a === 'va-loi') return b ? ask('fix', b) : '';
+    if (a === 'tu-vung') return b ? 'nen' : '';
+    if (a === 'sach') return ask('unit');
+    if (a === 'thi-thu') return b === 'lam' ? ask('mock') : '';
+    return '';
+  }
+  function studyTimeAdd(ielts, skill, sec, today) {
+    const st = normalizeIelts(ielts), k = toDayKey(today === undefined ? dayKey() : today), s = Math.round(Number(sec) || 0);
+    if (!STUDY_SKILLS[skill] || !(s > 0)) return st;
+    const d = Object.assign({}, st.studyTime[k]);
+    d[skill] = (Number(d[skill]) || 0) + s;
+    return Object.assign({}, st, { studyTime: Object.assign({}, st.studyTime, { [k]: d }) });
+  }
+  // Tuần này học mỗi kỹ năng bao lâu và chấm được bao nhiêu: có cả hai số để biết ngồi lâu mà ít làm bài
+  function studyWeek(ielts, today) {
+    const st = normalizeIelts(ielts), k = toDayKey(today === undefined ? dayKey() : today), mon = weekKey(k);
+    const inW = x => x && isDay(x.day) && x.day >= mon && x.day <= k;
+    const out = {};
+    Object.keys(STUDY_SKILLS).forEach(s => { out[s] = { sec: 0, today: 0, n: 0, unit: s === 'writing' ? 'bài' : s === 'speaking' ? 'phần' : 'câu' }; });
+    Object.keys(st.studyTime).forEach(d => {
+      if (!isDay(d) || d < mon || d > k) return;
+      Object.keys(out).forEach(s => { const v = Number(st.studyTime[d][s]) || 0; out[s].sec += v; if (d === k) out[s].today += v; });
+    });
+    st.attempts.filter(inW).forEach(a => { out[a.skill].n += Number(a.total) || 0; });
+    st.ownRuns.filter(inW).forEach(a => { out[a.skill].n += Number(a.total) || 0; });
+    st.rRuns.filter(inW).forEach(r => { out.reading.n += (Number(r.gist && r.gist.total) || 0) + (Number(r.hunt && r.hunt.total) || 0); });
+    Object.values(st.exRuns).forEach(run => Object.values(run || {}).forEach(p => { if (p && p.done && inW(p) && (p.sk === 'listening' || p.sk === 'reading')) out[p.sk].n += Number(p.n) || 0; }));
+    // Câu sai làm lại cũng là bài đã chấm
+    const skOf = new Map(st.attempts.map(a => [a.id, a.skill]));
+    Object.keys(st.review).forEach(id => { const s = skOf.get(id.slice(0, id.lastIndexOf('#'))); if (s && inW(st.review[id])) out[s].n++; });
+    out.writing.n = st.writing.filter(a => inW(a) && a.result).length;
+    out.speaking.n = st.speaking.filter(a => inW(a) && a.result).length;
+    delete out.nen.unit;
+    return { week: mon, skills: out, sec: Object.keys(out).reduce((t, s) => t + out[s].sec, 0), today: Object.keys(out).reduce((t, s) => t + out[s].today, 0) };
+  }
+  function studyTimeText(sec) {
+    const m = Math.round((Number(sec) || 0) / 60);
+    if (!(Number(sec) > 0)) return '0 phút';
+    if (m < 1) return 'dưới 1 phút';
+    return m < 60 ? m + ' phút' : Math.floor(m / 60) + ' giờ' + (m % 60 ? ' ' + (m % 60) + ' phút' : '');
+  }
+
+  // ----- Bài chiến thuật và bài theo dạng đề: xem hết, đọc đủ lâu, chấm ít nhất một bài tập thì web tự tính xong -----
+  // state.ielts.lessonRun[mã bài] = { d: ngày bắt đầu lượt học, s: giây đọc, p: [phần đã xem], n: số phần, need: số giây cần, x: [mã bài tập trong bài], done, how: 'web' | 'tay' }
+  // Số giây cần: chữ của bài / 250 chữ mỗi phút, tối thiểu 1 phút, tối đa 5 phút. Lướt nhanh xuống cuối bài thì chưa đủ.
+  function lessonNeedSec(words) { return Math.max(60, Math.min(300, Math.round((Number(words) || 0) / 250 * 6) * 10)); }
+  // again: ngày lộ trình bắt đầu, khi lộ trình giao đọc lại bài đã học từ trước đó
+  function lessonRunOpen(ielts, id, info, today, again) {
+    const st = normalizeIelts(ielts), o = info || {}, cur = st.lessonRun[id] || null, read = st.readStrategies[id];
+    if (!id) return st;
+    const next = { n: Math.max(0, Math.round(Number(o.n) || 0)), need: Math.max(0, Math.round(Number(o.need) || 0)) };
+    if (Array.isArray(o.x)) next.x = o.x.map(String);
+    const put = r => Object.assign({}, st, { lessonRun: Object.assign({}, st.lessonRun, { [id]: r }) });
+    if (!read || (isDay(again) && read < again)) {
+      if (cur && !cur.done) {
+        const r = Object.assign({}, cur, next, { p: (cur.p || []).filter(i => i < next.n) });
+        return JSON.stringify(r) === JSON.stringify(cur) ? st : put(r);
+      }
+      return put(Object.assign({ d: toDayKey(today === undefined ? dayKey() : today), s: 0, p: [], x: [], done: '' }, next));
+    }
+    return cur && next.x && JSON.stringify(cur.x) !== JSON.stringify(next.x) ? put(Object.assign({}, cur, { x: next.x })) : st;
+  }
+  function lessonRunAdd(ielts, id, add) {
+    const st = normalizeIelts(ielts), cur = st.lessonRun[id], a = add || {};
+    if (!cur || cur.done) return st;
+    const p = Array.from(new Set((cur.p || []).concat(Array.isArray(a.p) ? a.p : []))).filter(i => Number.isInteger(i) && i >= 0 && i < cur.n).sort((x, y) => x - y);
+    const r = Object.assign({}, cur, { s: (Number(cur.s) || 0) + Math.max(0, Math.round(Number(a.s) || 0)), p });
+    return Object.assign({}, st, { lessonRun: Object.assign({}, st.lessonRun, { [id]: r }) });
+  }
+  // Các trang đã chấm của một bài tập trong sách hoặc đề mẫu: { pages, ok, n, day, t }. Trang bỏ qua hết câu không tính.
+  function btRunSum(ielts, id) {
+    const run = normalizeIelts(ielts).exRuns[id] || {}, ps = Object.values(run).filter(p => p && p.done && Number(p.n) > 0);
+    return { pages: ps.length, ok: ps.reduce((s, p) => s + (Number(p.ok) || 0), 0), n: ps.reduce((s, p) => s + Number(p.n), 0),
+      day: ps.map(p => String(p.day || '')).sort().pop() || '', t: Math.max(0, ...ps.map(p => Number(p.t) || 0)), few: ps.length > 0 && ps.every(p => p.few) };
+  }
+  // Bài tập đã chấm thuộc một bài học, từ ngày since, mới nhất đứng đầu.
+  // kind: 'sach' (bài tập của unit), 'mau' (đề mẫu chính thức), 'de' (đề Cambridge, đề tự soạn, bài luyện đọc, bài Viết, bài Nói đã chấm)
+  function lessonWork(ielts, lesson, since, exIds) {
+    const st = normalizeIelts(ielts), l = lesson || {}, sk = l.skill, from = isDay(since) ? since : '0000-00-00', e = encodeURIComponent, out = [];
+    const put = (kind, day, t, x) => { if (isDay(day) && day >= from) out.push(Object.assign({ kind, day, t: Number(t) || 0 }, x)); };
+    (Array.isArray(exIds) ? exIds : []).forEach(id => {
+      const s = btRunSum(st, id), u = st.units[id];
+      if (s.pages) put(/^mau:/.test(id) ? 'mau' : 'sach', s.day, s.t, Object.assign({ id, ok: s.ok, n: s.n }, s.few ? { few: 1 } : {}));
+      else if (u && isDay(u.day)) put('sach', u.day, 0, { id, giay: 1 });
+    });
+    if (sk === 'listening' || sk === 'reading') {
+      const own = ieltsMockIds(st);
+      st.attempts.filter(a => a.skill === sk && !own.has(a.id)).forEach(a => {
+        let ok = Number(a.raw) || 0, n = Number(a.total) || 0, of = Object.keys(a.answers || {});
+        if (l.type) {
+          const bad = new Set((a.wrong || []).map(w => Number(w.n))), qs = Object.keys(a.types || {}).filter(q => a.types[q] === l.type);
+          n = qs.length; ok = qs.filter(q => !bad.has(Number(q))).length; of = a.answers ? qs : [];
+        }
+        const few = of.length > 0 && of.filter(q => !String((a.answers || {})[q] || '').trim()).length * 2 > n;
+        const s = a.section === null || a.section === undefined ? null : IELTS_SKILLS[sk].sections[a.section];
+        if (n) put('de', a.day, a.t, Object.assign({ id: a.id, ok, n, label: a.name + (s ? ' · ' + s[0] : ''), href: '#/ielts/bai/' + e(a.id) }, few ? { few: 1 } : {}));
+      });
+      st.ownRuns.filter(a => a.skill === sk).forEach(a => {
+        const c = l.type ? (a.types || {})[l.type] : [Number(a.raw) || 0, Number(a.total) || 0];
+        if (c && c[1]) put('de', a.day, a.t, { id: a.id, ok: c[0], n: c[1], label: 'Đề tự soạn', href: '#/ielts/de/ket-qua/' + e(a.id) });
+      });
+      if (sk === 'reading') st.rRuns.filter(r => !l.type || r.focus === l.type).forEach(r => put('de', r.day, r.t, { id: r.id, ok: Number(r.hunt.ok) || 0, n: Number(r.hunt.total) || 0, label: 'Luyện đọc: ' + String(r.title || ''), href: '#/ielts/doc/ket-qua/' + e(r.id) }));
+    } else if (sk === 'writing' || sk === 'speaking') {
+      const own = ieltsMockIds(st);
+      ieltsWSList(st, sk).filter(a => a.result && !own.has(a.id) && (sk === 'writing' ? Number(a.task) === Number(l.task) && (!l.type || a.type === l.type) : Number(a.part) === Number(l.part)))
+        .forEach(a => put('de', a.day, a.t, { id: a.id, band: ieltsIsBand(a.result.band) ? Number(a.result.band) : null, label: ieltsWSLabel(sk, a), href: '#/ielts/' + sk + '/bai/' + e(a.id) }));
+    }
+    return out.sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : b.t - a.t));
+  }
+  // Bài làm của các buổi thi thử: để đo, không phải bài luyện
+  function ieltsMockIds(ielts) {
+    const st = normalizeIelts(ielts), out = new Set();
+    st.fullMocks.forEach(m => {
+      [m.l, m.r, m.w1, m.w2].filter(Boolean).forEach(id => out.add(id));
+      const sm = m.s ? st.sMocks.find(x => x.id === m.s) : null;
+      (sm ? sm.ids : []).forEach(id => out.add(id));
+    });
+    return out;
+  }
+  function lessonRunState(ielts, lesson, exIds) {
+    const st = normalizeIelts(ielts), id = lesson && lesson.id, r = (id && st.lessonRun[id]) || null, read = (id && st.readStrategies[id]) || '';
+    const done = !!read && !(r && !r.done);
+    const n = r ? Number(r.n) || 0 : 0, need = r ? Number(r.need) || 0 : 0, s = r ? Number(r.s) || 0 : 0, p = r && Array.isArray(r.p) ? r.p.length : 0;
+    const works = lessonWork(st, lesson, r ? r.d : isDay(read) ? read : '9999-12-31', exIds || (r && r.x) || []);
+    const seen = { have: Math.min(p, n), need: n, ok: n > 0 && p >= n }, time = { have: s, need, ok: need > 0 && s >= need };
+    const graded = works.some(w => !w.few);   // bài bỏ trống quá nửa số câu thì vẫn hiện nhưng không tính là đã làm
+    return { done, day: done ? String(read) : '', how: done ? (r && r.how) || 'tay' : '', again: !!read && !done, begun: !done && !!r && (p > 0 || s >= 10), seen, time, works, graded, read: done || (seen.ok && time.ok), ready: !done && seen.ok && time.ok && graded };
+  }
+  // Ghi bài đã học xong (how: 'web' do web tự tính, 'tay' do người học tự đánh dấu khi học trên giấy), hoặc bỏ dấu khi day rỗng
+  function lessonMark(ielts, id, day, how) {
+    const st = normalizeIelts(ielts);
+    if (!id) return st;
+    const read = Object.assign({}, st.readStrategies), run = Object.assign({}, st.lessonRun);
+    if (isDay(day)) {
+      read[id] = day;
+      run[id] = Object.assign({ d: day, s: 0, p: [], n: 0, need: 0, x: [] }, run[id], { done: day, how: how === 'web' ? 'web' : 'tay' });
+      return Object.assign({}, st, { readStrategies: read, lessonRun: run });
+    }
+    delete read[id];
+    if (run[id]) { run[id] = Object.assign({}, run[id], { done: '' }); delete run[id].how; }
+    // Việc lộ trình đã xong nhờ bài này cũng mở lại
+    const roadmaps = st.roadmaps.map(r => (r.tasks.some(t => t.by && t.by.k === 'bai' && t.by.id === id)
+      ? Object.assign({}, r, { tasks: r.tasks.map(t => { if (!(t.by && t.by.k === 'bai' && t.by.id === id)) return t; const y = Object.assign({}, t, { doneDay: '' }); delete y.by; return y; }) }) : r));
+    return Object.assign({}, st, { readStrategies: read, lessonRun: run, roadmaps });
+  }
+  // Các bài vừa đủ điều kiện. ix: mục lục bài học { strategies, ws }
+  function lessonsReady(ielts, ix) {
+    const st = normalizeIelts(ielts), x = ix || {}, open = Object.keys(st.lessonRun).filter(id => !st.lessonRun[id].done);
+    if (!open.length) return [];
+    return [].concat(Array.isArray(x.strategies) ? x.strategies : [], Array.isArray(x.ws) ? x.ws : []).filter(l => l && open.includes(l.id) && lessonRunState(st, l).ready);
+  }
+
+  // ----- Việc của lộ trình sau thi thử: web tự đánh dấu khi có bài đã chấm làm bằng chứng -----
+  function ieltsRoadmapKind(t) {
+    const h = String((t && t.href) || '').split('?')[0];
+    if (!t) return { k: '' };
+    if (t.lrType) return { k: 'lr' };
+    if (t.docFocus) return { k: 'doc' };
+    if (t.replacesW) return { k: 'w' };
+    const dec = s => { try { return decodeURIComponent(s); } catch (e) { return s; } };
+    let m = h.match(/^#\/ielts\/(?:chien-thuat|writing\/bai-hoc|speaking\/bai-hoc)\/([^/]+)$/);
+    if (m) return { k: 'bai', id: dec(m[1]) };
+    m = h.match(/^#\/ielts\/so-loi\/([^/]+)$/);
+    if (m) return { k: 'loi', id: dec(m[1]) };
+    if (h === '#/ielts/on') return { k: 'on' };
+    if (h === '#/ielts/phat-am') return { k: 'pron' };
+    if (h === '#/ielts/speaking/thi-thu/lam') return { k: 'sm' };
+    m = h.match(/^#\/ielts\/speaking\/lai\/([^/]+)$/);
+    if (m) return { k: 's', redo: dec(m[1]) };
+    m = String(t.href).match(/^#\/ielts\/speaking\/lam\?(?:.*&)?part=([123])/);
+    return m ? { k: 's', part: Number(m[1]) } : { k: '' };
+  }
+  // Câu sai mà việc "Làm lại các câu đã sai" nhắm tới. Tuần 1 là câu sai của lần thi thử, tuần sau là câu sai mới từ các bài luyện
+  // (chưa có câu sai mới thì lấy lại câu của lần thi thử). Câu đã ôn từ khi lộ trình bắt đầu, hoặc đã nhớ và chưa tới hạn hỏi lại, là xong.
+  function ieltsRoadmapOnPool(ielts, rm, task, today) {
+    const st = normalizeIelts(ielts), it = rm && (rm.items || []).find(x => x.id === (task && task.wid));
+    if (!it || it.kind !== 'type') return [];
+    const k = toDayKey(today === undefined ? dayKey() : today), fm = st.fullMocks.find(m => m.id === rm.fmId) || {}, own = [fm.l, fm.r].filter(Boolean), since = Number(rm.since) || Number(rm.t) || 0;
+    const list = f => [].concat(...st.attempts.filter(a => a.skill === it.skill && f(a)).map(a => (a.wrong || []).filter(w => w.type === it.key).map(w => ({ id: ieltsReviewId(a.id, w.n), n: Number(w.n) }))));
+    const mock = list(a => own.includes(a.id)), after = list(a => !own.includes(a.id) && Number(a.t) > since);
+    const pool = Number(task.week) === 1 ? (mock.length ? mock : list(a => !own.includes(a.id) && Number(a.t) <= since && Number(a.t) > since - 28 * 86400000)) : after.length ? after : mock;
+    return pool.map(x => { const r = st.review[x.id]; return Object.assign(x, { ok: !!(r && (r.day >= rm.start || r.due > k)), right: !!(r && Number(r.last) >= 4) }); });
+  }
+  // Bài đã chấm ứng với một việc Viết, Nói của lộ trình, mới nhất đứng cuối. fromDay: chỉ lấy bài từ ngày đó
+  function rmWorkList(st, rm, task, kind) {
+    const since = Number(rm.since) || Number(rm.t) || 0, own = ieltsMockIds(st);
+    if (kind.k === 'w') {
+      const redo = /\/lai\//.test(String(task.href));
+      return st.writing.filter(a => Number(a.t) > since && !own.has(a.id) && (redo || !a.redoOf) && ieltsRoadmapWritingMatch(task, a)).sort((a, b) => a.t - b.t);
+    }
+    if (kind.k === 's') return st.speaking.filter(a => Number(a.t) > since && !own.has(a.id) && (kind.redo ? String(a.redoOf || '') === kind.redo : !a.redoOf && Number(a.part) === kind.part)).sort((a, b) => a.t - b.t);
+    if (kind.k === 'sm') return st.sMocks.filter(x => x.kind === 'mock' && Number(x.t) > since && !st.fullMocks.some(m => m.s === x.id)).sort((a, b) => a.t - b.t);
+    return [];
+  }
+  // Bằng chứng của việc đã xong: ghi sẵn ở task.by, việc xong từ trước 23/12 thì dò theo ngày xong. Không có thì null (tự đánh dấu).
+  function ieltsRoadmapBy(ielts, rm, task) {
+    if (!task || !task.doneDay) return null;
+    if (task.by) return task.by;
+    const st = normalizeIelts(ielts), kd = ieltsRoadmapKind(task);
+    if (kd.k === 'w' || kd.k === 's' || kd.k === 'sm') {
+      const hit = rmWorkList(st, rm, task, kd).filter(a => a.day === task.doneDay).pop();
+      return hit ? { k: kd.k, id: hit.id } : null;
+    }
+    if (kd.k === 'lr') {
+      const it = (rm.items || []).find(x => x.id === task.wid) || {}, own = ieltsMockIds(st);
+      const hit = st.attempts.filter(a => a.skill === it.skill && a.day === task.doneDay && !own.has(a.id) && Object.values(a.types || {}).includes(task.lrType)).pop();
+      return hit ? { k: 'lr', id: hit.id } : null;
+    }
+    if (kd.k === 'doc') { const hit = st.rRuns.filter(r => r.focus === task.docFocus && r.day === task.doneDay).pop(); return hit ? { k: 'doc', id: hit.id } : null; }
+    if (kd.k === 'loi') { const e = st.errPractice[kd.id]; return e && e.day >= task.doneDay ? { k: 'loi', id: kd.id } : null; }
+    return null;
+  }
+  // Một việc chưa xong đã làm tới đâu: { k, have, need, unit, met, by }. ix: mục lục bài học { strategies, ws }
+  function ieltsRoadmapTaskState(ielts, rm, task, ix, today) {
+    const st = normalizeIelts(ielts), kd = ieltsRoadmapKind(task), k = toDayKey(today === undefined ? dayKey() : today);
+    const out = { k: kd.k, id: kd.id || '', have: 0, need: 1, unit: 'bài', met: false, by: null };
+    const hit = by => Object.assign(out, { have: out.need, met: true, by });
+    if (kd.k === 'bai') {
+      const x = ix || {}, l = [].concat(Array.isArray(x.strategies) ? x.strategies : [], Array.isArray(x.ws) ? x.ws : []).find(y => y && y.id === kd.id);
+      const read = st.readStrategies[kd.id];
+      out.lesson = lessonRunState(st, l || { id: kd.id });
+      return isDay(read) && read >= rm.start ? hit({ k: 'bai', id: kd.id }) : out;
+    }
+    if (kd.k === 'loi') { const e = st.errPractice[kd.id]; out.need = 5; out.unit = 'câu'; return e && isDay(e.day) && e.day >= rm.start ? hit({ k: 'loi', id: kd.id }) : out; }
+    if (kd.k === 'on') {
+      const pool = ieltsRoadmapOnPool(st, rm, task, k);
+      Object.assign(out, { need: pool.length, have: pool.filter(x => x.ok).length, unit: 'câu' });
+      return pool.length && out.have >= out.need ? hit({ k: 'on', ok: pool.filter(x => x.right).length, n: pool.length }) : out;
+    }
+    if (kd.k === 'w' || kd.k === 's' || kd.k === 'sm') {
+      // Mỗi bài làm chỉ tính cho một việc, và phải làm từ tuần của việc đó trở đi. Việc cùng một bài viết lại thì xong chung (rmSameRedo).
+      const used = new Set(rm.tasks.filter(t => t !== task && t.doneDay && !rmSameRedo(t, task)).map(t => ieltsRoadmapBy(st, rm, t)).filter(b => b && b.k === kd.k).map(b => b.id));
+      const start = addDays(rm.start, (Math.max(1, Number(task.week) || 1) - 1) * 7), from = isDay(task.open) && task.open < start ? task.open : start;
+      const a = rmWorkList(st, rm, task, kd).find(x => !used.has(x.id) && x.day >= from);
+      return a ? hit({ k: kd.k, id: a.id }) : out;
+    }
+    return out;
+  }
+  // Nút "Làm trên giấy" và "Bỏ" ở lộ trình. Việc đọc bài đi cùng dấu "đã học" của chính bài đó: chỉ bỏ dấu ở lộ trình
+  // mà bài vẫn ghi đã học thì lần xét sau việc lại tự xong.
+  function ieltsRoadmapHand(ielts, rmId, taskId, today) {
+    const st = normalizeIelts(ielts), find = x => { const r = x.roadmaps.find(y => y.id === rmId); return r && r.tasks.find(y => y.id === taskId); };
+    const t = find(st), kd = t ? ieltsRoadmapKind(t) : {}, k = toDayKey(today === undefined ? dayKey() : today);
+    if (!t) return st;
+    if (kd.k !== 'bai') return ieltsRoadmapToggle(st, rmId, taskId, k, { k: 'tay' });
+    if (!t.doneDay) return ieltsRoadmapToggle(lessonMark(st, kd.id, k, 'tay'), rmId, taskId, k, { k: 'bai', id: kd.id });
+    const out = lessonMark(st, kd.id, '');
+    return find(out).doneDay ? ieltsRoadmapToggle(out, rmId, taskId, k) : out;
+  }
+  // Người học mở việc của tuần sau để làm trước
+  function ieltsRoadmapOpen(ielts, rmId, taskId, today) {
+    const st = normalizeIelts(ielts), k = toDayKey(today === undefined ? dayKey() : today);
+    return Object.assign({}, st, { roadmaps: st.roadmaps.map(r => (r.id !== rmId ? r : Object.assign({}, r, { tasks: r.tasks.map(t => (t.id === taskId && !t.doneDay && !t.open ? Object.assign({}, t, { open: k }) : t)) }))) });
+  }
+  // Đánh dấu mọi việc tới hạn đã có bằng chứng. Việc Listening, Reading, luyện đọc và phát âm do lúc chấm xong bài báo (ieltsRoadmapLrTask, ieltsRoadmapFinish).
+  function ieltsRoadmapSync(ielts, ix, today) {
+    const k = toDayKey(today === undefined ? dayKey() : today), now = ieltsRoadmapNow(ielts, k), done = [];
+    if (!now || !now.active) return { ielts, done };
+    let ie = ielts;
+    now.rm.tasks.filter(t => !t.doneDay && (t.week <= now.week || t.open)).forEach(t => {
+      const rm = normalizeIelts(ie).roadmaps.find(r => r.id === now.rm.id), cur = rm && rm.tasks.find(x => x.id === t.id);
+      if (!cur || cur.doneDay) return;
+      const s = ieltsRoadmapTaskState(ie, rm, cur, ix, k);
+      if (!s.met) return;
+      ie = ieltsRoadmapToggle(ie, rm.id, t.id, k, s.by);
+      done.push(t);
+    });
+    return { ielts: ie, done };
+  }
+  // Xong một lượt luyện không lưu lại từng bài (phát âm): đánh dấu việc tới hạn đầu tiên cùng loại
+  function ieltsRoadmapFinish(ielts, k0, by, today) {
+    const k = toDayKey(today === undefined ? dayKey() : today), now = ieltsRoadmapNow(ielts, k);
+    const t = now && now.active ? now.due.find(x => ieltsRoadmapKind(x).k === k0) : null;
+    return t ? { ielts: ieltsRoadmapToggle(ielts, now.rm.id, t.id, k, by), task: t } : null;
+  }
+  // Dòng "đã làm" của một việc đã xong: { how: 'web' | 'tay', text, href }
+  function ieltsRoadmapDoneInfo(ielts, rm, task) {
+    const st = normalizeIelts(ielts), by = ieltsRoadmapBy(st, rm, task), e = encodeURIComponent;
+    const of = (ok, n, unit) => (n ? 'đúng ' + String(Math.round(ok * 10) / 10).replace('.', ',') + '/' + n + (unit || ' câu') : '');
+    if (!by || by.k === 'tay') return { how: 'tay', text: '', href: '' };
+    if (by.k === 'lr') {
+      const a = st.attempts.find(x => x.id === by.id);
+      if (!a) return { how: 'web', text: '', href: '' };
+      const bad = new Set((a.wrong || []).map(w => Number(w.n))), qs = Object.keys(a.types || {}).filter(q => a.types[q] === task.lrType);
+      return { how: 'web', text: of(qs.filter(q => !bad.has(Number(q))).length, qs.length, ' câu dạng này'), href: '#/ielts/bai/' + e(a.id) };
+    }
+    if (by.k === 'doc') { const r = st.rRuns.find(x => x.id === by.id); return r ? { how: 'web', text: of(Number(r.hunt.ok) || 0, Number(r.hunt.total) || 0), href: '#/ielts/doc/ket-qua/' + e(r.id) } : { how: 'web', text: '', href: '' }; }
+    if (by.k === 'w' || by.k === 's') {
+      const a = ieltsWSFind(st, by.k === 'w' ? 'writing' : 'speaking', by.id);
+      return a ? { how: 'web', text: a.result ? 'band ' + ieltsBandText(a.result.band) : 'chờ chấm', href: '#/ielts/' + (by.k === 'w' ? 'writing' : 'speaking') + '/bai/' + e(a.id) } : { how: 'web', text: '', href: '' };
+    }
+    if (by.k === 'sm') return { how: 'web', text: '', href: '#/ielts/speaking/buoi/' + e(by.id) };
+    if (by.k === 'bai') {
+      const r = st.lessonRun[by.id];
+      return { how: r && r.how === 'tay' ? 'tay' : 'web', text: '', href: String(task.href || '') };
+    }
+    if (by.k === 'loi') { const x = st.errPractice[by.id]; return { how: 'web', text: x && x.total ? of(x.ok, x.total) : x ? 'đúng ' + x.last + '%' : '', href: String(task.href || '') }; }
+    return { how: 'web', text: of(Number(by.ok) || 0, Number(by.n) || 0), href: '' };
   }
 
   // ---------------- Kế hoạch hằng ngày & Bật/tắt track (đợt H, mục 5 & mục 7) ----------------
@@ -8553,13 +8901,15 @@
 
   // ---------- Bài kỹ năng (data/ielts/bai-hoc, 22/12): cùng cách chấm và xếp hộp với bài ngữ pháp ----------
   // Mỗi bài mỗi ngày tính điểm một lần. Từ 2/3 số câu đúng thì lên hộp, đúng hết ngay lần đầu thì vào thẳng hộp 3.
-  function skillLessonRecord(ielts, id, ok, total, today) {
+  // answers: câu trả lời theo thứ tự câu, để lần sau mở lại xem được bài làm
+  function skillLessonRecord(ielts, id, ok, total, today, answers) {
     const st = normalizeIelts(ielts), k = today || dayKey(), prev = st.baiHoc[id];
     if (!id || (prev && prev.day === k)) return { ielts: st, entry: prev || null, prev: prev || null, counted: false };
     const o = grammarSessionOutcome(ok, total).outcome;
     const srs = srsRecord(prev, o === 'up' ? (ok >= total ? 5 : 4) : o === 'hold' ? 3 : 2, k);
     const pct = Math.round((100 * ok) / Math.max(1, total));
     const entry = Object.assign(srs, { ok, total, best: Math.max(pct, (prev && Number(prev.best)) || 0) });
+    if (Array.isArray(answers)) entry.a = answers.map(x => String(x || '').slice(0, 300));
     return { ielts: Object.assign({}, st, { baiHoc: Object.assign({}, st.baiHoc, { [id]: entry }) }), entry, prev: prev || null, counted: true };
   }
   // 'chua' chưa học · 'den-han' tới hạn ôn · 'con-yeu' đang ở hộp 1 · 'nho' đã học, chưa tới hạn
@@ -8773,6 +9123,7 @@
       nextBox: Number(m.nextBox) || 1,
       items,
     };
+    if (m.lesson) out.lesson = String(m.lesson);   // bài học trên web: lần sau mở lại xem được bài làm
     if (m.outcome === 'up' || m.outcome === 'hold' || m.outcome === 'down') out.outcome = m.outcome;
     if (m.difficulty === 'medium' || m.difficulty === 'hard') out.difficulty = m.difficulty;
     return out;
@@ -15791,7 +16142,7 @@
     IELTS_FM_SLOTS, ieltsFMFilled, ieltsFMFind, ieltsFMOpen, ieltsFMStart, ieltsFMAttach, ieltsFMResult, ieltsFMDue,
     IELTS_RT, ieltsRTValid, ieltsRTPhases, ieltsRTCandidates, ieltsRTPick, ieltsRTStart, ieltsRTAudioEnd, ieltsRTDeadline, ieltsRTAudioPos, ieltsRTWTab, ieltsRTSubmit, ieltsRTAdvance, ieltsRTBlank, ieltsRTTrim, ieltsRTStop, ieltsRTWCandidates, ieltsRTPickW, ieltsRTToGrade, ieltsRTWritingAtts, ieltsFMReport,
     ieltsBandHistory, ieltsExpectedBand, IELTS_TRACK_WARN, ieltsSkillTrack, IELTS_WEEK_MIN, IELTS_FLOOR_IDS, ieltsWeekReport, ieltsWeekMoveHint, ieltsWeekFocus, ieltsFocusNote, IELTS_SKILL_VI, ieltsMainSkill,
-    ieltsCoachLevel, ieltsAim, IELTS_R_FOCUS, IELTS_R_HUNT_LABEL, ieltsRFocusOk, ieltsBufKey, dedupeByKey, ieltsRGapOk, ieltsRFocusPlan, ieltsBaseline, IELTS_ERR_CRIT, IELTS_WK, ieltsWeaknesses, ieltsWeakLinks, IELTS_RM_WEEKS, IELTS_RM_WEEK_TASKS, ieltsRoadmapTasks, ieltsRoadmapDraft, ieltsRoadmapValid, vocabDeOrder, vocabLemmaCands, vocabDeLevel, vocabSentences, vocabDeScan, vocabDeFromBook, vocabDeMerge, vocabDeAlbum, VOCAB_DE_PREFIX, VOCAB_DE_LEVELS, VOCAB_DE_SHARE, ieltsRoadmapApply, ieltsRoadmapAutoKeep, ieltsRoadmapPerDay, IELTS_RM_MIN_PER, ieltsRoadmapToggle, ieltsRoadmapFixRedo, ieltsRoadmapNow, ieltsRoadmapProgress, ieltsRoadmapWritingMatch,
+    ieltsCoachLevel, ieltsAim, IELTS_R_FOCUS, IELTS_R_HUNT_LABEL, ieltsRFocusOk, ieltsBufKey, dedupeByKey, ieltsRGapOk, ieltsRFocusPlan, ieltsBaseline, IELTS_ERR_CRIT, IELTS_WK, ieltsWeaknesses, ieltsWeakLinks, IELTS_RM_WEEKS, IELTS_RM_WEEK_TASKS, STUDY_SKILLS, STUDY_IDLE, STUDY_IDLE_PDF, studyActive, studySkillOf, studyTimeAdd, studyWeek, studyTimeText, lessonNeedSec, lessonRunOpen, lessonRunAdd, lessonRunState, lessonWork, lessonMark, lessonsReady, btRunSum, ieltsMockIds, ieltsRoadmapKind, ieltsRoadmapOnPool, ieltsRoadmapBy, ieltsRoadmapHand, ieltsRoadmapOpen, ieltsRoadmapTaskState, ieltsRoadmapSync, ieltsRoadmapFinish, ieltsRoadmapDoneInfo, ieltsRoadmapTasks, ieltsRoadmapDraft, ieltsRoadmapValid, vocabDeOrder, vocabLemmaCands, vocabDeLevel, vocabSentences, vocabDeScan, vocabDeFromBook, vocabDeMerge, vocabDeAlbum, VOCAB_DE_PREFIX, VOCAB_DE_LEVELS, VOCAB_DE_SHARE, ieltsRoadmapApply, ieltsRoadmapAutoKeep, ieltsRoadmapPerDay, IELTS_RM_MIN_PER, ieltsRoadmapToggle, ieltsRoadmapFixRedo, ieltsRoadmapNow, ieltsRoadmapProgress, ieltsRoadmapWritingMatch,
     IELTS_DEFAULT_DATE, ieltsExamDate, IELTS_TARGET, IELTS_READY_DEFAULT, IELTS_WARMUP, ieltsReadyDate, ieltsInWarmup, IELTS_DIAG_ORDER, IELTS_DIAG_STEP, ieltsDiagnostic, ieltsDiagStepHit, IELTS_FAR_GAP, monthEndBefore, ieltsMilestones, ieltsCurrentQuarter,
     IELTS_ERR_CATS, IELTS_ERR_KEYS, IELTS_ERR_LESSONS, ieltsErrCat, ieltsErrPieces, IELTS_ERR_WINDOW, ieltsErrorLog, ieltsErrRecurring, ieltsErrPracticeRecord,
     ieltsNormSent, ieltsHasPhrase, ieltsSentCheckFix, ieltsSentenceOf, ieltsApplyFix, ieltsMustFix, ieltsWRewriteSave, ieltsWSRewriteSave,

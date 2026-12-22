@@ -3890,3 +3890,25 @@ Test: `tests/cau-sai.test.js`.
 - Luật người học chốt: band là của lần thi gần nhất có kết quả cuối cùng, bỏ ngang không tính. Nằm ở `C.ieltsBandNow(ielts, skill)` → `{ attempt, band, low }`. Bài lẻ, đề đang làm dở, đề không có đáp án và đề bỏ ngang (`C.ieltsQuit`: còn trống nguyên một Part/Passage mà chưa dùng 90% giờ) không thay band cũ. `low` là làm hết đề mà chưa tới mốc band 5, trang hiện "dưới 5.0".
 - Dùng chung cho trang chủ, Hồ sơ band, Tiến độ, trang Nghe/Đọc và `ieltsNextSkill`. Trang nào cần band hiện tại thì gọi hàm này, đừng lấy `ieltsStats().latest`.
 - Trang Thi thử khi mở lần mới có dòng nhắc band gần nhất vẫn giữ (`fmKeptHtml`).
+
+## "Đã làm" ở mọi bước, web tự tính xong thay cho tick tay, đo giờ học thật (23/12/2026)
+Người dùng yêu cầu: bài tập ở các bước làm xong phải ghi đã làm và lần sau vào vẫn biết; học xong bài thì web tự tính, không phải tick; giờ học chỉ tính khi có tương tác, mở trang rồi để đó không tính.
+
+**Luật (đều nằm ở `js/core.js`, nhóm "Đo học thật"):**
+- Đồng hồ (`studyActive`): quá 1 phút không cuộn, gõ, bấm, nghe hay nói thì ngừng đếm. Tab bị che thì ngừng, trừ khi đang phát băng hoặc đang thu âm. Đang bấm vào khung PDF thì chờ 5 phút, vì web không thấy được thao tác bên trong PDF. Lưu ở `state.ielts.studyTime[ngày][kỹ năng]` (giây). Trang nào tính vào kỹ năng nào: `studySkillOf`; trang danh sách không tính.
+- Bài chiến thuật và bài theo dạng đề (`lessonRunState`): xong khi xem hết các phần, đọc đủ lâu (250 chữ/phút, từ 1 tới 5 phút) và chấm ít nhất một bài tập của bài đó (unit sách, đề mẫu, đề đúng dạng, bài viết hoặc bài nói đúng Task, Part). Đề thi thử không tính. Bài bỏ trống quá nửa số câu có dấu `few`: vẫn hiện nhưng không tính. Lưu ở `state.ielts.lessonRun`, ngày xong vẫn ở `readStrategies`.
+- Điểm thấp vẫn tính là xong; bài ở lại "Bài đang luyện" như cũ (`C.lessonsInTraining`).
+- Lộ trình (`ieltsRoadmapSync`): đọc bài, Sổ lỗi, làm lại câu sai, viết, nói, thi thử nói tự xong khi có bằng chứng; phát âm qua `ieltsRoadmapFinish`; Listening/Reading và Luyện đọc đánh dấu lúc nộp bài như trước. Mỗi việc nhớ bằng chứng ở `task.by` để hiện điểm và nút Xem lại. Việc tuần sau chỉ tính khi người học đã mở nó (`task.open`).
+- "Làm trên giấy" và "Bỏ" đi qua `ieltsRoadmapHand`: việc đọc bài đổi cùng dấu "đã học" của bài, nếu không lần xét sau việc lại tự xong.
+- Bài kỹ năng và bài ngữ pháp: trả lời dưới một nửa số câu thì không tính là đã học.
+
+**Giao diện:**
+- `js/do-hoc.js` (`TramDoHoc(K)`, dựng trong `boot()`, biến `DH`) và `css/do-hoc.css`: đồng hồ, khối tiến độ đầu bài học (`DH.track`), phần đọc và bước đã làm gập lại (`DH.doc`, `DH.step`) nên mở lại là thấy ngay bước chưa xong, bảng giờ học tuần (`DH.weekHtml`).
+- `studySync()` trong `js/app.js` chạy mỗi 5 giây khi dữ liệu vừa đổi và ngay sau khi chấm bài.
+- Lộ trình: hết ô tick, mỗi việc ghi "Đã làm 23/12, đúng 9/13" hoặc còn thiếu gì. Link "Làm lại N câu" mở `#/ielts/on?viec=<id việc>`, chỉ hỏi các câu của việc đó.
+- Bài kỹ năng, bài ngữ pháp, Sổ lỗi: dòng "Đã làm <ngày>, đúng x/y" và xem lại đúng bài mình đã làm (từ lần làm sau 23/12, lần cũ chưa lưu câu trả lời).
+- Giờ học thật hiện ở Lộ trình, Tiến độ và đầu trang từng kỹ năng, kèm số câu, số bài đã chấm.
+
+**Lỗi cũ sửa kèm:** nút "Câu tiếp theo" ở Ôn câu sai không ăn khi đang ở đúng địa chỉ đó.
+
+Test: `tests/do-hoc.test.js`. Không đổi `server/`, tải lại trang là dùng được.
