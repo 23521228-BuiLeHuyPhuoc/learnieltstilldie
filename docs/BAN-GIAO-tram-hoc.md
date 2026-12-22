@@ -3884,3 +3884,9 @@ Người dùng báo: ở Ôn câu sai (`#/ielts/on`), nghe rồi ghi sai thì we
 Test: `tests/cau-sai.test.js`.
 
 **Vận hành:** có đổi `server/` nên 8777 phải bật lại.
+
+## Band gần nhất: lần thi cả đề đã xong (23/12/2026)
+- Lỗi: "Band gần nhất" lấy theo bài làm sau cùng, kể cả bài lẻ một Part/Passage (không ra band). Tối 22/12 làm Cambridge 10 Test 1 Part 1 và Test 2 Passage 1 xong thì band Nghe 6.0 và Đọc 5.0 thành "chưa đo". Dữ liệu các lần thi không mất.
+- Luật người học chốt: band là của lần thi gần nhất có kết quả cuối cùng, bỏ ngang không tính. Nằm ở `C.ieltsBandNow(ielts, skill)` → `{ attempt, band, low }`. Bài lẻ, đề đang làm dở, đề không có đáp án và đề bỏ ngang (`C.ieltsQuit`: còn trống nguyên một Part/Passage mà chưa dùng 90% giờ) không thay band cũ. `low` là làm hết đề mà chưa tới mốc band 5, trang hiện "dưới 5.0".
+- Dùng chung cho trang chủ, Hồ sơ band, Tiến độ, trang Nghe/Đọc và `ieltsNextSkill`. Trang nào cần band hiện tại thì gọi hàm này, đừng lấy `ieltsStats().latest`.
+- Trang Thi thử khi mở lần mới có dòng nhắc band gần nhất vẫn giữ (`fmKeptHtml`).

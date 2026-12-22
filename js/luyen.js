@@ -63,8 +63,7 @@ window.TramLuyen = function (K) {
   const lastBand = sk => {
     const ie = st();
     if (!isLR(sk)) return C.ieltsWSStats(ie, sk).band;
-    const a = ie.attempts.filter(x => x.skill === sk && C.ieltsAttemptBand(x) !== null).sort((x, y) => y.t - x.t)[0];
-    return a ? C.ieltsAttemptBand(a) : null;
+    return C.ieltsBandNow(ie, sk).band;
   };
   const pctBar = (ok, n, cls) => `<span class="ly-bar ${cls || ''}" role="img" aria-label="đúng ${ok} trên ${n}"><i style="width:${n ? Math.round(100 * ok / n) : 0}%"></i></span>`;
   const rateCls = (ok, n) => (n ? (ok / n >= C.IELTS_MODULE_PASS.rate ? 'ok' : ok / n < 0.7 ? 'bad' : 'warn') : '');
@@ -83,7 +82,7 @@ window.TramLuyen = function (K) {
       // Quét xong muộn mà có sách mới thì vẽ lại, không thì để nguyên cho khỏi giật trang
       const libN = Object.keys(ie.library || {}).length;
       if (ctx.late) ctx.late.then(b => { if (b && !gone() && Object.keys(st().library || {}).length !== libN) viewSkill(sl); });
-      const band = lastBand(skill), target = C.IELTS_TARGET[skill];
+      const band = lastBand(skill), low = isLR(skill) && C.ieltsBandNow(ie, skill).low, target = C.IELTS_TARGET[skill];
       const wk = C.ieltsWeekLine(ie, K.settings ? K.settings() : {}, skill, today());
       const next = C.ieltsSkillNext(ie, skill, ctx);
       const kho = C.ieltsBankSummary(ie, skill, ctx);
@@ -91,7 +90,7 @@ window.TramLuyen = function (K) {
       view.innerHTML = page(`
         <div class="ly-head" style="--c:var(${SK[skill][1]})">
           <div class="ly-head-t"><h1>${I(SK[skill][0])}${ten(skill)}</h1>
-            <div class="ly-facts">${kho.total ? `<a href="${skHref(skill, 'kho')}" title="Mở Kho đề">Kho có <b>${num(kho.total)}</b> ${esc(UNIT_VI[skill])}, đã làm <b>${num(kho.done)}</b></a>` : ''}<span title="${band === null ? 'Chưa có bài nào ra band' : 'Band của bài gần nhất'}">${band === null ? 'Chưa đo band' : `Band gần nhất <b>${bt(band)}</b>`}, đích <b>${bt(target)}</b></span>
+            <div class="ly-facts">${kho.total ? `<a href="${skHref(skill, 'kho')}" title="Mở Kho đề">Kho có <b>${num(kho.total)}</b> ${esc(UNIT_VI[skill])}, đã làm <b>${num(kho.done)}</b></a>` : ''}<span title="${band === null && !low ? 'Chưa có bài nào ra band' : isLR(skill) ? 'Lần thi cả đề gần nhất đã xong; bài lẻ và bài bỏ ngang không tính' : 'Band của bài gần nhất'}">${low ? 'Band gần nhất <b>dưới 5.0</b>' : band === null ? 'Chưa đo band' : `Band gần nhất <b>${bt(band)}</b>`}, đích <b>${bt(target)}</b></span>
             <span title="Đếm theo các việc kế hoạch ngày giao cho kỹ năng này">Tuần này ${wk.map(x => `<b>${x.done}${x.target ? '/' + x.target : ''}</b> ${esc(x.label)}${x.per ? ` <small class="muted">(kế hoạch ${esc(x.per)})</small>` : ''}`).join(' · ')}</span></div></div>
           <div class="ly-next"><div><b>${esc(next.label)}</b><span>${esc(next.why)}</span></div><a class="btn primary" href="${esc(next.href)}">${I('play')}Làm ngay</a></div>
         </div>

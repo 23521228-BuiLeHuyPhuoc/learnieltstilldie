@@ -170,7 +170,7 @@ t('ieltsStats: lượt mới nhất mỗi kỹ năng, tỉ lệ sai theo dạng 
 
 t('ieltsReadiness & ieltsNextSkill: chưa đo Reading thì làm Reading trước; đều có thì kỹ năng xa đích hơn', () => {
   assert.strictEqual(C.ieltsNextSkill(null), 'reading');
-  assert.deepStrictEqual(C.ieltsReadiness(null), { pct: 0, bands: { listening: null, reading: null, writing: null, speaking: null }, count: { listening: 0, reading: 0, writing: 0, speaking: 0 }, overall: null });
+  assert.deepStrictEqual(C.ieltsReadiness(null), { pct: 0, bands: { listening: null, reading: null, writing: null, speaking: null }, low: { listening: false, reading: false }, count: { listening: 0, reading: 0, writing: 0, speaking: 0 }, overall: null });
   let ie = C.ieltsRecordAttempt(null, { skill: 'listening', name: 'L1', answers: ans(24), key: key40, id: 'l1', t: 1 }).ielts;
   assert.strictEqual(C.ieltsNextSkill(ie), 'reading');
   ie = C.ieltsRecordAttempt(ie, { skill: 'reading', name: 'R1', answers: ans(30), key: key40, id: 'r1', t: 2 }).ielts;
@@ -182,6 +182,37 @@ t('ieltsReadiness & ieltsNextSkill: chưa đo Reading thì làm Reading trước
   assert.strictEqual(C.ieltsNextSkill(ie), 'reading');                    // hòa 7.0 và 7.0 → kỹ năng làm lâu hơn
   ie = C.ieltsRecordAttempt(ie, { skill: 'listening', name: 'L3', answers: ans(40), key: key40, id: 'l3', t: 4 }).ielts;
   assert.strictEqual(C.ieltsReadiness(ie).pct, 44);                       // L 8.0 chạm đích, R 7.0, chưa có W/S
+});
+
+t('ieltsBandNow: band lấy từ lần thi cả đề gần nhất đã xong; bài lẻ, đang làm dở, bỏ ngang không làm mất band cũ', () => {
+  const rec = (ie, o) => C.ieltsRecordAttempt(ie, Object.assign({ skill: 'listening', key: key40 }, o)).ielts;
+  const part = (from, to) => Object.fromEntries(Object.entries(ans(40)).filter(([n]) => n >= from && n <= to));
+  const now = (ie, sk) => { const x = C.ieltsBandNow(ie, sk || 'listening'); return [x.attempt && x.attempt.id, x.band, x.low]; };
+  assert.deepStrictEqual(now(null), [null, null, false]);
+  let ie = rec(null, { name: 'L1', answers: ans(26), id: 'l1', t: 1, seconds: 1943 });
+  assert.deepStrictEqual(now(ie), ['l1', 6, false]);
+  // Bài lẻ một Part làm sau: không ra band, band cũ giữ nguyên (lỗi 22/12)
+  ie = rec(ie, { name: 'L2', section: 0, key: part(1, 10), answers: part(1, 10), id: 'p', t: 2, seconds: 412 });
+  assert.strictEqual(C.ieltsStats(ie).latest.listening.id, 'p');
+  assert.deepStrictEqual(now(ie), ['l1', 6, false]);
+  assert.strictEqual(C.ieltsReadiness(ie).bands.listening, 6);
+  // Đang làm dở, và đề sách không kèm đáp án
+  ie = rec(ie, { name: 'L3', key: {}, noKey: true, answers: ans(40), id: 'nk', t: 3, seconds: 1900 });
+  assert.deepStrictEqual(now(Object.assign({}, ie, { active: { skill: 'listening', name: 'L4', answers: { 1: 'a' } } })), ['l1', 6, false]);
+  // Nộp giữa chừng khi còn trống nguyên Part 3, 4: bỏ ngang, dù số câu đúng đủ ra band 5
+  ie = rec(ie, { name: 'L4', answers: part(1, 20), id: 'quit', t: 4, seconds: 900 });
+  assert.strictEqual(C.ieltsQuit(ie.attempts.find(a => a.id === 'quit')), true);
+  assert.deepStrictEqual(now(ie), ['l1', 6, false]);
+  assert.deepStrictEqual(C.ieltsBandHistory(ie).listening.map(p => p.band), [6]);
+  // Cũng chừng đó câu mà đã hết giờ thì là kết quả thật
+  assert.deepStrictEqual(now(rec(ie, { name: 'L4', answers: part(1, 20), id: 'het-gio', t: 5, seconds: 1800 })), ['het-gio', 5, false]);
+  // Thi lại xong: lấy lần mới nhất, kể cả khi thấp hơn hay chưa tới band 5
+  assert.deepStrictEqual(now(rec(ie, { name: 'L1', answers: ans(18), id: 'l5', t: 6, seconds: 1900 })), ['l5', 5, false]);
+  const low = rec(ie, { name: 'L1', answers: ans(9), id: 'l6', t: 7, seconds: 1900 });
+  assert.deepStrictEqual(now(low), ['l6', null, true]);
+  assert.deepStrictEqual(C.ieltsReadiness(low).low, { listening: true, reading: false });
+  // Nhập band theo bảng trong sách thì luôn tính
+  assert.deepStrictEqual(now(rec(ie, { name: 'L7', answers: part(1, 20), bookBand: 5.5, id: 'l7', t: 8, seconds: 900 })), ['l7', 5.5, false]);
 });
 
 t('Ôn tập IELTS: câu sai vào danh sách, làm lại đúng lên hộp, ôn hôm nay không hiện lại, tới hạn thì hiện lại', () => {

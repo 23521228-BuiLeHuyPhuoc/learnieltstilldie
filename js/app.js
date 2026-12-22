@@ -1650,7 +1650,7 @@
     const rd = C.ieltsReadiness(S && S.ielts);
     const dI = C.diffDays(k, C.ieltsExamDate(SET));
     const tg = C.IELTS_TARGET;
-    const bandTxt = sk => (rd.bands[sk] === null ? 'chưa đo' : C.ieltsBandText(rd.bands[sk]));
+    const bandTxt = sk => (rd.low[sk] ? 'dưới 5.0' : rd.bands[sk] === null ? 'chưa đo' : C.ieltsBandText(rd.bands[sk]));
     return `<div class="card boss boss-mini">
       <div class="boss-head"><b>Boss IELTS</b>${dI >= 0 ? `<span class="badge ${dI <= 7 ? 'bad' : ''}" title="Ngày thi đặt trong Cài đặt: ${esc(viDate(C.ieltsExamDate(SET)))}. Mốc nội bộ sẵn sàng thi (ở đầu trang) sớm hơn.">còn ${dI} ngày tới ngày thi</span>` : '<span class="badge soft">đã qua ngày thi</span>'}</div>
       <div class="hpbar"><i style="width:${rd.pct}%"></i><span>4 kỹ năng · ${rd.pct}%</span></div>
@@ -1673,20 +1673,21 @@
     const act = ie.active;
     const dI = C.diffDays(k, C.ieltsExamDate(SET));
     // 22/12: mỗi kỹ năng một dòng, thước band 4–9 có vạch đích
-    const bandRow = (sk, band, note, href, btn, main) => {
+    const bandRow = (sk, band, note, href, btn, main, low) => {
       const [icon, slug] = { listening: ['headphones', 'nghe'], reading: ['book-open', 'doc'], writing: ['pen-line', 'viet'], speaking: ['mic', 'noi'] }[sk];
       const goal = C.IELTS_TARGET[sk], X = b => Math.round(Math.max(0, Math.min(1, (b - 4) / 5)) * 100), has = C.ieltsIsBand(band);
       return `<div class="bd-row">
         <a class="bd-name" href="#/ielts/ky-nang/${slug}">${I(icon)}${{ listening: 'Nghe', reading: 'Đọc', writing: 'Viết', speaking: 'Nói' }[sk]}</a>
-        <span class="bd-track" role="img" aria-label="${has ? 'Band ' + C.ieltsBandText(band) : 'Chưa đo'}, đích ${C.ieltsBandText(goal)}">${has ? `<i style="width:${X(band)}%"></i>` : ''}<em style="left:${X(goal)}%"></em></span>
-        <span class="bd-val">${has ? `<b>${C.ieltsBandText(band)}</b>` : 'chưa đo'}<span class="muted"> / ${C.ieltsBandText(goal)}</span></span>
+        <span class="bd-track" role="img" aria-label="${low ? 'Band dưới 5.0' : has ? 'Band ' + C.ieltsBandText(band) : 'Chưa đo'}, đích ${C.ieltsBandText(goal)}">${has ? `<i style="width:${X(band)}%"></i>` : ''}<em style="left:${X(goal)}%"></em></span>
+        <span class="bd-val">${low ? '<b>dưới 5.0</b>' : has ? `<b>${C.ieltsBandText(band)}</b>` : 'chưa đo'}<span class="muted"> / ${C.ieltsBandText(goal)}</span></span>
         <span class="bd-note">${note}</span>
         <a class="btn sm${main ? ' primary' : ''}" href="${href}">${btn}</a>
       </div>`;
     };
     const skillCard = sk => {
-      const last = st.latest[sk], going = act && act.skill === sk;
-      return bandRow(sk, C.ieltsAttemptBand(last), last ? last.raw + '/' + last.total + ', ' + esc(last.name) : 'Chưa làm đề nào', '#/ielts/lam/' + sk, going ? 'Làm tiếp' : 'Làm đề', going);
+      // Band lấy từ lần thi cả đề gần nhất đã xong; bài lẻ một Part/Passage làm sau đó không thay band này
+      const nb = C.ieltsBandNow(ie, sk), last = nb.attempt, going = act && act.skill === sk;
+      return bandRow(sk, nb.band, last ? last.raw + '/' + last.total + ', ' + esc(last.name) + ', ' + viDate(last.day).slice(0, 5) : st.latest[sk] ? 'Mới làm bài lẻ, chưa thi cả đề' : 'Chưa làm đề nào', '#/ielts/lam/' + sk, going ? 'Làm tiếp' : 'Làm đề', going, nb.low);
     };
     const practiceCard = sk => {
       const writing = sk === 'writing', stats = C.ieltsWSStats(ie, sk), resume = writing && ie.wDraft;
@@ -4293,6 +4294,13 @@
     const sk = [['listening', 'L'], ['reading', 'R'], ['writing', 'W'], ['speaking', 'S']];
     return `<div class="fm-bands">${sk.map(([k, l]) => `<div class="${res.bands[k] !== null && res.bands[k] < C.IELTS_TARGET[k] ? 'is-low' : ''}"><span>${l}</span><b${res.done[k] && res.bands[k] === null && !res.pending.includes(k) ? ' title="Chưa tới mốc band 5 (Listening 16 câu, Reading 15 câu). Nhập band theo bảng trong sách để có số."' : ''}>${res.pending.includes(k) ? '…' : bt(res.bands[k])}</b></div>`).join('')}<div class="fm-ov"><span>Overall</span><b>${bt(res.overall)}</b></div></div>`;
   }
+  // Đang thi lần mới: kỹ năng chưa thi lại thì nhắc band gần nhất vẫn còn, khỏi tưởng kết quả cũ mất
+  function fmKeptHtml(res) {
+    const rd = C.ieltsReadiness(S.ielts);
+    const kept = [['listening', 'Nghe'], ['reading', 'Đọc'], ['writing', 'Viết'], ['speaking', 'Nói']]
+      .filter(([sk]) => !res.done[sk] && (rd.bands[sk] !== null || rd.low[sk])).map(([sk, l]) => l + ' ' + (rd.low[sk] ? 'dưới 5.0' : C.ieltsBandText(rd.bands[sk])));
+    return kept.length ? `<p class="small muted" style="margin:6px 0 0">Chưa thi lại trong lần này, band gần nhất vẫn giữ: <b>${kept.join(' · ')}</b>.</p>` : '';
+  }
   // Các lần thi thử, mới trước (trang Thi thử và Lịch sử)
   function fmHistRows(ie) {
     const open = C.ieltsFMOpen(ie, today());
@@ -4341,7 +4349,7 @@
           ? `<div class="card card-pad fm-run"><b>${I('timer')}Buổi thi ${phases.map(p => FM_RT_LABEL[p]).join(' → ')}</b><p class="small muted">${phases.length > 1 ? 'Thi liền một mạch như thi IELTS trên máy' : 'Như thi IELTS trên máy'}, khoảng ${fmMinText(fmEstMin(phases))}.${phases.length > 1 ? ' Không đủ giờ thì bấm "Thi riêng" ở từng kỹ năng bên dưới, kết quả vẫn gộp vào lần thi này.' : ''} Bước chuẩn bị kiểm đề, PDF${phases.includes('l') ? ', file nghe và loa' : ''} trước.</p><a class="btn primary" href="#/ielts/thi-thu/kiem-tra">${I('play')}Chuẩn bị và bắt đầu</a></div>`
           : '';
       body = `<div class="card card-pad"><div class="row" style="justify-content:space-between"><b>Lần thi thử bắt đầu ${viDate(fm.day)}</b><span class="badge ${left <= 1 ? 'warn' : 'soft'}">${res.parts}/4 kỹ năng · hạn ${viDate(C.addDays(fm.day, 6)).slice(0, 5)}</span></div>
-          ${fmBandsHtml(res)}${res.pending.length ? `<p class="small muted">Đang chờ AI chấm: ${res.pending.map(x => C.IELTS_SKILL_VI[x]).join(', ')}.</p>` : ''}${res.parts ? `<div class="row" style="margin-top:8px"><a class="btn sm" href="#/ielts/thi-thu/ket-qua/${encodeURIComponent(fm.id)}">${I('trending-up')}Xem kết quả chi tiết</a></div>` : ''}</div>
+          ${fmBandsHtml(res)}${fmKeptHtml(res)}${res.pending.length ? `<p class="small muted">Đang chờ AI chấm: ${res.pending.map(x => C.IELTS_SKILL_VI[x]).join(', ')}.</p>` : ''}${res.parts ? `<div class="row" style="margin-top:8px"><a class="btn sm" href="#/ielts/thi-thu/ket-qua/${encodeURIComponent(fm.id)}">${I('trending-up')}Xem kết quả chi tiết</a></div>` : ''}</div>
         ${runCard}
         <div class="card">${slots}</div>
         <p class="small muted">Ngày thi thật, Listening, Reading, Writing liền nhau trong một buổi, nên thi cả buổi thì sát nhất. Thi riêng từng kỹ năng thì làm đủ trong 7 ngày là tính đủ một lần. Speaking bấm <b>Làm</b> thì buổi nói tự gắn vào đây. ${esc(IE_BOOK_RULE)}</p>`;
@@ -9612,7 +9620,7 @@
   function bandSideHtml() {
     const rd = C.ieltsReadiness(S && S.ielts), tg = C.IELTS_TARGET;
     const bt = b => (b === null || b === undefined ? 'chưa đo' : C.ieltsBandText(b));
-    return `<section class="td-band"><h2>Band gần nhất</h2><dl>${[['listening', 'Nghe'], ['reading', 'Đọc'], ['writing', 'Viết'], ['speaking', 'Nói']].map(([sk, l]) => `<div><dt>${l}</dt><dd><b>${bt(rd.bands[sk])}</b><span>đích ${C.ieltsBandText(tg[sk])}</span></dd></div>`).join('')}</dl><a class="td-link" href="#/ielts">Xem hồ sơ band${I('arrow-right')}</a></section>`;
+    return `<section class="td-band"><h2>Band gần nhất</h2><dl>${[['listening', 'Nghe'], ['reading', 'Đọc'], ['writing', 'Viết'], ['speaking', 'Nói']].map(([sk, l]) => `<div><dt>${l}</dt><dd><b>${rd.low[sk] ? 'dưới 5.0' : bt(rd.bands[sk])}</b><span>đích ${C.ieltsBandText(tg[sk])}</span></dd></div>`).join('')}</dl><a class="td-link" href="#/ielts">Xem hồ sơ band${I('arrow-right')}</a></section>`;
   }
   function careerSideHtml(k) {
     const rmOv = (ROADMAP && ROADMAP.tracks && ROADMAP.tracks.length) ? C.roadmapOverview(ROADMAP, S.roadmap && S.roadmap.done, k) : null;
@@ -9801,7 +9809,7 @@
       return `<tr>
         <th scope="row">${I(ic)} ${label}</th>
         <td>${bl[sk] ? bt(bl[sk].band) + `<div class="small muted">${bl[sk].src === 'mock' ? 'thi thử ' : ''}${viDate(bl[sk].day)}</div>` : (dg.pending.includes(sk) ? '<span class="muted">đang chấm</span>' : '<span class="muted">chưa làm</span>')}</td>
-        <td>${bt(now)}</td>
+        <td>${rd.low[sk] ? 'dưới 5.0' : bt(now)}</td>
         <td>${m.quarters.map(x => `<span class="pg-q${q && x.id === q.id ? ' is-cur' : ''}">${x.id.toUpperCase()} ${bt(x.band)}</span>`).join('')}</td>
         <td><b>${bt(m.target)}</b></td>
         <td>${m.start === null ? '<span class="muted">chờ bài đầu vào</span>' : m.far ? '<span class="pg-far">quãng xa: cần +' + C.ieltsBandText(m.gap) + '</span>' : onTrack ? '<span class="pg-ok">đạt mốc quý</span>' : '<span class="muted">chưa tới mốc quý</span>'}</td>

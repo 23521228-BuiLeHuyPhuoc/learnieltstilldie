@@ -2622,6 +2622,22 @@
     if (ieltsIsBand(a.bookBand)) return Number(a.bookBand);
     return ieltsIsBand(a.band) ? Number(a.band) : null;
   }
+  // Đề Nghe/Đọc nộp khi bỏ ngang: còn trống nguyên một Part/Passage mà chưa dùng hết giờ. Hết giờ mới trống thì vẫn là kết quả thật.
+  function ieltsQuit(a) {
+    if (!a || !IELTS_SKILLS[a.skill] || (a.section !== null && a.section !== undefined) || ieltsIsBand(a.bookBand)) return false;
+    const sec = Number(a.seconds) || 0;
+    if (!sec || sec >= IELTS_SKILLS[a.skill].minutes * 60 * 0.9) return false;
+    const ans = a.answers || {};
+    return ieltsSecs(a.skill, a.secQ).some(s => { for (let n = s[1]; n <= s[2]; n++) if (String(ans[n] === undefined || ans[n] === null ? '' : ans[n]).trim()) return false; return true; });
+  }
+  // Band đang có của Nghe/Đọc (người học chốt 23/12): lần thi cả đề gần nhất có kết quả cuối cùng. Bài lẻ một Part/Passage,
+  // đề đang làm dở, đề bỏ ngang và đề chưa chấm được đều không thay band cũ. low: làm hết đề mà chưa tới mốc band 5.
+  function ieltsBandNow(ielts, skill) {
+    const full = a => (a.section === null || a.section === undefined) && Number(a.total) >= IELTS_SKILLS[skill].questions;
+    const a = normalizeIelts(ielts).attempts.filter(x => x.skill === skill && !x.noKey && !ieltsQuit(x) && (ieltsAttemptBand(x) !== null || full(x)))
+      .reduce((m, x) => (!m || Number(x.t) >= Number(m.t) ? x : m), null);
+    return { attempt: a, band: ieltsAttemptBand(a), low: !!a && ieltsAttemptBand(a) === null };
+  }
   // Lưu một lượt làm (không sửa bản cũ): chấm, ghi câu sai, nhớ đáp án của đề để lần sau khỏi nhập, xóa lượt đang làm
   function ieltsRecordAttempt(ielts, o) {
     const st = normalizeIelts(ielts);
@@ -2787,17 +2803,18 @@
   function ieltsReadiness(ielts) {
     const s = ieltsStats(ielts);
     const ws = { writing: ieltsWSStats(ielts, 'writing'), speaking: ieltsWSStats(ielts, 'speaking') };
-    const bands = { listening: ieltsAttemptBand(s.latest.listening), reading: ieltsAttemptBand(s.latest.reading), writing: ws.writing.band, speaking: ws.speaking.band };
+    const l = ieltsBandNow(ielts, 'listening'), r = ieltsBandNow(ielts, 'reading');
+    const bands = { listening: l.band, reading: r.band, writing: ws.writing.band, speaking: ws.speaking.band };
     const part = sk => (bands[sk] === null || bands[sk] === undefined ? 0 : Math.max(0, Math.min(1, (bands[sk] - 4) / (IELTS_TARGET[sk] - 4))));
     const count = Object.assign({}, s.count, { writing: ws.writing.count, speaking: ws.speaking.count });
-    return { pct: Math.round(25 * (part('listening') + part('reading') + part('writing') + part('speaking'))), bands, count, overall: ieltsOverall([bands.listening, bands.reading, bands.writing, bands.speaking]) };
+    return { pct: Math.round(25 * (part('listening') + part('reading') + part('writing') + part('speaking'))), bands, low: { listening: l.low, reading: r.low }, count, overall: ieltsOverall([bands.listening, bands.reading, bands.writing, bands.speaking]) };
   }
   // Kỹ năng nên làm hôm nay: chưa đo thì đo trước (Reading trước); đều có thì kỹ năng còn xa đích hơn, hòa thì kỹ năng làm lâu hơn
   function ieltsNextSkill(ielts) {
     const s = ieltsStats(ielts);
     if (!s.latest.reading) return 'reading';
     if (!s.latest.listening) return 'listening';
-    const gap = sk => IELTS_TARGET[sk] - (ieltsAttemptBand(s.latest[sk]) || 0);
+    const gap = sk => IELTS_TARGET[sk] - (ieltsBandNow(ielts, sk).band || 0);
     const gl = gap('listening'), gr = gap('reading');
     if (gl !== gr) return gl > gr ? 'listening' : 'reading';
     return s.latest.listening.t <= s.latest.reading.t ? 'listening' : 'reading';
@@ -4673,7 +4690,7 @@
     const st = normalizeIelts(ielts);
     const out = { listening: [], reading: [], writing: [], speaking: [] };
     const dayOf = a => (isDay(a.day) ? a.day : dayKey(new Date(Number(a.t) || 0)));
-    st.attempts.forEach(a => { const b = ieltsAttemptBand(a); if (b !== null) out[a.skill].push({ t: a.t, day: dayOf(a), band: b }); });
+    st.attempts.forEach(a => { const b = ieltsQuit(a) ? null : ieltsAttemptBand(a); if (b !== null) out[a.skill].push({ t: a.t, day: dayOf(a), band: b }); });
     ieltsWSList(st, 'writing').forEach(a => { if (Number(a.task) === 2 && a.result && ieltsIsBand(a.result.band)) out.writing.push({ t: a.t, day: dayOf(a), band: Number(a.result.band) }); });
     const inSess = new Set();
     st.sMocks.forEach(m => {
@@ -5522,10 +5539,10 @@
     if (step.kind === 'ielts' || step.id === 'ielts') {
       const sk = IELTS_SKILLS[step.suggestedKind] ? step.suggestedKind : ieltsNextSkill(state.ielts);
       const st = ieltsStats(state.ielts);
-      const b = ieltsAttemptBand(st.latest[sk]);
+      const bn = ieltsBandNow(state.ielts, sk), b = bn.band;
       const left = diffDays(k, ieltsExamDate(set, c));
       const why = st.latest[sk]
-        ? (b === null ? 'lần trước chưa ra band' : 'lần trước ' + ieltsBandText(b) + ', đích ' + ieltsBandText(IELTS_TARGET[sk]))
+        ? (b === null ? (bn.low ? 'lần thi gần nhất dưới 5.0' : 'chưa làm trọn đề nào') : 'lần trước ' + ieltsBandText(b) + ', đích ' + ieltsBandText(IELTS_TARGET[sk]))
         : 'chưa có điểm ' + IELTS_SKILLS[sk].label;
       return 'Gợi ý: ' + IELTS_SKILLS[sk].label + ' (' + why + ') · đề Cambridge, ' + IELTS_SKILLS[sk].minutes + ' phút' + (left >= 0 ? ' · còn ' + left + ' ngày tới thi IELTS' : '');
     }
@@ -15785,7 +15802,7 @@
     ieltsPracticeTests, ieltsPracticeQueue, ieltsBaselinePick, ieltsPoolStats, ieltsTrackLabel, IELTS_LR_DOSE, ieltsLRDose, ieltsLRDoseText, ieltsAudioUse, ieltsBookRef, ieltsBookWSList, ieltsBookWSNext, ieltsBookWSPick, ieltsFigEntry, ieltsBookWType, ieltsBookWPlan, ieltsGuideFrames, ieltsGuideFresh, ieltsWSPlanHref, ieltsOfficialSamples, ieltsToggleOfficialDone, ieltsOfficialProgress, ieltsOfficialIsDone, ieltsDupRels, ieltsKeyNotes, ieltsManifestTests, ieltsOfficialAudioSid,
     IELTS_SHELF_AREAS, IELTS_SHELF_ROLE, ieltsShelf, ieltsShelfSetPage,
     BT_PART, BT_KEEP_ANS, btCleanBlocks, btKindOf, btFindUnit, btParts, btCacheKey, btMauId, btTrack, btTextOk, btBlank, btItemOk, btScore, btPct, btQuality, btSave, btUnitSum, btOpenBatches,
-    IELTS_UNIT_RATES, ieltsUnitId, ieltsUnitHref, ieltsUnitFind, ieltsUnitGuide, ieltsBookShort, ieltsGuideName, ieltsGuidePick, ieltsOfficialTopic, ieltsOfficialSets, ieltsUnitRecord, ieltsUnitReviewList, ieltsUnitStats, ieltsUnitBoxes, ieltsAttemptBand, ieltsRecordAttempt, ieltsSetCause, ieltsStats, ieltsReadiness, ieltsNextSkill, ieltsWhyKey, ieltsWhySrc, ieltsWhyClean, ieltsWhyHit, ieltsQuoteAt, ieltsSetAt, ieltsSegLines, ieltsOwnGroupFrom, ieltsWhyClip, ieltsReviewId, ieltsReviewList, ieltsReviewRecord, ieltsReviewBoxes, ieltsSpokenWhere, ieltsSpokenSegs, ieltsSpokenAlign, ieltsSpokenClip, ieltsSpokenClips, ieltsSpokenKey, ieltsSpokenSave, ieltsFixDiff, ieltsPronWhy,
+    IELTS_UNIT_RATES, ieltsUnitId, ieltsUnitHref, ieltsUnitFind, ieltsUnitGuide, ieltsBookShort, ieltsGuideName, ieltsGuidePick, ieltsOfficialTopic, ieltsOfficialSets, ieltsUnitRecord, ieltsUnitReviewList, ieltsUnitStats, ieltsUnitBoxes, ieltsAttemptBand, ieltsRecordAttempt, ieltsSetCause, ieltsStats, ieltsReadiness, ieltsBandNow, ieltsQuit, ieltsNextSkill, ieltsWhyKey, ieltsWhySrc, ieltsWhyClean, ieltsWhyHit, ieltsQuoteAt, ieltsSetAt, ieltsSegLines, ieltsOwnGroupFrom, ieltsWhyClip, ieltsReviewId, ieltsReviewList, ieltsReviewRecord, ieltsReviewBoxes, ieltsSpokenWhere, ieltsSpokenSegs, ieltsSpokenAlign, ieltsSpokenClip, ieltsSpokenClips, ieltsSpokenKey, ieltsSpokenSave, ieltsFixDiff, ieltsPronWhy,
     BOX_DAYS, IVL_LADDER, KNOWN_PASS_IVL, dueSplit, VOCAB_MIN_DEFAULT, KNOWN_CHECK_CAP, addRecallTally, recallRate, expectedReviews, vocabBudgetPlan, vocabPlanFor, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, ALBUM_TITLE_RULES, albumTitle, levelMixLabel, wordLevelLabel, TECH_ALBUM_KEY, VOCAB_SCOPES, isTechWord, wordMatchesAlbum, normVocabScope, isTechScope, isNewWord, isLearnedWord, learnedWords, isNotNeededWord, isPendingNewWord, techOrderFromAlbums, newWordsList, notNeededList, vocabPool, isDue, dueList, review, setWordBox, wordBoxFilter, pageList, dictationOutcome, dictationQueue, dictationQueueForScope, dictationKeyAction, vocabStats, vocabStatsForScope, pickWords, pickWordsForScope, localMcq, hardWords, hardWordsForScope, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, encodeWav16, CARD_STALE_DAYS, cardStale,
     SPACES, SPACE_LABEL, SPACE_PAGE, CAREER_ROUTES, IELTS_ROUTES, normSpace, routeSpace, planStepSpace, filterPlanBySpace,
     XP, levelInfo, touchStreak, streakNow, DAILY_TRACKS, DEFAULT_ENABLED_TRACKS, normalizeEnabledTracks, FOCUS_ORDER, FOCUS_QUESTS, enabledFocusKinds, pickFocusKind, REVIEW_CAP, JOB_ORDER, nextGrammarDueList, nextGrammarTopic, resolveNextRoute, planStepDetail, migrateDayPlanRoutes, eligibleJobKinds, rotatingJobKinds, planReviewCounts, planReviewParts, PLAN_V, ON_TAP_CAP, AHEAD_SKIP_KINDS, canWorkAhead, armWorkAhead, applyEventAhead, aheadProgressList, dailyPlan, planSummary, makeQuests, rerollQuest, upgradeDayPlan, dayPlanSig, dayPlanStale, planStepHref, syncTodayQuests, applyEvent, albumStatusInfo, blankStudyPlan, applyStudyPlan, pickInterviewCards, IV_MIX, ivReviewList, ivCountsAsReview, ivStateReviewReason, IV_BOX_DAYS, ivCardState, ivRecordAnswer, ivNoteAsked, ivNoteQuestion, ivStartStep, ivTrackSchedule, extractJson, countWords,
