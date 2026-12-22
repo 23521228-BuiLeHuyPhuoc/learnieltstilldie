@@ -178,7 +178,9 @@ window.TramCauSai = K => {
         this.csIo = new IntersectionObserver(xs => { if (xs.some(x => x.isIntersecting)) { this.csIo.disconnect(); begin(this); } }, { rootMargin: '200px' });
         this.csIo.observe(this);
       };
-      d.addEventListener('toggle', () => { FOLD.set(this.csK, d.open); if (!d.open && AU.k === this.csK) stop(); see(); });
+      // Chỉ nhớ khi chính người học bấm: thẻ vẽ ra sẵn ở dạng mở cũng phát sự kiện toggle
+      d.firstElementChild.addEventListener('click', () => FOLD.set(this.csK, !d.open));
+      d.addEventListener('toggle', () => { if (!d.open && AU.k === this.csK) stop(); see(); });
       this.onclick = e => {
         const b = e.target.closest('[data-cs]');
         if (!b) return;
