@@ -16,28 +16,41 @@ function pageWindow(page, after) {
   return { from, to, rel: p - from + 1 };
 }
 
-function extractPages(src, dst, from, to, opt) {
+// Chạy pdf_trang.py một lần: → { ok, nums: [các số nó in ra] } hoặc { ok: false, missing, reason }
+function runScript(args, opt) {
   const py = (opt && opt.python) || process.env.TRAM_PYTHON || 'python';
   return new Promise(resolve => {
     let child, err = '', out = '', done = false;
     const finish = r => { if (!done) { done = true; clearTimeout(timer); resolve(r); } };
     try {
-      child = spawn(py, ['-E', SCRIPT, src, dst, String(from), String(to)], { windowsHide: true, shell: false });
+      child = spawn(py, ['-E', SCRIPT].concat(args.map(String)), { windowsHide: true, shell: false });
     } catch (e) {
-      return resolve({ ok: false, reason: 'không chạy được Python: ' + e.message });
+      return resolve({ ok: false, missing: true, reason: 'không chạy được Python: ' + e.message });
     }
     const timer = setTimeout(() => { try { child.kill(); } catch (e) { /* đã tắt */ } finish({ ok: false, reason: 'cắt trang quá 60 giây' }); }, LIMIT_MS);
     child.stdout.on('data', d => { out += d; });
     child.stderr.on('data', d => { err += d; });
-    child.on('error', e => finish({ ok: false, reason: e.code === 'ENOENT' ? 'máy chưa có Python' : 'không chạy được Python: ' + e.message }));
+    child.on('error', e => finish({ ok: false, missing: e.code === 'ENOENT', reason: e.code === 'ENOENT' ? 'máy chưa có Python' : 'không chạy được Python: ' + e.message }));
     child.on('close', code => {
-      if (code === 0) {
-        const m = out.trim().split(/\s+/).map(Number);
-        return finish({ ok: true, from: m[0] || from, to: m[1] || to, pages: m[2] || 0 });
-      }
-      finish({ ok: false, reason: code === 3 ? 'Python chưa có PyMuPDF (pip install pymupdf)' : (err.trim().split(/\r?\n/).pop() || 'Python thoát mã ' + code).slice(0, 200) });
+      if (code === 0) return finish({ ok: true, nums: out.trim().split(/\s+/).map(Number) });
+      finish({ ok: false, missing: code === 3, reason: code === 3 ? 'Python chưa có PyMuPDF (pip install pymupdf)' : (err.trim().split(/\r?\n/).pop() || 'Python thoát mã ' + code).slice(0, 200) });
     });
   });
 }
 
-module.exports = { pageWindow, extractPages, SCRIPT };
+async function extractPages(src, dst, from, to, opt) {
+  const r = await runScript([src, dst, from, to], opt);
+  return r.ok ? { ok: true, from: r.nums[0] || from, to: r.nums[1] || to, pages: r.nums[2] || 0 } : r;
+}
+// Nối nhiều đoạn trang (có thể khác file) thành một PDF: parts [{ file, from, to }] → { ok, counts: [số trang từng đoạn] }
+async function joinPages(parts, dst, opt) {
+  const r = await runScript(['--ghep', dst].concat(...parts.map(p => [p.file, p.from, p.to])), opt);
+  return r.ok ? { ok: true, counts: r.nums } : r;
+}
+// Số trang của file, và trang đầu tiên in lời thoại hoặc đáp án (đề mẫu chính thức hay để ở cuối file; 0 là không có)
+async function pdfInfo(src, opt) {
+  const r = await runScript(['--xem', src], opt);
+  return r.ok ? { ok: true, pages: r.nums[0] || 0, keyFrom: r.nums[1] || 0 } : r;
+}
+
+module.exports = { pageWindow, extractPages, joinPages, pdfInfo, SCRIPT };

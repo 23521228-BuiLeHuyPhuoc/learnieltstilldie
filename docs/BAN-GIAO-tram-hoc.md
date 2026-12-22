@@ -3785,3 +3785,62 @@ Người dùng đặt câu với "a noticeable exception", viết sai "resisted 
 - **Không ghi ý:** AI trả thêm `understood_vi`, web hiện "AI đang hiểu câu của bạn là: …" khi câu bị sửa. Game Đặt câu có nút "Không đúng ý tui, ghi ý rồi chấm lại". Chấm lại không tính thêm vào hộp ôn.
 - **Model:** người dùng chốt mọi model từ mức high trở lên. Model nhanh đổi từ `gemini-4-hydrogen-medium` sang `gemini-helium-high`. `modelTooLow` (`server/ai.js`) ẩn low/medium khỏi Cài đặt, chặn khi lưu, và thay bằng mặc định nếu file cài đặt cũ còn giữ. Đo ngày 22/12: chấm một câu 16 giây, chép 6 giây ghi âm 16 giây.
 - Phần `server/` có đổi nên 8777 phải bật lại mới nhận ô ý. Test: `tests/tu-vung-bai-tap.test.js`, `tests/prompts.test.js`, `tests/ai-queue.test.js`.
+
+## Bài tập trong sách làm ngay tại bước học (tối 22/12/2026)
+
+Người dùng báo: bài học IELTS có các bước, nhưng bài tập của bước đó không hiện đề, không có ô nhập đáp án và không chấm tại chỗ, phải mở PDF rồi tự dò đáp án cuối sách. Giờ bài tập in trong unit sách và đề mẫu chính thức hiện ngay trong bước học: ảnh trang sách bên trái, ô trả lời bên phải, bấm Chấm là có kết quả từng câu.
+
+**Chỗ hiện**
+- Mục "Học trong sách" (`ieGuideHtml`) của trang chiến thuật L/R, bài học Writing/Speaking, chủ điểm ngữ pháp, chủ đề từ vựng, bài kỹ năng và phát âm. Unit nên học (dòng đầu) mở sẵn. Các unit khác và phần phát âm có nút "Làm bài tại đây".
+- Trang một unit trong Tủ sách (`viewIeltsShelf`), mở sẵn.
+- Mục "Làm đề mẫu chính thức" (`ieOfficialHtml`): đề nên làm mở sẵn. Đề nào dùng khối này thì nút "Mở đề" và audio rời của đề ẩn đi, audio nằm ở thanh nghe trên cùng của khối (`drawNghe`, không vẽ lại cùng phần trả lời nên đang nghe không bị ngắt).
+- Chỉ unit đã khai trang bài tập trong `UNIT_PAGES` (có `to`) mới có khối này. Unit chưa khai vẫn như cũ: mở sách, ba nút tự ghi mức.
+
+**Cách chạy**
+- `js/bai-tap.js` (`window.TramBaiTap(K)`; `app.js` gọi qua `btHtml`, `btUnitHtml`) dựng thẻ `<bt-bai>`. Trang vẽ lại thì thẻ tự dựng lại. Trang đang làm, câu đã gõ và trang đang xem nằm trong bộ nhớ (`VIEW`, `WORK`), lưu vào state sau 0,9 giây; còn câu chưa lưu thì đăng ký `onBeforeFlush`, nên đóng hoặc ẩn tab ngay vẫn không mất. Vẽ lại qua `swap()` để giữ con trỏ và nút đang chọn. CSS ở `css/bai-tap.css`: chia hai cột theo bề rộng của khối (container query), nút Mở rộng phủ cả màn hình, Esc để thu lại.
+- Ảnh trang đề lấy từ `/api/ielts/hinh` (cả trang). AI đọc mỗi lượt tối đa 3 trang đề (`BT_PART`), ghép cùng trang đáp án của unit thành một PDF nhỏ (`pdf_trang.py --ghep`, `PdfTrang.joinPages`), task `ielts_book_ex` (strong, chờ tối đa 420 giây). AI chỉ được gọi khi người học bấm "Làm bài tại đây", hoặc khi khối mở sẵn chiếm từ 40% màn hình và đã dừng lại 2 giây. Trang kế được đọc trước ở nền. Server gộp các yêu cầu cùng mã (`exReading`) nên không gọi AI hai lần cho một lượt.
+- Đáp án lấy từ trang đáp án của sách (`src: 'key'`). Sách không in đáp án thì AI tự giải (`src: 'ai'`), web ghi rõ "AI tự giải". Câu nghe không có cả đáp án lẫn lời thoại thì không tính điểm.
+- Ba kiểu ô:
+  - chọn (nút hoặc danh sách);
+  - gõ (`btTextOk`): so như đáp án IELTS, bỏ qua dấu câu và dạng viết tắt, số viết chữ hay chữ số đều được, ngày 3/5 là một đáp án, đáp án là danh sách thì thứ tự nào cũng được, chỗ "–" để trống là đúng;
+  - câu tự viết (cả câu có đáp án dài từ 6 chữ): AI chấm theo ý (`ielts_ex_open`, fast). AI chấm không được thì người học tự chấm.
+  
+  Câu nào cũng có "Tính đúng" để sửa khi AI đọc nhầm đáp án.
+- Đề mẫu chính thức:
+  - `GET /api/ielts/pdf-info` (`pdf_trang.py --xem`) trả số trang và trang đầu in đáp án hoặc lời thoại. Nó tìm dòng "Answers", "Answer key", "Transcript", để khối chỉ cho xem các trang đề.
+  - AI đọc trang đáp án trong cùng file, cộng file đáp án hoặc transcript riêng (tối đa 3 đoạn, 6 trang mỗi đoạn).
+  - Link đáp án gốc và lời thoại chỉ hiện khi đã chấm hết các trang.
+- Số track in cạnh bài (`btTrack`) được dò ra file audio: trong thư mục audio của sách (`aud` trong `UNIT_PAGES`), hoặc trong danh sách audio khai ở `de.json`. Nhiều file trùng số thì người học tự chọn.
+
+**Hộp ôn và XP**
+- Chấm đủ mọi trang có bài tập của unit (bài bỏ qua không tính) thì unit vào hộp ôn qua `ieltsUnitRecord`. Mức tính theo tỉ lệ câu đúng (`btQuality`): từ 85% là 5, từ 60% là 3, dưới 60% là 1. Ba nút tự ghi mức được gập vào "Làm trên giấy? Tự ghi mức".
+- Unit đã vào hộp từ hôm trước thì phải làm lại đủ các trang mới tính là một lượt ôn. Làm lại trước hạn thì giữ nguyên hộp. Bấm "Tính đúng" hay "Bỏ qua" trên bài cũ không tính là làm lại.
+- Unit tới hạn thì đáp án lần trước được giấu, chỉ còn nút "Làm lại từ đầu" và "Xem bài lần trước".
+- Đề mẫu chấm xong mọi trang thì tự đánh dấu đã làm (`ieltsToggleOfficialDone`).
+- XP: 3 điểm mỗi câu đúng, mỗi trang chỉ tính một lần.
+
+**Dữ liệu**
+- `data/user/ielts-book-ex.json` giữ kết quả AI đọc. Chỉ nằm trên máy, không lên git.
+  - Mã: `ex#<unit>#<từ>-<đến>`. Unit dạng `og:9`, đề mẫu dạng `mau:<hash đường dẫn>`.
+  - Giá trị: `{ t, pdf, page, pageTo, key, count, blocks }`.
+  - `GET /api/ielts/book-read?kind=ex&dau=<tiền tố>` chỉ trả các mục của một unit.
+  - Bấm "Ô trả lời không khớp đề? Cho AI đọc lại" thì mục đó bị ghi đè (`fresh`).
+- `state.ielts.exRuns` giữ bài làm: `{ <unit>: { <trang>: { t, v, day, ans, over, open, g, skip, ok, n, done, xp } } }`.
+  - `v` là lúc AI đọc trang đó. AI đọc lại thì câu đã gõ ở trang đó bị bỏ, điểm cũ vẫn giữ.
+  - Câu đã gõ chỉ giữ cho 60 trang gần nhất (`BT_KEEP_ANS`). Trang cũ hơn chỉ giữ điểm.
+- `server/book-units.js`:
+  - `UNIT_PAGES` khai cho từng sách: trang cuối unit (`end`, `ends`, `len`), trang bắt đầu đáp án (`key`), trang lời thoại (`loi`), thư mục audio (`aud`), số đĩa (`cd`), trang đáp án phụ nằm chỗ khác (`them`).
+  - `unitSpan` tính ra `to`, `key`, `loi`, `cd`, `them` cho từng unit.
+  - Thêm bốn cuốn chỉ để làm bài tập: Official Guide, Complete IELTS 6.5–7.5, Mindset 3, Collins Listening. `map` để trống vì bốn cuốn này đã gắn vào bài học qua `de.json`.
+- Logic thuần nằm trong nhóm `bt*` của `js/core.js`. Test: `tests/bai-tap.test.js`.
+
+**Giới hạn còn lại**
+- Câu "điền theo thứ tự nào cũng được": gõ cùng một chữ ở hai ô chỉ đúng một, nhưng hai chữ cùng nghĩa thì vẫn được tính cả hai.
+- **Chưa kiểm hết mọi unit.** Số trang trong `UNIT_PAGES` đã đối chiếu ảnh trang của từng sách. Nhưng chưa mở bài tập của từng unit để xem ô AI dựng có khớp đề không. Gặp unit lệch trang thì sửa `UNIT_PAGES` theo ảnh trang PDF.
+- Lần đầu mở một trang phải chờ AI đọc khoảng 1–3 phút. AI đọc sai thì người học bấm đọc lại hoặc "Tính đúng".
+- Cần Python và PyMuPDF, như phần hình trong đề. Máy thiếu thì không ghép được trang cho AI đọc.
+- Đề mẫu là bản scan không có lớp chữ thì không tìm được trang đáp án nằm trong cùng file.
+- Bài Speaking của Official Guide cần video trên DVD, máy chưa có.
+- Khi chấm câu tự viết, AI so với gợi ý của sách và không thấy trang sách.
+
+**Vận hành:** có đổi `server/` (route mới, prompt mới) nên 8777 phải bật lại.

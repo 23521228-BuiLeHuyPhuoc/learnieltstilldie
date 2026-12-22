@@ -1851,6 +1851,44 @@
       ${a.source === 'tu-soan' ? '<p class="small muted" style="margin:8px 0 0">Đề tự soạn trong Trạm học theo dạng đề thật.</p>' : ''}`;
   }
 
+  // 22/12: bài tập trong sách và đề mẫu hiện đề, ô trả lời và chấm ngay tại bước học (js/bai-tap.js)
+  let BT_MOD = null;
+  function btHtml(meta, auto) {
+    try {
+      if (!BT_MOD) BT_MOD = window.TramBaiTap({
+        C, esc, I, api, runAI, today, toast, viDate, gain, fileUrl: ieltsFileUrl,
+        state: () => ieltsState(), put: (ie, now) => { S.ielts = ie; save(!!now); },
+        beforeFlush: f => onBeforeFlush(f), canListen: () => !!SR, recognizer: (onUpdate, onFail) => makeRecognizer('en-US', onUpdate, onFail),
+        unit: id => ieltsState().units[id] || null,
+        unitDue: id => { const e = ieltsState().units[id]; return !!e && e.due <= today() && e.day !== today(); },
+        unitDone(id, q, text) {
+          const old = ieltsState().units[id], k = today();
+          if (old && old.day === k && old.last === q) return;   // sửa lặt vặt sau khi đã ghi hôm nay
+          // Làm lại trước hạn thì giữ nguyên hộp, như các mục ôn khác
+          if (old && old.day !== k && old.due > k) return toast('Xong cả bài: đúng ' + text + ' câu. Chưa tới hạn ôn nên vẫn ở Hộp ' + old.box + ', ôn lại ngày ' + viDate(old.due), 'ok');
+          S.ielts = C.ieltsUnitRecord(ieltsState(), id, q, k);
+          save(true);
+          ieUnitPaint(id);
+          toast('Xong cả bài: đúng ' + text + ' câu. Ôn lại ngày ' + viDate(S.ielts.units[id].due), 'ok');
+        },
+        sampleDone(rel, dups) {
+          if (C.ieltsOfficialIsDone(ieltsState(), { rel, dupRels: dups })) return;
+          S.ielts = C.ieltsToggleOfficialDone(ieltsState(), rel, today(), dups);
+          save(true);
+          view.querySelectorAll('[data-off-done]').forEach(b => { if (b.dataset.offDone !== rel) return; b.innerHTML = I('check') + 'Bỏ đánh dấu đã làm'; const k = b.closest('.ie-off-row').querySelector('.ie-lock'); if (k) k.remove(); });
+        },
+      });
+      return BT_MOD.html(meta, auto);
+    } catch (e) { console.warn('bai-tap.js', e); return ''; }
+  }
+  // Unit sách chứa trang này. audio: danh sách khai trong de.json, thiếu thì lấy thư mục audio của sách (server/book-units.js)
+  function btUnitHtml(hit, page, audio, books, auto) {
+    const { bk, u, id } = hit;
+    const dirs = (bk.aud || []).map(d => d + '/');
+    const own = dirs.length ? [].concat(...(books || []).map(b => (b.audios || []).map(f => f.rel))).filter(r => dirs.some(d => r.startsWith(d))) : [];
+    return btHtml({ id, name: bk.short + ', ' + u.title, pdf: bk.pdf, from: u.page, to: u.to, page: Number(page) || u.page, keys: (u.key ? [{ pdf: bk.pdf, from: u.key[0], to: u.key[1] }] : []).concat(u.them ? [{ pdf: bk.pdf, from: u.them, to: u.them }] : []), audios: (audio || []).length ? audio : own, cd: u.cd, loi: u.loi }, auto);
+  }
+
   // ----- Trang bài học (dùng chung Writing và Speaking) -----
   // Bài hướng dẫn trong sách luyện (de.json "guide") gắn vào bài chiến thuật hoặc bài học Writing/Speaking cùng mã
   // và unit của các sách khác trong Tủ sách (server/book-units.js gắn unit với chủ điểm, chủ đề, bài học)
@@ -1864,20 +1902,23 @@
     if (!raw.length) return '';
     // Bài nên học đứng đầu (unit tới hạn ôn, rồi unit chưa làm), các sách khác gập lại
     const gl = C.ieltsGuidePick(raw, ieltsState().units, today());
-    const note = sid.startsWith('s-') ? 'Bài Speaking của Official Guide dùng video trên DVD, máy chưa có video nên làm phần đọc. Sách có audio thì chọn track ngay dưới bài (số in cạnh ký hiệu tai nghe). Xong thì tự trả lời câu hỏi trong bài và ghi âm ở trang Speaking.'
-      : sid.startsWith('w') ? 'Bài trong sách có bài tập từng bước, bài viết mẫu và đáp án ở cuối sách. Học sau phần trên, trước khi viết bài luyện.'
-      : sid.startsWith('g-') ? 'Đọc quy tắc ở trên, rồi làm bài tập của unit này trước khi vào phần Luyện tập. Chấm bằng đáp án cuối sách và chọn mức: unit vào hộp ôn, tới hạn thì Tủ sách nhắc làm lại. Phục vụ tiêu chí Grammatical Range and Accuracy của Writing và Speaking.'
-      : sid.startsWith('v-') ? 'Học 12 từ của chủ đề ở trên trước, rồi chọn một unit. Làm bài tập trong sách, chấm bằng đáp án cuối sách và chọn mức; nút "Học từ của unit" đưa từ vào sổ để ôn theo hộp. Phục vụ tiêu chí Lexical Resource của Writing và Speaking.'
-      : sid.startsWith('bh-') ? 'Bài trên web đã đủ để học. Muốn làm thêm bài tập thì mở unit cùng nội dung trong sách, chấm bằng đáp án cuối sách.'
-      : sid.startsWith('p-') ? 'Mỗi unit hai trang: trang trái giải thích, trang phải bài tập, đáp án ở cuối sách. Chọn track theo số in cạnh ký hiệu tai nghe, nghe rồi nói theo.'
-      : 'Học sau phần chiến thuật ở trên, trước khi làm đề mẫu. Bài trong sách có bài tập từng bước và đáp án ở cuối sách.';
+    const note = sid.startsWith('s-') ? 'Đọc trang sách, trả lời vào ô bên cạnh rồi bấm Chấm. Bài Speaking của Official Guide dùng video trên DVD, máy chưa có video nên bỏ qua phần xem video. Xong thì ghi âm ở trang Speaking.'
+      : sid.startsWith('w') ? 'Học sau phần trên, trước khi viết bài luyện. Đọc trang sách, làm vào ô bên cạnh rồi bấm Chấm.'
+      : sid.startsWith('g-') ? 'Đọc quy tắc ở trên, rồi làm bài tập của unit này ngay tại đây trước khi vào phần Luyện tập. Chấm hết các trang thì unit vào hộp ôn, tới hạn Tủ sách nhắc làm lại. Phục vụ tiêu chí Grammatical Range and Accuracy của Writing và Speaking.'
+      : sid.startsWith('v-') ? 'Học 12 từ của chủ đề ở trên trước, rồi làm bài tập của một unit ngay tại đây. Chấm hết các trang thì unit vào hộp ôn; nút "Học từ của unit" đưa từ vào sổ. Phục vụ tiêu chí Lexical Resource của Writing và Speaking.'
+      : sid.startsWith('bh-') ? 'Bài trên web đã đủ để học. Muốn làm thêm thì làm bài tập của unit cùng nội dung ngay tại đây.'
+      : sid.startsWith('p-') ? 'Mỗi unit hai trang: trang trái giải thích, trang phải bài tập. Nghe track ghi cạnh bài rồi nói theo, trả lời vào ô và bấm Chấm.'
+      : 'Học sau phần chiến thuật ở trên, trước khi làm đề mẫu. Đọc trang sách, trả lời vào ô bên cạnh rồi bấm Chấm.';
     // Audio dùng chung (DVD của Official Guide) chỉ hiện khi có bài không khai audio riêng
-    const aud = sid.startsWith('l-') && gl.some(g => !g.audio) ? man.guideAudio : [];
+    const aud = sid.startsWith('l-') && gl.some(g => !g.audio && !C.btFindUnit(bookUnits, g.pdf, g.page)) ? man.guideAudio : [];
     const trackName = r => C.ieltsTrackLabel(r);
     const picker = (list, key, first) => `<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:6px"><select class="input" data-guide-aud="${key}" style="max-width:260px"><option value="">Chọn track</option>${list.map(r => `<option value="${esc(r)}"${r === first ? ' selected' : ''}>${esc(trackName(r))}${r === first ? ' (đầu unit)' : ''}</option>`).join('')}</select><audio controls preload="none" data-guide-player="${key}"${first ? ` src="${esc(ieltsFileUrl(first))}"` : ''}></audio></div>`;
     const row = (g, i, main) => {
       const n = C.ieltsGuideName(g);
       const tag = main ? (g.pickWhy === 'den-han' ? '<span class="badge warn">Tới hạn ôn lại</span> ' : '<span class="badge ok">Nên học trước</span> ') : '';
+      const hit = C.btFindUnit(bookUnits, g.pdf, g.page);
+      const bt = hit ? btUnitHtml(hit, g.page, g.audio, books, main && !sid.startsWith('p-')) : '';
+      if (bt) return `<div class="ie-off-row${main ? ' ie-pick' : ''}"><div class="small">${tag}<b>${esc(n.name)}</b>${n.detail ? `<span class="muted"> · ${esc(n.detail)}</span>` : ''}</div>${bt}${ieUnitActsHtml(hit.id, g.album || hit.u.album, true)}</div>`;
       return `<div class="ie-off-row${main ? ' ie-pick' : ''}"><div class="small">${tag}<b>${esc(n.name)}</b>${n.detail ? `<span class="muted"> · ${esc(n.detail)}</span>` : ''}</div>
         ${g.pdf ? `<div class="row" style="gap:6px;flex-wrap:wrap">${iePdfLinkHtml(g.pdf, g.page, g.page ? 'Mở sách ở trang ' + g.page : 'Mở sách', main)}</div>` : ''}${g.unitId ? ieUnitActsHtml(g.unitId, g.album) : ''}${(g.audio || []).length ? picker(g.audio, sid + '-' + i, g.track) : ''}</div>`;
     };
@@ -1890,15 +1931,22 @@
     </div>`;
   }
   // Nút của một unit sách: tự chấm theo ba mức (vào hộp ôn) và nhập album từ của unit
-  function ieUnitActsHtml(id, album) {
+  // web: bài tập làm và chấm ngay trên web nên ba mức tự ghi gập lại, dành cho lúc làm trên giấy
+  function ieUnitActsHtml(id, album, web) {
     const e = ieltsState().units[id];
+    const rates = C.IELTS_UNIT_RATES.map(x => `<button type="button" class="btn sm${e && e.last === x.q ? ' primary' : ''}" data-unit-rate="${esc(id)}" data-q="${x.q}">${esc(x.label)}</button>`).join('');
+    const learn = album ? `<button type="button" class="btn sm ghost" data-unit-learn="${esc(album)}">${I('sparkles')}Học từ của unit</button>` : '';
+    if (web) return `<div class="row ie-unit-acts" data-unit-box="${esc(id)}" data-unit-album="${esc(album || '')}" data-unit-web="1">
+      ${e ? `<span class="badge boxb b${e.box}">Hộp ${e.box}</span><span class="small muted">Làm lần gần nhất ${viDate(e.day)}, ôn lại ${viDate(e.due)}</span>` : ''}${learn}
+      <details class="bt-tay"><summary class="small">Làm trên giấy? Tự ghi mức</summary><div class="row">${rates}</div></details></div>`;
     return `<div class="row ie-unit-acts" data-unit-box="${esc(id)}" data-unit-album="${esc(album || '')}">
       <span class="small muted">${e ? 'Lần gần nhất ' + viDate(e.day) + '. Làm lại thì chọn mức mới:' : 'Làm xong bài tập và chấm bằng đáp án cuối sách:'}</span>
-      ${C.IELTS_UNIT_RATES.map(x => `<button type="button" class="btn sm${e && e.last === x.q ? ' primary' : ''}" data-unit-rate="${esc(id)}" data-q="${x.q}">${esc(x.label)}</button>`).join('')}
+      ${rates}
       ${e ? `<span class="badge boxb b${e.box}">Hộp ${e.box}</span><span class="small muted">ôn lại ${viDate(e.due)}</span>` : ''}
-      ${album ? `<button type="button" class="btn sm ghost" data-unit-learn="${esc(album)}">${I('sparkles')}Học từ của unit</button>` : ''}
+      ${learn}
     </div>`;
   }
+  function ieUnitPaint(id) { view.querySelectorAll('[data-unit-box]').forEach(b => { if (b.dataset.unitBox === id) b.outerHTML = ieUnitActsHtml(id, b.dataset.unitAlbum, !!b.dataset.unitWeb); }); }
   // Trả true nếu cú bấm thuộc nút của unit sách
   function ieUnitClick(e) {
     const rate = e.target.closest('[data-unit-rate]');
@@ -1906,7 +1954,7 @@
       const id = rate.dataset.unitRate;
       S.ielts = C.ieltsUnitRecord(ieltsState(), id, Number(rate.dataset.q), today());
       save(true);
-      view.querySelectorAll('[data-unit-box]').forEach(b => { if (b.dataset.unitBox === id) b.outerHTML = ieUnitActsHtml(id, b.dataset.unitAlbum); });
+      ieUnitPaint(id);
       toast('Đã ghi. Unit này ôn lại ngày ' + viDate(S.ielts.units[id].due), 'ok');
       return true;
     }
@@ -6081,10 +6129,13 @@
     const setHtml = (x, main) => {
       const t = x.task;
       const ans = x.key.length + x.transcript.length;
-      const lockText = (x.key.length ? 'Đáp án' : 'Transcript') + (x.key.length && x.transcript.length ? ' và transcript' : '') + ' hiện sau khi bạn bấm "Đã làm xong đề này".';
+      const lockText = (x.key.length ? 'Đáp án' : 'Transcript') + (x.key.length && x.transcript.length ? ' và transcript' : '') + ' hiện sau khi bạn chấm xong cả đề hoặc bấm "Đã làm xong đề này".';
+      const whole = y => ({ pdf: y.rel, from: 1, to: 6 });
+      const bt = btHtml({ id: C.btMauId(t.rel), mau: true, name: x.name, pdf: t.rel, from: 1, to: 0, page: 1, rel: t.rel, dups: t.dupRels || [], keys: x.key.concat(x.transcript).slice(0, 3).map(whole), audios: x.audio.map(y => y.rel),
+        links: x.key.map(y => ({ label: 'Xem đáp án gốc', pdf: y.rel, page: 1 })).concat(x.transcript.map(y => ({ label: 'Xem transcript', pdf: y.rel, page: 1 }))) }, main);
       return `<div class="ie-off-row${main ? ' ie-pick' : ''}"><div class="small">${main ? '<span class="badge ok">Nên làm trước</span> ' : ''}<b>${esc(x.name)}</b> <span class="muted">· ${esc(x.srcLabel)}</span>${x.done ? ` <span class="badge ok">đã làm ${esc(viDate(x.done))}</span>` : ''}${x.noAudio ? ' <span class="muted">· máy chưa có audio của đề này</span>' : ''}</div>
-        <div class="row" style="gap:6px;flex-wrap:wrap">${iePdfLinkHtml(t.rel, 0, 'Mở đề', main)}${x.sheet.map(y => iePdfLinkHtml(y.rel, 0, 'Phiếu trả lời')).join('')}<button type="button" class="btn sm ghost" data-off-done="${esc(t.rel)}" data-off-dups="${esc((t.dupRels || []).join('|'))}">${I('check')}${x.done ? 'Bỏ đánh dấu đã làm' : 'Đã làm xong đề này'}</button></div>
-        ${x.audio.map(y => `<audio controls preload="none" src="${esc(ieltsFileUrl(y.rel))}"></audio>`).join('')}
+        ${bt}<div class="row" style="gap:6px;flex-wrap:wrap">${bt ? '' : iePdfLinkHtml(t.rel, 0, 'Mở đề', main)}${x.sheet.map(y => iePdfLinkHtml(y.rel, 0, 'Phiếu trả lời')).join('')}<button type="button" class="btn sm ghost" data-off-done="${esc(t.rel)}" data-off-dups="${esc((t.dupRels || []).join('|'))}">${I('check')}${x.done ? 'Bỏ đánh dấu đã làm' : 'Đã làm xong đề này'}</button></div>
+        ${bt ? '' : x.audio.map(y => `<audio controls preload="none" src="${esc(ieltsFileUrl(y.rel))}"></audio>`).join('')}
         ${!ans ? '' : x.done ? `<div class="row" style="gap:6px;flex-wrap:wrap">${x.key.map(y => iePdfLinkHtml(y.rel, 0, 'Xem đáp án')).join('')}${x.transcript.map(y => iePdfLinkHtml(y.rel, 0, 'Xem transcript')).join('')}</div>` : `<p class="small muted ie-lock">${I('lock')}${esc(lockText)}</p>`}</div>`;
     };
     const looseName = y => (IE_OFF_KIND[y.kind] || 'Tài liệu') + ' · ' + (({ 'Cambridge English': 'Cambridge English', 'IELTS.org': 'ielts.org' })[y.src] || y.src);
@@ -6092,7 +6143,7 @@
     const main = sets[0] && !sets[0].done ? sets[0] : null;
     const rest = main ? sets.slice(1) : sets;
     return `<div class="card card-pad res-sec ie-off ie-steps"><div class="res-title">${I('file-text')}${o.step ? 'Bước ' + o.step + ' · ' : ''}Làm đề mẫu chính thức</div>
-      <p class="small muted" style="margin-top:0">${esc(note || (o.skill === 'listening' ? 'Mở đề, bật audio ngay dưới đề và nghe một lần như thi thật. Xong bấm "Đã làm xong đề này" thì đáp án và transcript mới hiện để dò từng câu sai.' : 'Mở đề, làm có giờ như thi thật. Xong bấm "Đã làm xong đề này" thì đáp án mới hiện để dò từng câu sai.'))}</p>
+      <p class="small muted" style="margin-top:0">${esc(note || (o.skill === 'listening' ? 'Bật audio, nghe một lần như thi thật và điền vào ô cạnh đề. Bấm Chấm thì đáp án từng câu mới hiện.' : 'Làm có giờ như thi thật, điền vào ô cạnh đề. Bấm Chấm thì đáp án từng câu mới hiện.'))}</p>
       ${main ? setHtml(main, true) : sets.length ? `<p class="small">Bạn đã làm hết ${sets.length} đề mẫu của dạng này. Làm lại đề nào thì mở bên dưới.</p>` : ''}
       ${rest.length ? `<details class="ie-guide-book"${main ? '' : ' open'}><summary class="small">${main ? 'Đề mẫu khác cùng dạng' : 'Các đề mẫu đã làm'} (${rest.length})</summary>${rest.map(x => setHtml(x, false)).join('')}</details>` : ''}
       ${loose.length ? `<details class="ie-guide-book"${sets.length ? '' : ' open'}><summary class="small">Tài liệu chính thức khác (${loose.length})</summary>${loose.map(looseHtml).join('')}</details>` : ''}</div>`;
@@ -7113,7 +7164,8 @@
         const curPlaces = cur ? cur.sids.map(x => ieUnitPlace(x, td.topics || [], { strategies, ws, skill: sk ? sk.lessons : [] })).filter(Boolean) : [];
         unitHtml = `${cur ? `<div class="card card-pad"><b>Unit ${cur.n}: ${esc(cur.title)}</b>
             ${curPlaces.length ? `<p class="small" style="margin:6px 0 10px"><span class="muted">Học cùng:</span> ${curPlaces.map(x => `<a class="ie-link" href="${esc(x.href)}">${esc(x.label)}</a>`).join(' · ')}</p>` : ''}
-            ${ieUnitActsHtml(C.ieltsUnitId(bk.key, cur.n), cur.album)}</div>` : ''}
+            ${cur.to ? btUnitHtml({ bk, u: cur, id: C.ieltsUnitId(bk.key, cur.n) }, cur.page, null, scan.books, true) : ''}
+            ${ieUnitActsHtml(C.ieltsUnitId(bk.key, cur.n), cur.album, !!cur.to)}</div>` : ''}
           ${unitListHtml(!cur)}`;
       }
       view.innerHTML = page(`${head(esc(it.title), (it.roleLabel ? it.roleLabel + '. ' : '') + (it.note || 'Tài liệu trong thư mục ' + it.book + '.'), 'Tủ sách')}
@@ -15033,7 +15085,7 @@
         const xs = ix.lessons.filter(l => l.skill === id);
         const more = ws.filter(l => l.skill === id).map(l => old(l, ieLessonHref(l), 'Cách làm dạng đề này')).concat(st.filter(l => l.skill === id).map(l => old(l, '#/ielts/chien-thuat/' + encodeURIComponent(l.id), 'Cách làm dạng câu này')));
         if (!xs.length && !more.length) return '';
-        return `<div class="section-title" data-fold="${id}">${label} <span class="spacer"></span><span class="small muted">${xs.length ? xs.filter(l => ie.baiHoc[l.id]).length + '/' + xs.length + ' bài đã học' : ''}</span></div>${xs.length ? `<div class="card">${xs.map(row).join('')}</div>` : ''}${more.length ? `<details class="gl-more"${xs.length ? '' : ' open'}><summary>${I('book-open')}<span><b>Bài theo dạng ${id === 'writing' || id === 'speaking' ? 'đề' : 'câu'}</b><small>${more.length} bài đọc, không có bài tập</small></span>${I('chevron-right')}</summary><div class="card">${more.join('')}</div></details>` : ''}`;
+        return `<div class="section-title" data-fold="${id}">${label} <span class="spacer"></span><span class="small muted">${xs.length ? xs.filter(l => ie.baiHoc[l.id]).length + '/' + xs.length + ' bài đã học' : ''}</span></div>${xs.length ? `<div class="card">${xs.map(row).join('')}</div>` : ''}${more.length ? `<details class="gl-more"${xs.length ? '' : ' open'}><summary>${I('book-open')}<span><b>Bài theo dạng ${id === 'writing' || id === 'speaking' ? 'đề' : 'câu'}</b><small>${more.length} bài, bài tập nằm ở phần "Học trong sách"</small></span>${I('chevron-right')}</summary><div class="card">${more.join('')}</div></details>` : ''}`;
       }).join('');
       view.innerHTML = page(`${head('Bài học', 'Đã học ' + done + '/' + ix.lessons.length + ' bài. Mỗi bài một kỹ năng nhỏ: đọc giải thích, xem ví dụ rồi làm bài tập web tự chấm.')}
         ${nx && !tab ? `<div class="ly-next"><div><b>${esc(nx.title)}</b><span>Bài kế tiếp trong lịch học, khoảng ${nx.min} phút</span></div>${lvHtml(nx.level)}<a class="btn primary" href="${nx.href}">${I('play')}Học bài này</a></div>` : ''}

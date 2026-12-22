@@ -13,6 +13,7 @@
 - **Kế hoạch ngày tự chia theo kho:** phần mỗi ngày tính ngược từ số còn lại và hạn xong (`C.coveragePlan`, mốc 30/09/2027). Thêm bài, đề hay từ vào kho thì phần mỗi ngày tự tăng, không phải sửa kế hoạch. Đổi hàm chia lịch thì chạy `tests/chia-lich.test.js` (phép thử đi hết 283 ngày).
 - Đề luyện trong sách khai bằng `de.json` cạnh PDF (trang, đáp án, dạng câu, đoạn audio từng Part). `node scripts/dat-de-json.js` xem trước việc chép `de.json` từ `data/user/ielts-de-nhap/` vào thư mục sách, thêm `--ghi` mới chép, không đè file có sẵn.
 - Sách ngữ pháp, từ vựng và Collins trong Tủ sách được gắn theo unit vào chủ điểm ngữ pháp, chủ đề từ vựng và bài học (`server/book-units.js`, chỉ lưu tên unit và số trang). Album từ của unit dựng bằng `scripts/build-book-units.js` vào `data/user/wordlists/`, không đưa lên git.
+- Bài tập in trong unit sách và đề mẫu chính thức được làm, chấm ngay tại bước học (`js/bai-tap.js`, `css/bai-tap.css`, nhóm `bt*` trong `js/core.js`). Trang đề là ảnh cắt từ PDF. AI đọc câu hỏi và đáp án một lần (`ielts_book_ex`), lưu ở `data/user/ielts-book-ex.json`; bài làm lưu ở `state.ielts.exRuns`. Trang bài tập, trang đáp án, lời thoại và thư mục audio của từng unit khai trong `UNIT_PAGES` (`server/book-units.js`). Chưa soát hết mọi unit, nên khi sửa số trang phải đối chiếu ảnh trang sách.
 - Tiến độ bốn kỹ năng nằm trong `state.ielts`. Giữ nguyên `attempts` và `mocks` ở cấp gốc của dữ liệu cũ. Giữ mã Paraphrase `q8-mo-bai`, `q11-nhac-lai` và khóa album TSL để đọc được lịch sử học.
 
 ## Repo này là gì

@@ -7,7 +7,7 @@ const { extractJson } = require('../js/core.js');
 const OUT_OF_CREDITS = /credits? balance is too low|RESOURCE_EXHAUSTED|\b429\b/i;
 // Mỗi lượt agy chờ tối đa 180 giây. Bài luyện đọc dài 750–900 từ kèm câu hỏi đo được 135–200 giây (22/12/2026) nên chờ lâu hơn.
 const PRINT_TIMEOUT_SEC = 180;
-const PRINT_TIMEOUT_OF = { ielts_r_set: 300 };
+const PRINT_TIMEOUT_OF = { ielts_r_set: 300, ielts_book_ex: 420 };
 function printTimeoutSec(kind) { return PRINT_TIMEOUT_OF[kind] || PRINT_TIMEOUT_SEC; }
 const MAX_PROMPT_CHARS = 26000;
 // 22/12/2026: người dùng chốt mọi model AI từ mức high trở lên, không dùng low hay medium.

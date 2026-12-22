@@ -25,7 +25,11 @@ const BOOK_READ = {
   types: { file: 'ielts-book-types.json', task: 'ielts_book_types' },
   // Khổ luyện 20/12: chữ đáng học trong passage Reading / transcript Listening của một đề (web tự lọc cấp B2–C1)
   words: { file: 'ielts-book-words.json', task: 'ielts_book_words' },
+  // 22/12: bài tập của từng unit sách và đề mẫu chính thức (ô trả lời, đáp án), đọc mỗi lượt vài trang kèm trang đáp án
+  ex: { file: 'ielts-book-ex.json', task: 'ielts_book_ex' },
 };
+const exReading = new Map();      // mã lượt đọc đang chạy → Promise: tải lại trang thì chờ tiếp lượt đó, không gọi AI lần hai
+const pdfInfoCache = new Map();   // đường dẫn|cỡ|giờ sửa → { pages, keyFrom }
 const PDF_CUT_MIN = 20 * 1048576;   // file lớn hơn thì cắt trang trước khi đưa AI đọc
 const PDF_AI_MAX = 45 * 1048576;    // giới hạn an toàn dưới mức file PDF tối đa của model
 const Dsa = require('./dsa.js');
@@ -1201,7 +1205,8 @@ async function api(req, res, pathname, query) {
     const kind = BOOK_READ[query.get('kind')] ? query.get('kind') : 'ws';
     const raw = Object.assign({}, readJson(BOOK_READ[kind].file, {}), bookReadDeclared(kind));
     const cache = {};
-    Object.keys(raw).forEach(k => { cache[k] = bookReadClean(kind, raw[k]); });
+    const only = String(query.get('dau') || '');   // chỉ lấy các mục có mã bắt đầu bằng chuỗi này (bài tập cả kho rất dài)
+    Object.keys(raw).filter(k => k.startsWith(only)).forEach(k => { cache[k] = bookReadClean(kind, raw[k]); });
     return send(res, 200, { cache });
   }
   if (pathname === '/api/ielts/book-read' && m === 'POST') {
@@ -1216,6 +1221,38 @@ async function api(req, res, pathname, query) {
     if (!f.ok) return send(res, f.status, { error: f.error });
     if (f.ext !== '.pdf') return send(res, 400, { error: 'Chỉ đọc được file PDF' });
     const task = TASKS[BOOK_READ[kind].task];
+    // Bài tập: ghép các trang đề (page..pageTo) với trang đáp án (keys: [{ pdf, from, to }], có thể ở file khác) thành một PDF nhỏ
+    if (kind === 'ex') {
+      const from = Math.max(1, Math.round(Number(b.page)) || 1), to = Math.max(from, Math.min(from + 5, Math.round(Number(b.pageTo)) || from));
+      const parts = [{ file: f.file, from, to }];
+      for (const k of (Array.isArray(b.keys) ? b.keys : []).slice(0, 3)) {
+        const kf = Cambridge.safeResolveFile(bookReadDir(), k && k.pdf);
+        if (!kf.ok || kf.ext !== '.pdf') return send(res, kf.ok ? 400 : kf.status, { error: 'Không mở được file đáp án' + (kf.error ? ': ' + kf.error : '') });
+        const a = Math.max(1, Math.round(Number(k.from)) || 1);
+        parts.push({ file: kf.file, from: a, to: Math.max(a, Math.min(a + 5, Math.round(Number(k.to)) || a)) });
+      }
+      const name = 'sach-' + require('crypto').randomBytes(6).toString('hex') + '.pdf', file = path.join(ai.cwd, name);
+      if (exReading.has(cacheKey)) {
+        if (!b.nen) ai.promote(BOOK_READ.ex.task);   // đang đọc trước ở nền mà người học đã mở tới thì đưa lên đầu hàng
+        try { return send(res, 200, { item: await exReading.get(cacheKey) }); } catch (e) { return send(res, e.code === 'het_luot' ? 429 : 502, { error: e.message, code: e.code || 'error' }); }
+      }
+      const read = async () => {
+        fs.mkdirSync(ai.cwd, { recursive: true });
+        const cut = await PdfTrang.joinPages(parts, file);
+        if (!cut.ok) throw Object.assign(new Error('Chưa cắt được trang sách: ' + cut.reason), { code: 'khong_cat' });
+        const input = { file: name, name: String(b.name || '').slice(0, 120), pages: cut.counts[0], keyPages: cut.counts.slice(1).reduce((x, y) => x + y, 0) };
+        const result = await ai.enqueue({ kind: BOOK_READ[kind].task, tier: task.tier, priority: b.nen ? 'low' : 'high', toolsOk: true, prompt: task.prompt(input), validate: out => task.validate(out, input) });
+        // Trang trong file ghép đổi về trang của file sách
+        const item = { t: Date.now(), pdf: f.rel, page: from, pageTo: from + cut.counts[0] - 1, key: input.keyPages > 0, count: result.count, blocks: result.blocks.map(x => Object.assign({}, x, { page: from + x.page - 1 })) };
+        const fresh = readJson(cacheFile, {});
+        fresh[cacheKey] = item;
+        writeJson(cacheFile, fresh);
+        return item;
+      };
+      const run = read().finally(() => { exReading.delete(cacheKey); try { fs.unlinkSync(file); } catch (e) { /* đã xóa */ } });
+      exReading.set(cacheKey, run);
+      try { return send(res, 200, { item: await run }); } catch (e) { return send(res, e.code === 'het_luot' ? 429 : 502, { error: e.message, code: e.code || 'error' }); }
+    }
     const tmpName = 'sach-' + require('crypto').randomBytes(6).toString('hex') + '.pdf';
     const tmp = path.join(ai.cwd, tmpName);
     try {
@@ -1249,6 +1286,19 @@ async function api(req, res, pathname, query) {
     } finally {
       try { fs.unlinkSync(tmp); } catch (e) { /* đã xóa */ }
     }
+  }
+  // 22/12: số trang của một file PDF và trang đầu tiên in lời thoại/đáp án, để web không hiện đáp án trước khi làm
+  if (pathname === '/api/ielts/pdf-info' && m === 'GET') {
+    const f = Cambridge.safeResolveFile(bookReadDir(), query.get('pdf'));
+    if (!f.ok) return send(res, f.status, { error: f.error });
+    if (f.ext !== '.pdf') return send(res, 400, { error: 'Chỉ xem được file PDF' });
+    const s = fs.statSync(f.file), ck = f.rel + '|' + s.size + '|' + Math.round(s.mtimeMs);
+    if (!pdfInfoCache.has(ck)) {
+      const r = await PdfTrang.pdfInfo(f.file);
+      if (!r.ok) return send(res, r.missing ? 501 : 422, { error: 'Chưa đọc được số trang: ' + r.reason });
+      pdfInfoCache.set(ck, { pages: r.pages, keyFrom: r.keyFrom });
+    }
+    return send(res, 200, pdfInfoCache.get(ck));
   }
   // 22/12: hình trong đề (bản đồ, sơ đồ, biểu đồ, bảng) cắt thẳng từ trang PDF sách, web không vẽ lại.
   // ?ma=<mã trong data/ielts/hinh-sach.json>&pdf=<file Thư viện thấy>&p=<trang>. Chưa có vị trí hình thì trả cả trang.

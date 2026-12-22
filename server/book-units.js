@@ -328,7 +328,96 @@ const BOOKS = [
       11: ['w1-table', 'w2-problem', 'v-transport'], 12: ['w1-tong-quan', 'w2-tong-quan'],
     },
   },
+  // 22/12: bốn cuốn dưới đây gắn vào bài học qua de.json ("guide"), ở đây chỉ khai tên unit và trang để làm bài tập tại chỗ (map để trống)
+  {
+    key: 'og', re: /Official Cambridge Guide to IELTS/i, book: 'The Official Cambridge Guide to IELTS', short: 'Official Guide', offset: 0,
+    pages: [16, 19, 23, 26, 30, 34, 37, 40, 45, 49, 56, 60, 65, 71, 74, 94, 101, 107, 111, 120, 125, 130, 137, 141, 146, 150],
+    titles: ['Listening 1: Getting ready to listen', 'Listening 2: Following a conversation', 'Listening 3: Recognising paraphrase', 'Listening 4: Places and directions',
+      'Listening 5: Listening for actions and processes', 'Listening 6: Attitude and opinion', 'Listening 7: Following a lecture or talk', 'Listening 8: Contrasting ideas',
+      'Reading 1: Reading strategies', 'Reading 2: Descriptive passages', 'Reading 3: Understanding the main ideas', 'Reading 4: Locating and matching information',
+      'Reading 5: Discursive passages', 'Reading 6: Multiple-choice questions', 'Reading 7: Opinions and attitudes',
+      'Writing 1: Describing a chart, table or graph', 'Writing 2: Comparing and contrasting graphs and tables', 'Writing 3: Describing diagrams', 'Writing 4: Describing maps',
+      'Writing 6: Task 2, getting ready to write', 'Writing 7: Task 2, expressing your ideas clearly', 'Writing 8: Task 2, checking and correcting',
+      'Speaking 1: Part 1', 'Speaking 2: Part 2, giving a talk', 'Speaking 3: Part 3, talking about abstract topics', 'Speaking 4: Checking, correcting and assessing'],
+    map: {},
+  },
+  {
+    key: 'cplt', re: /Complete IELTS Bands 6\.5-7\.5 - Student Book/i, book: "Complete IELTS Bands 6.5-7.5 (Student's Book)", short: 'Complete IELTS 6.5–7.5', offset: 0,
+    pages: [9, 19, 31, 41, 53, 63, 75, 85],
+    titles: ['Getting higher qualifications', 'Colour my world', 'A healthy life', 'Art and the artist', 'Stepping back in time', 'IT society', 'Our relationship with nature', 'Across the universe'],
+    map: {},
+  },
+  {
+    key: 'mind', re: /Mindset for IELTS Level 3 - Student Book/i, book: 'Mindset for IELTS Level 3 (2018)', short: 'Mindset 3', offset: 0,
+    pages: [10, 16, 21, 27, 32, 40, 44, 49, 54, 61, 67, 71, 75, 81, 86, 90, 95, 102, 107, 112, 116, 124, 129, 135, 141, 148, 152, 157, 162, 169, 175, 180],
+    titles: ['Urban and rural life', 'Health', 'Art and architecture', 'Finance and business', 'History', 'Science and technology', 'Television, news and current affairs', 'Culture']
+      .reduce((a, t, i) => a.concat(['Reading', 'Writing', 'Listening', 'Speaking'].map(s => s + ' ' + (i + 1) + ': ' + t)), []),
+    map: {},
+  },
+  {
+    key: 'collinsL', re: /Collins\/Listening for IELTS/i, book: 'Collins Listening for IELTS (2011)', short: 'Collins Listening', offset: 0,
+    pages: [8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88, 96],
+    titles: ['On the move', 'Being young', 'Climate', 'Family structures', 'Starting university', 'Fame', 'Alternative energy', 'Migration', 'At the gym', 'At the office', 'Local languages', 'Practice test'],
+    map: {},
+  },
 ];
+
+// ---------- Trang bài tập và trang đáp án của từng unit (22/12) ----------
+// Để web hiện đúng trang đề ngay trong bài học và AI đọc đúng trang đáp án. Số là trang trong file PDF, đã đối chiếu ảnh trang.
+// len: số trang tối đa của một unit (sách "in Use" mỗi unit hai trang; Vocabulary for IELTS xen bài kiểm tra giữa các unit)
+// end: trang cuối của unit cuối; ends: trang cuối của unit nào không kết thúc ngay trước unit kế
+// key: trang bắt đầu đáp án của từng unit, số cuối là trang cuối phần đáp án. Đáp án một unit chạy tới trang có đáp án của unit kế.
+// loi: trang bắt đầu lời thoại của từng unit (0: unit không có bài nghe)
+// aud: thư mục audio trong Thư viện, dùng khi bài hướng dẫn chưa khai audio riêng; cd: số đĩa của từng unit khi sách chỉ in số track
+const lap = (from, counts) => counts.reduce((a, c, i) => a.concat(Array(c).fill(from + i)), []);
+const UNIT_PAGES = {
+  gfi: { end: 235, key: [236, 237, 237, 238, 239, 239, 240, 240, 241, 242, 243, 243, 244, 245, 245, 246, 247, 247, 248, 248, 249, 250, 250, 251, 252, 252] },
+  agiu: { len: 2, key: lap(274, [4, 4, 2, 5, 4, 4, 4, 5, 3, 4, 4, 5, 3, 4, 2, 3, 5, 4, 5, 4, 3, 3, 4, 5, 4, 4, 4]).concat(300) },
+  vfi: { len: 4, key: [136, 136, 137, 138, 139, 140, 142, 143, 143, 145, 145, 147, 148, 149, 150, 151, 152, 152, 153, 154, 155, 156, 156, 158, 159, 159] },
+  evu: { len: 2, key: [212, 212, 213, 213, 214, 215, 215, 216, 216, 217, 218, 219, 219, 220, 220, 221, 222, 223, 223, 224, 225, 226, 226, 227, 228, 228, 229, 229, 230, 231, 231, 232, 233, 233,
+    234, 234, 235, 235, 236, 237, 237, 238, 238, 239, 240, 240, 241, 241, 242, 243, 243, 244, 244, 245, 245, 246, 246, 247, 248, 248, 249, 250, 250, 251, 252, 252, 253, 253, 254, 254, 255, 256,
+    256, 257, 258, 258, 259, 259, 260, 261, 261, 262, 262, 263, 264, 265, 265, 266, 267, 268, 268, 269, 270, 271, 271, 272, 273, 274, 275, 275, 276, 277] },
+  coll: { len: 2, key: [130, 130, 131, 132, 132, 133, 134, 134, 135, 136, 136, 137, 137, 138, 138, 139, 140, 140, 141, 141, 142, 143, 143, 144, 144, 145, 145, 145, 146, 146, 147, 148, 148, 149,
+    150, 150, 151, 151, 152, 152, 153, 153, 154, 154, 155, 155, 156, 156, 157, 157, 158, 158, 158, 159, 160, 160, 161, 161, 162, 162, 163] },
+  idi: { len: 2, key: [130, 130, 131, 131, 132, 132, 133, 133, 134, 134, 135, 135, 136, 137, 137, 138, 138, 139, 139, 140, 141, 141, 142, 142, 143, 143, 144, 144, 144, 145, 145, 146, 146, 147,
+    148, 148, 149, 149, 150, 151, 151, 152, 152, 153, 153, 154, 154, 155, 155, 156, 156, 157, 157, 158, 159, 159, 160, 160, 161, 161, 161] },
+  pviu: { len: 2, key: [130, 130, 131, 132, 133, 134, 135, 135, 136, 137, 137, 138, 139, 139, 140, 140, 141, 141, 142, 143, 143, 144, 144, 144, 145, 145, 146, 147, 147, 148, 148, 149, 150, 151,
+    152, 152, 153, 154, 154, 155, 155, 155, 156, 156, 157, 158, 158, 159, 160, 160, 161, 161, 162, 163, 163, 163, 164, 164, 165, 165, 165] },
+  epu: { len: 2, key: [143, 145, 146, 146, 146, 147, 148, 149, 149, 150, 151, 151, 152, 153, 153, 154, 154, 155, 156, 156, 157, 158, 159, 159, 160, 161, 162, 163, 163, 164, 164, 165, 165, 166,
+    166, 167, 168, 168, 169, 170, 171, 171, 172, 173, 174, 175, 175, 176, 176, 177, 177, 178, 178, 179, 179, 180, 181, 182, 183, 184, 185],
+    aud: ['A', 'B', 'C', 'D', 'E'].map(x => 'Tai lieu bo sung/English Pronunciation in Use Advanced - Audio/CD-' + x) },
+  collinsR: { end: 113, key: [114, 116, 118, 121, 124, 127, 130, 132, 134, 136, 139, 142, 144] },
+  collinsS: { end: 96, key: [128, 128, 130, 131, 132, 133, 135, 136, 138, 140, 141, 142, 142], loi: [97, 99, 102, 104, 106, 109, 111, 114, 117, 119, 122, 125] },
+  collinsW: { end: 97, key: [110, 112, 114, 117, 121, 123, 126, 129, 132, 135, 138, 141, 142] },
+  og: {
+    end: 154, ends: { 8: 42, 15: 78, 19: 113, 22: 134 },
+    key: [363, 363, 364, 365, 366, 366, 367, 368, 368, 368, 369, 370, 371, 372, 372, 375, 376, 376, 377, 378, 379, 379, 380, 381, 382, 383, 384],
+    loi: [331, 331, 332, 333, 334, 335, 335, 336, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 337, 337, 337, 337],
+    aud: ['Tai lieu bo sung/Official Cambridge Guide - Listening'],
+  },
+  cplt: {
+    // Trang 97 (Additional material): đáp án gợi ý của vài bài thuộc unit 1, 7, 8
+    them: { 1: 97, 7: 97, 8: 97 },
+    len: 10, end: 94, key: [166, 167, 170, 172, 175, 177, 180, 182, 184], loi: [150, 151, 152, 154, 155, 157, 158, 160], cd: [1, 1, 1, 1, 1, 2, 2, 2],
+    aud: ['Tai lieu bo sung/Complete IELTS Bands 6.5-7.5 - Audio/Student Book CD1', 'Tai lieu bo sung/Complete IELTS Bands 6.5-7.5 - Audio/Student Book CD2'],
+  },
+  mind: {
+    end: 185, key: [186, 186, 187, 188, 188, 189, 190, 190, 191, 192, 192, 193, 193, 194, 196, 196, 197, 197, 198, 198, 199, 200, 201, 201, 202, 202, 203, 203, 204, 205, 206, 206, 207],
+    loi: [0, 0, 208, 209, 0, 0, 210, 212, 0, 0, 212, 214, 0, 0, 214, 215, 0, 0, 216, 218, 0, 0, 218, 220, 0, 0, 220, 222, 0, 0, 222, 224],
+  },
+  collinsL: { end: 101, key: [134, 134, 135, 136, 137, 137, 139, 140, 141, 142, 143, 144, 144] },
+};
+// Trang bài tập (page..to), trang đáp án (key: [từ, đến]) và trang lời thoại của unit n
+function unitSpan(def, n) {
+  const p = UNIT_PAGES[def.key];
+  const page = unitPage(def, n);
+  if (!p || !page) return null;
+  const next = n < def.titles.length ? unitPage(def, n + 1) : 0;
+  let to = (p.ends && p.ends[n]) || (next ? next - 1 : p.end || page + (p.len || 1) - 1);
+  if (p.len) to = Math.min(to, page + p.len - 1);
+  const k = p.key;
+  return { to: Math.max(page, to), key: k && k[n - 1] ? [k[n - 1], k[n] || k[n - 1]] : null, loi: (p.loi && p.loi[n - 1]) || 0, cd: (p.cd && p.cd[n - 1]) || 0, them: (p.them && p.them[n]) || 0 };
+}
 
 function unitPage(def, n) {
   const printed = def.pages ? def.pages[n - 1] : def.pageOf(n);
@@ -352,12 +441,13 @@ function bookUnitsFor(books, albumNames) {
     const pdf = rels.find(r => def.re.test(r) && !/chuong mau|sample chapter/i.test(r));
     if (!pdf) return;
     out.push({
-      key: def.key, book: def.book, short: def.short, pdf,
+      key: def.key, book: def.book, short: def.short, pdf, aud: (UNIT_PAGES[def.key] || {}).aud || [],
       units: def.titles.map((title, i) => {
         const n = i + 1;
         const name = unitAlbumName(def, n);
+        const span = unitSpan(def, n) || {};
         return {
-          n, title, page: unitPage(def, n),
+          n, title, page: unitPage(def, n), to: span.to || 0, key: span.key || null, loi: span.loi || 0, cd: span.cd || 0, them: span.them || 0,
           sids: Array.from(new Set([].concat(def.all || [], (def.map && def.map[n]) || []))),
           album: albumNames && albumNames.has(name) ? name : '',
         };
@@ -575,6 +665,6 @@ function bookImportItems(album) {
 }
 
 module.exports = {
-  BOOKS, BOOK_GROUP, BOOK_PREFIX, unitPage, unitAlbumName, bookUnitsFor, indexForm,
+  BOOKS, BOOK_GROUP, BOOK_PREFIX, unitPage, unitSpan, UNIT_PAGES, unitAlbumName, bookUnitsFor, indexForm,
   contentLines, parseSimpleIndex, parseCollIndex, parsePviuDict, parseBookIndex, buildBookAlbums, bookImportItems,
 };

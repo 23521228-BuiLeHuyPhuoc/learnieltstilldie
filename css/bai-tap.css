@@ -1,0 +1,101 @@
+/* Bài tập trong sách và đề mẫu làm ngay tại bước học (js/bai-tap.js): ảnh trang đề bên trái, ô trả lời bên phải.
+   Chia cột theo bề rộng của chính khối (container query), vì khối nằm trong nhiều trang rộng hẹp khác nhau. */
+bt-bai { display: block; }
+.bt { container-type: inline-size; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); scroll-margin-top: 70px; }
+.bt-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+.bt-full { margin-left: auto; }
+.bt-nghe:not(:empty) { padding: 8px 10px 0; }
+.bt-nghe:not(:empty) .bt-track { margin: 0; padding-bottom: 8px; }
+.bt-nghe:not(:empty) + .bt-body { border-top: 1px solid var(--border); }
+.bt-right:focus, .bt-bl:focus { outline: none; }
+.bt-pages { display: flex; flex-wrap: wrap; gap: 4px; }
+.bt-pg { min-width: 38px; height: 32px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--fg-2); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; cursor: pointer; }
+.bt-pg:hover { border-color: var(--border-strong); }
+.bt-pg.none { color: var(--muted); border-style: dashed; }
+.bt-pg.done { color: var(--ok); border-color: var(--ok-border); background: var(--ok-soft); }
+.bt-pg.on { border-color: var(--fg); box-shadow: 0 0 0 1px var(--fg); color: var(--fg); font-weight: 650; }
+.bt-pg svg { width: 14px; height: 14px; }
+
+.bt-body { display: grid; grid-template-columns: minmax(0, 1fr); }
+.bt-left { min-width: 0; border-bottom: 1px solid var(--border); }
+.bt-bar { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; padding: 4px 8px; min-height: 44px; }
+.bt-bar .icon-btn { font-size: 1.1rem; line-height: 1; text-decoration: none; }
+.bt-bar .icon-btn:disabled { opacity: .35; }
+.bt-img { position: relative; overflow: auto; max-height: 62vh; background: #fff; min-height: 220px; }
+.bt-img img { display: block; height: auto; max-width: none; }
+.bt-img iframe { height: 60vh; width: 100%; border: 0; }
+.bt-img .bt-cho { position: absolute; inset: 0; display: grid; place-items: center; color: #5c6370; }
+.bt-right { min-width: 0; padding: 12px 14px 14px; }
+.bt-cho { color: var(--fg-2); }
+
+.bt-bl { padding: 0 0 14px; margin: 0 0 14px; border-bottom: 1px solid var(--border); }
+.bt-bl.is-skip { padding-bottom: 10px; }
+.bt-t { margin-bottom: 8px; line-height: 1.5; }
+.bt-it { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 6px 0; }
+.bt-q { line-height: 1.5; overflow-wrap: anywhere; }
+.bt-q b { margin-right: 4px; font-variant-numeric: tabular-nums; }
+.bt-a { min-width: 0; }
+.bt-a .input { width: 100%; }
+.bt-a select.input { width: auto; max-width: 100%; }
+.bt-a textarea.input { resize: vertical; line-height: 1.5; padding-top: 8px; padding-bottom: 8px; height: auto; }
+.bt-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.bt-o { min-width: 40px; min-height: 36px; padding: 4px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--fg); font-size: var(--fs-sm); cursor: pointer; text-align: left; }
+.bt-o:hover:not(:disabled) { border-color: var(--border-strong); background: var(--surface-2); }
+.bt-o.sel { border-color: var(--fg); box-shadow: 0 0 0 1px var(--fg); font-weight: 600; }
+.bt-o.right { border-color: var(--ok-border); background: var(--ok-soft); }
+.bt-o.wrong { border-color: var(--bad-border); background: var(--bad-soft); }
+.bt-o:disabled { cursor: default; color: var(--fg); }
+.bt-fb { margin-top: 6px; font-size: var(--fs-sm); line-height: 1.5; padding-left: 10px; border-left: 3px solid var(--border-strong); overflow-wrap: anywhere; }
+.bt-fb p { margin: 2px 0 0; }
+.bt-fb.ok { border-left-color: var(--ok); }
+.bt-fb.ok > b { color: var(--ok); }
+.bt-fb.warn { border-left-color: var(--warn); }
+.bt-fb.bad { border-left-color: var(--bad); }
+.bt-fb.bad > b { color: var(--bad); }
+.bt button.ie-link { background: none; border: 0; padding: 4px 0; font: inherit; font-size: var(--fs-sm); cursor: pointer; text-decoration: underline; color: var(--fg-2); }
+.bt-act { margin-top: 8px; gap: 6px; }
+.bt-foot { gap: 8px; flex-wrap: wrap; align-items: center; }
+.bt-done p { margin: 0 0 10px; }
+.bt-diem { font-size: 1.35rem; font-variant-numeric: tabular-nums; margin-right: 4px; }
+.bt-track { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
+.bt-track audio { flex: 1 1 220px; min-width: 0; max-width: 100%; height: 36px; }
+.bt-track select.input { width: auto; max-width: 220px; }
+.bt-tay summary { cursor: pointer; }
+.bt-tay .row { margin-top: 6px; }
+
+@container (min-width: 720px) {
+  .bt-body { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+  .bt-left { border-bottom: 0; border-right: 1px solid var(--border); position: sticky; top: 60px; align-self: start; }
+  .bt-img { max-height: calc(100vh - 170px); }
+  .bt-img iframe { height: calc(100vh - 180px); }
+  .bt.is-ngang:not(.is-full) .bt-body { grid-template-columns: minmax(0, 1fr); }
+  .bt.is-ngang:not(.is-full) .bt-left { position: static; border-right: 0; border-bottom: 1px solid var(--border); }
+  /* Ô gõ ngắn đứng cạnh câu hỏi cho đỡ phải cuộn */
+  .bt-it.is-text { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: start; }
+  .bt-it.is-text .bt-q { padding-top: 7px; }
+}
+
+/* Mở rộng: phủ cả màn hình, hai cột cuộn riêng */
+.bt-khoa { overflow: hidden; }
+.bt-khoa .fb-fab { display: none; }
+.bt.is-full { position: fixed; inset: 0; z-index: 90; border: 0; border-radius: 0; display: flex; flex-direction: column; }
+.bt.is-full .bt-body { flex: 1; min-height: 0; overflow: auto; }
+@container (min-width: 720px) {
+  .bt.is-full .bt-body { overflow: hidden; grid-template-rows: minmax(0, 1fr); }
+  .bt.is-full .bt-left { position: static; align-self: stretch; display: flex; flex-direction: column; min-height: 0; }
+  .bt.is-full .bt-img { flex: 1; max-height: none; min-height: 0; }
+  .bt.is-full .bt-right { overflow: auto; padding: 16px 20px 40px; }
+}
+
+/* Ngón tay: nút trang và nút chữ to hơn; ảnh trang thấp lại để còn chỗ vuốt xuống ô trả lời */
+@media (pointer: coarse) {
+  .bt-pg { min-width: 44px; height: 42px; }
+  .bt-o { min-height: 42px; }
+  .bt button.ie-link { padding: 10px 4px; }
+}
+@container (max-width: 719.98px) {
+  .bt:not(.is-full) .bt-img { max-height: 48vh; }
+}
+
+/* Trong trang bài học khối này đã có khung riêng: bỏ khung ngoài của dòng sách cho rộng chỗ */
+.ie-off-row.ie-pick:has(> bt-bai[auto]) { padding: 4px 0 8px; border: 0; background: none; }

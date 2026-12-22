@@ -808,6 +808,8 @@
       sOne: Array.isArray(r.sOne) ? r.sOne.filter(x => x && x.id && x.q && Array.isArray(x.tries)).slice(-120) : [],
       // Khổ luyện 20/12: nguồn đã lấy từ B2–C1 vào sổ { 'a:<bài L/R>' | 'o:<lượt đề tự soạn>' | 'r:<lượt luyện đọc>' | 'w:<bài>' | 's:<bài>': { t, n, tagged, album, err } }
       deWords: obj(r.deWords),
+      // 22/12: bài tập trong sách và đề mẫu làm ngay tại bước học { 'og:9' | 'mau:<mã>': { [trang]: { t, v, day, ans, over, open, g, skip, ok, n, done, xp } } }
+      exRuns: obj(r.exRuns),
     };
   }
   // 22/12: vài đề sách chia câu khác 1–13/14–26/27–40 (ví dụ Passage 2 là 14–27). Đề đó mang secQ [[từ, đến], ...] đủ mọi phần,
@@ -2091,6 +2093,248 @@
     const next = srsRecord(base, q, k);
     if (base) { next.prev = Object.assign({}, base); delete next.prev.prev; }
     return Object.assign({}, st, { units: Object.assign({}, st.units, { [key]: next }) });
+  }
+  // ---------------- Bài tập trong sách và đề mẫu, làm và chấm ngay tại bước học (22/12) ----------------
+  // Ảnh trang đề do server cắt từ PDF; câu hỏi và đáp án do AI đọc từ chính trang đó và trang đáp án (task ielts_book_ex), mỗi lượt vài trang.
+  // Một khối (block) là một bài: { page, no, do_vi, track, kind, options, items: [{ n, q, a: [đáp án], src: 'key'|'ai'|'', note_vi, options, kind }] }
+  const BT_PART = 3;        // số trang tối đa AI đọc một lượt (4 trang dày chữ mất hơn 3 phút, đo 22/12)
+  const BT_KEEP_ANS = 60;   // giữ câu đã gõ của 60 trang gần nhất, trang cũ hơn chỉ giữ điểm
+  const btText = (x, max) => String(x === null || x === undefined ? '' : x).replace(/[ \t]+/g, ' ').trim().slice(0, max);
+  function btOptions(list) {
+    const out = [];
+    (Array.isArray(list) ? list : []).slice(0, 40).forEach(o => { const s = btText(o, 160).replace(/\n+/g, ' '); if (s && !out.includes(s)) out.push(s); });
+    return out;
+  }
+  // Đáp án "B", "b.", "B hotels", "A and C" → các lựa chọn tương ứng; không khớp hẳn với lựa chọn thì trả null (cho gõ)
+  const BT_LABEL = /^([a-z]|[ivx]+|\d{1,2})$/i;
+  function btOptionsOf(ans, options) {
+    const one = s => {
+      const raw = String(s).trim(), a = ieltsNorm(raw).replace(/^\((.+)\)$/, '$1');
+      return options.find(o => o === raw) || (a && (options.find(o => ieltsNorm(o) === a) || options.find(o => IELTS_SHORT[a] && ieltsNorm(o) === IELTS_SHORT[a]))) || '';
+    };
+    const whole = one(ans);
+    if (whole) return [whole];
+    const many = String(ans).split(/\s*(?:,|;|&|\band\b)\s*/i).filter(Boolean).map(one);
+    if (many.length > 1 && many.every(Boolean)) return many;
+    // "c/g", "A or C": hai đáp án đều đúng, chọn một là được
+    const any = String(ans).split(/\s*(?:\/|\bor\b)\s*/i).filter(Boolean).map(one);
+    if (any.length > 1 && any.every(Boolean)) return Object.assign(Array.from(new Set(any)), { alt: true });
+    // "iv. Cats", "B hotels": chỉ khi các lựa chọn là nhãn chữ cái hoặc số, để đáp án "a few" không thành mạo từ "a"
+    const m = options.every(o => BT_LABEL.test(o)) && ieltsNorm(ans).match(/^([a-z]|[ivx]+|\d{1,2})[.):\s]\s*(?!(?:and|or)\b|[/,&])/);
+    const lab = m && options.find(o => ieltsNorm(o) === m[1]);
+    return lab ? [lab] : null;
+  }
+  function btCleanBlocks(list, pages) {
+    const np = Math.max(1, Math.round(Number(pages)) || 1);
+    const out = [];
+    let last = 1;
+    (Array.isArray(list) ? list : []).slice(0, 80).forEach(b => {
+      if (!b || typeof b !== 'object') return;
+      const pg = Math.round(Number(b.page));
+      if (pg >= 1 && pg <= np) last = pg;
+      const kind = ['choice', 'text', 'open'].includes(b.kind) ? b.kind : 'text';
+      const options = btOptions(b.options);
+      const items = (Array.isArray(b.items) ? b.items : []).slice(0, 60).map((x, i) => {
+        if (!x || typeof x !== 'object') return null;
+        const own = btOptions(x.options);
+        const opts = own.length > 1 ? own : options;
+        let raw = (Array.isArray(x.a) ? x.a : [x.a]).filter(v => typeof v === 'string' || typeof v === 'number').map(v => btText(v, 1500)).filter(Boolean).slice(0, 8);
+        let k = ['choice', 'text', 'open'].includes(x.kind) ? x.kind : kind, alt = false;   // câu có thể khác kiểu với cả bài (ô T/F đi kèm ô sửa câu)
+        if (k === 'choice') {
+          const hit = raw.map(v => btOptionsOf(v, opts));
+          // Thiếu lựa chọn, hoặc đáp án của sách không nằm trong các lựa chọn: cho gõ, đừng bắt chọn trong danh sách sai
+          if (opts.length < 2 || hit.some(v => !v)) k = 'text'; else { alt = !!x.alt || hit.some(v => v.alt); raw = Array.from(new Set([].concat(...hit))); }
+        }
+        if (k === 'text' && raw.length > 1) raw = [raw.join(' / ')];
+        // Đáp án dài cả câu thì khó trùng từng chữ: để AI chấm theo ý (câu trùng khớp vẫn được tính đúng ngay)
+        if (k === 'text' && raw.length && raw[0].split(/\s\/\s/).every(v => v.trim().split(/\s+/).length >= 6)) k = 'open';
+        if (k === 'open' && raw.length > 1) raw = [raw.join('\n')];
+        const item = { n: btText(x.n, 12) || String(i + 1), q: btText(x.q, 400), a: raw, src: raw.length ? (x.src === 'key' ? 'key' : 'ai') : '', note_vi: btText(x.note_vi, 500) };
+        if (k === 'choice' && own.length > 1) item.options = own;
+        if (k === 'choice' && !item.options && kind !== 'choice') item.options = opts.slice();
+        if (alt && raw.length > 1) item.alt = 1;
+        if (k !== kind) item.kind = k;
+        if (k === 'text' && btText(x.any, 12)) item.any = btText(x.any, 12);   // các ô cùng nhãn: điền theo thứ tự nào cũng được
+        return item;
+      }).filter(Boolean);
+      if (!items.length) return;
+      // Bài sửa câu: chỗ "không cần sửa" và mọi chỗ sửa dùng chung ô viết dài, để nhìn kiểu ô không đoán ra câu nào sai
+      const kd = x => x.kind || kind;
+      if (items.some(x => kd(x) === 'open') && items.some(x => kd(x) !== 'choice' && btNone(x.a[0]))) items.forEach(x => { if (kd(x) !== 'text') return; if (kind === 'open') delete x.kind; else x.kind = 'open'; });
+      out.push({ page: last, no: btText(b.no, 40), do_vi: btText(b.do_vi, 400), track: btText(b.track, 24), kind, options: kind === 'choice' ? options : [], items });
+    });
+    return out;
+  }
+  const btKindOf = (block, item) => (item && item.kind) || block.kind;
+  // Unit chứa trang này của file này → { id, bk, u } hoặc null
+  function btFindUnit(bookUnits, pdf, page) {
+    const p = Math.round(Number(page)) || 0;
+    const bk = (Array.isArray(bookUnits) ? bookUnits : []).find(b => b && b.pdf === pdf);
+    const u = bk && (bk.units || []).find(x => x.to && x.page <= p && p <= x.to);
+    return u ? { id: ieltsUnitId(bk.key, u.n), bk, u } : null;
+  }
+  // Chia trang thành các lượt đọc đều nhau, tối đa BT_PART trang: 45–48 → [[45,46],[47,48]]; 10–18 → [[10,12],[13,15],[16,18]]
+  function btParts(from, to) {
+    const a = Math.round(Number(from)) || 1, b = Math.max(a, Math.round(Number(to)) || a), len = b - a + 1;
+    const n = Math.ceil(len / BT_PART), out = [];
+    for (let i = 0, at = a; i < n; i++) { const size = Math.floor(len / n) + (i < len % n ? 1 : 0); out.push([at, at + size - 1]); at += size; }
+    return out;
+  }
+  const btCacheKey = (id, part) => 'ex#' + id + '#' + part[0] + '-' + part[1];
+  const btMauId = rel => 'mau:' + hashStr(String(rel || ''));
+  // Số track in trong sách ("5", "CD1 01", "A26", "2.13") → file audio. cd: số đĩa của unit khi sách chỉ in số track.
+  function btTrack(track, audios, cd) {
+    const t = String(track || '').toUpperCase().replace(/TRACKS?/g, ' ').trim();
+    if (!t || !/\d/.test(t)) return '';
+    const list = Array.isArray(audios) ? audios : [];
+    const file = r => String(r).split('/').pop().replace(/\.[a-z0-9]+$/i, '').toUpperCase();
+    const num = s => { const m = String(s).match(/(\d+)(?!.*\d)/); return m ? Number(m[1]) : NaN; };
+    const cdM = t.match(/CD\s*-?\s*(\d)/), rest = cdM ? t.replace(cdM[0], ' ') : t;
+    const dot = !cdM && rest.match(/(\d+)\.(\d+)/);   // "2.13": track 13 của đĩa 2
+    const disc = cdM ? Number(cdM[1]) : dot ? Number(dot[1]) : Number(cd) || 0;
+    const letter = (rest.match(/^\s*([A-E])\s*\d/) || [])[1] || '';
+    const n = dot ? Number(dot[2]) : num((rest.match(/\d+/) || [''])[0]);
+    if (!Number.isFinite(n)) return '';
+    const discOf = r => { const m = String(r).toUpperCase().match(/CD\s*-?\s*(\d)/) || file(r).match(/(\d+)\.\d+$/); return m ? Number(m[1]) : 0; };
+    const fits = list.filter(r => num(file(r)) === n && (!letter || file(r).startsWith(letter)) && (!disc || !discOf(r) || discOf(r) === disc));
+    // Nhiều file cùng số mà không biết chắc đĩa nào thì để người học tự chọn, đừng mở nhầm bài nghe
+    const sure = fits.length > 1 && disc ? fits.filter(r => discOf(r) === disc) : fits;
+    return sure.length === 1 ? sure[0] : '';
+  }
+  // Câu viết lại, cụm từ: bỏ qua dấu câu, gạch nối và dạng viết tắt (don't = do not) khi so với đáp án sách.
+  // Dấu giữa hai chữ số thì giữ vì đổi nghĩa: 1.5 khác 15, 3-5 khác 3.5. "he's" có thể là he is hoặc he has nên trả nhiều dạng.
+  const BT_NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+  const BT_TENS = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+  const BT_MONTH = /\b(?:january|february|march|april|may|june|july|august|september|october|november|december)\b/;
+  // "six weeks" = "6 weeks", "twenty-one" = "21"; ngày: "3rd May" = "3 May" = "May 3"
+  function btNums(s) {
+    let t = s.replace(/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:[\s-]+(one|two|three|four|five|six|seven|eight|nine))?\b/g, (m, a, b) => String(BT_TENS[a] + (b ? BT_NUM.indexOf(b) : 0)))
+      .replace(/\b[a-z]+\b/g, w => { const i = BT_NUM.indexOf(w); return i < 0 ? w : String(i); });
+    if (BT_MONTH.test(t)) t = t.replace(/\b(\d{1,2})(?:st|nd|rd|th)\b/g, '$1').replace(/^(?:the )?(\d{1,2})(?: of)? ([a-z]+)\b/, (m, d, w) => (BT_MONTH.test(w) ? w + ' ' + d : m));
+    return t;
+  }
+  // Dấu / giữa hai số của ngày (3/5) hay phân số (1/2) không phải dấu ngăn các đáp án
+  const btSlash = s => String(s === null || s === undefined ? '' : s).replace(/(^|[^\d./:,])(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?(?![\d./:,]*\d)/g, (m, a, x, y, z) => (Number(x) <= 31 && Number(y) <= 31 && (Number(x) <= 12 || Number(y) <= 12) ? a + x + 'zz' + y + (z ? 'zz' + z : '') : m));
+  function btLoose(s) {
+    const base = ieltsNorm(s).replace(/[–—−]/g, '-').replace(/(\d)[.:](?=\d)/g, '$1·').replace(/(\d)-(?=\d)/g, '$1~').replace(/(^|\s)-(?=\d)/g, '$1~')
+      .replace(/\bcan't\b|\bcannot\b/g, 'can not').replace(/\bwon't\b/g, 'will not').replace(/n't\b/g, ' not').replace(/'re\b/g, ' are').replace(/'ll\b/g, ' will').replace(/'ve\b/g, ' have').replace(/\bi'm\b/g, 'i am');
+    let out = [base];
+    [[/\b(it|he|she|that|there|what|who|where)'s\b/g, ['is', 'has']], [/\b(i|you|he|she|it|we|they|there|who)'d\b/g, ['would', 'had']]].forEach(([re, vs]) => {
+      out = [].concat(...out.map(x => (x.search(re) < 0 ? [x] : vs.map(v => x.replace(re, '$1 ' + v)))));
+    });
+    return out.map(x => btNums(x.replace(/[.,;:!?"()-]/g, ' ').replace(/\s+/g, ' ').trim())).filter(Boolean);
+  }
+  // "(the / a) river" → "river", "the river", "a river" (dấu / trong ngoặc là các cách điền của riêng chỗ đó)
+  function btKeys(key) {
+    let out = [String(key === null || key === undefined ? '' : key)];
+    for (let i = 0; i < 3 && out.some(k => /\([^()]*\/[^()]*\)/.test(k)); i++) out = [].concat(...out.map(k => { const m = k.match(/\(([^()]*\/[^()]*)\)/); return m ? [''].concat(m[1].split('/')).map(v => k.replace(m[0], v.trim())) : [k]; })).slice(0, 24);
+    return out;
+  }
+  // Đáp án là một danh sách ("run, jump"): viết theo thứ tự nào, ngăn bằng dấu phẩy, "and" hay "/" cũng được, miễn đủ và không thừa
+  function btListOk(given, key) {
+    const ks = String(key).split(/\s*[,;]\s+(?:and\s+)?/).filter(Boolean);
+    if (ks.length < 2 || ks.some(k => k.split(/\s+/).length > 4)) return false;
+    const gs = String(given).split(/\s*[,;/&\n]\s*(?:and\s+)?|\s+and\s+/i).filter(x => x.trim());
+    if (gs.length !== ks.length) return false;
+    const left = ks.slice();
+    return gs.every(g => { const i = left.findIndex(k => btTextOk(g, k)); if (i < 0) return false; left.splice(i, 1); return true; });
+  }
+  // Chỗ không phải điền hay sửa gì: "–", "no article", "(no correction needed)". Để trống hay ghi "không sửa" đều đúng.
+  const BT_NONE = /^\(?(?:[–—-]|ø|no (?:article|preposition|correction(?: needed)?|change(?: needed)?))\)?$/i;
+  const btNone = key => String(key === null || key === undefined ? '' : key).split(/\s\/\s/).some(x => BT_NONE.test(x.trim()));
+  function btTextOk(given0, key0) {
+    const given = btSlash(given0), key = btSlash(key0);
+    const g0 = ieltsNorm(given).replace(/[–—−]/g, '-');
+    if (!g0) return false;
+    if (btNone(key) && (BT_NONE.test(g0) || /^(?:no|none|ok|correct|true|t|đúng|không(?: cần)? sửa|không)$/.test(g0))) return true;
+    if (btListOk(given, key)) return true;
+    const g = btLoose(given), tight = x => x.replace(/\s+/g, '');
+    return btKeys(String(key === null || key === undefined ? '' : key).replace(/[–—−]/g, '-')).some(k => {
+      if (ieltsNorm(k) === g0 || ieltsAnswerOk(g0, k)) return true;
+      // Mã số, giờ, số đo viết liền hay cách đều được: AB123 = AB 123, 3.5m = 3.5 m
+      return ieltsKeyVariants(k).concat(k).some(v => btLoose(v).some(x => g.some(y => x === y || (/\d/.test(x) && tight(x) === tight(y)))));
+    });
+  }
+  const btBlank = v => (Array.isArray(v) ? !v.length : !String(v === null || v === undefined ? '' : v).trim());
+  // Chấm một câu: true/false; null khi là câu mở hoặc câu không có đáp án
+  function btItemOk(block, item, given) {
+    const k = btKindOf(block, item);
+    if (!item.a.length) return null;
+    if (k !== 'choice' && btNone(item.a[0]) && (btBlank(given) || btTextOk(given, item.a[0]))) return true;
+    if (k === 'open') return null;
+    if (btBlank(given)) return false;
+    if (k === 'choice') {
+      const g = (Array.isArray(given) ? given : [given]).map(String);
+      if (item.alt) return g.every(x => item.a.includes(x));   // một trong các đáp án là đủ
+      return g.length === item.a.length && item.a.every(x => g.includes(x));
+    }
+    return btTextOk(Array.isArray(given) ? given.join(' ') : given, item.a[0]);
+  }
+  // Điểm của một trang: chỉ tính các bài đã chấm (rec.g), không tính bài bỏ qua (rec.skip).
+  // rec: { ans: { 'bài.câu': trả lời }, over: { 'bài.câu': 1|0 } người học tự sửa kết quả, open: { 'bài.câu': { v: 'dung'|'gan'|'sai' } }, g: [bài], skip: [bài] }
+  function btScore(blocks, rec) {
+    const r = rec || {}, ans = r.ans || {}, over = r.over || {}, open = r.open || {};
+    const g = new Set(r.g || []), skip = new Set(r.skip || []);
+    const per = {};
+    let ok = 0, n = 0;
+    (blocks || []).forEach((b, i) => {
+      if (!g.has(i)) return;
+      const used = {};
+      b.items.forEach((x, j) => {
+        const k = i + '.' + j;
+        let v = btItemOk(b, x, ans[k]);
+        // Hai ô "điền theo thứ tự nào cũng được": gõ cùng một từ ở cả hai thì chỉ đúng một ô
+        if (v === true && x.any) { const u = x.any + '|' + (btLoose(ans[k])[0] || ''); if (used[u]) v = false; used[u] = 1; }
+        if (v === null && btKindOf(b, x) === 'open') v = btBlank(ans[k]) ? false : open[k] && open[k].v ? (open[k].v === 'dung' ? true : open[k].v === 'gan' ? 0.5 : false) : null;
+        if (over[k] === 1) v = true; else if (over[k] === 0) v = false;
+        per[k] = v;
+        if (v === null) return;
+        n++;
+        ok += v === true ? 1 : Number(v) || 0;
+      });
+    });
+    const left = (blocks || []).map((b, i) => i).filter(i => !g.has(i) && !skip.has(i));
+    return { per, ok, n, left, done: !left.length };
+  }
+  const btPct = s => (s && s.n ? Math.round((100 * s.ok) / s.n) : 0);
+  // Mức vào hộp ôn theo phần câu đúng, cùng thang với ba nút tự chấm. Không có câu nào tính được thì 0 (để người học tự chọn).
+  function btQuality(ok, n) { return !(n > 0) ? 0 : ok / n >= 0.85 ? 5 : ok / n >= 0.6 ? 3 : 1; }
+  // Lưu một trang của một bài; tự bỏ câu trả lời của các trang cũ khi đã quá BT_KEEP_ANS trang
+  function btSave(ielts, id, page, rec) {
+    const st = normalizeIelts(ielts);
+    const key = String(id || ''), p = Math.round(Number(page)) || 0;
+    if (!/^[a-z]+:\d{1,12}$/i.test(key) || !(p >= 1)) return st;
+    const runs = Object.assign({}, st.exRuns);
+    runs[key] = Object.assign({}, runs[key]);
+    if (rec) runs[key][p] = rec; else delete runs[key][p];
+    if (!Object.keys(runs[key]).length) delete runs[key];
+    const all = [];
+    Object.keys(runs).forEach(k => Object.keys(runs[k]).forEach(q => { if (runs[k][q] && runs[k][q].ans) all.push([k, q, Number(runs[k][q].t) || 0]); }));
+    all.sort((a, b) => b[2] - a[2]).slice(BT_KEEP_ANS).forEach(([k, q]) => {
+      const { t, day, ok, n, done, xp } = runs[k][q];
+      runs[k] = Object.assign({}, runs[k]);
+      if (done) runs[k][q] = { t, day, ok, n, done, xp }; else delete runs[k][q];
+      if (!Object.keys(runs[k]).length) delete runs[k];
+    });
+    return Object.assign({}, st, { exRuns: runs });
+  }
+  // Cả unit: pagesWith là các trang có bài tập (chỉ biết đủ khi AI đã đọc hết các lượt)
+  function btUnitSum(run, pagesWith) {
+    const r = run || {}, ps = pagesWith || [];
+    const done = ps.filter(p => r[p] && r[p].done);
+    return { pages: ps.length, done: done.length, all: ps.length > 0 && done.length === ps.length, ok: done.reduce((s, p) => s + (Number(r[p].ok) || 0), 0), n: done.reduce((s, p) => s + (Number(r[p].n) || 0), 0) };
+  }
+  // Câu mở gửi AI chấm theo từng mẻ, để prompt không quá dài
+  function btOpenBatches(items) {
+    const out = [];
+    let cur = [], len = 0;
+    (items || []).forEach(x => {
+      const l = String(x.user || '').length + String(x.key || '').length + String(x.q || '').length;
+      if (cur.length && (cur.length >= 12 || len + l > 9000)) { out.push(cur); cur = []; len = 0; }
+      cur.push(x); len += l;
+    });
+    if (cur.length) out.push(cur);
+    return out;
   }
   function ieltsUnitReviewList(ielts, bookUnits, today) {
     const st = normalizeIelts(ielts);
@@ -15287,6 +15531,7 @@
     ieltsTestNumOf, ieltsCanonTest, ieltsKeyPages, ieltsPrintOffset, ieltsCamFiles, ieltsAutoLibrary, ieltsAttemptSections, ieltsDoneSections,
     ieltsPracticeTests, ieltsPracticeQueue, ieltsBaselinePick, ieltsPoolStats, ieltsTrackLabel, IELTS_LR_DOSE, ieltsLRDose, ieltsLRDoseText, ieltsAudioUse, ieltsBookRef, ieltsBookWSList, ieltsBookWSNext, ieltsBookWSPick, ieltsFigEntry, ieltsBookWType, ieltsBookWPlan, ieltsGuideFrames, ieltsGuideFresh, ieltsWSPlanHref, ieltsOfficialSamples, ieltsToggleOfficialDone, ieltsOfficialProgress, ieltsOfficialIsDone, ieltsDupRels, ieltsKeyNotes, ieltsManifestTests, ieltsOfficialAudioSid,
     IELTS_SHELF_AREAS, IELTS_SHELF_ROLE, ieltsShelf, ieltsShelfSetPage,
+    BT_PART, BT_KEEP_ANS, btCleanBlocks, btKindOf, btFindUnit, btParts, btCacheKey, btMauId, btTrack, btTextOk, btBlank, btItemOk, btScore, btPct, btQuality, btSave, btUnitSum, btOpenBatches,
     IELTS_UNIT_RATES, ieltsUnitId, ieltsUnitHref, ieltsUnitFind, ieltsUnitGuide, ieltsBookShort, ieltsGuideName, ieltsGuidePick, ieltsOfficialTopic, ieltsOfficialSets, ieltsUnitRecord, ieltsUnitReviewList, ieltsUnitStats, ieltsUnitBoxes, ieltsAttemptBand, ieltsRecordAttempt, ieltsSetCause, ieltsStats, ieltsReadiness, ieltsNextSkill, ieltsReviewId, ieltsReviewList, ieltsReviewRecord, ieltsReviewBoxes,
     BOX_DAYS, IVL_LADDER, KNOWN_PASS_IVL, dueSplit, VOCAB_MIN_DEFAULT, KNOWN_CHECK_CAP, addRecallTally, recallRate, expectedReviews, vocabBudgetPlan, vocabPlanFor, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, ALBUM_TITLE_RULES, albumTitle, levelMixLabel, wordLevelLabel, TECH_ALBUM_KEY, VOCAB_SCOPES, isTechWord, wordMatchesAlbum, normVocabScope, isTechScope, isNewWord, isLearnedWord, learnedWords, isNotNeededWord, isPendingNewWord, techOrderFromAlbums, newWordsList, notNeededList, vocabPool, isDue, dueList, review, setWordBox, wordBoxFilter, pageList, dictationOutcome, dictationQueue, dictationQueueForScope, dictationKeyAction, vocabStats, vocabStatsForScope, pickWords, pickWordsForScope, localMcq, hardWords, hardWordsForScope, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, encodeWav16, CARD_STALE_DAYS, cardStale,
     SPACES, SPACE_LABEL, SPACE_PAGE, CAREER_ROUTES, IELTS_ROUTES, normSpace, routeSpace, planStepSpace, filterPlanBySpace,

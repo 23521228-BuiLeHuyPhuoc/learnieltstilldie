@@ -1400,6 +1400,80 @@ Set "found" to false ONLY if the ${sk} questions of that test are not in the fil
       return { types, ranges: Core.ieltsRangesFromTypes(types), count };
     },
   },
+  // ----- 22/12: bài tập in trong unit sách và đề mẫu chính thức, để web hiện ô trả lời cạnh ảnh trang và chấm tại chỗ.
+  // Đáp án lấy từ trang đáp án của chính sách (src "key"); sách không in thì AI tự giải (src "ai", web ghi rõ là chưa chắc).
+  // Kết quả chỉ lưu ở data/user (ielts-book-ex.json), không lên git. -----
+  ielts_book_ex: {
+    tier: 'strong',
+    serverOnly: true,
+    toolsOk: true,
+    prompt: ({ file, name, pages, keyPages }) => {
+      const f = safePdfFile(file);
+      const n = Math.max(1, Math.min(12, Number(pages) || 1));
+      const k = Math.max(0, Math.min(18, Number(keyPages) || 0));
+      return `Open and read ONLY the PDF file "${f}" in the current folder. Do not read any other file, do not run commands, do not browse the web.
+It is part of an English / IELTS study book${name ? ' (' + String(name).replace(/["\n]/g, ' ').slice(0, 120) + ')' : ''}. Pages 1-${n} are lesson pages with exercises.${k ? ` Pages ${n + 1}-${n + k} are from the answer key or recording scripts at the back; they also contain answers to OTHER units, so match by unit title and exercise number.` : ' There is no answer key page: work out the answers yourself from the lesson pages.'}
+The learner sees the picture of each lesson page and types answers in boxes beside it. List EVERY exercise printed on pages 1-${n}, in reading order, so that a program can draw the boxes and mark them.
+For each exercise give:
+- "page": the PDF page (1-${n}) where its questions are printed.
+- "no": its label as printed ("1.1", "Exercise 3", "Questions 1-6"); add the section name if the same label appears twice on a page ("Reading 3"). If an exercise continues on the next page, return one entry per page with the same "no", each holding only the items printed on that page.
+- "do_vi": one short Vietnamese sentence telling what to do (keep limits such as NO MORE THAN TWO WORDS in English).
+- "track": the audio track printed beside the exercise, exactly as printed ("5", "CD1 01"). If it says to listen again, repeat the earlier track. "" if there is no audio.
+- "kind": "choice" = pick from fixed options (letters, headings i-x, TRUE/FALSE/NOT GIVEN, words in a box, columns of a table, underlined alternatives); "text" = type a word, number, phrase or corrected sentence that has a definite answer; "open" = a free answer in the learner's own words, where several answers can be right.
+- "options": only for "choice": the labels to pick from, exactly as printed. If the options are lettered or numbered, give only the letters or numbers ("A", "B", "iv"). If the options differ from question to question, put them in each item's own "options" instead. An item may also have its own "kind" when it differs from the exercise.
+- "items": one entry for EVERY question or gap, in order: {"n": printed number or letter ("7a", "7b" when one question has two gaps), "q": a cue of at most 12 words copied from the question ("open": the full question, at most 40 words), "a": [answers], "src": "key" | "ai" | "", "note_vi": string, "options": [] }
+Rules for "a":
+- "choice": only strings from the options; more than one string only if the question asks for more than one. If the key accepts either of two options for one question, give one string: "c / g".
+- "text": exactly one string; separate alternatives with " / " and put optional words in round brackets, as answer keys do. If the key says that some gaps can be filled in either / any order, give each of those gaps the same list of alternatives and the same short "any" label ("any": "1"); leave "any" out everywhere else. For find-the-mistake items give both the shortest correction and the corrected phrase: "in / interested in the". Where nothing should be written (no article, nothing to correct), use "–".
+- "open": one suggested answer, or [] if answers are personal.
+- Take answers from the answer key whenever it has them ("src": "key"). If the key does not have an answer but it can be worked out from the pages, solve it and set "src": "ai". For a listening question with no key and no script, use "a": [] and "src": "".
+- "note_vi": a short Vietnamese translation of the explanation printed in the key for that question; "" if the key prints none. Never add your own explanation.
+Turn tasks that ask to underline, circle, highlight, match with lines, tick or complete a table into "choice" or "text" (one item per word, row or gap). True/false tasks that also ask for a correction: give two items for EVERY statement: "1" with "kind": "choice" and its own options ["True", "False"], then "1 (sửa)" with "kind": "text" and the corrected statement, or "–" if the statement is true. Never merge the answers for several speakers, texts or people into one item. Leave out examples already answered in the book, tasks that only ask learners to record themselves or compare recordings, and tasks with nothing to answer (read, discuss with a partner, listen and check, compare answers).
+Never invent an exercise. If pages 1-${n} have no exercise at all, return an empty list.
+Reply with ONLY valid JSON (no markdown fences, no extra text):
+{"exercises": [{"page": 1, "no": "...", "do_vi": "...", "track": "", "kind": "choice", "options": ["A", "B"], "items": [{"n": "1", "q": "...", "a": ["A"], "src": "key", "note_vi": ""}]}]}`;
+    },
+    validate: (out, input) => {
+      need(out && typeof out === 'object', 'Kết quả đọc bài tập không hợp lệ');
+      need(Array.isArray(out.exercises), 'Thiếu danh sách bài tập');
+      // AI ghi số trang in trong sách thay vì số trang của file: hỏi lại, đừng dồn mọi bài về trang 1
+      const np = Number(input && input.pages) || 1, pg = out.exercises.map(x => Number(x && x.page)).filter(x => x > 0);
+      need(!pg.length || pg.some(x => x <= np), '"page" phải là số trang trong file, từ 1 đến ' + np);
+      const blocks = Core.btCleanBlocks(out.exercises, Number(input && input.pages) || 1);
+      need(blocks.length || !out.exercises.length, 'Không dựng được ô trả lời từ kết quả đọc');
+      return { blocks, count: blocks.reduce((s, b) => s + b.items.length, 0) };
+    },
+  },
+  // Chấm câu trả lời tự do của bài tập trong sách: so với gợi ý của sách (nếu có), chấp nhận cách diễn đạt khác cùng ý
+  ielts_ex_open: {
+    tier: 'fast',
+    prompt: ({ name, no, task, items }) => {
+      const list = arr(items).slice(0, 20).map((x, i) => `${i + 1}. Question: ${String(x.q || '').slice(0, 300) || '(see the task)'}
+   Suggested answer: ${String(x.key || '').slice(0, 1500) || '(none printed: any sensible answer is fine)'}
+   Learner's answer: """${String(x.user || '').slice(0, 5000)}"""`).join('\n');
+      return `${HEAD}
+You are a kind, precise English teacher marking free answers of a Vietnamese learner who is preparing for IELTS Academic (target band 7.0+).
+Lesson: ${String(name || 'IELTS').slice(0, 160)}. Exercise ${String(no || '').slice(0, 40)}: ${String(task || '').slice(0, 300)}
+You cannot see the book page. Mark only what you can judge from the question, the suggested answer and the learner's answer.
+${list}
+For every numbered answer return:
+- "v": "dung" if it answers the question with the same key idea as the suggested answer (or sensibly, when there is none); "gan" if the idea is partly right or important information is missing; "sai" if it is wrong or off the point. Different wording is fine. Grammar slips alone never make it "sai".
+- "fix": the learner's answer in correct, natural English, changing as little as possible and keeping their meaning. When the content itself is wrong or incomplete compared with the suggested answer, also put the right content in, so that the sentence is a correct answer (never polish a wrong fact). If it is already correct, repeat it unchanged.
+- "note_vi": 1-2 short Vietnamese sentences: what is missing or wrong in the idea, then the most important language error, quoting the words. If all is fine, say so briefly.
+Return {"items": [{"i": 1, "v": "dung", "fix": "...", "note_vi": "..."}]} with exactly ${arr(items).slice(0, 20).length} items.`;
+    },
+    validate: (out, input) => {
+      const want = arr(input && input.items).slice(0, 20);
+      const got = Array.isArray(out && out.items) ? out.items : [];
+      const zero = got.some(y => y && y.i !== undefined && Number(y.i) === 0) ? 0 : 1;   // có lúc AI đánh số từ 0
+      const items = want.map((x, i) => {
+        const r = got.find(y => y && y.i !== undefined && Number(y.i) === i + zero) || (got.length === want.length ? got[i] : null);
+        need(r && ['dung', 'gan', 'sai'].includes(r.v) && isStr(r.note_vi), 'Thiếu kết quả chấm câu ' + (i + 1));
+        return { v: r.v, fix: isStr(r.fix) ? r.fix.trim().slice(0, 2000) : String(x.user || ''), note_vi: r.note_vi.trim().slice(0, 600) };
+      });
+      return { items };
+    },
+  },
   // ----- Khổ luyện 20/12: chữ đáng học trong passage Reading / transcript Listening của đề sách người học tự có.
   // AI chỉ gợi ý chữ và chép câu gốc; cấp B2/C1 do web tra bảng cấp của kho từ (CEFR-J, Oxford 5000, Octanove), không theo AI.
   // Kết quả chỉ lưu ở data/user (ielts-book-words.json), không lên git. -----
