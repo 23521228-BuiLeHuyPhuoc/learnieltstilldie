@@ -3509,8 +3509,9 @@
         const g = gap(x, parts.find(t => t.includes(mark)).replace(mark, '____'), limit);
         if (g && !list.some(h => rNorm(h.ans) === rNorm(g.ans))) list.push(Object.assign({ type: 'diagram', n }, g));
       });
-      // Chỗ trống bị loại thì hiện đáp án luôn trên hình; đáp án đó không có thì hình hỏng
-      const shown = parts.map(t => t.replace(/\[(\d+)\]/, (m, k) => { if (list.some(h => h.n === Number(k))) return m; const x = arrOf(d.gaps).find(y => Number(y && y.n) === Number(k)); return str(x && x.answer) || '[?]'; }));
+      // Chỗ trống bị loại thì hiện đáp án luôn trên hình, nhưng chỉ khi câu chứng cứ có đúng chữ đó. Không thì hình ghi sai nên bỏ cả bài.
+      const proven = x => { const a = str(x && x.answer).replace(/[.;:,]+$/, ''); return a && ieltsRFindSents(sents, x.evidence).some(i => has(sents[i], a)) ? a : ''; };
+      const shown = parts.map(t => t.replace(/\[(\d+)\]/, (m, k) => { if (list.some(h => h.n === Number(k))) return m; const x = arrOf(d.gaps).find(y => Number(y && y.n) === Number(k)); return proven(x) || '[?]'; }));
       if (shown.some(t => t.includes('[?]'))) return null;
       return out(list.sort((a, b) => a.n - b.n), 'd', { diagram: { kind: d.kind === 'system' ? 'system' : 'layers', title: str(d.title), parts: shown, limit } });
     }
