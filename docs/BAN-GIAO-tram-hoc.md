@@ -3542,3 +3542,43 @@ Sửa `js/` và `server/server.js`. Phần `js/` chỉ cần F5; phần kho so�
 - Vá lỗi `number` (gõ đáp án) và `trap` (trắc nghiệm): câu tự đọc, `speed` gửi lên đúng bảng (Emma 1, George 1,2). Phím 2 chọn B, Enter kiểm tra rồi sang câu. Không có lỗi console.
 
 **Vận hành:** có sửa `server/tts.js`, `server/tts-g2p.js` nên 8777 phải khởi động lại thì phần cân âm lượng và chữ "A" mới chạy. Phần `js/`, `css/`, `data/` chỉ cần F5.
+
+## Rà soát toàn bộ web: kế hoạch ngày, hai tab cùng mở, sắp xếp khu IELTS (2026-12-22)
+
+**Kế hoạch ngày bị soạn lại mỗi lần mở trang** (lỗi lớn nhất). `ensureDay()` coi ngày nào không có đủ ba bước `ielts`, `ielts_w`, `ielts_s` là thiếu, mà kế hoạch theo lộ trình gần như không bao giờ có đủ ba bước đó. Vì vậy mỗi lần mở trang nó soạn lại kế hoạch và lưu cả file 1,4 MB. Hậu quả:
+- Hai tab liên tục báo "Dữ liệu đã được lưu ở tab khác" rồi ngừng lưu.
+- Chỉ tiêu ôn từ co lại giữa ngày (21/12 báo xong 174/174 khi mới ôn được một nửa).
+- Bước "Bài đầu vào" không được tính: làm Writing, Listening, Reading ngày 19–20/12 mà bước vẫn 0/1.
+
+Cách sửa:
+- Mỗi ngày mang một dấu `sig` (`C.dayPlanSig`: phiên bản kế hoạch, các mục đang bật). Chỉ soạn lại khi dấu đổi (`C.dayPlanStale`).
+- Soạn lại giữa ngày thì bước đã làm dở giữ nguyên chỉ tiêu (`keepStartedStep` trong `C.upgradeDayPlan`). Đổi số phút từ vựng trong Cài đặt thì chỉ tiêu = phần đã làm + phần còn lại theo cài đặt mới.
+- Làm phần nào của bài đầu vào lần đầu cũng tính cho bước hôm nay (`C.ieltsDiagStepHit`, `progressDiag`).
+- Nút Đi của "Sửa điểm yếu" mở việc chưa xong (`C.planStepHref`).
+
+**Hai tab cùng mở** (IELTS và Sự nghiệp chung dữ liệu):
+- Server từ chối lưu (409) thì web lấy bản trên server, gộp ba bản (gốc, tab này, server) bằng `C.mergeData3` rồi lưu lại. XP và tiến độ cộng dồn, danh sách có `id` gộp theo `id`.
+- Hai tab sửa khác nhau đúng một chỗ thì không đoán: vẫn hiện dải đỏ và ngừng lưu như trước.
+- Chuyển trang mà tab khác vừa lưu thì lấy bản mới trước rồi mới mở trang (`pullBeforeRoute`). Trang IELTS chỉ để xem tự cập nhật. Trang đang làm bài thì không (`ieltsBusyRoute`).
+
+**Số liệu sai hoặc gây hiểu lầm:**
+- Ngữ pháp báo 133 chủ điểm cần ôn dù mới luyện 7. Giờ tách "cần ôn" (đã luyện và tới hạn, hoặc ưu tiên vì lỗi gần đây) với "chưa luyện" (`C.grammarIsReview`, `grammarStats().review/fresh`, thêm bộ lọc "Chưa luyện").
+- Lộ trình sau thi thử đếm chính bài thi thử là bài luyện "từ khi áp dụng". `C.ieltsRoadmapProgress` giờ loại các bài của lần thi đó theo id.
+- Lộ trình giao hai lần cùng một bài viết lại (cho hai tiêu chí). Giờ chỉ giao một lần. Lộ trình đã lưu được vá khi mở web (`C.ieltsRoadmapFixRedo`).
+- Trang "Tổng quan và band" liệt kê riêng câu sai Nghe/Đọc nên lệch số với trang Ôn tập. Giờ là một dòng dẫn sang Ôn tập, cùng con số.
+- Bước Nghe chép ghi "chưa có bài nghe nào" dù máy có sẵn audio: đổi thành chưa chia câu bài nào và cách chia.
+
+**Sắp xếp:** thanh bên IELTS tách nhóm "Sửa lỗi và ôn" (Lộ trình sau thi thử, Vá lỗi, Ôn tập) khỏi "Thi và kết quả" (Thi thử, Tổng quan và band, Tiến độ, Lịch sử). Trang Lịch sử ở khu Sự nghiệp để phỏng vấn và DSA lên trước. Trang Giọng đọc sáng mục Cài đặt.
+
+**Tràn ngang:** trang Tiến độ (máy tính) và các trang có nút, nhãn, đường dẫn dài trên điện thoại.
+
+**Test:** `tests/hai-tab.test.js` (gộp dữ liệu, dấu kế hoạch, giữ chỉ tiêu, bài đầu vào), thêm ca vào `tests/diem-yeu.test.js`, sửa chữ trong `tests/nghe-phat-am.test.js`.
+
+**Đã thử** trên bản sao dữ liệu thật (cổng 8815, AI tắt):
+- Mở 17 trang liên tiếp không có lượt lưu nào (trước đây mỗi trang một lượt).
+- Ép hai tab lưu chồng nhau: 409, tự gộp, lưu lại được, còn đủ phần của cả hai tab. Sổ từ cũng vậy. Hai tab sửa cùng một chỗ thì hiện dải đỏ, bản trên server còn nguyên.
+- Bộ quét tự mở 1.650 lượt trang ở cả hai khu: IELTS ở bề ngang 375, 800, 1200 và Sự nghiệp ở 375, 800, tính cả trang làm bài. Không có lỗi JavaScript. Bản quét ở 375 lộ thêm vài chỗ tràn ngang (nút, nhãn, đường dẫn dài), đã sửa và đo lại đúng các trang đó.
+
+**Chưa thử:** phần gọi AI (server thử tắt AI), và hai thiết bị thật cùng lưu qua Wi-Fi.
+
+**Vận hành:** chỉ sửa `js/` và `css/`, F5 là đủ. Tab đang mở từ trước phải F5 mới có phần gộp.
