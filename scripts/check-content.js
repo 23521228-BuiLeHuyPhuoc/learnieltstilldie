@@ -14,6 +14,7 @@ const RnQuiz = require(path.join(ROOT, 'scripts', 'check-rn-quiz.js'));
 const ItVocab = require(path.join(ROOT, 'server', 'it-vocab.js'));
 const IeltsVocab = require(path.join(ROOT, 'server', 'ielts-vocab.js'));
 const LyThuyet = require(path.join(ROOT, 'server', 'ly-thuyet.js'));
+const HinhSach = require(path.join(ROOT, 'server', 'hinh-sach.js'));
 
 const errors = [];
 const warns = [];
@@ -164,13 +165,46 @@ let nSkillLessons = 0, nSkillQs = 0;
 // Mỗi câu phải chỉ đúng chỗ chứa đáp án; bài dựa trên sự kiện thật phải ghi nơi đối chiếu (facts).
 const FACT_HOSTS = ['en.wikipedia.org', 'journals.plos.org', 'doi.org', 'croptrust.org', 'devonwildlifetrust.org', 'britannica.com', 'pmc.ncbi.nlm.nih.gov', 'journals.biologists.com'];
 const KOKORO_VOICES = new Set(['af_heart', 'af_bella', 'af_nicole', 'bf_emma', 'af_kore', 'am_michael', 'am_puck', 'am_fenrir', 'bf_isabella', 'bm_fable', 'bm_george', 'bm_lewis']);
+// 22/12: hình trong đề cắt từ PDF sách trên máy người học. Repo chỉ giữ dạng đề và vị trí hình, không giữ hình hay lời đề.
+const figFile = 'data/ielts/hinh-sach.json';
+const figIndex = load(figFile);
+if (figIndex) {
+  const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
+  ['files', 'w1', 'rieng'].forEach(k => { if (!isObj(figIndex[k])) err(figFile, 'thiếu mục ' + k); });
+  const files = figIndex.files || {}, w1 = figIndex.w1 || {}, rieng = figIndex.rieng || {};
+  const checkFig = (lbl, x) => {
+    const list = x && x.fig;
+    if (!Array.isArray(list) || !list.length) return err(lbl, 'thiếu khung hình (fig)');
+    list.forEach(b => { if (!HinhSach.boxOk(b) || b[0] < 1) err(lbl, 'khung hình không hợp lệ, cần [trang, trái, trên, phải, dưới] theo phần trăm: ' + JSON.stringify(b)); });
+  };
+  Object.keys(files).forEach(f => {
+    if (!/\.pdf$/i.test(f) || /\\|^\/|^[a-z]:|(^|\/)\.\.(\/|$)/i.test(f)) err(figFile, 'đường dẫn file phải là PDF tính từ thư mục sách: ' + f);
+    if (!Number.isInteger(files[f]) || files[f] <= 0) err(figFile, 'cỡ file không hợp lệ: ' + f);
+  });
+  Object.keys(w1).forEach(k => {
+    const lbl = figFile + '#' + k;
+    if (!/^[a-z]+\d*-t\d+$/.test(k)) err(lbl, 'mã đề Task 1 không đúng dạng');
+    if (!C.ieltsWType(1, w1[k] && w1[k].type)) err(lbl, 'dạng Task 1 lạ: ' + (w1[k] && w1[k].type));
+    checkFig(lbl, w1[k]);
+    // Mỗi Test của Cambridge là một PDF riêng; thiếu cỡ file thì web luôn hiện cả trang thay vì hình cắt
+    const cam = k.match(/^cam(\d+)-t(\d+)$/);
+    if (cam && !files['Cambridge ' + cam[1] + ' Academic/Test ' + cam[2] + ' - Writing va Speaking.pdf']) err(lbl, 'chưa ghi cỡ file PDF của đề này trong files');
+  });
+  Object.keys(rieng).forEach(k => {
+    const lbl = figFile + '#' + k, x = rieng[k] || {};
+    if (w1[k]) err(lbl, 'trùng mã với một đề Task 1');
+    if (!x.pdf || !files[x.pdf]) err(lbl, 'file PDF của hình chưa có trong files: ' + x.pdf);
+    if (!String(x.src || '').trim()) err(lbl, 'thiếu nguồn của hình (src)');
+    checkFig(lbl, x);
+  });
+}
 const ownList = load('data/ielts/tu-soan/muc-luc.json');
 ((ownList && ownList.tests) || []).forEach(meta => {
   const file = 'data/ielts/tu-soan/' + meta.file;
   const t = load(file);
   if (!t) return;
   if (t.id !== meta.id || t.skill !== meta.skill || t.name !== meta.name) err(file, 'id, skill hoặc name lệch với muc-luc.json');
-  C.validateOwnTest(t, { voices: KOKORO_VOICES }).forEach(m => err(file, m));
+  C.validateOwnTest(t, { voices: KOKORO_VOICES, figs: figIndex }).forEach(m => err(file, m));
   (t.parts || []).forEach(p => {
     (p.facts || []).forEach(x => {
       let host = '';
@@ -189,9 +223,9 @@ if (fixBank) {
   (fixBank.banks || []).forEach(b => { seenB.add(b.id); checkSources('data/ielts/bai-va.json#' + b.id, b.sources); });
   C.IELTS_FIX_IDS.forEach(id => { if (!seenB.has(id)) err('data/ielts/bai-va.json', 'thiếu ngân hàng cho mẫu lỗi ' + id); });
 }
-// Đề Viết/Nói tự soạn: đủ phân tích đề, khung đoạn, gợi ý; biểu đồ tròn cộng đủ 100%
+// Đề Viết/Nói tự soạn: đủ phân tích đề, khung đoạn, gợi ý; Task 1 đi theo đề trong sách và đúng dạng với hình
 const ownWS = load('data/ielts/tu-soan/viet-noi.json');
-if (ownWS) C.validateOwnWS(ownWS).forEach(m => err('data/ielts/tu-soan/viet-noi.json', m));
+if (ownWS) C.validateOwnWS(ownWS, figIndex).forEach(m => err('data/ielts/tu-soan/viet-noi.json', m));
 // Khóa học theo module: mỗi bài giảng gắn vào phải có thật, mỗi dạng câu phải có module dạy
 const courseFile = load('data/ielts/khoa-hoc.json');
 if (courseFile) {
