@@ -1,0 +1,6 @@
+/* Bài học, sách và nhãn độ khó. Gói việc bai-hoc (22/12) sửa file này. */
+/* Nhãn độ khó dùng chung (C.lessonLevel). Màu đi theo độ khó, luôn kèm chữ nên không dựa vào màu để hiểu. */
+.lv { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-2); color: var(--fg-2); font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lv.b2 { color: var(--ok); background: var(--ok-soft); border-color: var(--ok-border); }
+.lv.c1 { color: var(--warn); background: var(--warn-soft); border-color: var(--warn-border); }
+.lv.c2 { color: var(--bad); background: var(--bad-soft); border-color: var(--bad-border); }

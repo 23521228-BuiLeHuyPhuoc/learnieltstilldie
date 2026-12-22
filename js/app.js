@@ -16,6 +16,8 @@
 
   // ---------------- Tiện ích ----------------
   const esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // Nhãn độ khó của bài học, đề luyện: lvHtml('C1') hoặc lvHtml({ cefr: 'C1', band: [7.5, 8], why: '…' }). Thiếu hoặc sai nhãn thì trả chuỗi rỗng.
+  const lvHtml = x => { const l = C.lessonLevel(x); return l ? `<span class="lv ${l.cefr.toLowerCase()}" title="${esc(l.title)}">${esc(l.text)}</span>` : ''; };
   const nl2br = s => esc(s).replace(/\n/g, '<br>');
   const $ = sel => view.querySelector(sel);
   const $$ = sel => Array.from(view.querySelectorAll(sel));
@@ -1339,7 +1341,7 @@
       state: () => ieltsState(),
       put: (ie, now) => { S.ielts = ie; save(!!now); },
       showError, route: () => route(),
-      strategies: () => ieltsStrategies(), lessons: () => ieltsLessons(), strategyId: ieltsStrategyIdFor,
+      lvHtml, strategies: () => ieltsStrategies(), lessons: () => ieltsLessons(), strategyId: ieltsStrategyIdFor,
       reviewSection: reviewSectionHtml, wsHistory: sk => ieHistoryHtml(sk), sourcesHtml: ieSourcesHtml, wPromptHtml: d => ieltsWPromptHtml(d),
       fetchTts: url => kokoroFetch(url), speakBrowser: (text, o) => speakBrowser(text, o || {}, speakGen),
       canListen: () => !!SR, recognizer: (onUpdate, onFail) => makeRecognizer('en-US', onUpdate, onFail),

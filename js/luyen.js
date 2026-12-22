@@ -4,7 +4,7 @@
    app.js gọi TramLuyen(K) một lần, K là các hàm dùng chung của app.js. */
 window.TramLuyen = function (K) {
   'use strict';
-  const { C, $, view, esc, I, api, runAI, today, toast, page, head, onCleanup, every, routeQuery, viDate, fmtTime } = K;
+  const { C, $, view, esc, I, api, runAI, today, toast, page, head, onCleanup, every, routeQuery, viDate, fmtTime, lvHtml } = K;
   const st = () => K.state();
   const put = (ie, now) => K.put(ie, now);
   const nl2br = s => esc(s).replace(/\n/g, '<br>');

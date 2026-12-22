@@ -122,6 +122,32 @@
     return parts.join(' · ');
   }
 
+  // Nhãn độ khó của bài học, đề luyện (22/12). Band suy từ cấp CEFR theo trang "IELTS and the CEFR" của ielts.org:
+  // B2 = 5.5–6.5, C1 = 7–8, C2 từ 8.5. Bài ghi band hẹp hơn thì phải nằm trong khoảng của cấp (C1 ghi 7.5–8 là hợp lệ).
+  // Chỉ gắn cho bài học và đề luyện. Từ vựng lẻ vẫn chỉ ghi CEFR, không gắn band.
+  const CEFR_BANDS = { B1: [4, 5], B2: [5.5, 6.5], C1: [7, 8], C2: [8.5, 9] };
+  const CEFR_HARD = { B1: 'Nền tảng', B2: 'Vừa', C1: 'Khó', C2: 'Rất khó' };
+  const bandNum = v => { const n = Number(v); return Number.isFinite(n) && n >= 1 && n <= 9 && Math.round(n * 2) === n * 2 ? n : null; };
+  // x = 'C1' hoặc { cefr, band: [thấp, cao], why } → { cefr, lo, hi, hard, band, text, title } | null khi sai định dạng
+  function lessonLevel(x) {
+    const o = typeof x === 'string' ? { cefr: x } : (x && typeof x === 'object' ? x : null);
+    const cefr = o ? String(o.cefr || '').trim().toUpperCase() : '';
+    const full = CEFR_BANDS[cefr];
+    if (!full) return null;
+    let lo = full[0], hi = full[1];
+    if (o.band !== undefined && o.band !== null) {
+      if (!Array.isArray(o.band) || o.band.length !== 2) return null;
+      lo = bandNum(o.band[0]); hi = bandNum(o.band[1]);
+      if (lo === null || hi === null || lo > hi || lo < full[0] || hi > full[1]) return null;
+    }
+    const band = lo === hi ? lo.toFixed(1) : lo.toFixed(1) + '–' + hi.toFixed(1);
+    const hard = CEFR_HARD[cefr];
+    const why = String(o.why || '').trim();
+    return { cefr, lo, hi, hard, band, text: hard + ' · band ' + band, title: 'Mức ' + cefr + (why ? ' (' + why + ')' : '') + '. Band quy đổi từ CEFR theo ielts.org, để biết bài khó cỡ nào, không phải điểm của bạn.' };
+  }
+  // Sắp bài dễ trước, khó sau; bài chưa có nhãn xếp cuối
+  function lessonLevelRank(x) { const l = lessonLevel(x); return l ? l.lo * 10 + l.hi : 999; }
+
   const TECH_ALBUM_KEY = '__tech__';
   const VOCAB_SCOPES = ['all', 'tech'];
   function isTechWord(w) { return !!(w && w.kind === 'tech'); }
@@ -13388,6 +13414,16 @@
     LT_DRILL_NEW, LT_DRILL_ON, LT_DRILL_ALL, LT_CHAT_MAX, LT_PROJECT_PREFIX, LT_CV_PREFIX, ltLessonTrack, ltSodoTextLayout, ltSodoSvg, ltSodoPlainText, ltSodoNode, ltSodoFlows, ltSodoAnswerOpts, ltParseTopic, blankLyThuyet, normalizeLyThuyet, ltMarkOpened, ltMarkRead, ltQuizQuality, ltRecordQuiz, ltLessonStatus, ltCardStats, ltStats, ltReviewList, ltDrillPick, ltNextLesson, ltLessonOfCard, ltChatAppend, ltChatClear,
     CV_TOPICS, CV_TOPICS_ALL, CV_ONLY_PROJECTS, cvCardHidden, cvVisibleCards, cvTopicIsHidden, CV_DRILL_ALL, CV_DRILL_CPP, CV_REVIEW_CV, CV_REVIEW_CPP, cvIsReview, CV_TOPIC_REVIEW, cvTopicReviewBase, cvIsFullReview, ivFullReviewStats, cvTopicById, cvTopicOfCard, cvDrillTrack, cvTopicCards, cvTopicStats, cvReviewList, cvDrillPick, cvFreshCount, cvDrillNote, studyPlanCardPool,
     CVQ_MAX_BATCH, CVQ_ROUND_N, CVQ_FIX_KINDS, CVQ_EN_KINDS, CVQ_MODES, cvqIsRetry, cvqTopicList, cvqPickCards, cvqAvailable, cvqPickBatch, cvqRoundSummary, cvqCountsFor, cvqHref,
+    CEFR_BANDS, lessonLevel, lessonLevelRank,
+    // Chỗ export riêng của từng gói việc 22/12 (docs/chia-viec-22-12.md): thêm tên hàm mới ngay dưới dòng của mình để khỏi đụng khi gộp.
+    // [tu-vung]
+
+    // [kho-de]
+
+    // [bai-hoc]
+
+    // [ke-hoach]
+
   };
   root.Core = Core;
   if (typeof module !== 'undefined' && module.exports) module.exports = Core;
