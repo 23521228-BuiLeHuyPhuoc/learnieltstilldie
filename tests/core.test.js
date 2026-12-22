@@ -83,7 +83,7 @@ t('Đợt H — dailyPlan: từ đến hạn (134 / 250 / 0), ngữ pháp, Speak
 
   const makeVocab = (dueN, futureN) => {
     const out = [];
-    for (let i = 0; i < dueN; i++) out.push({ id: 'd' + i, word: 'due' + i, box: 1, due: '2026-11-28', meaning: 'nghĩa' });
+    for (let i = 0; i < dueN; i++) out.push({ id: 'd' + i, word: 'due' + i, box: 2, due: '2026-11-28', meaning: 'nghĩa' });
     for (let i = 0; i < (futureN || 0); i++) out.push({ id: 'f' + i, word: 'fut' + i, box: 3, due: '2026-12-10', meaning: 'nghĩa' });
     return out;
   };
@@ -124,13 +124,13 @@ t('Đợt H — dailyPlan: từ đến hạn (134 / 250 / 0), ngữ pháp, Speak
   assert.strictEqual(byId.review.target, 134);
   assert.strictEqual(byId.review.kind, 'vocab');
   assert.strictEqual(byId.review.group, 'ielts');
-  assert.ok(byId.review.detail.includes('Ôn hết 134 từ đang học'), byId.review.detail);
+  assert.ok(byId.review.detail.includes('Ôn hết 134 từ hộp 2–5'), byId.review.detail);
   assert.strictEqual(byId.review.minutes, 22);
 
-  assert.strictEqual(byId.new.target, 6); // chưa đo được tỉ lệ nhớ → 80% → 10 từ/30 phút, nhưng ôn chiếm 22 phút nên còn chỗ cho 6
+  assert.strictEqual(byId.new.target, 4); // chưa đo được tỉ lệ nhớ → 80% → 8 từ/30 phút, nhưng ôn chiếm 22 phút nên còn chỗ cho 4
   assert.strictEqual(byId.new.kind, 'vocab_new');
-  assert.strictEqual(byId.new.minutes, 7);
-  assert.ok(byId.new.detail.includes('còn chỗ cho 6 từ'), byId.new.detail);
+  assert.strictEqual(byId.new.minutes, 6);
+  assert.ok(byId.new.detail.includes('còn chỗ cho 4 từ'), byId.new.detail);
 
   assert.strictEqual(byId.grammar.target, 1);
   assert.strictEqual(byId.grammar.href, '#/ngu-phap/tiep-theo');
@@ -190,7 +190,7 @@ t('Đợt H — dailyPlan: từ đến hạn (134 / 250 / 0), ngữ pháp, Speak
   assert.ok(rev250.detail.includes('180 của 250'), rev250.detail);
   assert.ok(rev250.detail.includes('chiếm hết 30 phút'), rev250.detail);
 
-  // 3. 0 từ đến hạn -> không có bước review, vẫn có bước new target 10
+  // 3. 0 từ đến hạn -> không có bước review, vẫn có bước new theo sức 30 phút
   const plan0 = C.dailyPlan('2026-11-28', {
     vocab: makeVocab(0, 10),
     state: { attempts: [], thesis: [], grammar: {}, studyPlan: C.blankStudyPlan() },
@@ -199,7 +199,7 @@ t('Đợt H — dailyPlan: từ đến hạn (134 / 250 / 0), ngữ pháp, Speak
     settings: baseSettings,
   });
   assert.ok(!plan0.some(s => s.id === 'review'));
-  assert.strictEqual(plan0.find(s => s.id === 'new').target, 10);
+  assert.strictEqual(plan0.find(s => s.id === 'new').target, 8);
   assert.strictEqual(plan0.find(s => s.id === 'grammar').target, 1); // hết chủ điểm vẫn target 1
 
   const practiced = { writing: [{ id: 'w1', task: 2 }, { id: 'w2', task: 2 }], speaking: [{ id: 's1', part: 1 }] };
@@ -285,7 +285,7 @@ t('Đợt H — applyEvent tách vocab/vocab_new, ngày cũ vẫn gộp; upgrade
   const path = require('path');
   const roadmap = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'roadmap.json'), 'utf8'));
   const baseSettings = { ieltsDate: '2026-12-25', thesisDate: '2026-12-31', thesisTargetHours: 40, dailyNewWords: 10, enabledTracks: C.DEFAULT_ENABLED_TRACKS, earlyTracks: false };
-  const makeVocab = n => Array.from({ length: n }, (_, i) => ({ id: 'v' + i, word: 'w' + i, box: 1, due: '2026-11-28', meaning: 'm' }));
+  const makeVocab = n => Array.from({ length: n }, (_, i) => ({ id: 'v' + i, word: 'w' + i, box: 2, due: '2026-11-28', meaning: 'm' }));
 
   // 1. Kế hoạch mới (planV: 2): tách riêng vocab và vocab_new
   let dayV2 = {
@@ -297,9 +297,9 @@ t('Đợt H — applyEvent tách vocab/vocab_new, ngày cũ vẫn gộp; upgrade
   dayV2 = C.applyEvent(dayV2, 'vocab', 10).day;
   assert.strictEqual(dayV2.quests.find(q => q.id === 'review').progress, 10);
   assert.strictEqual(dayV2.quests.find(q => q.id === 'new').progress, 0);
-  dayV2 = C.applyEvent(dayV2, 'vocab_new', 6).day;   // planV 4: 134 từ đến hạn → còn chỗ cho 6 từ mới
+  dayV2 = C.applyEvent(dayV2, 'vocab_new', 4).day;   // 134 từ đến hạn → còn chỗ cho 4 từ mới
   assert.strictEqual(dayV2.quests.find(q => q.id === 'review').progress, 10);
-  assert.strictEqual(dayV2.quests.find(q => q.id === 'new').progress, 6);
+  assert.strictEqual(dayV2.quests.find(q => q.id === 'new').progress, 4);
   assert.strictEqual(dayV2.quests.find(q => q.id === 'new').done, true);
   // Biên số lượng <= 0 không đổi tiến độ
   assert.strictEqual(C.applyEvent(dayV2, 'vocab', 0).day.quests.find(q => q.id === 'review').progress, 10);
@@ -2714,23 +2714,25 @@ t('lướt nhanh album: hiện nghĩa, chọn lô cần AI soạn nghĩa, ghi ng
 });
 
 t('số từ mới vừa sức: tính theo thời gian dành cho từ vựng và tỉ lệ nhớ đúng thật', () => {
-  // Số lượt ôn kỳ vọng để đúng 5 lần liên tiếp (sai thì về hộp 1)
+  // Số lượt ôn kỳ vọng: sai thì về hộp 1, hộp 1 hỏi tới khi đạt trong ngày (22/12) nên cần đúng 4 lần liên tiếp ở hộp 2–5
   const e80 = C.expectedReviews(0.8);
-  assert.ok(e80 > 10.1 && e80 < 10.3, 'E(0.8) ≈ 10.26, được ' + e80);
+  assert.ok(e80 > 9.6 && e80 < 9.7, 'E(0.8) ≈ 9.65, được ' + e80);
   const e62 = C.expectedReviews(0.62);
-  assert.ok(e62 > 25 && e62 < 27, 'E(0.62) ≈ 26.1, được ' + e62);
+  assert.ok(e62 > 21 && e62 < 23, 'E(0.62) ≈ 21.9, được ' + e62);
+  const c80 = C.vocabReviewCost(0.8);
+  assert.ok(Math.abs(c80.box1 - 1 / Math.pow(0.8, 4)) < 1e-9 && Math.abs(c80.minutes - (c80.box1 * C.BOX1_WORD_MIN + c80.reviews / C.REVIEWS_PER_MIN)) < 1e-9);
   assert.strictEqual(C.expectedReviews(0.2), C.expectedReviews(0.5));   // kẹp 0,5–0,97
   assert.strictEqual(C.expectedReviews(1), C.expectedReviews(0.97));
 
   const base = { minutes: 30, cap: 20, learnDue: 0, knownDue: 0 };
-  assert.strictEqual(C.vocabBudgetPlan(Object.assign({}, base, { recall: 0.8 })).newTarget, 10);
-  assert.strictEqual(C.vocabBudgetPlan(Object.assign({}, base, { recall: 0.62 })).newTarget, 5);
-  assert.strictEqual(C.vocabBudgetPlan(Object.assign({}, base, { recall: 0.9 })).newTarget, 13);
-  assert.strictEqual(C.vocabBudgetPlan(Object.assign({}, base, { recall: 0.8, minutes: 60 })).newTarget, 20);   // gấp đôi phút
-  const capped = C.vocabBudgetPlan(Object.assign({}, base, { recall: 0.9, cap: 10 }));
+  assert.strictEqual(C.vocabBudgetPlan(Object.assign({}, base, { recall: 0.8 })).newTarget, 8);
+  assert.strictEqual(C.vocabBudgetPlan(Object.assign({}, base, { recall: 0.62 })).newTarget, 4);
+  assert.strictEqual(C.vocabBudgetPlan(Object.assign({}, base, { recall: 0.9 })).newTarget, 9);
+  assert.strictEqual(C.vocabBudgetPlan(Object.assign({}, base, { recall: 0.8, minutes: 60 })).newTarget, 15);   // gấp đôi phút
+  const capped = C.vocabBudgetPlan(Object.assign({}, base, { recall: 0.9, cap: 10, minutes: 60 }));
   assert.strictEqual(capped.newTarget, 10);
   assert.strictEqual(capped.limitedBy, 'cap');
-  assert.strictEqual(capped.steady, 13);
+  assert.strictEqual(capped.steady, 19);
   // Phút kẹp 10–120, thiếu thì mặc định 30
   assert.strictEqual(C.vocabBudgetPlan({ recall: 0.8, cap: 50 }).minutes, 30);
   assert.strictEqual(C.vocabBudgetPlan({ recall: 0.8, cap: 50, minutes: 2 }).minutes, 10);
@@ -2739,7 +2741,7 @@ t('số từ mới vừa sức: tính theo thời gian dành cho từ vựng và
   // Ôn đến hạn chiếm bớt thời gian: còn chỗ cho ít từ hơn
   const room = C.vocabBudgetPlan({ minutes: 30, cap: 10, recall: 0.8, learnDue: 134, knownDue: 0 });
   assert.strictEqual(room.reviewTarget, 134);
-  assert.strictEqual(room.newTarget, 6);
+  assert.strictEqual(room.newTarget, 4);
   assert.strictEqual(room.limitedBy, 'room');
   // Ôn chiếm hết 30 phút: ôn tối đa 180 lượt, không học từ mới
   const full = C.vocabBudgetPlan({ minutes: 30, cap: 10, recall: 0.8, learnDue: 250, knownDue: 0 });
@@ -2749,8 +2751,8 @@ t('số từ mới vừa sức: tính theo thời gian dành cho từ vựng và
   // Từ "đã biết" chờ kiểm: tối đa 30/ngày và không chặn từ mới
   const kn = C.vocabBudgetPlan({ minutes: 30, cap: 20, recall: 0.8, learnDue: 0, knownDue: 887, pending: 856 });
   assert.strictEqual(kn.knownTarget, 30);
-  assert.strictEqual(kn.newTarget, 10);
-  assert.strictEqual(kn.weeksToFinish, Math.ceil(856 / 10 / 7));
+  assert.strictEqual(kn.newTarget, 8);
+  assert.strictEqual(kn.weeksToFinish, Math.ceil(856 / 8 / 7));
 
   // Tỉ lệ nhớ: 14 ngày gần nhất (đủ 30 lượt) → sổ từ (đủ 30 lượt, bỏ từ đã biết) → tạm 0,8
   const days = { '2026-12-01': { rv: { n: 20, ok: 18 } }, '2026-11-25': { rv: { n: 20, ok: 14 } }, '2026-11-01': { rv: { n: 100, ok: 0 } } };
@@ -2766,7 +2768,7 @@ t('số từ mới vừa sức: tính theo thời gian dành cho từ vựng và
   const r2 = C.recallRate({ days: { '2026-12-02': { rv: { n: 5, ok: 5 } } } }, vocab, '2026-12-02');
   assert.strictEqual(r2.src, 'vocab');
   assert.strictEqual(r2.n, 40);
-  assert.ok(Math.abs(r2.p - 0.6) < 1e-9);
+  assert.ok(Math.abs(r2.p - (24 + 32) / 80) < 1e-9, 'cộng 40 lượt giả định 80%');
   const r3 = C.recallRate({}, [{ id: 'a', status: 'learning', box: 1, n: 3, ok: 1 }], '2026-12-02');
   assert.strictEqual(r3.src, 'default');
   assert.strictEqual(r3.p, 0.8);
@@ -2817,7 +2819,7 @@ t('số từ mới vừa sức: tính theo thời gian dành cho từ vựng và
   assert.strictEqual(revK.target, 30);
   assert.ok(revK.detail.includes('kiểm lại 30 từ đã biết'), revK.detail);
   const newK = planK.find(s => s.id === 'new');
-  assert.strictEqual(newK.target, 10);
+  assert.strictEqual(newK.target, 8);
   assert.ok(newK.detail.includes('80%') && newK.detail.includes('40 từ chờ học'), newK.detail);
   const vp = C.vocabPlanFor({ vocab: vocabKnown, state: {}, settings: { dailyNewWords: 20, vocabMinutes: 30 } }, '2026-12-08');
   assert.strictEqual(vp.knownDue, 50);

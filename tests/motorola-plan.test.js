@@ -667,7 +667,7 @@ t('đợt tập trung: pause new-it chỉ dừng từ IT mới, từ IELTS vẫn
   const w = (id, o) => vocab.push(Object.assign({ id, word: id, meaning: 'x', status: 'new', box: 0, due: '' }, o));
   for (let i = 0; i < 8; i++) w('it' + i, { kind: 'tech', album: 'Phỏng vấn IT · C++ & OOP' });
   for (let i = 0; i < 3; i++) w('it-on' + i, { kind: 'tech', album: 'Phỏng vấn IT · Linux', status: 'learning', box: 1, due: '2026-12-06' });
-  for (let i = 0; i < 5; i++) w('general-on' + i, { album: 'Học thuật', status: 'learning', box: 1, due: '2026-12-06' });
+  for (let i = 0; i < 5; i++) w('general-on' + i, { album: 'Học thuật', status: 'learning', box: 2, due: '2026-12-06' });
   for (let i = 0; i < 30; i++) w('general-moi' + i, { album: 'Học thuật' });
   const withPause = extra => Object.assign({}, NEW_PLAN, { focus: Object.assign({}, NEW_PLAN.focus, { pause: NEW_PLAN.focus.pause.concat(extra) }) });
   const settings = { ieltsDate: '2026-12-25', thesisDate: '2026-12-31', thesisTargetHours: 40, thesisMaxSessions: 4, dailyNewWords: 20, vocabMinutes: 60, enabledTracks: C.DEFAULT_ENABLED_TRACKS };
@@ -701,7 +701,7 @@ t('kế hoạch Endava: tắt khóa luận, ngữ pháp, Kotlin; học từ mớ
   w('dsa-chon', { kind: 'tech', album: 'Phỏng vấn IT · DSA: giải thuật & độ phức tạp', wantLearn: true });
   w('it-bo', { kind: 'tech', album: 'Phỏng vấn IT · Linux', notNeeded: true });
   for (let i = 0; i < 3; i++) w('it-on' + i, { kind: 'tech', album: 'Phỏng vấn IT · Linux', status: 'learning', box: 1, due: '2026-12-06' });
-  for (let i = 0; i < 5; i++) w('general-on' + i, { album: 'Học thuật', status: 'learning', box: 1, due: '2026-12-06' });
+  for (let i = 0; i < 5; i++) w('general-on' + i, { album: 'Học thuật', status: 'learning', box: 2, due: '2026-12-06' });
   for (let i = 0; i < 3; i++) w('general-moi' + i, { album: 'Học thuật' });
   const fc = C.planFocus(NEW_PLAN, k);
   assert.strictEqual(C.focusTechPending(vocab, fc).length, 9, '8 từ IT + 1 từ DSA đã chọn học riêng; bỏ DSA chưa chọn và từ Không cần học');
@@ -733,7 +733,8 @@ t('kế hoạch Endava: tắt khóa luận, ngữ pháp, Kotlin; học từ mớ
   const aIds = after.map(s => s.id);
   ['grammar', 'thesis', 'kotlin'].forEach(x => assert.ok(aIds.includes(x), '11/12 phải có lại bước ' + x));
   assert.ok(!aIds.includes('motorola'));
-  assert.strictEqual(after.find(s => s.id === 'review').label, 'Ôn 8 từ đến hạn');
+  assert.strictEqual(after.find(s => s.id === 'review').label, 'Ôn 5 từ đến hạn');
+  assert.strictEqual(after.find(s => s.id === 'hop1').label, 'Dọn hộp 1: 3 từ hay quên');   // 3 từ IT đang ở hộp 1, 22/12 tách thành bước riêng
   assert.strictEqual(after.find(s => s.id === 'review').href, '#/tu-vung/lat-the');
   // Tắt track phỏng vấn theo kế hoạch: không tập trung, IELTS và khóa luận như thường
   const off = C.dailyPlan(k, Object.assign({}, ctx, { settings: Object.assign({}, settings, { enabledTracks: Object.assign({}, C.DEFAULT_ENABLED_TRACKS, { motorola: false }) }) }));

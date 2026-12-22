@@ -232,6 +232,47 @@ test('học đều theo kế hoạch: 133 chủ điểm ngữ pháp học hết 
   assert.ok(maxTarget <= 6, 'ngày nhiều nhất ' + maxTarget + ' chủ điểm');
 });
 
+// ----- Hộp 1 có bước riêng mỗi ngày -----
+const vocabOf = (b1, b2, moi) => [].concat(
+  Array.from({ length: b1 }, (_, i) => ({ id: 'a' + i, word: 'a' + i, meaning: 'x', status: 'learning', box: 1, due: START })),
+  Array.from({ length: b2 }, (_, i) => ({ id: 'b' + i, word: 'b' + i, meaning: 'x', status: 'learning', box: 3, due: START })),
+  Array.from({ length: moi || 0 }, (_, i) => ({ id: 'c' + i, word: 'c' + i, meaning: 'x', status: 'new', box: 0, due: '' })));
+const vocabPlan = (b1, b2, moi, set) => C.dailyPlan(START, { state: {}, settings: Object.assign({ vocabMinutes: 60, dailyNewWords: 20 }, set || {}), vocab: vocabOf(b1, b2, moi), today: START });
+test('hộp 1 thành bước riêng, tổng số từ và số phút vẫn bằng ngân sách từ vựng', () => {
+  const p = vocabPlan(90, 120, 30), h = p.find(s => s.id === 'hop1'), r = p.find(s => s.id === 'review');
+  const vb = C.vocabPlanFor({ vocab: vocabOf(90, 120, 30), state: {}, settings: { vocabMinutes: 60, dailyNewWords: 20 } }, START);
+  assert.strictEqual(h.kind, 'vocab_b1'); assert.strictEqual(h.target, vb.box1Target); assert.strictEqual(h.href, '#/tu-vung/hop-1');
+  assert.ok(h.target >= 40, 'hộp 1 ngày này ' + h.target);
+  assert.strictEqual(h.target + r.target, vb.reviewTarget + vb.knownTarget);
+  assert.ok(Math.abs(h.minutes + r.minutes - vb.reviewMinutes) <= 1.5, h.minutes + '+' + r.minutes + ' so với ' + vb.reviewMinutes);
+  assert.ok(p.indexOf(h) < p.indexOf(r));
+  assert.strictEqual(C.planSectionOf(h), 'tu-vung');
+});
+test('không có từ hộp 1 thì không có bước Dọn hộp 1; chỉ có hộp 1 thì không có bước ôn rỗng', () => {
+  assert.ok(!vocabPlan(0, 50, 10).some(s => s.id === 'hop1'));
+  const p = vocabPlan(12, 0, 0);
+  assert.strictEqual(p.find(s => s.id === 'hop1').target, 12);
+  assert.ok(!p.some(s => s.id === 'review'));
+  assert.ok(/xong là hết hộp 1/.test(p.find(s => s.id === 'hop1').detail));
+});
+test('ôn hết giờ từ vựng nên không có từ mới: lý do hiện ở bước từ vựng cuối', () => {
+  const p = vocabPlan(300, 900, 50, { vocabMinutes: 20 });
+  assert.ok(!p.some(s => s.kind === 'vocab_new'));
+  const last = p.filter(s => s.kind.startsWith('vocab')).pop();
+  assert.ok(/chưa học từ mới/.test(last.detail), last.detail);
+});
+test('làm từ hộp 1 chỉ cộng vào bước hộp 1; soạn lại giữa ngày giữ chỉ tiêu; đổi bản nhẹ được; không làm trước ngày mai', () => {
+  const steps = vocabPlan(90, 120, 30), t0 = steps.find(s => s.id === 'hop1').target;
+  let day = { planV: C.PLAN_V, quests: steps };
+  day = C.applyEvent(day, 'vocab_b1', 10).day;
+  assert.strictEqual(day.quests.find(s => s.id === 'hop1').progress, 10);
+  assert.strictEqual(day.quests.find(s => s.id === 'review').progress, 0);
+  const again = C.upgradeDayPlan(day, vocabPlan(80, 120, 30));
+  assert.deepStrictEqual([again.quests.find(s => s.id === 'hop1').target, again.quests.find(s => s.id === 'hop1').progress], [t0, 10]);
+  const light = C.rerollQuest({ planV: C.PLAN_V, quests: vocabPlan(90, 120, 30) }, 'hop1', { settings: SET }).quests.find(s => s.id === 'hop1');
+  assert.ok(light.target < t0 && /bản nhẹ/.test(light.label), light.label);
+  assert.strictEqual(C.canWorkAhead({ kind: 'vocab_b1', done: true }), false);
+});
 // ----- Trang Hôm nay: gom bước theo loại việc -----
 test('planSections: mỗi bước vào đúng một nhóm, không mất bước, giữ thứ tự trong nhóm', () => {
   const st = (id, kind, group, minutes, more) => Object.assign({ id, kind, group, minutes, target: 1, progress: 0, done: false }, more || {});
