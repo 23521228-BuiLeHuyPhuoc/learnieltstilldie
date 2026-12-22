@@ -6559,7 +6559,12 @@
     if (skill === 'writing') return [{ label: 'bài viết', done: st.writing.filter(inW).length, target: null, per: main ? '1 bài mới/ngày, cộng viết lại bài đã chấm' : '' }, { label: 'câu với cụm mới', done: st.sentences.filter(inW).reduce((a, x) => a + x.texts.length, 0), target: null, per: main ? IELTS_SENT_DAILY + ' câu/ngày' : '' }];
     return [{ label: 'phần nói', done: st.speaking.filter(inW).length, target: null, per: main ? 'Part 1–3 mỗi ngày, cộng nói lại phần đã chấm' : '' }];
   }
-  const IELTS_MODULE_PASS = { rate: 0.88, n: 20 };
+  // Mức đạt một dạng câu Nghe, Đọc tính từ đích của kỹ năng: số câu đúng trên 40 của mốc band đó (band 8 là 35/40 nên cần 88%).
+  function ieltsPassRate(skill) {
+    const raws = (IELTS_BAND_ANCHORS[skill] || IELTS_BAND_ANCHORS.listening).filter(a => a[1] >= IELTS_TARGET[skill]).map(a => a[0]);
+    return Math.ceil((100 * (raws.length ? Math.min(...raws) : 40)) / 40) / 100;
+  }
+  const IELTS_MODULE_PASS = { rate: Math.max(ieltsPassRate('listening'), ieltsPassRate('reading')), n: 20 };
   function ieltsTypeRows(ielts, skill) {
     const st = normalizeIelts(ielts);
     const log = {};
@@ -6610,7 +6615,24 @@
     return { state: 'moi', ok, n };
   }
 
-  // Writing, Speaking: trạng thái module tính theo bài đã chấm đúng dạng đó. Đạt khi hai bài gần nhất đều tới đích kỹ năng.
+  // Viết, Nói đạt một dạng khi chừng này đề mới gần nhất liên tiếp tới đích. Một đề dễ do may (đề dễ, AI chấm rộng tay), hai đề thì chắc hơn.
+  const IELTS_PASS_RUN = 2;
+  // Band của các đề mới đúng dạng, cũ trước mới sau. Chỉ tính lần đầu làm một đề, tự làm: viết lại, nói lại thì đã thấy bản sửa,
+  // bài "Có hướng dẫn" thì đã được gợi ý ý và dàn bài, nên band cao hơn sức thật.
+  function ieltsFreshBands(m, ielts, skill) {
+    const S0 = skill === 'speaking', seen = new Set();
+    return normalizeIelts(ielts)[S0 ? 'speaking' : 'writing'].filter(a => (S0
+      ? Number(a.part) === Number(m.part)
+      : Number(a.task) === Number(m.task) && (!(m.wtypes || []).length || m.wtypes.includes(a.type)))).sort((a, b) => a.t - b.t).filter(a => {
+      const text = S0 ? (a.parts || []).map(p => p && p.question).join(' ') : a.prompt;
+      const key = a.redoOf || a.bookRef || a.own || a.setId || String(text || '').toLowerCase().replace(/\s+/g, ' ').trim() || a.id;
+      const again = !!a.redoOf || seen.has(key);
+      seen.add(key);
+      return !again && !a.guided && a.result && ieltsIsBand(a.result.band);
+    }).map(a => Number(a.result.band));
+  }
+  const ieltsPassHit = (bands, target) => { let n = 0; while (n < IELTS_PASS_RUN && n < bands.length && bands[bands.length - 1 - n] >= target) n++; return n; };
+  // Writing, Speaking: trạng thái module tính theo bài đã chấm đúng dạng đó. Đạt khi hai đề mới gần nhất đều tới đích kỹ năng.
   function ieltsWSModuleState(m, ielts, skill) {
     const st = normalizeIelts(ielts);
     const mine = st[skill === 'speaking' ? 'speaking' : 'writing'].filter(a => (skill === 'speaking'
@@ -6619,9 +6641,73 @@
     const graded = mine.filter(a => a.result && ieltsIsBand(a.result.band));
     const band = graded.length ? Number(graded[graded.length - 1].result.band) : null;
     const tgt = IELTS_TARGET[skill];
-    const top = graded.slice(-2);
-    const state = top.length === 2 && top.every(a => Number(a.result.band) >= tgt) ? 'dat' : band !== null && band < tgt - 1 ? 'yeu' : mine.length ? 'dang-hoc' : 'moi';
+    const state = ieltsPassHit(ieltsFreshBands(m, st, skill), tgt) >= IELTS_PASS_RUN ? 'dat' : band !== null && band < tgt - 1 ? 'yeu' : mine.length ? 'dang-hoc' : 'moi';
     return { state, n: mine.length, band };
+  }
+
+  // ----- Bài đang luyện: đã đọc xong nhưng điểm luyện đúng dạng chưa tới đích (22/12) -----
+  // l: bài trong lessons.json (Viết, Nói) hoặc lr-strategies.json (Nghe, Đọc). Bài tổng quan không gắn dạng nào thì nhìn cả Task, cả kỹ năng.
+  // → { by: 'band', target, need, hit, bands, best, pass, unit } hoặc { by: 'rate', target, rate, ok, n, minN, pass }; bài không có đích thì null.
+  function ieltsLessonAim(l, ielts, typeRows) {
+    const sk = l && l.skill, target = IELTS_TARGET[sk];
+    if (!target || sk === 'overall') return null;
+    const st = normalizeIelts(ielts);
+    if ((sk === 'listening' || sk === 'reading') && l.type) {
+      const r = (typeRows || ieltsTypeRows(st, sk)).find(x => x.id === l.type) || { ok: 0, n: 0, pass: false };
+      return { by: 'rate', target, rate: IELTS_MODULE_PASS.rate, ok: r.ok, n: r.n, minN: IELTS_MODULE_PASS.n, pass: !!r.pass };
+    }
+    let bands;
+    if (sk === 'writing' || sk === 'speaking') bands = ieltsFreshBands(sk === 'writing' ? { task: l.task, wtypes: l.type ? [l.type] : [] } : { part: l.part }, st, sk);
+    else {
+      const seen = new Set();
+      bands = st.attempts.filter(a => a.skill === sk && (a.section === null || a.section === undefined)).sort((a, b) => a.t - b.t)
+        .filter(a => { const k = a.testId || a.id, again = seen.has(k); seen.add(k); return !again && ieltsAttemptBand(a) !== null; }).map(ieltsAttemptBand);
+    }
+    const hit = ieltsPassHit(bands, target);
+    return { by: 'band', target, need: IELTS_PASS_RUN, hit, bands: bands.slice(-IELTS_PASS_RUN), best: bands.length ? Math.max(...bands) : null, pass: hit >= IELTS_PASS_RUN,
+      unit: sk === 'writing' ? (l.type ? 'đề mới dạng này' : 'đề Task ' + l.task + ' mới') : sk === 'speaking' ? 'đề Part ' + l.part + ' mới' : 'đề đủ 40 câu' };
+  }
+  // Chữ hiện cho người học: badge ngắn ở cuối dòng, sub là điểm đang có, rule là luật rời khu này, now là điểm đang có để nối sau rule
+  function ieltsAimText(aim) {
+    if (!aim) return { badge: '', sub: '', rule: '', now: '' };
+    if (aim.by === 'rate') {
+      const need = Math.round(aim.rate * 100) + '%';
+      return {
+        badge: aim.pass ? 'đạt ' + need : aim.n ? Math.floor((100 * aim.ok) / aim.n) + '% / ' + need : 'cần ' + need,
+        sub: aim.n ? 'Đúng ' + aim.ok + '/' + aim.n + ' câu gần nhất' + (aim.n < aim.minN ? ', cần ít nhất ' + aim.minN + ' câu' : '') : 'Chưa làm câu nào dạng này',
+        rule: 'đúng từ ' + need + ' trong ít nhất ' + aim.minN + ' câu gần nhất của dạng này (mức band ' + ieltsBandText(aim.target) + ')',
+        now: aim.n ? 'hiện đúng ' + aim.ok + '/' + aim.n + ' câu' : 'hiện chưa làm câu nào',
+      };
+    }
+    const t = ieltsBandText(aim.target), b = aim.bands.map(ieltsBandText);
+    return {
+      badge: aim.pass ? 'đạt ' + t : aim.hit + '/' + aim.need + ' đề đạt ' + t,
+      sub: !b.length ? 'Chưa có ' + aim.unit + ' nào được chấm'
+        : (b.length === 1 ? 'Mới có 1 đề được chấm: ' : b.length + ' đề gần nhất: ') + b.join(', ') + (aim.best > Math.max(...aim.bands) ? ', cao nhất ' + ieltsBandText(aim.best) : ''),
+      rule: aim.need + ' ' + aim.unit + ' gần nhất đều từ band ' + t,
+      now: b.length ? 'hiện là ' + b.join(' và ') : 'hiện chưa có đề nào được chấm',
+    };
+  }
+  // ix: { ws: [bài Viết, Nói], strategies: [bài chiến thuật] } → bài đã đọc mà chưa đạt, mới đọc trước. Kế hoạch ngày không đọc hàm này:
+  // đọc xong là bước học bài của ngày đã xong. Tụt dưới đích thì bài tự quay lại, vì trạng thái luôn tính từ bài làm.
+  function lessonsInTraining(state, ix) {
+    const st = normalizeIelts(state && state.ielts), x = ix || {}, rows = {};
+    const e = encodeURIComponent;
+    const out = [];
+    [].concat(Array.isArray(x.ws) ? x.ws : [], Array.isArray(x.strategies) ? x.strategies : []).forEach(l => {
+      const day = l && l.id && st.readStrategies[l.id];
+      if (!day) return;
+      const lr = l.skill === 'listening' || l.skill === 'reading';
+      if (lr && !rows[l.skill]) rows[l.skill] = ieltsTypeRows(st, l.skill);
+      const aim = ieltsLessonAim(l, st, rows[l.skill]);
+      if (!aim || aim.pass) return;
+      out.push({
+        id: l.id, skill: l.skill, title: String(l.title || ''), day: isDay(day) ? day : '', aim,
+        href: lr ? '#/ielts/chien-thuat/' + e(l.id) : '#/ielts/' + l.skill + '/bai-hoc/' + e(l.id),
+        practice: lr ? '#/ielts/lam/' + l.skill + (l.type ? '?dang=' + e(l.type) : '') : ieltsWSPlanHref(l.skill, l.skill === 'writing' ? l.task : l.part, { type: l.type || '' }),
+      });
+    });
+    return out.map((v, i) => [v, i]).sort((a, b) => (a[0].day < b[0].day ? 1 : a[0].day > b[0].day ? -1 : a[1] - b[1])).map(v => v[0]);
   }
 
   // ----- Kho đề L/R: Part tự soạn rồi tới Part/Passage trong sách luyện -----
@@ -15221,6 +15307,7 @@
     ieltsBankWorkload, ieltsSecQ, ieltsSecs, ieltsSecQOf, ieltsAudioAt, ieltsSegPos, ieltsLimitMin, ieltsManifestReads, ieltsScoreText,
 
     // [bai-hoc]
+    IELTS_PASS_RUN, ieltsPassRate, ieltsFreshBands, ieltsLessonAim, ieltsAimText, lessonsInTraining,
     skillLessonRecord, skillLessonState, skillLessonReview, skillLessonDue, lessonWorkload, lessonQueue, ieltsReviewTarget, canLighten,
 
     // [ke-hoach]

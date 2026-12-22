@@ -3743,3 +3743,25 @@ Bảy đề Practice Tests Plus 3 trên máy là bản không có đáp án, tr�
 - Số viết tách nhóm khác sách vẫn tính đúng (`0208685114` với `0208 685 114`, `1200` với `1,200`).
 
 **Cách giải:** phần Đọc giải hai lần từ trang sách rồi so. Phần Nghe chép lời bằng Whisper tại chỗ, chỗ có số, tên đánh vần thì nghe lại đoạn ngắn, rồi giải và soát lại lần hai.
+
+## Bài đang luyện: đọc xong vẫn hiện tới khi đạt đích (chiều 22/12/2026)
+
+Trước đây bấm "Đánh dấu đã đọc" là bài biến mất hẳn, bỏ dấu thì kế hoạch lại giao như bài mới. Người dùng muốn bài rời kế hoạch ngày nhưng còn hiện tới khi điểm luyện tới đích.
+
+- **Kế hoạch ngày không đổi:** đọc xong là bước "Học bài mới" tính xong, `lessonQueue` và `lessonWorkload` vẫn coi bài đã học.
+- **Khối "Bài đang luyện"** (`trainBlockHtml` trong `js/app.js`) có ở Học hôm nay (dưới các bước, tối đa 3 bài rồi "Xem thêm"), trang Bài học, trang Viết, Nói, Nghe, Đọc, và hai trang Writing, Speaking cũ. Không có bài nào thì khối không hiện.
+- **Trang từng bài** ghi rõ bài rời khối khi nào và điểm hiện tại. Danh sách bài hiện "đang luyện" hoặc "đạt 7.0" thay cho "đã đọc".
+
+**Khi nào đạt** (`ieltsLessonAim`, đích lấy từ `IELTS_TARGET`, đổi đích ở đó là mọi chỗ đổi theo)
+
+| Bài | Luật |
+|---|---|
+| Viết, Nói theo dạng | `IELTS_PASS_RUN` (2) đề mới gần nhất đúng dạng hoặc đúng Part đều từ đích |
+| Viết tổng quan | 2 đề Task 1 (hoặc Task 2) mới gần nhất, dạng nào cũng được |
+| Nghe, Đọc theo dạng câu | đúng từ 88% trong ít nhất 20 câu gần nhất; 88% tính từ mốc band của đích (35/40 cho band 8) bằng `ieltsPassRate` |
+| Nghe, Đọc tổng quan | 2 đề đủ 40 câu gần nhất đều từ đích |
+
+- **"Đề mới"** là lần đầu làm một đề, tự làm. Viết lại, nói lại, làm lại đề cũ và bài "Có hướng dẫn" không tính vì đã thấy bản sửa hoặc gợi ý (`ieltsFreshBands`). Huy hiệu "Đạt" ở trang Viết, Nói dùng chung luật này.
+- Chọn 2 đề thay vì 1 vì một lần tới đích có thể do đề dễ hoặc AI chấm rộng tay.
+- Trạng thái tính lại từ bài làm mỗi lần mở trang, không lưu riêng. Điểm tụt dưới đích thì bài quay lại khối.
+- Bài kỹ năng có bài tập tự chấm (`baiHoc`) không nằm ở đây vì đã có hộp ôn riêng. Test: `tests/bai-dang-luyen.test.js`.

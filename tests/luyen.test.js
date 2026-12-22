@@ -248,9 +248,9 @@ t('mức tuần: cả đề Nghe tính 4 Part, sang tuần mới về 0', () => 
   assert.strictEqual(C.ieltsWeekDone(ie, 'listening', '2026-12-28'), 0);
   assert.strictEqual(C.ieltsWeekDone(ie, 'reading', '2026-12-23'), 0);
 });
-t('module Writing đạt khi hai bài gần nhất tới đích', () => {
+t('module Writing đạt khi hai đề mới gần nhất tới đích', () => {
   const tgt = C.IELTS_TARGET.writing;
-  const w = (id, t, band) => ({ id, t, day: DAY, task: 2, type: 'opinion', source: 'ai', topic: 'x', prompt: 'x', answer: 'x', result: { band, bands: {} } });
+  const w = (id, t, band) => ({ id, t, day: DAY, task: 2, type: 'opinion', source: 'ai', topic: 'x', prompt: 'đề ' + id, answer: 'x', result: { band, bands: {} } });
   const m = { task: 2, wtypes: ['opinion'] };
   assert.strictEqual(C.ieltsWSModuleState(m, { writing: [] }, 'writing').state, 'moi');
   assert.strictEqual(C.ieltsWSModuleState(m, { writing: [w('a', 1, tgt), w('b', 2, tgt)] }, 'writing').state, 'dat');

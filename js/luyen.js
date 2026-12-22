@@ -128,7 +128,7 @@ window.TramLuyen = function (K) {
         ${m.types.length ? `<div class="ly-mod-s">${s.n ? `${pctBar(s.ok, s.n, rateCls(s.ok, s.n))}<span>đúng ${s.ok}/${s.n} câu</span>` : '<span class="muted">Chưa làm câu nào dạng này</span>'}</div>` : ''}
       </div><div class="ly-mod-a">${p ? `<a class="btn" href="${esc(p.href)}" title="${esc(p.name + ' · ' + p.label)}">${I('play')}Luyện</a>` : m.types.length ? `<a class="btn ghost" href="${skHref(skill, 'dang')}">Xem dạng</a>` : `<a class="btn" href="#/ielts/chien-thuat/${encodeURIComponent(m.lessons[0])}">${I('book-open')}Đọc bài</a>`}</div></article>`;
     }).join('');
-    return { html: `<p class="ly-note">Học theo thứ tự hoặc mở thẳng phần bạn cần, không có phần nào bị khóa. Một dạng câu đạt khi đúng từ ${Math.round(C.IELTS_MODULE_PASS.rate * 100)}% trên ít nhất ${C.IELTS_MODULE_PASS.n} câu, tức khoảng 35/40, mức band 8 theo ielts.org.</p><div class="ly-mods">${html}</div>` };
+    return { html: `<p class="ly-note">Học theo thứ tự hoặc mở thẳng phần bạn cần, không có phần nào bị khóa. Một dạng câu đạt khi đúng từ ${Math.round(C.IELTS_MODULE_PASS.rate * 100)}% trên ít nhất ${C.IELTS_MODULE_PASS.n} câu, mức band ${bt(C.IELTS_TARGET[skill])} theo mốc của ielts.org.</p>${K.trainHtml ? K.trainHtml(skill, 3) : ''}<div class="ly-mods">${html}</div>` };
   }
   function lrTypesTab(skill, rows, bank) {
     const cur = routeQuery().get('dang') || '';
@@ -287,7 +287,7 @@ window.TramLuyen = function (K) {
         <div class="ly-mod-s"><span class="muted">${s.n ? 'Đã làm ' + s.n + ' bài' + (s.band !== null ? ', bài gần nhất band ' + bt(s.band) + ' (AI ước lượng)' : ', chưa chấm') : 'Chưa làm bài nào'}</span></div>
       </div><div class="ly-mod-a">${act}</div></article>`;
     }).join('');
-    return { html: `<p class="ly-note">Học theo thứ tự hoặc mở thẳng phần bạn cần. Một phần đạt khi hai bài gần nhất đều từ band ${bt(C.IELTS_TARGET[skill])}. Band do AI ước lượng theo band descriptors của ielts.org, không phải điểm thi.</p><div class="ly-mods">${html}</div>` };
+    return { html: `<p class="ly-note">Học theo thứ tự hoặc mở thẳng phần bạn cần. Một phần đạt khi hai đề mới gần nhất đều từ band ${bt(C.IELTS_TARGET[skill])}; viết lại, nói lại và bài có hướng dẫn không tính. Band do AI ước lượng theo band descriptors của ielts.org, không phải điểm thi.</p>${K.trainHtml ? K.trainHtml(skill, 3) : ''}<div class="ly-mods">${html}</div>` };
   }
   function wTypesTab(ie, ctx) {
     const block = task => `<div class="section-title">Task ${task}: ${task === 1 ? '20 phút, ít nhất 150 chữ' : '40 phút, ít nhất 250 chữ, chiếm 2/3 điểm'}</div><div class="card ly-types">${C.IELTS_W_TASKS[task].types.map(t => {

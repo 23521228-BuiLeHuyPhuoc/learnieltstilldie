@@ -623,6 +623,38 @@
     save(true);
     if (S.ielts.readStrategies[id]) lessonLearned(id);
   }
+
+  // ---------- Bài đang luyện (22/12) ----------
+  // Đọc xong là kế hoạch ngày tính xong, nhưng bài vẫn hiện ở đây tới khi điểm luyện đúng dạng tới đích của kỹ năng (C.lessonsInTraining).
+  const trainingNow = skill => C.lessonsInTraining(S, PLAN_IDX.lessons).filter(x => !skill || x.skill === skill);
+  const trainRow = x => {
+    const tx = C.ieltsAimText(x.aim);
+    return `<div class="tl-row"><a class="tl-t" href="${esc(x.href)}"><b>${esc(x.title)}</b><span>${esc(tx.sub)}</span></a><span class="badge soft">${esc(tx.badge)}</span><a class="btn sm" href="${esc(x.practice)}" aria-label="Luyện: ${esc(x.title)}">${I('play')}Luyện</a></div>`;
+  };
+  const TRAIN_NOTE = 'Đọc xong nên kế hoạch đã tính, nhưng điểm luyện chưa tới đích. Tới đích thì bài tự rời khỏi đây.';
+  function trainBlockHtml(skill, max) {
+    const xs = trainingNow(skill);
+    if (!xs.length) return '';
+    return `<section class="tl" aria-label="Bài đang luyện"><h2>Bài đang luyện<span>${xs.length} bài</span></h2><p>${TRAIN_NOTE}</p>
+      <div class="card">${snMore('dang-luyen-' + (skill || 'all'), xs.map(trainRow), 'bài đang luyện', max || 5)}</div></section>`;
+  }
+  // Dòng nói rõ trên trang bài: đánh dấu đã đọc thì chuyện gì xảy ra, và còn thiếu gì để bài rời khu Bài đang luyện
+  function lessonAimHtml(l) {
+    const ie = ieltsState(), aim = C.ieltsLessonAim(l, ie), tx = C.ieltsAimText(aim);
+    if (!aim) return '';
+    const skip = l.skill === 'writing' ? ' Viết lại đề cũ và bài có hướng dẫn không tính.' : l.skill === 'speaking' ? ' Nói lại câu cũ không tính.' : '';
+    const txt = aim.pass ? `Bạn đã đạt đích ở phần này. ${tx.sub}.`
+      : ie.readStrategies[l.id] ? `Kế hoạch đã tính bài này xong. Bài còn ở "Bài đang luyện" tới khi ${tx.rule}, ${tx.now}.${skip}`
+        : `Đánh dấu đã đọc là kế hoạch hôm nay tính xong. Bài chuyển sang "Bài đang luyện" và ở đó tới khi ${tx.rule}.${skip}`;
+    return `<p class="tl-aim" aria-live="polite">${I('target')}<span>${esc(txt)}</span></p>`;
+  }
+  // Nhãn của bài đã đọc trong các danh sách bài
+  function lessonReadBadge(l) {
+    const ie = ieltsState();
+    if (!ie.readStrategies[l.id]) return '';
+    const aim = C.ieltsLessonAim(l, ie);
+    return !aim ? '<span class="badge ok">đã đọc</span>' : aim.pass ? `<span class="badge ok">${esc(C.ieltsAimText(aim).badge)}</span>` : '<span class="badge soft">đang luyện</span>';
+  }
   function reviewWord(id, ok) {
     const i = V.findIndex(x => x.id === id);
     if (i < 0) return;
@@ -1428,6 +1460,7 @@
       fetchTts: url => kokoroFetch(url), speakBrowser: (text, o) => speakBrowser(text, o || {}, speakGen),
       canListen: () => !!SR, recognizer: (onUpdate, onFail) => makeRecognizer('en-US', onUpdate, onFail),
       beforeFlush: f => onBeforeFlush(f), gain, progress, settings: () => SET || {}, lessonReview: lessonReviewFor,
+      trainHtml: (skill, max) => trainBlockHtml(skill, max),
       dayStep: kind => (ensureDay().quests || []).find(q => q && q.kind === kind) || null,
       deOwn: (run, test) => { deWordsFromOwn(run, test).catch(() => {}); },   // khổ luyện 20/12: từ B2–C1 của đề tự soạn vào sổ
       extraReview: () => {
@@ -1911,6 +1944,7 @@
     const practice = skill === 'writing'
       ? C.ieltsWSPlanHref('writing', l.task, { type: l.type || '' })
       : C.ieltsWSPlanHref('speaking', l.part);
+    const readLbl = () => (ieltsState().readStrategies[l.id] ? I('circle-check-big') + 'Đã đọc xong (bấm để bỏ)' : I('check') + 'Đánh dấu đã đọc');
     view.innerHTML = page(`${head(esc(l.title), esc(l.lead), 'IELTS ' + ieSkillVi(skill) + ' · bài học')}${lvHtml(l.level) ? `<p>${lvHtml(l.level)}</p>` : ''}
       ${(l.sections || []).map(s => `<div class="card card-pad res-sec"><div class="res-title">${esc(s.h)}</div>
         <ul class="ie-ul">${(s.items || []).map(t => `<li>${esc(t)}</li>`).join('')}</ul>
@@ -1920,8 +1954,10 @@
       ${(l.checklist || []).length ? `<div class="card card-pad res-sec"><div class="res-title">Soát trước khi nộp</div><ul class="ie-check">${l.checklist.map(t => `<li>${I('circle-check-big')}<span>${esc(t)}</span></li>`).join('')}</ul></div>` : ''}
       <div id="ieGuide"></div>
       ${ieSourcesHtml(l.sources)}
-      <div class="row" style="margin-top:12px"><a class="btn primary" href="${practice}">${I('play')}Luyện dạng này</a>${next ? `<a class="btn" href="${ieLessonHref(next)}">Bài tiếp: ${esc(next.title.replace(/^[^:]*:\s*/, ''))}${I('chevron-right')}</a>` : ''}<button type="button" class="btn" data-act="da-doc">${I(ieltsState().readStrategies[l.id] ? 'circle-check-big' : 'check')}${ieltsState().readStrategies[l.id] ? 'Đã đọc xong (bấm để bỏ)' : 'Đánh dấu đã đọc'}</button><a class="btn ghost" href="#/ielts/${skill}">${I('chevron-left')}Về ${ieSkillVi(skill)}</a></div>`);
-    view.onclick = e => { if (e.target.closest('[data-act="da-doc"]')) { toggleLessonRead(l.id); viewIeltsLesson(skill, id); return; } if (iePdfToggleClick(e) || ieUnitClick(e)) return; const s = e.target.closest('[data-say]'); if (s) speak(s.dataset.say); };
+      <div id="ieAim">${lessonAimHtml(l)}</div>
+      <div class="row" style="margin-top:12px"><a class="btn primary" href="${practice}">${I('play')}Luyện dạng này</a>${next ? `<a class="btn" href="${ieLessonHref(next)}">Bài tiếp: ${esc(next.title.replace(/^[^:]*:\s*/, ''))}${I('chevron-right')}</a>` : ''}<button type="button" class="btn" data-act="da-doc">${readLbl()}</button><a class="btn ghost" href="#/ielts/${skill}">${I('chevron-left')}Về ${ieSkillVi(skill)}</a></div>`);
+    // Chỉ đổi nút và dòng đích tại chỗ: vẽ lại cả trang thì màn hình nhảy về đầu bài
+    view.onclick = e => { const rd = e.target.closest('[data-act="da-doc"]'); if (rd) { toggleLessonRead(l.id); rd.innerHTML = readLbl(); $('#ieAim').innerHTML = lessonAimHtml(l); return; } if (iePdfToggleClick(e) || ieUnitClick(e)) return; const s = e.target.closest('[data-say]'); if (s) speak(s.dataset.say); };
     ieltsScan().then(scan => {
       if (location.hash !== currentHash) return;
       const gb = $('#ieGuide');
@@ -1938,7 +1974,7 @@
   function ieLessonListHtml(lessons, filter) {
     const xs = lessons.filter(filter);
     if (!xs.length) return '<div class="empty small">Chưa có bài học.</div>';
-    return xs.map(l => `<a class="list-row" href="${ieLessonHref(l)}"><div class="title"><b>${esc(l.title)}</b><span>${esc(String(l.lead || '').slice(0, 120))}${String(l.lead || '').length > 120 ? '…' : ''}</span></div>${lvHtml(l.level)}<span class="chev">${I('chevron-right')}</span></a>`).join('');
+    return xs.map(l => `<a class="list-row" href="${ieLessonHref(l)}"><div class="title"><b>${esc(l.title)}</b><span>${esc(String(l.lead || '').slice(0, 120))}${String(l.lead || '').length > 120 ? '…' : ''}</span></div>${lvHtml(l.level)}${lessonReadBadge(l)}<span class="chev">${I('chevron-right')}</span></a>`).join('');
   }
   function ieStatsCardHtml(skill) {
     const ws = C.ieltsWSStats(S.ielts, skill);
@@ -1983,6 +2019,7 @@
         ${ieRow('Viết câu với cụm mới', C.IELTS_SENT_DAILY + ' câu mỗi ngày, bạn tự sửa trước rồi mới xem đáp án', '<a class="btn" href="#/ielts/viet-cau">Viết câu</a>')}
         ${ieRow('Sổ lỗi', lap ? lap + ' nhóm lỗi đang lặp, mỗi nhóm có bài học ngắn và 5 câu luyện' : 'Chưa có nhóm lỗi nào đang lặp', '<a class="btn" href="#/ielts/so-loi">Mở sổ lỗi</a>')}
       </div>
+      ${trainBlockHtml('writing', 3)}
       ${ieStatsCardHtml('writing')}
       ${reviewSectionHtml({
         key: 'on-writing',
@@ -3580,6 +3617,7 @@
         ${[1, 2, 3].map(partRow).join('')}
         ${ieRow('Phát âm theo lỗi người Việt', 'Âm cuối, đuôi -s/-ed, trọng âm, cặp âm dễ nhầm' + (pronDue ? '. Có ' + pronDue + ' câu cần ôn' : ''), '<a class="btn" href="#/ielts/phat-am">Mở phần phát âm</a>')}
       </div>
+      ${trainBlockHtml('speaking', 3)}
       ${ieStatsCardHtml('speaking')}
       ${reviewSectionHtml({
         key: 'on-speaking',
@@ -7407,7 +7445,7 @@
           </div>
           ${wk ? `<span class="badge bad">hay sai ${Math.round(wk.rate * 100)}%</span>` : ''}
           ${(() => { const pg = C.ieltsOfficialProgress(ie, offMap[s.id] || []); return pg.total ? `<span class="badge ${pg.done >= pg.total ? 'ok' : 'soft'}" title="Đề mẫu chính thức trên máy">đề mẫu ${pg.done}/${pg.total}</span>` : ''; })()}
-          ${isRead ? '<span class="badge ok">đã đọc</span>' : '<span class="badge soft">' + (s.skill === 'reading' ? 'Reading' : 'Listening') + '</span>'}
+          ${isRead ? lessonReadBadge(s) : '<span class="badge soft">' + (s.skill === 'reading' ? 'Reading' : 'Listening') + '</span>'}
           <span class="chev">${I('chevron-right')}</span>
         </a>`;
       }).join('');
@@ -7475,6 +7513,7 @@
         </div>
         <div id="ieGuide">${guideHtml}</div><div id="ieOfficial">${offHtml}</div><div id="ieTypeQ">${typeQHtml}</div>
         ${ieSourcesHtml(s.sources)}
+        ${lessonAimHtml(s)}
         <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px">
           <button type="button" class="btn ${isRead ? '' : 'primary'}" data-act="toggle-read">${I(isRead ? 'circle-check-big' : 'check')}${isRead ? 'Đã đọc xong (bấm để bỏ)' : 'Đánh dấu đã đọc'}</button>
           <a class="btn" href="#/ielts/lam/${s.skill}">${I('play')}Thực hành đề ${s.skill === 'reading' ? 'Reading' : 'Listening'}</a>
@@ -9255,7 +9294,7 @@
         ${barHtml}
       </header>
       <div class="td-grid">
-        <div class="td-main">${nowHtml}${listHtml}${emptyHtml}${doneHtml}${renderStudyPlanCollapsible()}</div>
+        <div class="td-main">${nowHtml}${listHtml}${emptyHtml}${doneHtml}${SPACE === 'ielts' && (SET.enabledTracks || {}).ielts !== false ? trainBlockHtml('', 3) : ''}${renderStudyPlanCollapsible()}</div>
         <aside class="td-side">${SPACE === 'ielts' ? roadSideHtml(k) + bandSideHtml() : careerSideHtml(k)}</aside>
       </div>`, 'today');
 
@@ -14897,7 +14936,7 @@
         const e = ie.baiHoc[l.id], s = SL_STATE[C.skillLessonState(e, k)];
         return `<a class="list-row" href="${slHref(l)}"><div class="title"><b>${esc(l.title)}</b><span>${l.n} câu tự chấm · khoảng ${l.min} phút${e ? ' · lần trước ' + e.ok + '/' + e.total : ''}</span></div>${lvHtml(l.level)}<span class="badge ${s[0]}">${s[1]}</span><span class="chev">${I('chevron-right')}</span></a>`;
       };
-      const old = (l, href, sub) => `<a class="list-row" href="${href}"><div class="title"><b>${esc(l.title)}</b><span>${sub}</span></div>${lvOf(l)}${ie.readStrategies[l.id] ? '<span class="badge ok">đã đọc</span>' : ''}<span class="chev">${I('chevron-right')}</span></a>`;
+      const old = (l, href, sub) => `<a class="list-row" href="${href}"><div class="title"><b>${esc(l.title)}</b><span>${sub}</span></div>${lvOf(l)}${lessonReadBadge(l)}<span class="chev">${I('chevron-right')}</span></a>`;
       const due = C.skillLessonReview(ie, ix.lessons, k);
       const nx = C.lessonMix(lessonQueueNow())[0] || null;   // đúng bài mà "Học hôm nay" sẽ giao
       const done = ix.lessons.filter(l => ie.baiHoc[l.id]).length;
@@ -14910,6 +14949,7 @@
       view.innerHTML = page(`${head('Bài học', 'Đã học ' + done + '/' + ix.lessons.length + ' bài. Mỗi bài một kỹ năng nhỏ: đọc giải thích, xem ví dụ rồi làm bài tập web tự chấm.')}
         ${nx && !tab ? `<div class="ly-next"><div><b>${esc(nx.title)}</b><span>Bài kế tiếp trong lịch học, khoảng ${nx.min} phút</span></div>${lvHtml(nx.level)}<a class="btn primary" href="${nx.href}">${I('play')}Học bài này</a></div>` : ''}
         <div class="seg sl-tabs"><button type="button" class="${tab ? '' : 'on'}" data-sl="">Tất cả</button>${SL_GROUPS.filter(g => ix.lessons.some(l => l.skill === g[0])).map(g => `<button type="button" class="${tab === g[0] ? 'on' : ''}" data-sl="${g[0]}">${g[1]}</button>`).join('')}</div>
+        ${trainBlockHtml(tab)}
         ${due.length ? reviewSectionHtml({ key: 'on-bai-hoc', items: due.map(x => ({ href: slHref(x.lesson), title: x.lesson.title, sub: (SL_GROUPS.find(g => g[0] === x.lesson.skill) || [])[1] || '', reason: x.reason, srs: x.srs })), boxes: C.srsBoxCounts(Object.values(ie.baiHoc)), desc: 'Bài tới hạn hoặc lần trước làm chưa tốt. Làm lại bài tập để đẩy lên hộp.', empty: '' }) : ''}
         ${groups || '<div class="card card-pad empty">Chưa tải được bài học.</div>'}`);
       if (!tab) foldSections('bai-hoc', due.length ? 1 : 0);

@@ -121,7 +121,7 @@ Bốn trang giống nhau: học một lần là dùng được cả bốn.
 
 **Một module** luôn có 5 bước: học cách làm → xem ví dụ giải → làm bài tập trong sách → luyện 2–3 phần đúng dạng → chữa và ôn.
 
-**Khi nào coi là đạt:** Nghe, Đọc cần đúng từ 88% trên ít nhất 20 câu gần nhất của dạng đó. Con số này là 35/40, mốc band 8 web đang lấy theo ielts.org. Viết, Nói cần hai bài gần nhất đạt 7.0. Chưa đạt vẫn mở module khác được, web không khóa.
+**Khi nào coi là đạt:** Nghe, Đọc cần đúng từ 88% trên ít nhất 20 câu gần nhất của dạng đó. Con số này là 35/40, mốc band 8 web đang lấy theo ielts.org. Viết, Nói cần hai đề mới gần nhất đạt 7.0 (viết lại, nói lại và bài có hướng dẫn không tính). Chưa đạt vẫn mở module khác được, web không khóa.
 
 ## 6. Từng kỹ năng có gì
 
