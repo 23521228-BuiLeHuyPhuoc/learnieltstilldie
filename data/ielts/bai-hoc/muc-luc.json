@@ -719,6 +719,70 @@
     ],
     "why": "English Vocabulary Profile: implement, call off, put off, stick to, reach a decision ở B2; draw up ở C1"
    }
+  },
+  {
+   "id": "tv-thanh-cong",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Tiến bộ, thành công, thất bại",
+   "n": 9,
+   "min": 8,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: pay off, catch up, live up to, breakthrough ở B2; setback ở C1"
+   }
+  },
+  {
+   "id": "tv-ky-uc-thoi-gian",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Nói về ký ức và thời gian",
+   "n": 9,
+   "min": 8,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: look back, regret, in the long run ở B2; at short notice, for the time being ở C1"
+   }
+  },
+  {
+   "id": "tv-nay-ra-y",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Hiểu ra và nảy ra ý tưởng",
+   "n": 9,
+   "min": 8,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: come up with, figure out, work out, think over đều ở B2"
+   }
+  },
+  {
+   "id": "tv-cho-phep-phan-nan",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Cho phép, cấm, phàn nàn, xin lỗi, khen",
+   "n": 10,
+   "min": 8,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: forbid, ban, prohibit, object, praise ở B2; permit ở C1"
+   }
   }
  ]
 }

@@ -2028,6 +2028,1048 @@
      "url": "https://dictionary.cambridge.org/dictionary/english/abandon"
     }
    ]
+  },
+  {
+   "id": "tv-thanh-cong",
+   "skill": "tu-vung",
+   "title": "Tiến bộ, thành công, thất bại",
+   "lead": "Công sức được đền đáp là pay off. Kế hoạch không thành là fall through. Hai cụm này giúp bạn khỏi lặp success và fail.",
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: pay off, catch up, live up to, breakthrough ở B2; setback ở C1"
+   },
+   "sections": [
+    {
+     "h": "Khi mọi việc đi lên",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Cụm",
+         "Nghĩa"
+        ],
+        "rows": [
+         [
+          "**make progress**",
+          "tiến bộ"
+         ],
+         [
+          "**pay off**",
+          "công sức hoặc rủi ro mang lại kết quả tốt"
+         ],
+         [
+          "**live up to** expectations",
+          "đạt đúng điều người ta mong"
+         ],
+         [
+          "**catch up** with",
+          "đuổi kịp"
+         ],
+         [
+          "**make a breakthrough**",
+          "có bước đột phá"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Khi gặp trục trặc",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Cụm",
+         "Nghĩa"
+        ],
+        "rows": [
+         [
+          "**suffer a setback**",
+          "gặp trở ngại làm chậm lại"
+         ],
+         [
+          "**fall behind**",
+          "tụt lại sau người khác hoặc trễ tiến độ"
+         ],
+         [
+          "**fall through**",
+          "kế hoạch, thỏa thuận không thành"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Mẫu theo sau động từ",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "She **succeeded in getting** a scholarship.",
+         "vi": "succeed in + V-ing"
+        },
+        {
+         "en": "They **managed to finish** on time.",
+         "vi": "manage to + V"
+        },
+        {
+         "en": "The plan **failed to attract** investors.",
+         "vi": "fail to + V"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Dùng trong bài thi",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "Investing in teachers **pays off** in the long run."
+        },
+        {
+         "en": "Children who miss school often **fall behind** their classmates."
+        },
+        {
+         "en": "The trip was fun, but the hotel did not **live up to** our expectations."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỗi cần tránh",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "I made a big progress.",
+         "right": "I made a lot of progress.",
+         "why": "Progress không đếm được nên không có a."
+        },
+        {
+         "wrong": "He succeeded to pass the test.",
+         "right": "He succeeded in passing the test.",
+         "why": "Succeed in + V-ing."
+        },
+        {
+         "wrong": "Our plan fell down at the last minute.",
+         "right": "Our plan fell through at the last minute.",
+         "why": "Kế hoạch không thành: fall through."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "Two years of hard training finally ___ when she won the race.",
+     "options": [
+      "fell behind",
+      "paid off",
+      "fell through"
+     ],
+     "answer": [
+      "paid off"
+     ],
+     "why": "Công sức có kết quả: pay off."
+    },
+    {
+     "type": "mcq",
+     "q": "We wanted to buy the flat, but the deal ___.",
+     "options": [
+      "paid off",
+      "fell through",
+      "caught up"
+     ],
+     "answer": [
+      "fell through"
+     ],
+     "why": "Thỏa thuận không thành: fall through."
+    },
+    {
+     "type": "mcq",
+     "q": "The team ___ a setback when two players were injured.",
+     "options": [
+      "made",
+      "did",
+      "suffered"
+     ],
+     "answer": [
+      "suffered"
+     ],
+     "why": "Suffer a setback."
+    },
+    {
+     "type": "mcq",
+     "q": "Ben was ill for a month, so he fell ___ in maths.",
+     "options": [
+      "off",
+      "through",
+      "behind"
+     ],
+     "answer": [
+      "behind"
+     ],
+     "why": "Tụt lại sau: fall behind."
+    },
+    {
+     "type": "gap",
+     "q": "The film did not live up ___ my expectations.",
+     "answer": [
+      "to"
+     ],
+     "why": "Live up to."
+    },
+    {
+     "type": "gap",
+     "q": "You will need to work hard to catch up ___ the rest of the class.",
+     "answer": [
+      "with"
+     ],
+     "why": "Catch up with + người."
+    },
+    {
+     "type": "fix",
+     "q": "She has made a great progress this year.",
+     "answer": [
+      "She has made great progress this year."
+     ],
+     "why": "Progress không đi với a."
+    },
+    {
+     "type": "fix",
+     "q": "They succeeded to reduce traffic.",
+     "answer": [
+      "They succeeded in reducing traffic."
+     ],
+     "why": "Succeed in + V-ing."
+    },
+    {
+     "type": "mcq",
+     "q": "Scientists have made a ___ that could lead to a new treatment.",
+     "options": [
+      "breakthrough",
+      "setback",
+      "failure"
+     ],
+     "answer": [
+      "breakthrough"
+     ],
+     "why": "Bước đột phá: breakthrough."
+    }
+   ],
+   "go": {
+    "label": "Viết thử một bài Task 2",
+    "href": "#/ielts/writing/lam?task=2&nguon=sach&de=tiep"
+   },
+   "sources": [
+    {
+     "label": "Cambridge Dictionary: progress",
+     "url": "https://dictionary.cambridge.org/dictionary/english/progress"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: succeed",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/succeed"
+    },
+    {
+     "label": "Cambridge Dictionary: pay off",
+     "url": "https://dictionary.cambridge.org/dictionary/english/pay-off"
+    },
+    {
+     "label": "Cambridge Dictionary: fall behind",
+     "url": "https://dictionary.cambridge.org/dictionary/english/fall-behind"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: live up to",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/live-up-to"
+    },
+    {
+     "label": "Cambridge Dictionary: setback",
+     "url": "https://dictionary.cambridge.org/dictionary/english/setback"
+    }
+   ]
+  },
+  {
+   "id": "tv-ky-uc-thoi-gian",
+   "skill": "tu-vung",
+   "title": "Nói về ký ức và thời gian",
+   "lead": "Part 2 hay bảo bạn kể một chuyện đã qua. Bài này cho bạn cách mở chuyện, nói mình tiếc điều gì và chỉ mốc thời gian.",
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: look back, regret, in the long run ở B2; at short notice, for the time being ở C1"
+   },
+   "sections": [
+    {
+     "h": "Remember, remind, memory",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Từ",
+         "Cách dùng"
+        ],
+        "rows": [
+         [
+          "**remember**",
+          "tự mình nhớ: I remember **going** there"
+         ],
+         [
+          "**remind**",
+          "làm ai nhớ ra: This song reminds **me of** school"
+         ],
+         [
+          "**memory**",
+          "ký ức: I have happy **memories** of that year"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Kể lại và nuối tiếc",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "**Looking back**, I think it was the best summer of my life."
+        },
+        {
+         "en": "When I **look back on** those days, I smile."
+        },
+        {
+         "en": "I **regret not learning** to swim as a child.",
+         "vi": "tiếc vì đã không làm"
+        },
+        {
+         "en": "We **regret to say** that the event is full.",
+         "vi": "báo tin không vui, trang trọng"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Mốc thời gian",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Cụm",
+         "Nghĩa"
+        ],
+        "rows": [
+         [
+          "**at short notice**",
+          "báo gấp, sát giờ"
+         ],
+         [
+          "**for the time being**",
+          "tạm thời lúc này"
+         ],
+         [
+          "**in the long run**",
+          "về lâu dài"
+         ],
+         [
+          "**in the foreseeable future**",
+          "trong tương lai có thể đoán trước"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Dùng trong bài thi",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "Solar panels cost a lot, but they save money **in the long run**."
+        },
+        {
+         "en": "My boss asked me to travel **at short notice**, so I had no time to pack."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỗi cần tránh",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "This photo remembers me of my grandmother.",
+         "right": "This photo reminds me of my grandmother.",
+         "why": "Vật làm mình nhớ ra thì dùng remind."
+        },
+        {
+         "wrong": "I regret to leave school early.",
+         "right": "I regret leaving school early.",
+         "why": "Tiếc chuyện đã làm: regret + V-ing."
+        },
+        {
+         "wrong": "I have many memory about that trip.",
+         "right": "I have many memories of that trip.",
+         "why": "Memories có s và đi với of."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "The smell of fresh bread ___ me of my village.",
+     "options": [
+      "reminds",
+      "memorises",
+      "remembers"
+     ],
+     "answer": [
+      "reminds"
+     ],
+     "why": "Vật làm mình nhớ ra: remind."
+    },
+    {
+     "type": "mcq",
+     "q": "I regret ___ my old guitar. I really miss it.",
+     "options": [
+      "sell",
+      "to sell",
+      "selling"
+     ],
+     "answer": [
+      "selling"
+     ],
+     "why": "Tiếc chuyện đã làm: regret + V-ing."
+    },
+    {
+     "type": "mcq",
+     "q": "The meeting was called ___, so half the team could not come.",
+     "options": [
+      "for the time being",
+      "at short notice",
+      "in the long run"
+     ],
+     "answer": [
+      "at short notice"
+     ],
+     "why": "Báo gấp: at short notice."
+    },
+    {
+     "type": "mcq",
+     "q": "Learning to cook takes time, but it saves money ___.",
+     "options": [
+      "at short notice",
+      "for the time being",
+      "in the long run"
+     ],
+     "answer": [
+      "in the long run"
+     ],
+     "why": "Về lâu dài: in the long run."
+    },
+    {
+     "type": "mcq",
+     "q": "We are living with my parents ___ until our flat is ready.",
+     "options": [
+      "at short notice",
+      "for the time being",
+      "in the long run"
+     ],
+     "answer": [
+      "for the time being"
+     ],
+     "why": "Tạm thời: for the time being."
+    },
+    {
+     "type": "gap",
+     "q": "When I look back ___ my first job, I feel proud.",
+     "answer": [
+      "on"
+     ],
+     "why": "Look back on + chuyện đã qua."
+    },
+    {
+     "type": "gap",
+     "q": "I have happy memories ___ my primary school.",
+     "answer": [
+      "of"
+     ],
+     "why": "Memories of."
+    },
+    {
+     "type": "fix",
+     "q": "This song remembers me of my childhood.",
+     "answer": [
+      "This song reminds me of my childhood."
+     ],
+     "why": "Dùng remind."
+    },
+    {
+     "type": "fix",
+     "q": "I regret to not study harder at school.",
+     "answer": [
+      "I regret not studying harder at school.",
+      "I regret not having studied harder at school."
+     ],
+     "why": "Regret not + V-ing."
+    }
+   ],
+   "go": {
+    "label": "Nói thử một bài Part 2",
+    "href": "#/ielts/speaking/lam?part=2&nguon=sach&de=tiep"
+   },
+   "sources": [
+    {
+     "label": "Cambridge Grammar: remember hay remind",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/remember-or-remind"
+    },
+    {
+     "label": "Cambridge Dictionary: regret",
+     "url": "https://dictionary.cambridge.org/dictionary/english/regret"
+    },
+    {
+     "label": "Cambridge Dictionary: in the long run",
+     "url": "https://dictionary.cambridge.org/dictionary/english/in-the-long-run"
+    },
+    {
+     "label": "Cambridge Dictionary: at short notice",
+     "url": "https://dictionary.cambridge.org/dictionary/english/at-short-notice"
+    },
+    {
+     "label": "Cambridge Dictionary: in the foreseeable future",
+     "url": "https://dictionary.cambridge.org/dictionary/english/in-for-the-foreseeable-future"
+    }
+   ]
+  },
+  {
+   "id": "tv-nay-ra-y",
+   "skill": "tu-vung",
+   "title": "Hiểu ra và nảy ra ý tưởng",
+   "lead": "I think và I have an idea dùng được, nhưng lặp nhiều thì nhàm. Sáu cụm dưới đây tả rõ ý tưởng tới với bạn ra sao.",
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: come up with, figure out, work out, think over đều ở B2"
+   },
+   "sections": [
+    {
+     "h": "Sáu cụm, sáu tình huống",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Cụm",
+         "Khi nào dùng"
+        ],
+        "rows": [
+         [
+          "**come up with**",
+          "nghĩ ra ý tưởng, kế hoạch, cách làm"
+         ],
+         [
+          "**hit on**",
+          "bất ngờ nghĩ ra, thường là một ý hay"
+         ],
+         [
+          "**it occurs to me that**",
+          "một ý chợt đến trong đầu"
+         ],
+         [
+          "**work out**",
+          "tìm ra đáp án hoặc tính ra con số"
+         ],
+         [
+          "**figure out**",
+          "nghĩ một lúc rồi hiểu ra. Người Mỹ dùng nhiều hơn work out"
+         ],
+         [
+          "**think over**",
+          "cân nhắc kỹ trước khi quyết định"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "It, them đứng ở đâu",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "I need time to **think it over**."
+        },
+        {
+         "en": "We finally **worked it out**."
+        },
+        {
+         "en": "Who **came up with it**?",
+         "vi": "Come up with và hit on không tách ra."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Dùng khi nói",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "It **occurred to me that** nobody had locked the door."
+        },
+        {
+         "en": "Working in a group helps us **come up with** better ideas."
+        },
+        {
+         "en": "It took me a week to **figure out** how the app worked."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỗi cần tránh",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "I occurred that I had no ticket.",
+         "right": "It occurred to me that I had no ticket.",
+         "why": "Ý tới với người: it occurred to me."
+        },
+        {
+         "wrong": "She came up a clever plan.",
+         "right": "She came up with a clever plan.",
+         "why": "Phải có with."
+        },
+        {
+         "wrong": "I will think over it.",
+         "right": "I will think it over.",
+         "why": "It đứng giữa think và over."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "Our group had to ___ up with a name for the club.",
+     "options": [
+      "come",
+      "think",
+      "figure"
+     ],
+     "answer": [
+      "come"
+     ],
+     "why": "Come up with + ý tưởng."
+    },
+    {
+     "type": "mcq",
+     "q": "That is a big decision. Can I ___ over?",
+     "options": [
+      "it think",
+      "think",
+      "think it"
+     ],
+     "answer": [
+      "think it"
+     ],
+     "why": "Think it over: it đứng giữa."
+    },
+    {
+     "type": "mcq",
+     "q": "It suddenly ___ to me that I had left the oven on.",
+     "options": [
+      "thought",
+      "occurred",
+      "hit"
+     ],
+     "answer": [
+      "occurred"
+     ],
+     "why": "It occurred to me that."
+    },
+    {
+     "type": "mcq",
+     "q": "They were chatting over lunch when they ___ on the idea of a food bank.",
+     "options": [
+      "came",
+      "worked",
+      "hit"
+     ],
+     "answer": [
+      "hit"
+     ],
+     "why": "Hit on an idea: bất ngờ nghĩ ra."
+    },
+    {
+     "type": "mcq",
+     "q": "Can you ___ out how much we each have to pay?",
+     "options": [
+      "hit",
+      "come",
+      "work"
+     ],
+     "answer": [
+      "work"
+     ],
+     "why": "Tính ra con số: work out."
+    },
+    {
+     "type": "gap",
+     "q": "She came up ___ a simple way to save water.",
+     "answer": [
+      "with"
+     ],
+     "why": "Come up with."
+    },
+    {
+     "type": "gap",
+     "q": "It never occurred ___ me to ask for help.",
+     "answer": [
+      "to"
+     ],
+     "why": "Occur to + người."
+    },
+    {
+     "type": "fix",
+     "q": "I occurred that the shop was closed.",
+     "answer": [
+      "It occurred to me that the shop was closed."
+     ],
+     "why": "It occurred to me that."
+    },
+    {
+     "type": "fix",
+     "q": "Give me a day to think over it.",
+     "answer": [
+      "Give me a day to think it over."
+     ],
+     "why": "It đứng giữa think và over."
+    }
+   ],
+   "go": {
+    "label": "Nói thử một bài Part 3",
+    "href": "#/ielts/speaking/lam?part=3&nguon=sach&de=tiep"
+   },
+   "sources": [
+    {
+     "label": "Cambridge Dictionary: come up with",
+     "url": "https://dictionary.cambridge.org/dictionary/english/come-up-with"
+    },
+    {
+     "label": "Cambridge Dictionary: hit on",
+     "url": "https://dictionary.cambridge.org/dictionary/english/hit-on-upon"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: occur to",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/occur-to"
+    },
+    {
+     "label": "Cambridge Dictionary: figure out",
+     "url": "https://dictionary.cambridge.org/dictionary/english/figure-out"
+    },
+    {
+     "label": "Cambridge Dictionary: think over",
+     "url": "https://dictionary.cambridge.org/dictionary/english/think-over"
+    },
+    {
+     "label": "British Council LearnEnglish: phrasal verbs",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/phrasal-verbs"
+    }
+   ]
+  },
+  {
+   "id": "tv-cho-phep-phan-nan",
+   "skill": "tu-vung",
+   "title": "Cho phép, cấm, phàn nàn, xin lỗi, khen",
+   "lead": "Mấy động từ này bạn biết nghĩa rồi. Điểm hay mất nằm ở chữ đi sau: to, from, for hay V-ing.",
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: forbid, ban, prohibit, object, praise ở B2; permit ở C1"
+   },
+   "sections": [
+    {
+     "h": "Cho phép và cấm",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Mẫu",
+         "Ví dụ"
+        ],
+        "rows": [
+         [
+          "**let** + người + V",
+          "They let us **leave** early."
+         ],
+         [
+          "**allow / permit** + người + **to** V",
+          "They allow visitors **to take** photos."
+         ],
+         [
+          "**ban / prohibit** + người + **from** V-ing",
+          "The law bans drivers **from using** phones."
+         ],
+         [
+          "**forbid** + người + **to** V",
+          "My parents forbade me **to go**."
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Phàn nàn, phản đối",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "Residents **complained to** the council **about** the noise.",
+         "vi": "complain to ai, about việc gì"
+        },
+        {
+         "en": "Many people **object to paying** for parking.",
+         "vi": "object to + V-ing"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Xin lỗi, khen, hứa",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "The company **apologised to** its customers **for** the delay."
+        },
+        {
+         "en": "The report **praised** the school **for** its science teaching."
+        },
+        {
+         "en": "Voters get angry when politicians **break their promises**.",
+         "vi": "giữ lời: keep a promise"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Chọn từ theo giọng",
+     "blocks": [
+      {
+       "list": [
+        "**permit** trang trọng hơn **allow**, hay thấy trên biển báo.",
+        "**let** không dùng ở câu bị động. Đổi sang **be allowed to**."
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỗi cần tránh",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "They let us to go home.",
+         "right": "They let us go home.",
+         "why": "Let + người + V, không có to."
+        },
+        {
+         "wrong": "I object to pay more.",
+         "right": "I object to paying more.",
+         "why": "Sau object to là V-ing."
+        },
+        {
+         "wrong": "He apologised me.",
+         "right": "He apologised to me.",
+         "why": "Apologise to + người."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "The museum does not allow visitors ___ food inside.",
+     "options": [
+      "bring",
+      "bringing",
+      "to bring"
+     ],
+     "answer": [
+      "to bring"
+     ],
+     "why": "Allow + người + to V."
+    },
+    {
+     "type": "mcq",
+     "q": "My manager let me ___ from home on Fridays.",
+     "options": [
+      "working",
+      "work",
+      "to work"
+     ],
+     "answer": [
+      "work"
+     ],
+     "why": "Let + người + V."
+    },
+    {
+     "type": "mcq",
+     "q": "Many cities have banned cars ___ entering the centre.",
+     "options": [
+      "from",
+      "of",
+      "to"
+     ],
+     "answer": [
+      "from"
+     ],
+     "why": "Ban from + V-ing."
+    },
+    {
+     "type": "mcq",
+     "q": "Local people object to ___ the park into a car park.",
+     "options": [
+      "turning",
+      "turn",
+      "turned"
+     ],
+     "answer": [
+      "turning"
+     ],
+     "why": "Object to + V-ing."
+    },
+    {
+     "type": "gap",
+     "q": "I complained ___ the manager about the dirty table.",
+     "answer": [
+      "to"
+     ],
+     "why": "Complain to + người."
+    },
+    {
+     "type": "gap",
+     "q": "She apologised ___ being late.",
+     "answer": [
+      "for"
+     ],
+     "why": "Apologise for + việc."
+    },
+    {
+     "type": "gap",
+     "q": "The coach praised the players ___ their effort.",
+     "answer": [
+      "for"
+     ],
+     "why": "Praise for + điều đáng khen."
+    },
+    {
+     "type": "fix",
+     "q": "We were let to leave early.",
+     "answer": [
+      "We were allowed to leave early.",
+      "We were permitted to leave early."
+     ],
+     "why": "Let không dùng bị động."
+    },
+    {
+     "type": "fix",
+     "q": "He apologised his teacher.",
+     "answer": [
+      "He apologised to his teacher.",
+      "He apologized to his teacher."
+     ],
+     "why": "Apologise to + người."
+    },
+    {
+     "type": "mcq",
+     "q": "If you ___ a promise, people stop trusting you.",
+     "options": [
+      "break",
+      "drop",
+      "cut"
+     ],
+     "answer": [
+      "break"
+     ],
+     "why": "Break a promise, keep a promise."
+    }
+   ],
+   "go": {
+    "label": "Viết thử một bài Task 2",
+    "href": "#/ielts/writing/lam?task=2&nguon=sach&de=tiep"
+   },
+   "sources": [
+    {
+     "label": "Cambridge Grammar: let",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/let"
+    },
+    {
+     "label": "Cambridge Dictionary: allow",
+     "url": "https://dictionary.cambridge.org/dictionary/english/allow"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: forbid",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/forbid"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: ban",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/ban_1"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: complain",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/complain"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: object",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/object_2"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: apologize",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/apologize"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: praise",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/praise_2"
+    }
+   ]
   }
  ]
 }
