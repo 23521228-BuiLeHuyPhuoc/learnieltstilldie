@@ -206,9 +206,12 @@ function scanLibrary(rootDir) {
       const name = ent.name;
       if (!name || name.startsWith('.') || SKIP_DIRS.has(name.toLowerCase())) return;
       const full = path.join(curDir, name);
-      let real;
-      try { real = fs.realpathSync(full); } catch (e) { return; }
-      if (!isInsideRoot(realRoot, real)) return;
+      // curDir đã là đường dẫn thật, nên chỉ liên kết (symlink, junction) mới phải tra lại; tra hết 2.000 file mất hơn 2 giây
+      let real = full;
+      if (ent.isSymbolicLink()) {
+        try { real = fs.realpathSync(full); } catch (e) { return; }
+        if (!isInsideRoot(realRoot, real)) return;
+      }
       let st;
       try { st = fs.statSync(real); } catch (e) { return; }
       const nextSegs = relSegs.concat([name]);

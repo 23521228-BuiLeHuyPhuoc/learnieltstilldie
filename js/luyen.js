@@ -36,9 +36,12 @@ window.TramLuyen = function (K) {
   const wsRead = () => api('/ielts/book-read?kind=ws').then(r => r.cache || {}).catch(() => ({}));
   async function ctxOf(skill, tab) {
     const full = !isLR(skill) && tab === 'kho';
-    // Quét sách trước (cache 1 phút) để số đề khớp với file đang có trên máy; quét lỗi thì dùng danh sách đã nhớ
-    const [ix, ws, cs, tc, books, read] = await Promise.all([index(), wsData(), courses(), isLR(skill) ? typesOf() : {}, tab === 'kho' && K.scan ? K.scan().catch(() => null) : null, full ? wsRead() : {}]);
-    return { today: today(), index: ix, ws, course: cs[skill] || [], typesCache: tc, settings: K.settings ? K.settings() : {}, books: books && books.length ? books : undefined, read };
+    // Quét sách trước (cache 1 phút) để số đề khớp với file đang có trên máy; quét lỗi hoặc quá 1,2 giây thì dùng danh sách đã nhớ
+    const scan = tab === 'kho' && K.scan ? K.scan().catch(() => null) : null;
+    let late = false;
+    const quick = scan && Promise.race([scan, new Promise(f => setTimeout(() => { late = true; f(null); }, 1200))]);
+    const [ix, ws, cs, tc, books, read] = await Promise.all([index(), wsData(), courses(), isLR(skill) ? typesOf() : {}, quick, full ? wsRead() : {}]);
+    return { today: today(), index: ix, ws, course: cs[skill] || [], typesCache: tc, settings: K.settings ? K.settings() : {}, books: books && books.length ? books : undefined, read, late: late && !books ? scan : null };
   }
   // Chạy phần bất đồng bộ; người học đã sang trang khác thì bỏ
   async function guard(f) {
@@ -73,6 +76,9 @@ window.TramLuyen = function (K) {
       const lessons = isLR(skill) ? await K.strategies() : await K.lessons();
       if (gone()) return;
       const ie = st();
+      // Quét xong muộn mà có sách mới thì vẽ lại, không thì để nguyên cho khỏi giật trang
+      const libN = Object.keys(ie.library || {}).length;
+      if (ctx.late) ctx.late.then(b => { if (b && !gone() && Object.keys(st().library || {}).length !== libN) viewSkill(sl); });
       const band = lastBand(skill), target = C.IELTS_TARGET[skill];
       const wk = C.ieltsWeekLine(ie, K.settings ? K.settings() : {}, skill, today());
       const next = C.ieltsSkillNext(ie, skill, ctx);
