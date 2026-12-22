@@ -908,13 +908,15 @@ Return a JSON array of {"topic", "part1", "part2", "part3"}.`,
   // Đợt 5a: bài đọc học thuật tự soạn cho Luyện đọc (đọc lướt có bấm giờ + săn paraphrase). Câu chứng cứ phải chép đúng
   // từng chữ trong bài: validate (Core.ieltsRFromAI) tìm lại từng câu, câu nào không tìm được thì bỏ, không đoán.
   // Đợt 6c: type = headings | summary | mcq là bài riêng một dạng câu (luyện điểm yếu); không có type là bài thường.
+  // 22/12/2026: thêm ynng | match-features | endings | sentence | diagram | short, đủ các dạng Reading ghi trên ielts.org. Mỗi câu của
+  // sáu dạng này có "also": đáp án khác AI thấy cũng đúng; có gì trong đó thì web bỏ câu. Bài dài 750–900 từ như một bài đề thật.
   ielts_r_set: {
     target: 2, batch: 1, tier: 'strong',
     prompt: ({ n, avoid, topics, type }) => {
       const f = Core.ieltsRFocusOk(type);
       const common = `${HEAD}
 Write ${n || 1} ORIGINAL IELTS Academic Reading practice passage(s) with questions. Do not copy, adapt or summarise any published IELTS, Cambridge or other existing text.
-Passage: 550-700 words in total, 5-7 paragraphs, academic but accessible (like a popular-science magazine article), with concrete facts, names, places, dates and numbers that you invent plausibly. Each paragraph is a plain string WITHOUT a letter label (the app labels them A, B, C...).
+Passage: ${Core.IELTS_R_WORDS.lo}-${Core.IELTS_R_WORDS.hi} words in total: write 7 full paragraphs of about 110-130 words each (do not spend time counting words exactly), academic but accessible (like a popular-science magazine article), with concrete facts, names, places, dates and numbers that you invent plausibly. Each paragraph is a plain string WITHOUT a letter label (the app labels them A, B, C...).
 "gist": exactly 4 multiple-choice questions about the main ideas, the writer's purpose and how the text is organised, answerable after one quick read (not about small details); 4 options each, exactly one correct ("answer": 0-3).
 `;
       const tail = (Array.isArray(topics) && topics.length ? 'Base the passage(s) on these IELTS topics, one per passage: ' + JSON.stringify(topics) + '.' : '') + avoidLine(avoid);
@@ -934,6 +936,47 @@ Return a JSON array of {"title", "topic" (2-5 words), "paragraphs": [strings], "
 For every question give "evidence": ONE sentence copied EXACTLY, word for word, from the passage that proves the answer, ${pairsNote} (the question text is the question plus the correct option), and "why_vi": one or two Vietnamese sentences on why the answer is right and why the most tempting wrong option is wrong.
 ${tail}
 Return a JSON array of {"title", "topic" (2-5 words), "paragraphs": [strings], "gist": [{"q", "options": [4 strings], "answer", "why_vi"}], "mcq": [{"q", "options": [4 strings], "answer", "evidence", "pairs", "why_vi"}]}`;
+      // Phần chung của sáu dạng thêm 22/12
+      const evNote = '"evidence": ONE sentence copied EXACTLY, word for word, from the passage';
+      const alsoNote = '"also": [] (any other answer that a careful reader could also defend; if there is one, change the question so that this list is empty)';
+      const head6 = '"title", "topic" (2-5 words), "paragraphs": [strings], "gist": [{"q", "options": [4 strings], "answer", "why_vi"}]';
+      if (f === 'ynng') return common + `This set practises Yes/No/Not Given (the views and claims of the writer).
+The passage must be an argumentative article in which the writer takes a clear position, makes several claims, judges other people's ideas and admits one weakness of their own side. Do not use "I think" in every sentence; show opinions through judgement words.
+"ynng": exactly 6 statements in passage order about what the writer believes or claims, with at least one YES, one NO and one NOT GIVEN. YES: the statement agrees with the writer's view. NO: it contradicts the writer's view. NOT GIVEN: the writer mentions the subject but it is impossible to say what they think about this point. Paraphrase every statement; never copy the key words. Do not test facts that are not views or claims.
+For every statement give ${evNote} (for NOT GIVEN: the sentence that discusses the same subject), ${pairsNote}, ${alsoNote}, and "why_vi": one or two Vietnamese sentences (for NOT GIVEN say what the writer does not tell us).
+${tail}
+Return a JSON array of {${head6}, "ynng": [{"statement", "answer": "YES" | "NO" | "NOT GIVEN", "evidence", "pairs", "also", "why_vi"}]}`;
+      if (f === 'match-features') return common + `This set practises Matching features.
+The passage must report the findings or opinions of 4 or 5 different people (invented researchers or experts with different surnames), each discussed in a different place, with full name on first mention and surname later.
+"features": {"title": what the options are, for example "List of researchers", "options": [the 4 or 5 full names exactly as in the passage], "items": [...]}. "items": exactly 6 statements, NOT in passage order, each describing a finding, opinion or action of exactly ONE of the people. A person may be the answer to more than one statement and one person may be unused. Never write a name in a statement. Two people must not hold the view in a statement.
+For every item give "feature": the full name, ${evNote} that proves the match and names that person by surname and nobody else on the list, ${pairsNote}, ${alsoNote}, and "why_vi": one or two Vietnamese sentences.
+${tail}
+Return a JSON array of {${head6}, "features": {"title", "options": [strings], "items": [{"statement", "feature", "evidence", "pairs", "also", "why_vi"}]}}`;
+      if (f === 'endings') return common + `This set practises Matching sentence endings.
+"endings": {"items": [...], "extra": [...]}. "items": exactly 5 sentences in passage order, each split into "start" (the first half, 4-12 words, no final punctuation) and "ending" (the second half, 5-14 words). The whole sentence is true according to the passage and paraphrases it. "extra": 3 more endings that fit no start. All 8 endings must have the same grammatical form, so that every ending joins grammatically to every start, and grammar alone never gives the answer; only the meaning of the passage decides. Extra endings use ideas from the passage but make a false or unsupported sentence with every start.
+For every item give ${evNote} that proves the whole sentence, ${pairsNote} (the question text is start + ending), ${alsoNote} (here: other endings that would also be true with this start), and "why_vi": one or two Vietnamese sentences on why this ending is right and the most tempting other one is wrong.
+${tail}
+Return a JSON array of {${head6}, "endings": {"items": [{"start", "ending", "evidence", "pairs", "also", "why_vi"}], "extra": [strings]}}`;
+      const gapNote = 'Every answer is copied exactly from its evidence sentence. Never choose an answer from a pair joined by "and" or "or" unless the question names the other half. If a shorter or longer form of the answer would also be correct within the word limit, put it in "alts" (also copied from the evidence sentence); otherwise "alts": [].';
+      if (f === 'sentence') return common + `This set practises Sentence completion. Instructions to the candidate: choose NO MORE THAN TWO WORDS AND/OR A NUMBER from the passage for each answer.
+"limit": 2. "sentences": exactly 6 sentences in passage order about specific details, each with exactly one gap written as ____ (four underscores), 8-20 words long. Paraphrase the passage around the gap; never copy the evidence sentence. The answer must fit the gap grammatically exactly as it is written in the passage and must not appear elsewhere in the sentence. Mix nouns, noun phrases and at most two numbers.
+${gapNote}
+For every sentence give "answer", "alts", ${evNote} that contains the answer, ${pairsNote}, ${alsoNote} (here: other words from the passage that would also complete the sentence correctly), and "why_vi": one or two Vietnamese sentences.
+${tail}
+Return a JSON array of {${head6}, "limit": 2, "sentences": [{"text", "answer", "alts", "evidence", "pairs", "also", "why_vi"}]}`;
+      if (f === 'short') return common + `This set practises Short-answer questions. Instructions to the candidate: choose NO MORE THAN THREE WORDS AND/OR A NUMBER from the passage for each answer.
+"limit": 3. "short": exactly 6 questions in passage order about factual details, each starting with a question word (What, Which, Where, When, Who, How many, How much...) and ending with "?". Paraphrase the passage; do not put the answer or its key word in the question. Each question has one short factual answer (a noun phrase, a name, a place, a date or a number), never a reason or an opinion.
+${gapNote}
+For every question give "answer", "alts", ${evNote} that contains the answer, ${pairsNote}, ${alsoNote} (here: other words from the passage that would also answer the question), and "why_vi": one or two Vietnamese sentences.
+${tail}
+Return a JSON array of {${head6}, "limit": 3, "short": [{"q", "answer", "alts", "evidence", "pairs", "also", "why_vi"}]}`;
+      if (f === 'diagram') return common + `This set practises Diagram label completion. Instructions to the candidate: choose NO MORE THAN TWO WORDS AND/OR A NUMBER from the passage for each answer.
+One or two neighbouring paragraphs of the passage must describe, in 8 or more sentences, the physical structure of ONE object: either something built in layers from top to bottom (for example a green roof, a road, a well, a museum case) or a machine or system whose parts are connected one after another (for example a water filter, a solar oven, a tidal mill). Say clearly which part is above, below, next to or connected to which, and what each part is made of or does.
+"diagram": {"kind": "layers" (from top to bottom) or "system" (in the order things move through it), "title": what the diagram shows, "limit": 2, "parts": [...], "gaps": [...]}. "parts": 6-8 label strings in the order of the drawing, each 3-10 words; exactly 5 of them contain one gap written as [1], [2], [3], [4], [5] in order, the others are complete labels that help the reader find their place. A label names or describes a part, for example "sheet of [2] that keeps water out". Paraphrase the passage; the answer must fit the gap exactly as written in the passage and must not appear in any other label.
+${gapNote}
+Each gap: {"n": 1-5, "answer", "alts", ${evNote} that contains the answer, ${pairsNote} (the question text is the label), ${alsoNote} (here: other words from the passage that would also fit this label), "why_vi": one or two Vietnamese sentences}.
+${tail}
+Return a JSON array of {${head6}, "diagram": {"kind", "title", "limit", "parts": [strings], "gaps": [{"n", "answer", "alts", "evidence", "pairs", "also", "why_vi"}]}}`;
       return common + `"tfng": exactly 5 True/False/Not Given statements in passage order, with at least one TRUE, one FALSE and one NOT GIVEN. Paraphrase every statement: use synonyms or a different structure instead of the passage's key words. A FALSE statement must contradict the passage; a NOT GIVEN statement must be about something the passage mentions without giving that information.
 "matching": exactly 3 items of the type "Which paragraph contains ...?" (for example "a reference to an unexpected result", "an example of ..."), each answered by a different paragraph.
 For every tfng and matching item give "evidence": ONE sentence copied EXACTLY, word for word, from the passage (for NOT GIVEN: the sentence that discusses the same topic), and "pairs": 1-3 pairs [words in the statement, the matching words in the evidence sentence] that show the paraphrase, both copied exactly from their texts. For matching items also give "paragraph": the letter (A for the first paragraph, B for the second...).
@@ -944,8 +987,9 @@ Return a JSON array of {"title", "topic" (2-5 words), "paragraphs": [strings], "
     validate: (out, input) => {
       const f = Core.ieltsRFocusOk(input && input.type);
       // Bài theo dạng mang "type" để kho lấy đúng dạng; bài thường không có
-      const items = arr(out).map(it => Core.ieltsRFromAI(it, f)).filter(Boolean).map(x => (f ? Object.assign(x, { type: f }) : x));
-      need(items.length, 'Không có bài đọc hợp lệ (câu chứng cứ không khớp bài)');
+      const read = arr(out).map(it => Core.ieltsRFromAI(it, f)).filter(Boolean);
+      const items = read.filter(x => x.words >= Core.IELTS_R_WORDS.min).map(x => (f ? Object.assign(x, { type: f }) : x));
+      need(items.length, read.length ? 'Bài đọc chỉ có ' + read[0].words + ' từ, ngắn hơn đề thật' : 'Không có bài đọc hợp lệ (câu chứng cứ không khớp bài)');
       return items;
     },
   },
