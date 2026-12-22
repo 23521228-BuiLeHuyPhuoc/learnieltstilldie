@@ -2,7 +2,7 @@
  "id": "ts-nghe-3",
  "skill": "listening",
  "name": "Đề nghe tự soạn 3",
- "note": "Đề do Trạm học soạn mới, theo khuôn Listening của ielts.org. Không lấy từ sách hay đề thi. Dồn vào các dạng còn ít đề: trả lời ngắn, sơ đồ, hoàn thành câu.",
+ "note": "Đề do Trạm học soạn mới, theo khuôn Listening của ielts.org. Lời thoại và câu hỏi không lấy từ sách hay đề thi. Sơ đồ ở Part 2 là hình gốc trong đề mẫu của Cambridge. Dồn vào các dạng còn ít đề: trả lời ngắn, sơ đồ, hoàn thành câu.",
  "parts": [
   {
    "id": "ts-n3-p1",
@@ -297,320 +297,263 @@
   {
    "id": "ts-n3-p2",
    "part": 2,
-   "title": "Welcome to the Railway Museum",
-   "topic": "Du lịch",
-   "ctx": "You will hear a guide talking to a group of visitors at a railway museum.",
+   "title": "The new town library",
+   "topic": "Đời sống",
+   "ctx": "You will hear a library manager talking to a group of members.",
    "voices": {
     "G": "bf_isabella"
    },
    "names": {
-    "G": "Guide"
+    "G": "Helen"
    },
    "lines": [
     [
      "G",
-     "Good morning, everybody, and welcome to Brackley Railway Museum. My name's Helen. Before I let you go, I'd like to help you find your way around, so please take out the plan you were given with your ticket."
+     "Good morning, everybody, and welcome back to Eastmere Town Library. My name's Helen, and I'm the manager. We've been closed for six months because of building work, so I'd like to show you what's changed. You should all have a copy of the new plan."
     ],
     [
      "G",
-     "We're standing in the entrance hall, which is in the middle at the bottom of your plan. In front of us there's a long corridor that runs from one side of the building to the other, and beyond that is the big Engine Hall."
+     "We're standing at the entrance, at the bottom of your plan. There's a corridor straight ahead of us, and as you go in, you'll see the librarian's desk on your right."
     ],
     [
      "G",
-     "Some of you have heavy bags, so let's start with the cloakroom. You don't have to go into the corridor at all. As you look at the plan, it's the room right next to this hall, on the left. There's no charge for leaving things there."
+     "The first room on your left is where you can now sit down with a hot drink and a sandwich. Local artists used to show their paintings in there, but they've been given a better space at the town hall."
     ],
     [
      "G",
-     "People always ask me about the café. It used to be next to this hall as well, but it needed more space. So now you go into the corridor, turn right, and walk to the very end. It's in the bottom corner of the building, and it has a nice view of the garden."
+     "Across the corridor, just past the librarian's desk, is a room where you can borrow things like drills, ladders and sewing machines. If you've left your umbrella here, though, please ask at the desk, because we don't keep it in that room."
     ],
     [
      "G",
-     "The old café has become the museum shop, by the way. So if you'd like a postcard, just step through the door on the right of this hall."
+     "At the end of the corridor, you come into the main library area. Fiction is all along the left-hand wall, and that includes the stories for teenagers. Non-fiction is on the opposite wall."
     ],
     [
      "G",
-     "Now for the exhibits. If you go straight ahead, across the corridor and right through the Engine Hall, you'll see the signal box against the far wall. You can climb up into it and pull the levers."
+     "At the far end of that area, straight in front of you, we've put every title that has arrived in the last month. Please try to bring those back quickly, because there's usually somebody waiting for them."
     ],
     [
      "G",
-     "On the left of the Engine Hall there are two rooms, one behind the other. The one at the back is used by our staff. The one nearer the corridor has our model railway, which children love."
+     "Behind that, you'll see two doors. The one on the left takes you into the seminar room, which any group can book."
     ],
     [
      "G",
-     "There are also two rooms on the right of the Engine Hall. I'm sorry to say that the first one is closed this month because of a leak in the roof. But the one behind it, up in the top corner of your plan, is open. That's the film room, and there's a new film every half hour."
+     "The room next to it is where people meet to chat in Spanish, Polish or Arabic. There's a different group each evening, and beginners are welcome. We thought about putting a piano in there too, but the walls are too thin."
     ],
     [
      "G",
-     "Let me tell you a little about the building. Most visitors think that it was the town's station. In fact, the station was across the road, and it was pulled down years ago. This was the warehouse, where goods were kept before they were put on the trains."
+     "And the long room in the top right-hand corner is for people who need to work without any noise. You go in through the door beside the non-fiction shelves. Please don't talk in there, and switch off your phone."
     ],
     [
      "G",
-     "The largest engine in the hall still works. When I first came here we ran it every day, but it burns a huge amount of coal. These days we only start it on Saturdays, so you're lucky, because that's today. Be there at noon."
+     "Now, some people think that the council paid for all this. It did help, but most of the money was a gift from a retired teacher, who'd been a member here for fifty years."
     ],
     [
      "G",
-     "You're welcome to touch things here. Sit in the drivers' seats, open the doors, ring the bells. I'd just ask you to keep your hands off the royal carriage, because the paint on it is more than a hundred years old."
+     "Our opening hours have changed a little. We used to stay open late on Tuesdays, but very few people came. So from this week, our late evening is Thursday, when you can stay until nine."
     ],
     [
      "G",
-     "And finally, we've recorded a number of retired drivers telling stories about their work. To hear them, you'll need some headphones. You can borrow a pair from me before you go in. Right, enjoy your visit."
+     "You'll also need a new card, because the old ones don't work in our machines. It's free, and it only takes a minute. You don't have to bring a photo. We just need to see an electricity bill with your address on it."
+    ],
+    [
+     "G",
+     "There's now a box outside the entrance, so you can return things when we're closed. Audiobooks can go in there as well. But please hand in board games at the desk, because the pieces fall out and get lost."
+    ],
+    [
+     "G",
+     "Finally, we'd love to have more volunteers. We've got plenty of people to put books back on the shelves. What we're short of is drivers, because we take books to members who can't leave their homes. If you're interested, come and talk to me."
     ]
    ],
    "groups": [
     {
      "type": "map",
      "from": 11,
-     "to": 16,
-     "title": "Brackley Railway Museum",
-     "ins": "Label the plan. Write the correct letter, A–I, next to questions 11–16.",
-     "letters": [
-      "A",
-      "B",
-      "C",
-      "D",
-      "E",
-      "F",
-      "G",
-      "H",
-      "I"
-     ],
-     "map": {
-      "paths": [
-       "M40 20 H190 V125 H40 Z",
-       "M40 125 H190 V230 H40 Z",
-       "M190 20 H410 V230 H190 Z",
-       "M410 20 H560 V125 H410 Z",
-       "M410 125 H560 V230 H410 Z",
-       "M40 280 H140 V375 H40 Z",
-       "M140 280 H240 V375 H140 Z",
-       "M240 280 H360 V375 H240 Z",
-       "M360 280 H460 V375 H360 Z",
-       "M460 280 H560 V375 H460 Z",
-       "M40 230 H560 V280 H40 Z"
-      ],
-      "labels": [
-       [
-        270,
-        261,
-        "Corridor"
-       ],
-       [
-        262,
-        150,
-        "Engine Hall"
-       ],
-       [
-        256,
-        333,
-        "Entrance hall"
-       ],
-       [
-        272,
-        402,
-        "Way in"
-       ]
-      ],
-      "points": {
-       "A": [
-        115,
-        72
-       ],
-       "B": [
-        115,
-        178
-       ],
-       "C": [
-        300,
-        46
-       ],
-       "D": [
-        485,
-        72
-       ],
-       "E": [
-        485,
-        178
-       ],
-       "F": [
-        90,
-        328
-       ],
-       "G": [
-        190,
-        328
-       ],
-       "H": [
-        410,
-        328
-       ],
-       "I": [
-        510,
-        328
-       ]
-      }
+     "to": 15,
+     "title": "Eastmere Town Library",
+     "ins": "Label the plan. Choose FIVE answers from the box and write the correct letter, A–I, next to questions 11–15.",
+     "fig": {
+      "ma": "mau-thu-vien",
+      "alt": "Sơ đồ một thư viện, cửa vào ở phía dưới. Bên phải cửa vào là bàn thủ thư (Librarian’s desk). Hành lang dẫn lên khu sách (Library area), Fiction ở tường trái, Non-fiction ở tường phải. Góc trên bên trái là Seminar room, góc dưới bên phải là Library office. Năm chỗ trống ghi số 11 tới 15."
      },
+     "boxTitle": "Rooms and areas",
+     "box": [
+      "café",
+      "exhibitions",
+      "language practice",
+      "lost property",
+      "music practice",
+      "new books",
+      "quiet study",
+      "teenagers' books",
+      "tools and equipment"
+     ],
      "qs": [
       {
        "n": 11,
-       "q": "cloakroom",
-       "a": "G",
+       "q": "Number 11 on the plan",
+       "a": "A",
        "ev": [
         2
        ],
        "pair": [
-        "vị trí",
-        "right next to this hall, on the left"
+        "café",
+        "a hot drink and a sandwich"
        ],
        "trap": {
-        "F": "F cũng ở bên trái nhưng cách một phòng. Lời nói là \"right next to\"."
+        "B": "Tranh của họa sĩ địa phương là chuyện trước đây (used to). Giờ đã chuyển sang tòa thị chính."
        },
-       "why": "Đang đứng ở sảnh vào, phòng sát bên trái là G."
+       "why": "Chỗ ngồi uống đồ nóng, ăn bánh mì kẹp là quán cà phê. Phòng đầu tiên bên trái là số 11."
       },
       {
        "n": 12,
-       "q": "café",
+       "q": "Number 12 on the plan",
        "a": "I",
        "ev": [
         3
        ],
        "pair": [
-        "vị trí",
-        "turn right, and walk to the very end… bottom corner"
+        "tools and equipment",
+        "drills, ladders and sewing machines"
        ],
        "trap": {
-        "H": "H là chỗ cũ của quán: \"It used to be next to this hall\"."
+        "D": "Đồ để quên thì hỏi ở bàn thủ thư, không để trong phòng này."
        },
-       "why": "Rẽ phải, đi hết hành lang, góc dưới cùng."
+       "why": "Máy khoan, thang, máy may là dụng cụ. Phòng bên kia hành lang, ngay sau bàn thủ thư, là số 12."
       },
       {
        "n": 13,
-       "q": "museum shop",
-       "a": "H",
-       "ev": [
-        4
-       ],
-       "pair": [
-        "vị trí",
-        "the door on the right of this hall"
-       ],
-       "trap": {
-        "I": "I là chỗ mới của quán cà phê."
-       },
-       "why": "Cửa hàng dùng lại chỗ của quán cũ, ngay bên phải sảnh."
-      },
-      {
-       "n": 14,
-       "q": "signal box",
-       "a": "C",
+       "q": "Number 13 on the plan",
+       "a": "F",
        "ev": [
         5
        ],
        "pair": [
-        "vị trí",
-        "right through the Engine Hall… against the far wall"
-       ],
-       "why": "Far wall là bức tường xa nhất tính từ chỗ đang đứng, tức cạnh trên của sơ đồ."
-      },
-      {
-       "n": 15,
-       "q": "model railway",
-       "a": "B",
-       "ev": [
-        6
-       ],
-       "pair": [
-        "vị trí",
-        "The one nearer the corridor"
+        "new books",
+        "every title that has arrived in the last month"
        ],
        "trap": {
-        "A": "A là phòng phía sau, dành cho nhân viên."
+        "H": "Truyện cho tuổi teen nằm chung với Fiction ở tường bên trái."
        },
-       "why": "Hai phòng bên trái, chọn phòng gần hành lang hơn."
+       "why": "Title ở đây là một đầu sách. Sách mới về trong tháng nằm ở phần trong cùng của khu sách, chỗ ghi số 13."
       },
       {
-       "n": 16,
-       "q": "film room",
-       "a": "D",
+       "n": 14,
+       "q": "Number 14 on the plan",
+       "a": "C",
        "ev": [
         7
        ],
        "pair": [
-        "vị trí",
-        "the one behind it, up in the top corner"
+        "language practice",
+        "meet to chat in Spanish, Polish or Arabic"
        ],
        "trap": {
-        "E": "E là phòng đầu tiên, đang đóng cửa vì dột."
+        "E": "Từng định đặt đàn piano nhưng bỏ ý đó vì tường mỏng."
        },
-       "why": "Bên phải, phòng phía sau, góc trên cùng."
+       "why": "Gặp nhau trò chuyện bằng tiếng nước ngoài là luyện ngôn ngữ. Next to it là phòng ngay cạnh Seminar room."
+      },
+      {
+       "n": 15,
+       "q": "Number 15 on the plan",
+       "a": "G",
+       "ev": [
+        8
+       ],
+       "pair": [
+        "quiet study",
+        "work without any noise"
+       ],
+       "why": "Without any noise là quiet. Góc trên bên phải, vào bằng cửa cạnh kệ Non-fiction, là số 15."
       }
      ]
     },
     {
      "type": "sentence",
-     "from": 17,
+     "from": 16,
      "to": 20,
-     "title": "Information for visitors",
+     "title": "Information for members",
      "words": 2,
      "ins": "Complete the sentences. Write NO MORE THAN TWO WORDS for each answer.",
      "qs": [
       {
-       "n": 17,
-       "q": "In the past, the museum building was a {17}.",
-       "a": "warehouse/goods warehouse",
-       "ev": [
-        8
-       ],
-       "pair": [
-        "In the past… was",
-        "This was the"
-       ],
-       "trap": {
-        "station": "Station là điều khách hay lầm. Nhà ga ở bên kia đường và đã bị phá."
-       },
-       "why": "\"Most visitors think… In fact\": điều đúng đứng sau in fact."
-      },
-      {
-       "n": 18,
-       "q": "The largest engine now runs only on {18}.",
-       "a": "Saturdays/Saturday",
+       "n": 16,
+       "q": "Most of the money for the building work was given by a {16}.",
+       "a": "retired teacher/teacher",
        "ev": [
         9
        ],
        "pair": [
-        "now runs only",
-        "These days we only start it on"
+        "was given by",
+        "was a gift from"
        ],
-       "why": "These days = now, trái với \"when I first came here\"."
+       "trap": {
+        "council": "Hội đồng chỉ góp một phần. Nói council trả hết là điều nhiều người tưởng nhầm."
+       },
+       "why": "\"Some people think… but\": điều đúng đứng sau but. A gift from = was given by."
       },
       {
-       "n": 19,
-       "q": "Visitors should not touch the {19} because of its old paint.",
-       "a": "royal carriage/carriage",
+       "n": 17,
+       "q": "The library now stays open late on {17}.",
+       "a": "Thursdays/Thursday",
        "ev": [
         10
        ],
        "pair": [
-        "should not touch",
-        "keep your hands off"
+        "now",
+        "from this week"
        ],
        "trap": {
-        "bells": "Chuông thì được rung thoải mái.",
-        "doors": "Cửa thì được mở."
+        "Tuesday": "Tuesday là lịch cũ (used to), đã bỏ vì ít người tới.",
+        "Tuesdays": "Tuesday là lịch cũ (used to), đã bỏ vì ít người tới."
        },
-       "why": "Keep your hands off = don't touch."
+       "why": "Có hai ngày được nhắc. From this week cho biết ngày nào là lịch mới."
       },
       {
-       "n": 20,
-       "q": "To listen to the drivers' stories, visitors have to borrow {20}.",
-       "a": "headphones/some headphones",
+       "n": 18,
+       "q": "To get a new card, members have to show an {18}.",
+       "a": "electricity bill",
        "ev": [
         11
        ],
        "pair": [
-        "have to",
-        "you'll need some"
+        "have to show",
+        "We just need to see"
        ],
-       "why": "You'll need = have to have. Danh từ số nhiều, đừng quên chữ s."
+       "trap": {
+        "photo": "Bà nói không cần mang ảnh.",
+        "photograph": "Bà nói không cần mang ảnh."
+       },
+       "why": "Need to see đổi góc nhìn thành members have to show. Chữ an trước chỗ trống báo từ bắt đầu bằng nguyên âm."
+      },
+      {
+       "n": 19,
+       "q": "Members should not put {19} in the box outside.",
+       "a": "board games/games",
+       "ev": [
+        12
+       ],
+       "pair": [
+        "should not put",
+        "please hand in board games at the desk"
+       ],
+       "trap": {
+        "audiobooks": "Sách nói bỏ vào hộp được (as well).",
+        "audiobook": "Sách nói bỏ vào hộp được (as well)."
+       },
+       "why": "Phải trả ở bàn thủ thư nghĩa là không được bỏ vào hộp. Chữ but báo có ngoại lệ."
+      },
+      {
+       "n": 20,
+       "q": "The library needs more volunteers who can work as {20}.",
+       "a": "drivers",
+       "ev": [
+        13
+       ],
+       "pair": [
+        "needs more",
+        "What we're short of is"
+       ],
+       "why": "Short of là đang thiếu. Việc xếp sách đã đủ người. Danh từ số nhiều, đừng quên chữ s."
       }
      ]
     }
