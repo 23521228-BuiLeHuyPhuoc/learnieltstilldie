@@ -6,8 +6,10 @@ function t(name, fn) { try { fn(); pass++; } catch (e) { console.error('✗', na
 
 const nghe1 = require('../data/ielts/tu-soan/nghe-1.json');
 const nghe2 = require('../data/ielts/tu-soan/nghe-2.json');
+const nghe3 = require('../data/ielts/tu-soan/nghe-3.json');
 const doc1 = require('../data/ielts/tu-soan/doc-1.json');
 const doc2 = require('../data/ielts/tu-soan/doc-2.json');
+const doc3 = require('../data/ielts/tu-soan/doc-3.json');
 const index = require('../data/ielts/tu-soan/muc-luc.json');
 const vietNoi = require('../data/ielts/tu-soan/viet-noi.json');
 const baiVa = require('../data/ielts/bai-va.json');
@@ -40,14 +42,25 @@ t('bản đồ có nhóm riêng', () => assert.strictEqual(D({ type: 'map', give
 t('mọi mẫu lỗi đều có định nghĩa', () => C.IELTS_FIX_IDS.forEach(id => assert.ok(C.ieltsFixDef(id) && C.ieltsFixDef(id).tip, id)));
 
 // ---------- Đề tự soạn ----------
-t('bốn đề tự soạn hợp lệ', () => [nghe1, nghe2, doc1, doc2].forEach(x => assert.deepStrictEqual(C.validateOwnTest(x, {}), [], x.id)));
-t('mục lục liệt kê đủ bốn đề', () => assert.deepStrictEqual(index.tests.map(x => x.id).sort(), ['ts-doc-1', 'ts-doc-2', 'ts-nghe-1', 'ts-nghe-2']));
-t('trả đúng đáp án được 40/40', () => [nghe1, nghe2, doc1, doc2].forEach(x => {
+t('sáu đề tự soạn hợp lệ', () => [nghe1, nghe2, nghe3, doc1, doc2, doc3].forEach(x => assert.deepStrictEqual(C.validateOwnTest(x, {}), [], x.id)));
+t('mục lục liệt kê đủ sáu đề', () => assert.deepStrictEqual(index.tests.map(x => x.id).sort(), ['ts-doc-1', 'ts-doc-2', 'ts-doc-3', 'ts-nghe-1', 'ts-nghe-2', 'ts-nghe-3']));
+t('trả đúng đáp án được 40/40', () => [nghe1, nghe2, nghe3, doc1, doc2, doc3].forEach(x => {
   const g = C.ieltsOwnGrade(x, keyAnswers(x), null);
   assert.strictEqual(g.raw, 40, x.id);
   assert.strictEqual(g.total, 40, x.id);
   assert.strictEqual(g.band, 8, x.id);   // mốc cao nhất ielts.org công bố
 }));
+t('điền sơ đồ: số trên hình phải khớp câu hỏi, chú thích phải có chỗ trống', () => {
+  const hong = f => { const x = JSON.parse(JSON.stringify(doc3)); f(x.parts[0].groups[0]); return C.validateOwnTest(x, {}).join(' | '); };
+  assert.strictEqual(hong(() => {}), '');
+  assert.ok(/sơ đồ chưa đánh số đúng/.test(hong(g => { g.dia.marks.pop(); })));
+  assert.ok(/sơ đồ chưa đánh số đúng/.test(hong(g => { delete g.dia; })));
+  assert.ok(/chú thích sơ đồ thiếu chỗ trống/.test(hong(g => { g.qs[2].q = 'a narrow tunnel'; })));
+});
+t('đáp án bẫy của hai đề mới: nhập vào thì sai và được giải thích', () => [nghe3, doc3].forEach(x => C.ieltsOwnQs(x, null).forEach(q => Object.keys(q.trap || {}).forEach(k => {
+  assert.ok(!C.ieltsAnswerOk(k, q.a), x.id + ' câu ' + q.n + ': ' + k);
+  if (x === nghe3) assert.ok(['trap', 'map', 'number'].includes(D({ type: q.type, given: k, key: q.a, trap: q.trap })), x.id + ' câu ' + q.n + ': bẫy ' + k + ' → ' + D({ type: q.type, given: k, key: q.a, trap: q.trap }));
+}))));
 t('chấm một Part: 10 câu và không quy đổi band', () => {
   const g = C.ieltsOwnGrade(nghe1, keyAnswers(nghe1), 1);
   assert.strictEqual(g.total, 10);
@@ -246,15 +259,15 @@ t('module Writing đạt khi hai bài gần nhất tới đích', () => {
 });
 t('kho đề: đủ Part tự soạn, lọc theo Part và dạng, bỏ phần đã làm', () => {
   const rows = C.ieltsBankRows({}, 'listening', index, {});
-  assert.strictEqual(rows.length, 8);
-  assert.strictEqual(C.ieltsBankFilter(rows, { part: 0 }).length, 2);
+  assert.strictEqual(rows.length, 12);
+  assert.strictEqual(C.ieltsBankFilter(rows, { part: 0 }).length, 3);
   const withMap = C.ieltsBankFilter(rows, { type: 'map' });
   assert.ok(withMap.length >= 1 && withMap.every(r => r.types.includes('map')));
   assert.strictEqual(C.ieltsBankPick(rows, 'map').types.includes('map'), true);
   const done = C.ieltsBankRows(runWith(nghe1, {}, { part: 0 }).ielts, 'listening', index, {});
-  assert.strictEqual(C.ieltsBankFilter(done, {}).length, 7);
-  assert.strictEqual(C.ieltsBankFilter(done, { all: true }).length, 8);
-  assert.strictEqual(C.ieltsBankRows({}, 'reading', index, {}).length, 6);
+  assert.strictEqual(C.ieltsBankFilter(done, {}).length, 11);
+  assert.strictEqual(C.ieltsBankFilter(done, { all: true }).length, 12);
+  assert.strictEqual(C.ieltsBankRows({}, 'reading', index, {}).length, 9);
 });
 t('Làm gì tiếp: bài dở trước, rồi tới module', () => {
   const ie0 = C.normalizeIelts({});

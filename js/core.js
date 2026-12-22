@@ -6290,6 +6290,11 @@
         if (!types.has(g.type)) errs.push(lb + ': dạng lạ ' + g.type);
         if (!g.ins) errs.push(lb + ': nhóm ' + g.from + ' thiếu lời dặn');
         const nums = g.qs.map(q => q.n);
+        if (g.type === 'diagram') {
+          const mk = ((g.dia && g.dia.marks) || []).map(m => m[0]);
+          if (mk.slice().sort((a, b) => a - b).join() !== nums.join()) errs.push(lb + ': sơ đồ chưa đánh số đúng các câu ' + g.from + '–' + g.to);
+          g.qs.forEach(q => { if (!String(q.q).includes('{' + q.n + '}')) errs.push('câu ' + q.n + ': chú thích sơ đồ thiếu chỗ trống'); });
+        }
         if (nums[0] !== g.from || nums[nums.length - 1] !== g.to) errs.push(lb + ': nhóm ' + g.from + '–' + g.to + ' không khớp số câu');
         if (g.body) { const inBody = [...g.body.join(' ').matchAll(/\{(\d+)\}/g)].map(m => +m[1]); if (inBody.join() !== nums.join()) errs.push(lb + ': chỗ trống trong bài tóm tắt không khớp câu ' + g.from + '–' + g.to); }
         g.qs.forEach(q => {

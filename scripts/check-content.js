@@ -162,7 +162,7 @@ let nSkillLessons = 0, nSkillQs = 0;
 
 // ---------- 20/12: đề tự soạn (data/ielts/tu-soan) và ngân hàng câu vá lỗi ----------
 // Mỗi câu phải chỉ đúng chỗ chứa đáp án; bài dựa trên sự kiện thật phải ghi nơi đối chiếu (facts).
-const FACT_HOSTS = ['en.wikipedia.org', 'journals.plos.org', 'doi.org', 'croptrust.org', 'devonwildlifetrust.org', 'britannica.com'];
+const FACT_HOSTS = ['en.wikipedia.org', 'journals.plos.org', 'doi.org', 'croptrust.org', 'devonwildlifetrust.org', 'britannica.com', 'pmc.ncbi.nlm.nih.gov', 'journals.biologists.com'];
 const KOKORO_VOICES = new Set(['af_heart', 'af_bella', 'af_nicole', 'bf_emma', 'af_kore', 'am_michael', 'am_puck', 'am_fenrir', 'bf_isabella', 'bm_fable', 'bm_george', 'bm_lewis']);
 const ownList = load('data/ielts/tu-soan/muc-luc.json');
 ((ownList && ownList.tests) || []).forEach(meta => {
