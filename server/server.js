@@ -1375,9 +1375,9 @@ async function api(req, res, pathname, query) {
     return send(res, 200, kokoro.status());
   }
   if (pathname === '/api/tts' && m === 'GET') {
-    // ?voice=af_heart&speed=0.95&text=...: trả WAV (lưu đệm ở USER/tts-cache)
+    // ?voice=af_heart&speed=0.95&text=...[&pause=1 giữ chỗ ngắt tự nhiên]: trả WAV (lưu đệm ở USER/tts-cache)
     try {
-      const r = await kokoro.synth(query.get('voice'), query.get('speed'), query.get('text'));
+      const r = await kokoro.synth(query.get('voice'), query.get('speed'), query.get('text'), { pause: query.get('pause') === '1' });
       const st = fs.statSync(r.file);
       res.writeHead(200, { 'Content-Type': 'audio/wav', 'Content-Length': st.size, 'Cache-Control': 'no-store', 'X-Tts-Cached': r.cached ? '1' : '0' });
       return fs.createReadStream(r.file).pipe(res);

@@ -856,7 +856,9 @@
           urls.slice(k + 1, k + 3).forEach(u => kokoroFetch(u).catch(() => {}));
           const a = audio = new Audio(src);
           let xong = false;
-          const tiep = () => { if (xong) return; xong = true; clearTimeout(tm); playAt(k + 1); };
+          // Hết một câu trọn thì nghỉ thêm 0,3 giây cho giống người nói (file chỉ có khoảng 0,2 giây lặng); đoạn cắt ở dấu phẩy thì đọc tiếp luôn
+          const nghi = k + 1 < urls.length && /[.!?]["'”’)]*$/.test(chunks[k]) ? 300 : 0;
+          const tiep = () => { if (xong) return; xong = true; clearTimeout(tm); if (nghi) setTimeout(() => playAt(k + 1), nghi); else playAt(k + 1); };
           const hong = () => { if (xong) return; xong = true; clearTimeout(tm); fallback(k); };
           const tm = setTimeout(tiep, 60000);
           a.onended = tiep;

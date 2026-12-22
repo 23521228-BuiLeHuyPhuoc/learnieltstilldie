@@ -343,6 +343,55 @@ t('nhịp giọng: giọng chậm được nhân lên, giọng nhanh nhân xuố
     assert.strictEqual(T.normalizeSpeed(p), p, v.id + ' ' + p);
   });
 });
+t('đề nghe giữ chỗ ngắt tự nhiên: file riêng, file đệm cũ của các chỗ đọc khác giữ nguyên tên', async () => {
+  // Tên này tính bằng bản trước khi có pause: đổi là 675 file đệm của người học phải soạn lại
+  assert.strictEqual(T.cacheKey('af_heart', 0.95, 'Hello world'), '6e32c520588a93cceeb9f036fdb1a5bffbb22965');
+  assert.notStrictEqual(T.cacheKey('af_heart', 0.95, 'Hello world', true), T.cacheKey('af_heart', 0.95, 'Hello world'));
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'tram-tts-'));
+  const k = new T.Kokoro({ root: base, cacheDir: base, idleMs: 1 });
+  const asked = [];
+  k.find = () => ({ ok: true });
+  k.lexFor = () => { k.tokens = null; return lex; };
+  k.request = (f2, p) => { asked.push([p.speed, p.silence]); fs.writeFileSync(p.out, 'x'); return new Promise(res => setTimeout(() => res({ ms: 1, dur: 1 }), 5)); };
+  // Hai lượt cùng lúc, cùng chữ, khác cách ngắt: không được dùng chung một lượt soạn
+  const [a, b, c] = await Promise.all([k.synth('bf_emma', 1, 'Good morning. Hello.'), k.synth('bf_emma', 1, 'Good morning. Hello.', { pause: true }), k.synth('bf_emma', 1, 'Good morning. Hello.', { pause: true })]);
+  assert.notStrictEqual(a.file, b.file);
+  assert.strictEqual(b.file, c.file);
+  assert.deepStrictEqual(asked, [[1, 0.2], [1, 0.6]]);
+  assert.strictEqual((await k.synth('bf_emma', 1, 'Good morning. Hello.', { pause: true })).cached, true);
+  clearTimeout(k.idleTimer);
+  fs.rmSync(base, { recursive: true, force: true });
+});
+t('câu xếp hàng không bị tính quá giờ khi chưa tới lượt; máy treo thì từng câu báo quá lâu, không kẹt lại', async () => {
+  // Python giả: soạn lần lượt, mỗi câu 40 ms. 14 câu mất khoảng 560 ms, dài hơn hạn 400 ms của một câu.
+  const k = new T.Kokoro({ root: '.', cacheDir: '.' });
+  k.ensure = () => Promise.resolve();
+  let line = Promise.resolve();
+  k.proc = { stdin: { write: x => { const { id } = JSON.parse(x); line = line.then(() => new Promise(r => setTimeout(() => { k.answer({ id, ok: true, dur: 1 }); r(); }, 40))); } } };
+  const r = await Promise.allSettled(Array.from({ length: 14 }, () => k.request({}, {}, 400)));
+  assert.deepStrictEqual(r.map(x => x.status), Array(14).fill('fulfilled'));
+  assert.strictEqual(k.pending.size, 0);
+  // Python treo: không trả lời câu nào
+  const seen = [];
+  k.proc = { stdin: { write: () => {} } };
+  await Promise.all([1, 2, 3].map(n => k.request({}, {}, 30).catch(e => seen.push(n + ' ' + e.message))));
+  assert.deepStrictEqual(seen, ['1 Kokoro soạn quá lâu', '2 Kokoro soạn quá lâu', '3 Kokoro soạn quá lâu']);
+  assert.strictEqual(k.pending.size, 0);
+  // Câu đã báo quá lâu mà Python trả lời muộn thì bỏ qua, câu sau vẫn chạy
+  k.answer({ id: 15, ok: true });
+  const p = k.request({}, {}, 400);
+  await Promise.resolve();
+  setTimeout(() => k.answer({ id: 18, ok: false, error: 'hỏng' }), 10);
+  await assert.rejects(p, /hỏng/);
+});
+t('địa chỉ xin giọng của đề nghe: đúng nhịp của giọng, xin giữ chỗ ngắt, chữ có ký tự lạ vẫn nguyên', () => {
+  const text = 'It’s 50% off & "free" — really? #1 + a/b';
+  const u = new URL(C.listenTtsUrl('bm_george', text), 'http://localhost');
+  assert.strictEqual(u.pathname, '/api/tts');
+  assert.deepStrictEqual([...u.searchParams.entries()], [['voice', 'bm_george'], ['speed', String(C.kokoroPace('bm_george'))], ['pause', '1'], ['text', text]]);
+  // Trang luyện không tự ghép địa chỉ nữa (từng soạn trước ở tốc độ 1 còn lúc phát thì tốc độ khác)
+  assert.ok(!/\/api\/tts\?/.test(fs.readFileSync(path.join(__dirname, '..', 'js', 'luyen.js'), 'utf8')));
+});
 t('khóa đệm đổi khi đổi cách cân âm lượng (không dùng lại file chưa cân)', () => {
   assert.ok(/^[0-9a-f]{40}$/.test(T.cacheKey('af_heart', 1, 'Hello')));
 });

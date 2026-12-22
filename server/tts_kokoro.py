@@ -1,6 +1,7 @@
 # Tiến trình đọc tiếng Anh bằng Kokoro (sherpa-onnx), do server/tts.js chạy và giữ sống.
 # Chạy: <venv>\Scripts\python.exe -I tts_kokoro.py <thư mục model> <số luồng>
-# Nhận mỗi dòng stdin một JSON: {"id": n, "sid": số giọng, "speed": 1.0, "sentences": [["ɡ","ˈ","ʊ","d"], ...], "out": "đường dẫn .wav"}
+# Nhận mỗi dòng stdin một JSON: {"id": n, "sid": số giọng, "speed": 1.0, "silence": 0.2, "sentences": [["ɡ","ˈ","ʊ","d"], ...], "out": "đường dẫn .wav"}
+#   silence: sherpa-onnx nhân mọi khoảng lặng dài với số này. Mặc định của nó là 0.2 (co còn một phần năm); 1.0 là giữ chỗ ngắt tự nhiên của giọng.
 #   (âm vị do server/tts-g2p.js soạn sẵn, không đưa chữ thô cho model vì sherpa-onnx bỏ qua từ không có trong từ điển)
 # Trả mỗi dòng stdout một JSON: {"id": n, "ok": true, "dur": giây âm thanh, "ms": thời gian soạn} hoặc {"id": n, "ok": false, "error": "..."}
 # Dòng đầu tiên khi nạp xong model: {"ready": true, "sampleRate": 24000, "speakers": 54}
@@ -51,6 +52,7 @@ def main():
             g = sherpa_onnx.GenerationConfig()
             g.sid = sid
             g.speed = max(0.5, min(2.0, float(req.get('speed') or 1.0)))
+            g.silence_scale = max(0.0, min(2.0, float(req.get('silence', 0.2))))
             g.tokens = sents
             t0 = time.time()
             a = tts.generate('', g)

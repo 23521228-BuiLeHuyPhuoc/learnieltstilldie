@@ -11298,13 +11298,16 @@
     const us = String(id || '')[0] !== 'b', female = String(id || '')[1] === 'f';
     return us ? (female ? 'am_michael' : 'af_heart') : (female ? 'bm_george' : 'bf_emma');
   }
-  // Nhịp nói tự nhiên của các giọng Kokoro lệch nhau. Đo 22/12 trên 8 câu (147 từ) của đề nghe tự soạn ở tốc độ 1, tính cả chỗ
-  // ngắt giữa câu, bỏ khoảng lặng đầu cuối: Fable 2,2 từ/giây, George 2,4, Emma, Michael 2,8, Heart 3,2, Puck 3,4. Máy đọc lời
-  // thoại nhân tốc độ theo bảng này để mọi người nói quanh 2,9 từ/giây (giữa khoảng đo), hệ số giữ trong 0,85–1,3 cho giọng khỏi méo.
-  // Sau khi nhân, 16 giọng còn lệch trong khoảng 2,8–3,0 từ/giây.
-  const KOKORO_PACE = { af_heart: 0.9, af_bella: 0.9, bf_emma: 1, bf_isabella: 1.1, am_michael: 1, am_fenrir: 0.85, am_puck: 0.85,
-    bm_george: 1.2, bm_fable: 1.3, bm_lewis: 1.05, am_echo: 1.15, bm_daniel: 1.15, af_nicole: 1.15, af_sarah: 1, af_kore: 0.9, af_aoede: 0.9 };
+  // Nhịp nói tự nhiên của các giọng Kokoro lệch nhau, nên máy đọc lời thoại nhân tốc độ theo bảng này để mọi người nói khoảng 11,5 chữ cái
+  // mỗi giây (khoảng 2,8 từ/giây, tính cả chỗ ngắt). Mốc lấy từ audio thật, đo 22/12/2026: Cambridge 11 Part 2–4 khoảng 10,8, tám đoạn mẫu
+  // của ielts.org khoảng 12,0. Nhịp từng giọng đo trên cùng ba lượt nói (98 từ) của đề tự soạn, giữ chỗ ngắt tự nhiên (pause = 1):
+  // chậm nhất Nicole 9,8, nhanh nhất Puck 13,2. Hệ số là bội của 0,05 (server làm tròn tới 0,05), giữ trong 0,85–1,3 cho giọng khỏi méo.
+  const KOKORO_PACE = { bf_isabella: 1, bm_george: 1.1, bm_fable: 1.1, bf_emma: 0.95, am_puck: 0.85, af_bella: 0.95, af_heart: 0.9, am_fenrir: 0.9,
+    am_michael: 1.05, bm_lewis: 1.05, bm_daniel: 1, am_echo: 1.05, af_sarah: 1, af_nicole: 1.15, af_kore: 0.9, af_aoede: 0.9 };
   const kokoroPace = id => KOKORO_PACE[String(id || '').replace(KOKORO_PREFIX, '')] || 1;
+  // Địa chỉ xin một câu của đề nghe tự soạn: đúng nhịp của giọng, giữ chỗ ngắt tự nhiên (pause = 1, xem NATURAL_SILENCE ở server/tts.js).
+  // Chỗ soạn trước và chỗ phát đều gọi hàm này để dùng chung file đệm.
+  const listenTtsUrl = (voice, text) => '/api/tts?voice=' + encodeURIComponent(voice) + '&speed=' + kokoroPace(voice) + '&pause=1&text=' + encodeURIComponent(text);
   // Danh sách giọng Kokoro server trả về → "giọng" cho trang Thử giọng (cùng dạng với giọng của trình duyệt)
   function kokoroVoiceObjs(list) {
     return (Array.isArray(list) ? list : []).filter(v => v && /^[ab][fm]_[a-z]+$/.test(String(v.id)))
@@ -15068,7 +15071,7 @@
     dailyNewQuota, newVocabStats, pickNewWordsForSession, VOCAB_PATH_KEY, VOCAB_TIER_IT, VOCAB_TIER_KHO, VOCAB_TIERS, VOCAB_IELTS_PREFIX, VOCAB_FUNC_PREFIX, VOCAB_PV_PREFIX, VOCAB_EVP_PREFIX, VOCAB_EVPC_PREFIX, VOCAB_CEFR_RANK, vocabNeedsQuick, vocabCefrAlbums, VOCAB_LESSON_SIZE, VOCAB_WEEK_SHARE, vocabPathSets, vocabTierOf, vocabPathStats, vocabPathWeek, vocabIsNawlAlbum, vocabPathImports, vocabPathPick, vocabQuickList, markQuickUnknown, newWordNeedsPrecheck, newWordReadyForCard, newWordPrecheckIndex, completeNewWord, hasWordMemoryGuide, applyWordMemoryGuide, markWordKnown, markWordWantLearn, markWordNotNeeded, unmarkWordNotNeeded, techKnownToNotNeeded, unmarkWordSkim, wordSkimMeaning, pickGlossBatch, applyWordGloss, buildGuessOptions, shortSense, balancedMeaningOptions, meaningPool, matchNewWordGuess, splitHighlight, buildNewWordMixQuestions,
     DSA_TAGS, DSA_TAG_LABELS, ListNode, TreeNode, arrayToList, listToArray, arrayToTree, treeToArray, dsaClone, dsaPrepArgs, dsaConvertOutput, dsaDeepEqual, dsaFloatEqual, dsaCanonical, dsaCompare, dsaFormatValue, dsaVerdict, dsaEvaluateRun, dsaCamelToSnake, dsaNormalizeCppType, dsaIsValidCppType, dsaCppParamDecl, dsaCppDefaultReturn, dsaStarterCode, dsaProblemStatus, filterDsaProblems, dsaStats, dsaShouldTriggerReview, dsaErrorDiagnostics, dsaDiffDetail, dsaDiffHint,
     roadmapTrackItems, roadmapTrackProgress, roadmapTrackStatus, roadmapOverview, toggleRoadmapItem, kotlinModuleProgress, LOCAL_KOTLIN_QUIZ,
-    voiceScore, rankVoices, pickVoices, voiceIsChild, voiceRegion, voiceGroup, voiceShortName, splitSpeech, KOKORO_PREFIX, isKokoroVoice, kokoroId, kokoroPartner, kokoroPace, kokoroVoiceObjs, DEFAULT_VOICE, VOICE_BROWSER_AUTO, mainVoiceName, VOICE_MIGRATE_MARK, voiceChoiceMigrate, speechVoiceFor, kokoroSpeed, kokoroChunks,
+    voiceScore, rankVoices, pickVoices, voiceIsChild, voiceRegion, voiceGroup, voiceShortName, splitSpeech, KOKORO_PREFIX, isKokoroVoice, kokoroId, kokoroPartner, kokoroPace, listenTtsUrl, kokoroVoiceObjs, DEFAULT_VOICE, VOICE_BROWSER_AUTO, mainVoiceName, VOICE_MIGRATE_MARK, voiceChoiceMigrate, speechVoiceFor, kokoroSpeed, kokoroChunks,
     IELTS_FIX, IELTS_FIX_IDS, IELTS_FIX_ROUND, IELTS_FIX_PASS, IELTS_FIX_WAIT, IELTS_FIX_TODO, ieltsFixDef, ieltsLev, ieltsDiagnose, ieltsOwnQs, ieltsOwnGrade, ieltsOwnRecord, ieltsOwnFind, ieltsOwnRedo, ieltsOwnReviewList, ieltsOwnBoxes, ieltsOwnEvidence, validateOwnTest, validateFixItem, validateFixBank,
     ieltsFixPieces, ieltsFixBoard, ieltsFixTodo, ieltsFixPick, ieltsFixRecord, ieltsFixAnswerOk, ieltsWeekLine, IELTS_MODULE_PASS, ieltsTypeRows, ieltsWeekDone, ieltsModuleState, ieltsWSModuleState, ieltsBankRows, ieltsBankFilter, ieltsBankPick, ieltsOwnPending, ieltsRunName, IELTS_SKILL_SLUG, IELTS_SLUG_SKILL, IELTS_SKILL_TEN, ieltsGuideStarted, ieltsSkillNext, ieltsTodayFix, ieltsWSCompare, ieltsSayAdd, validateOwnWS, validateCourse,
     contentValuesEqual, contentDiffFields,

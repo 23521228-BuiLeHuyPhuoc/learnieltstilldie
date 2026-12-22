@@ -3518,10 +3518,7 @@ Sửa `js/` và `server/server.js`. Phần `js/` chỉ cần F5; phần kho so�
 - Test: `tests/ielts-sach-de-mau.test.js` (tên file giả theo kiểu tên file tải về, không chép nội dung đề).
 
 **Giọng Kokoro đều nhau** khi đọc hội thoại (máy đọc lời thoại `makePlayer` trong `js/luyen.js`):
-- **Nhịp:** mỗi giọng đọc ở tốc độ `C.kokoroPace(voice)`.
-  - Đo 22/12 trên 8 câu (147 từ) của đề nghe tự soạn, tính cả chỗ ngắt giữa câu. Ở tốc độ 1, các giọng lệch từ 2,2 (Fable) tới 3,4 từ/giây (Puck).
-  - Hệ số kéo mọi giọng về quanh 2,9 từ/giây, giữ trong 0,85–1,3. Đo lại sau khi nhân: 16 giọng nằm trong 2,80–3,00 từ/giây.
-  - Script đo không đưa vào repo: gọi thẳng lớp `Kokoro` với thư mục đệm tạm, bỏ khoảng lặng đầu cuối (khung 20 ms dưới -45 dBFS).
+- **Nhịp:** mỗi giọng đọc ở tốc độ `C.kokoroPace(voice)`, xin qua `C.listenTtsUrl` (có `pause=1`). Bảng và cách ngắt sửa lại chiều 22/12, xem mục "Giọng đề nghe sát nhịp thi thật" ở cuối file.
 - **Âm lượng:** server cân mỗi file vừa soạn (`levelWav` trong `server/tts.js`). Phần có tiếng về -20 dBFS, đỉnh không quá -1 dBFS. Đo trên 320 file thật: -21,1 tới -19,7 dBFS.
 - **Chữ "A":** "A" viết hoa giữa câu hoặc đứng ngay trước dấu câu đọc là chữ cái (Plan A, mã bưu điện), đầu câu vẫn là mạo từ (`server/tts-g2p.js`).
 - Khóa đệm đổi (`g2p-2`, `level-1`), nên câu nào cũng soạn lại một lần ở lượt đọc đầu. File đệm cũ tự bị xóa dần khi thư mục quá 500 MB.
@@ -3660,7 +3657,7 @@ Cách sửa:
 
 **Chưa thử:**
 - Mở PDF và nghe audio từ Tủ sách, ghi âm thật, điện thoại thật.
-- Giọng Kokoro đọc hết Đề nghe 3 (Part 1 đã đọc được). Hai đề tự soạn mới chưa ai làm trọn ngoài một Passage.
+- Hai đề tự soạn mới chưa ai làm trọn ngoài một Passage. (Giọng Kokoro đã đọc được đủ 70 câu của Đề nghe 3.)
 - 17 đề nháp: đã đối chiếu trang, đáp án, đoạn nghe, nhưng chưa đặt vào thư mục sách thật.
 
 **Để đợt sau:**
@@ -3669,3 +3666,24 @@ Cách sửa:
 - Khoảng một nửa câu từ mới chưa có phương án nhiễu gần nghĩa hay gần mặt chữ, vì sổ mới có khoảng 400 từ có nghĩa. Số này tự tăng khi học thêm từ.
 
 **Vận hành:** `server/` có đổi nên phải khởi động lại 8777 mới đủ tính năng. Đặt 17 đề mới: `node scripts/dat-de-json.js` xem trước, đúng rồi thêm `--ghi`.
+
+## Giọng đề nghe sát nhịp thi thật (chiều 22/12/2026)
+
+Đo lại thì đề nghe tự soạn nói nhanh hơn thi thật nhiều: 3,1–3,6 từ/giây, trong khi audio thật khoảng 2,3–2,8.
+
+| Audio (22/12/2026) | Từ/giây | Chữ cái/giây | Thời gian ngắt |
+|---|---|---|---|
+| Cambridge 11, Part 2–4 của bốn test | 2,3–2,6 | 10,6–10,9 | 18–25% |
+| Tám đoạn mẫu của ielts.org | 2,8 | 12,0 | 18–20% |
+| Đề nghe 3 trước khi sửa | 3,1–3,6 | 11,9–14,2 | 5–17% |
+
+- **Gốc lỗi:** sherpa-onnx đặt sẵn `silence_scale = 0.2`, tức là co mọi khoảng lặng dài còn một phần năm. Trong một lượt nói không còn chỗ ngắt nào dài tới 0,4 giây.
+- **Sửa:** `/api/tts` nhận thêm `pause=1` (giữ 0,6 lần khoảng lặng gốc, `NATURAL_SILENCE` trong `server/tts.js`). Chỉ máy phát đề nghe (`makePlayer`) xin cách này. Chỗ đọc khác giữ nguyên tên file đệm nên không phải soạn lại; đoạn nhiều câu thì nghỉ thêm 0,3 giây sau mỗi câu trọn.
+- **Bảng `KOKORO_PACE`:** đo 16 giọng trên cùng ba lượt nói (98 từ) của đề tự soạn, chia để mọi giọng về khoảng 11,5 chữ cái/giây. Mốc này nằm giữa Cambridge 11 và mẫu ielts.org.
+- **Phần soạn trước dùng nhầm tốc độ 1** nên hai câu đầu luôn phải soạn lại. Giờ mọi chỗ gọi chung `C.listenTtsUrl`.
+- **Báo oan "Kokoro soạn quá lâu":** hạn giờ tính từ lúc xếp hàng, mà Python soạn lần lượt từng câu. Lúc máy bận, câu xin trước bị báo lỗi khi chưa tới lượt và giữa bài nghe đổi sang giọng trình duyệt. Giờ chỉ tính giờ cho câu đứng đầu hàng (`watchFirst`).
+- Test: `tests/tts.test.js` (tên file đệm cũ không đổi, hai cách ngắt không dùng chung file, hàng đợi 14 câu, Python treo).
+- **Soạn trước cả Part:** mở bài nghe là trang xin sẵn tới 25 câu phía trước, lần lượt từng câu (`warm` trong `makePlayer`). Lúc máy bận 100%, soạn câu 15 giây mất 16–20 giây nên chỉ xin trước ba câu là dễ khựng. Một câu hỏng thì soạn tiếp câu sau, và dòng báo giọng trình duyệt tắt khi Kokoro đọc lại được.
+- **Kết quả đo:** Đề nghe 3 Part 2 còn 2,9 từ/giây, 11,3 chữ cái/giây, ngắt 25% thời gian, chỗ ngắt dài trung bình 0,6 giây.
+- **Đã thử trên bản sao dữ liệu:** phát thật bảy lượt nói liền không khựng. Bằng tiếng giả: nhảy Part, dừng, lùi, một câu hỏng, rời trang, và cách "Như thi thật" từ 30 giây đọc câu hỏi tới lúc soát bài.
+- **Vận hành:** cần khởi động lại 8777. Trước lúc đó trang mới vẫn chạy với server cũ, chỉ chưa có chỗ ngắt tự nhiên.

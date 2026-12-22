@@ -431,16 +431,33 @@ window.TramLuyen = function (K) {
 
   // ======================= MÁY ĐỌC LỜI THOẠI =======================
   // items: { voice, text } đọc một câu · { gap: giây, label } khoảng lặng có đếm ngược
-  // Mỗi giọng đọc ở tốc độ C.kokoroPace để các người nói cùng một nhịp (server cân sẵn âm lượng); rate đổi bằng playbackRate.
+  // C.listenTtsUrl: mỗi giọng đọc ở tốc độ riêng để các người nói cùng một nhịp (server cân sẵn âm lượng); rate đổi bằng playbackRate.
   function makePlayer(items, o) {
     const opt = o || {};
     let i = 0, on = false, dead = false, audio = null, timer = null, gen = 0, rate = opt.rate || 1, left = 0, browser = false;
-    const url = it => '/api/tts?voice=' + encodeURIComponent(it.voice) + '&speed=' + C.kokoroPace(it.voice) + '&text=' + encodeURIComponent(it.text);
+    const url = it => C.listenTtsUrl(it.voice, it.text);
     // Kokoro hỏng thì đọc bằng giọng trình duyệt: người nói đầu tiên một giọng, người còn lại giọng thứ hai
     const firstVoice = (items.find(x => x && x.voice) || {}).voice;
     const halt = () => { gen++; clearTimeout(timer); timer = null; if (audio) { try { audio.pause(); } catch (e) { /* bỏ qua */ } audio = null; } if (browser && window.speechSynthesis) speechSynthesis.cancel(); };
     const tell = () => { if (!dead && opt.onState) opt.onState({ i, on, left, browser, item: items[i] || null }); };
     const next = (g, ms) => { timer = setTimeout(() => { if (g !== gen || dead || !on) return; i++; play(); }, ms); };
+    // Soạn sẵn tới AHEAD câu phía trước, lần lượt từng câu (server cũng soạn lần lượt). Lúc máy bận, soạn một câu có khi lâu hơn đọc nó,
+    // nên trang làm bài gọi ngay khi mở. AHEAD nhỏ hơn 40 vì trang chỉ giữ 40 file gần nhất (kokoroFetch).
+    const AHEAD = 25;
+    let made = 0, warming = false;
+    async function warm() {
+      if (warming || dead) return;
+      warming = true;
+      let bad = 0;
+      while (!dead) {
+        made = Math.max(made, i);   // người học nhảy tới Part sau thì bỏ qua các câu ở giữa
+        if (made >= items.length || made >= i + AHEAD) break;
+        const it = items[made++];
+        // Hỏng một câu thì soạn tiếp câu sau (tới lượt đọc câu hỏng, play() xin lại); hỏng hai câu liền là máy đọc đang chết, thôi
+        if (it.text) try { await K.fetchTts(url(it)); bad = 0; } catch (e) { if (++bad > 1) break; }
+      }
+      warming = false;
+    }
     async function play() {
       if (dead || !on) return;
       const g = ++gen;
@@ -450,7 +467,7 @@ window.TramLuyen = function (K) {
         if (!(left > 0)) left = it.gap;
         tell();
         const tick = () => { timer = setTimeout(() => { if (g !== gen || dead || !on) return; left--; if (left <= 0) { left = 0; i++; play(); } else { tell(); tick(); } }, 1000); };
-        items.slice(i + 1, i + 4).forEach(x => x.text && K.fetchTts(url(x)).catch(() => {}));
+        warm();
         tick();
         return;
       }
@@ -458,11 +475,12 @@ window.TramLuyen = function (K) {
       let src = null;
       try { src = await K.fetchTts(url(it)); } catch (e) { src = null; }
       if (g !== gen || dead || !on) return;
-      items.slice(i + 1, i + 4).forEach(x => x.text && K.fetchTts(url(x)).catch(() => {}));
-      const same = items[i + 1] && items[i + 1].voice === it.voice;
-      const after = () => { if (g === gen) next(g, same ? 250 : 420); };
+      warm();
+      // File của Kokoro đã có khoảng 0,5 giây lặng ở hai đầu; giọng trình duyệt thì không
+      const after = () => { if (g === gen) next(g, browser ? 400 : 150); };
       const byBrowser = () => { if (g !== gen || dead) return; if (!browser) { browser = true; tell(); } K.speakBrowser(it.text, { lang: 'en-GB', rate, role: it.voice && it.voice !== firstVoice ? 'caller' : '' }).then(after); };
       if (!src) return byBrowser();
+      if (browser) { browser = false; tell(); }   // câu trước hỏng, câu này Kokoro đọc được
       audio = new Audio(src);
       audio.playbackRate = rate;
       audio.onended = after;
@@ -470,6 +488,7 @@ window.TramLuyen = function (K) {
       audio.play().catch(byBrowser);
     }
     return {
+      warm,
       play() { if (on || dead) return; on = true; play(); },
       pause() { if (!on) return; on = false; halt(); tell(); },
       go(n) { const was = on; on = false; halt(); left = 0; i = Math.max(0, Math.min(items.length, n)); if (was) { on = true; play(); } else tell(); },
@@ -600,7 +619,7 @@ window.TramLuyen = function (K) {
           every(1000, () => { if (done) return; checking--; const t = $('.ly-bar-l .timer'); if (t) t.innerHTML = I('timer') + 'Soát bài ' + fmtTime(checking * 1000); if (checking <= 0) submit(true); });
         },
       });
-      items.filter(x => x.text).slice(0, 2).forEach(x => K.fetchTts('/api/tts?voice=' + encodeURIComponent(x.voice) + '&speed=1&text=' + encodeURIComponent(x.text)).catch(() => {}));
+      player.warm();
     } else every(1000, () => {
       if (done) return;
       const el = $('#lyT');

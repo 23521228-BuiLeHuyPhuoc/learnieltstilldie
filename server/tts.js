@@ -18,6 +18,8 @@ const MODEL_NAME = 'kokoro-multi-lang-v1_0';
 // Đổi khi sửa cách chuyển chữ → âm vị (hoặc cách cân âm lượng) để không dùng lại file đệm cũ
 const G2P_VERSION = 'g2p-2';
 const LEVEL_VERSION = 'level-1';
+// sherpa-onnx mặc định co mọi khoảng lặng dài còn 0,2 lần, nên đoạn nhiều câu nghe liền một mạch. Máy phát đề nghe xin giữ nguyên (pause = 1).
+const SHORT_SILENCE = 0.2, NATURAL_SILENCE = 0.6;
 const MAX_TEXT = 600;
 const MAX_CACHE = 500 * 1024 * 1024;
 const IDLE_MS = 10 * 60 * 1000;
@@ -56,8 +58,9 @@ function findKokoro(settings, root, env) {
 }
 const normalizeSpeed = v => { const r = Number(v); return Math.round(Math.min(2, Math.max(0.5, Number.isFinite(r) && r > 0 ? r : 1)) * 20) / 20; };
 const normalizeText = t => String(t || '').replace(/\s+/g, ' ').trim();
-function cacheKey(voice, speed, text) {
-  return crypto.createHash('sha1').update([MODEL_NAME, G2P_VERSION, LEVEL_VERSION, voice, normalizeSpeed(speed).toFixed(2), normalizeText(text)].join('\n')).digest('hex');
+// pause = true: giữ chỗ ngắt tự nhiên (NATURAL_SILENCE). Không pause thì tên file như trước, file đệm cũ vẫn dùng được.
+function cacheKey(voice, speed, text, pause) {
+  return crypto.createHash('sha1').update([MODEL_NAME, G2P_VERSION, LEVEL_VERSION, voice, normalizeSpeed(speed).toFixed(2), normalizeText(text)].concat(pause ? ['pause-1'] : []).join('\n')).digest('hex');
 }
 // ---------- Âm lượng đều giữa các giọng ----------
 // Giọng Kokoro to nhỏ khác nhau (đo 21/12 cùng một câu: phần có tiếng từ -24 tới -18 dBFS, giọng nam Mỹ nhỏ hơn giọng nữ Anh
@@ -137,7 +140,7 @@ class Kokoro {
     this.script = path.join(__dirname, 'tts_kokoro.py');
     this.proc = null;
     this.ready = null;        // Promise khi tiến trình đang nạp/đã nạp model
-    this.pending = new Map(); // id → { resolve, reject, timer }
+    this.pending = new Map(); // id → { resolve, reject, timeoutMs, timer }, đúng thứ tự gửi
     this.nextId = 1;
     this.inflight = new Map();
     this.lex = {};
@@ -186,11 +189,7 @@ class Kokoro {
           if (msg.ready) readyRes(msg); else { this.lastError = msg.error || 'Không nạp được model'; readyRej(new Error(this.lastError)); }
           continue;
         }
-        const p = this.pending.get(msg.id);
-        if (!p) continue;
-        this.pending.delete(msg.id);
-        clearTimeout(p.timer);
-        if (msg.ok) p.resolve(msg); else p.reject(new Error(msg.error || 'Kokoro lỗi'));
+        this.answer(msg);
       }
     });
     child.stderr.on('data', d => { errTail = (errTail + d.toString('utf8')).slice(-2000); });
@@ -222,13 +221,29 @@ class Kokoro {
     return this.ensure(f).then(() => new Promise((resolve, reject) => {
       if (!this.proc) return reject(new Error('Tiến trình Kokoro chưa chạy'));
       const id = this.nextId++;
-      const timer = setTimeout(() => { this.pending.delete(id); reject(new Error('Kokoro soạn quá lâu')); }, timeoutMs);
-      this.pending.set(id, { resolve, reject, timer });
+      this.pending.set(id, { resolve, reject, timeoutMs, timer: null });
       this.proc.stdin.write(JSON.stringify(Object.assign({ id }, payload)) + '\n');
+      this.watchFirst();
     }));
   }
+  // Python soạn lần lượt từng câu, nên chỉ tính giờ cho câu đứng đầu hàng. Tính từ lúc xếp hàng thì lúc máy bận,
+  // câu xin trước (trang nghe xin sẵn 3–4 câu) bị báo quá lâu dù chưa tới lượt, và giữa bài nghe đổi sang giọng trình duyệt.
+  watchFirst() {
+    const first = this.pending.entries().next().value;
+    if (!first || first[1].timer) return;
+    const [id, p] = first;
+    p.timer = setTimeout(() => { this.pending.delete(id); p.reject(new Error('Kokoro soạn quá lâu')); this.watchFirst(); }, p.timeoutMs);
+  }
+  answer(msg) {
+    const p = this.pending.get(msg.id);
+    if (!p) return;
+    this.pending.delete(msg.id);
+    clearTimeout(p.timer);
+    if (msg.ok) p.resolve(msg); else p.reject(new Error(msg.error || 'Kokoro lỗi'));
+    this.watchFirst();
+  }
   // Trả { file, cached, ms }. Lỗi có e.status (400 dữ liệu sai, 503 chưa cài).
-  synth(voice, speed, text) {
+  synth(voice, speed, text, opts) {
     const f = this.find();
     if (!f.ok) return Promise.reject(Object.assign(new Error(f.error), { status: 503 }));
     const id = String(voice || '');
@@ -237,7 +252,8 @@ class Kokoro {
     if (!t) return Promise.reject(Object.assign(new Error('Không có chữ để đọc'), { status: 400 }));
     if (t.length > MAX_TEXT) return Promise.reject(Object.assign(new Error('Câu dài quá ' + MAX_TEXT + ' ký tự'), { status: 400 }));
     const sp = normalizeSpeed(speed);
-    const key = cacheKey(id, sp, t);
+    const pause = Boolean(opts && opts.pause);
+    const key = cacheKey(id, sp, t, pause);
     const file = path.join(this.cacheDir, key + '.wav');
     if (isFile(file)) {
       this.stats.cached++;
@@ -253,7 +269,7 @@ class Kokoro {
       const tmp = path.join(this.cacheDir, key + '.' + process.pid + '.tmp.wav');
       const t0 = Date.now();
       try {
-        const r = await this.request(f, { sid: VOICE_SID.get(id), speed: sp, sentences, out: tmp }, 30000 + t.length * 200);
+        const r = await this.request(f, { sid: VOICE_SID.get(id), speed: sp, silence: pause ? NATURAL_SILENCE : SHORT_SILENCE, sentences, out: tmp }, 30000 + t.length * 200);
         try { const raw = fs.readFileSync(tmp); const lv = levelWav(raw); if (lv !== raw) fs.writeFileSync(tmp, lv); } catch (e) { /* giữ bản chưa cân */ }
         fs.renameSync(tmp, file);
         this.stats.made++; this.stats.msTotal += r.ms || 0; this.stats.audioTotal += r.dur || 0;
