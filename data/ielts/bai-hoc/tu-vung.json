@@ -1730,6 +1730,7 @@
      "q": "He said me that the train was full.",
      "answer": [
       "He told me that the train was full.",
+      "He told me the train was full.",
       "He said that the train was full.",
       "He said the train was full.",
       "He said to me that the train was full."
@@ -2762,7 +2763,8 @@
      "type": "fix",
      "q": "I occurred that the shop was closed.",
      "answer": [
-      "It occurred to me that the shop was closed."
+      "It occurred to me that the shop was closed.",
+      "It occurred to me the shop was closed."
      ],
      "why": "It occurred to me that."
     },
@@ -4405,7 +4407,7 @@
      "type": "mcq",
      "q": "The artist uses ___ reds and yellows that catch your eye.",
      "options": [
-      "silent",
+      "quiet",
       "pale",
       "vivid"
      ],
@@ -4658,7 +4660,7 @@
     },
     {
      "type": "gap",
-     "q": "My dad put ___ some shelves in the kitchen.",
+     "q": "My dad put ___ a shelf on the kitchen wall for our books.",
      "answer": [
       "up"
      ],
@@ -5141,9 +5143,9 @@
       {
        "wrong": [
         {
-         "wrong": "I joined a cooking course last month.",
-         "right": "I attended a cooking course last month.",
-         "why": "Tới lớp học là attend."
+         "wrong": "We joined a wedding on Sunday.",
+         "right": "We went to a wedding on Sunday.",
+         "why": "Tới dự một sự kiện: go to hoặc attend, không dùng join."
         },
         {
          "wrong": "She attended to the meeting.",
@@ -5168,16 +5170,16 @@
    "practice": [
     {
      "type": "mcq",
-     "q": "Two hundred people ___ the conference last week.",
+     "q": "Children here must ___ school until they are sixteen.",
      "options": [
-      "attended",
-      "joined",
-      "provided"
+      "attend",
+      "join",
+      "take part"
      ],
      "answer": [
-      "attended"
+      "attend"
      ],
-     "why": "Tới dự sự kiện: attend."
+     "why": "Đi học đều ở trường: attend school."
     },
     {
      "type": "mcq",
@@ -5263,6 +5265,19 @@
       "I haven't seen her for a long time."
      ],
      "why": "For a long time."
+    },
+    {
+     "type": "mcq",
+     "q": "This report looks at the habits of ___ teenagers.",
+     "options": [
+      "today's",
+      "nowadays",
+      "today"
+     ],
+     "answer": [
+      "today's"
+     ],
+     "why": "Đứng trước danh từ thì dùng today's."
     },
     {
      "type": "fix",
@@ -5447,7 +5462,7 @@
         {
          "wrong": "There are more females than males in this job.",
          "right": "There are more women than men in this job.",
-         "why": "Nói về người thì dùng women, men."
+         "why": "Câu đầu không sai ngữ pháp, nhưng nói về người thì women, men tự nhiên hơn."
         },
         {
          "wrong": "Italy food is popular everywhere.",
@@ -5469,9 +5484,9 @@
      "type": "mcq",
      "q": "The survey asked 300 ___ about their working hours.",
      "options": [
-      "women",
+      "woman",
       "female",
-      "woman"
+      "women"
      ],
      "answer": [
       "women"
@@ -5482,9 +5497,9 @@
      "type": "mcq",
      "q": "The school hired two ___ teachers this year.",
      "options": [
-      "man",
+      "male",
       "men",
-      "male"
+      "man"
      ],
      "answer": [
       "male"
@@ -5511,9 +5526,9 @@
      "type": "mcq",
      "q": "New street lights improved the ___ of the square.",
      "options": [
-      "appearance",
       "outlook",
-      "communication"
+      "communication",
+      "appearance"
      ],
      "answer": [
       "appearance"
@@ -5524,9 +5539,9 @@
      "type": "mcq",
      "q": "Living abroad changed her ___ on life.",
      "options": [
-      "appearance",
+      "outlook",
       "looks",
-      "outlook"
+      "appearance"
      ],
      "answer": [
       "outlook"
@@ -5537,9 +5552,9 @@
      "type": "mcq",
      "q": "Email is still our main means of ___ at work.",
      "options": [
-      "communication",
       "communicate",
-      "communications"
+      "communications",
+      "communication"
      ],
      "answer": [
       "communication"
@@ -5550,7 +5565,9 @@
      "type": "fix",
      "q": "Britain weather changes quickly.",
      "answer": [
-      "British weather changes quickly."
+      "British weather changes quickly.",
+      "Britain's weather changes quickly.",
+      "The weather in Britain changes quickly."
      ],
      "why": "Trước weather cần tính từ."
     },
@@ -5708,9 +5725,9 @@
          "why": "Át tiếng: drown out."
         },
         {
-         "wrong": "She whispered loudly to the whole hall.",
-         "right": "She yelled to the whole hall.",
-         "why": "Whisper là nói thật nhỏ."
+         "wrong": "He raised up his voice to us.",
+         "right": "He raised his voice to us.",
+         "why": "Raise your voice, không có up."
         }
        ]
       }
@@ -5723,8 +5740,8 @@
      "q": "The baby was asleep, so they ___ to each other.",
      "options": [
       "slammed",
-      "yelled",
-      "whispered"
+      "whispered",
+      "yelled"
      ],
      "answer": [
       "whispered"
@@ -5748,9 +5765,9 @@
      "type": "mcq",
      "q": "My father never ___ his voice, even when he was angry.",
      "options": [
+      "lifted up",
       "grew",
-      "raised",
-      "lifted up"
+      "raised"
      ],
      "answer": [
       "raised"
@@ -5774,9 +5791,9 @@
      "type": "mcq",
      "q": "The engines were ___, so we had to use hand signals.",
      "options": [
-      "silent",
       "quiet",
-      "deafening"
+      "deafening",
+      "silent"
      ],
      "answer": [
       "deafening"
@@ -5795,17 +5812,18 @@
      "type": "gap",
      "q": "We waited for the noise to die ___.",
      "answer": [
-      "down"
+      "down",
+      "away"
      ],
-     "why": "Nhỏ dần: die down."
+     "why": "Nhỏ dần: die down. Die away cũng đúng."
     },
     {
      "type": "mcq",
-     "q": "He ___ something about the long queue, clearly annoyed.",
+     "q": "He was annoyed, but he only ___ something that nobody could hear.",
      "options": [
+      "yelled",
       "slammed",
-      "muttered",
-      "yelled"
+      "muttered"
      ],
      "answer": [
       "muttered"
@@ -5845,6 +5863,10 @@
     {
      "label": "Oxford Learner’s Dictionaries: die down",
      "url": "https://www.oxfordlearnersdictionaries.com/definition/english/die-down"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: die away",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/die-away"
     }
    ]
   },
@@ -5909,7 +5931,7 @@
          ],
          [
           "**raise your eyebrows**",
-          "nhướn mày: ngạc nhiên"
+          "nhướn mày: ngạc nhiên hoặc không tán thành"
          ]
         ]
        }
@@ -5925,10 +5947,12 @@
          "en": "Children learn good **manners** by watching their parents."
         },
         {
-         "en": "A **gesture** can mean different things in different countries."
+         "en": "A **gesture** can mean different things in different countries.",
+         "vi": "gesture: cử chỉ bằng tay hoặc đầu"
         },
         {
-         "en": "Holding the door open is a simple act of **courtesy**."
+         "en": "Holding the door open is a simple act of **courtesy**.",
+         "vi": "courtesy: sự lịch sự với người khác"
         }
        ]
       }
@@ -5977,9 +6001,9 @@
      "type": "mcq",
      "q": "The staff dealt with my complaint in a professional ___.",
      "options": [
-      "manners",
       "courtesy",
-      "manner"
+      "manner",
+      "manners"
      ],
      "answer": [
       "manner"
@@ -5990,8 +6014,8 @@
      "type": "mcq",
      "q": "I asked where Tom was, but she just ___. She had no idea.",
      "options": [
-      "whispered",
       "shrugged",
+      "whispered",
       "nodded"
      ],
      "answer": [
@@ -6003,8 +6027,8 @@
      "type": "mcq",
      "q": "\"Are you ready?\" He smiled and ___, so we left.",
      "options": [
-      "nodded",
       "muttered",
+      "nodded",
       "shrugged"
      ],
      "answer": [
@@ -6022,16 +6046,29 @@
     },
     {
      "type": "mcq",
-     "q": "A thumbs-up is a ___ that is not polite everywhere.",
+     "q": "She made a ___ with her hand to tell us to stop.",
      "options": [
-      "courtesy",
       "gesture",
-      "manner"
+      "manner",
+      "courtesy"
      ],
      "answer": [
       "gesture"
      ],
      "why": "Cử chỉ bằng tay: gesture."
+    },
+    {
+     "type": "mcq",
+     "q": "When I said I had quit my job, my aunt ___ her eyebrows in surprise.",
+     "options": [
+      "shrugged",
+      "raised",
+      "nodded"
+     ],
+     "answer": [
+      "raised"
+     ],
+     "why": "Ngạc nhiên: raise your eyebrows."
     },
     {
      "type": "fix",
@@ -6066,6 +6103,14 @@
     {
      "label": "Oxford Learner’s Dictionaries: shrug",
      "url": "https://www.oxfordlearnersdictionaries.com/definition/english/shrug_1"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: nod",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/nod_1"
+    },
+    {
+     "label": "Cambridge Dictionary: raise your eyebrows",
+     "url": "https://dictionary.cambridge.org/dictionary/english/raise-eyebrows"
     }
    ]
   },
@@ -6154,8 +6199,8 @@
      "blocks": [
       {
        "read": [
-        "In the event of heavy snow, classes will cease at noon and resume the following day.",
-        "Nếu có tuyết lớn thì lớp nghỉ từ trưa, hôm sau học lại."
+        "In the event of heavy snow, bus services will cease at noon and resume the following day.",
+        "Nếu có tuyết lớn thì xe buýt ngừng chạy từ trưa, hôm sau chạy lại."
        ]
       }
      ]
@@ -6173,7 +6218,8 @@
          "vi": "weigh up: cân nhắc được và mất"
         },
         {
-         "en": "Good public transport makes it easier to **obtain** work in the city."
+         "en": "It is hard for young people to **obtain** a loan for a first home.",
+         "vi": "obtain: có được, xin được"
         }
        ]
       }
@@ -6204,9 +6250,9 @@
      "type": "mcq",
      "q": "\"Work will commence in June.\" Commence nghĩa là gì?",
      "options": [
+      "continue",
       "start",
-      "stop",
-      "continue"
+      "stop"
      ],
      "answer": [
       "start"
@@ -6217,8 +6263,8 @@
      "type": "mcq",
      "q": "\"The factory ceased production in 2019.\" Nhà máy đã làm gì?",
      "options": [
-      "tăng sản xuất",
       "ngừng sản xuất",
+      "tăng sản xuất",
       "bắt đầu sản xuất"
      ],
      "answer": [
@@ -6230,9 +6276,9 @@
      "type": "mcq",
      "q": "\"Train services will resume at 6 p.m.\" Câu này báo điều gì?",
      "options": [
-      "Tàu bị trễ tới 6 giờ",
+      "Tàu ngừng chạy lúc 6 giờ",
       "Tàu sẽ chạy lại lúc 6 giờ",
-      "Tàu ngừng chạy lúc 6 giờ"
+      "Tàu bị trễ tới 6 giờ"
      ],
      "answer": [
       "Tàu sẽ chạy lại lúc 6 giờ"
@@ -6243,9 +6289,9 @@
      "type": "mcq",
      "q": "\"Please notify us of any change of address.\" Bạn cần làm gì?",
      "options": [
-      "Báo cho họ",
       "Trả tiền cho họ",
-      "Chờ họ gọi"
+      "Chờ họ gọi",
+      "Báo cho họ"
      ],
      "answer": [
       "Báo cho họ"
@@ -6257,8 +6303,8 @@
      "q": "Chọn từ gần nghĩa với facilitate trong \"New roads will facilitate trade\".",
      "options": [
       "make slower",
-      "make easier",
-      "stop"
+      "stop",
+      "make easier"
      ],
      "answer": [
       "make easier"
@@ -6293,14 +6339,27 @@
      "type": "mcq",
      "q": "Before we choose, we should ___ up the pros and cons.",
      "options": [
-      "notify",
+      "weigh",
       "obtain",
-      "weigh"
+      "notify"
      ],
      "answer": [
       "weigh"
      ],
      "why": "Cân nhắc: weigh up."
+    },
+    {
+     "type": "mcq",
+     "q": "I am writing ___ the job you advertised last week.",
+     "options": [
+      "prior to",
+      "with regard to",
+      "in the event of"
+     ],
+     "answer": [
+      "with regard to"
+     ],
+     "why": "Nói về việc gì: with regard to."
     }
    ],
    "go": {
@@ -6331,6 +6390,18 @@
     {
      "label": "Cambridge Dictionary: weigh up",
      "url": "https://dictionary.cambridge.org/dictionary/english/weigh-up"
+    },
+    {
+     "label": "Cambridge Dictionary: facilitate",
+     "url": "https://dictionary.cambridge.org/dictionary/english/facilitate"
+    },
+    {
+     "label": "Cambridge Dictionary: prior to",
+     "url": "https://dictionary.cambridge.org/dictionary/english/prior-to"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: event",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/event"
     }
    ]
   },
@@ -6485,9 +6556,9 @@
      "type": "mcq",
      "q": "\"Do you mind if I open the window?\" \"No, ___.\"",
      "options": [
-      "hang on",
       "calm down",
-      "go ahead"
+      "go ahead",
+      "hang on"
      ],
      "answer": [
       "go ahead"
@@ -6498,8 +6569,8 @@
      "type": "mcq",
      "q": "\"Are you ready to leave?\" \"___, I can't find my keys.\"",
      "options": [
-      "Hang on",
       "Cheer up",
+      "Hang on",
       "Keep it up"
      ],
      "answer": [
@@ -6512,8 +6583,8 @@
      "q": "\"Your last three essays were excellent. ___!\"",
      "options": [
       "Calm down",
-      "Keep it up",
-      "Hang on"
+      "Hang on",
+      "Keep it up"
      ],
      "answer": [
       "Keep it up"
@@ -6525,8 +6596,8 @@
      "q": "She was shaking with anger, so I told her to ___.",
      "options": [
       "go ahead",
-      "calm down",
-      "set off"
+      "set off",
+      "calm down"
      ],
      "answer": [
       "calm down"
@@ -6537,16 +6608,17 @@
      "type": "gap",
      "q": "We set ___ before sunrise and reached the beach at nine.",
      "answer": [
-      "off"
+      "off",
+      "out"
      ],
-     "why": "Lên đường: set off."
+     "why": "Lên đường: set off. Set out cũng đúng."
     },
     {
      "type": "mcq",
      "q": "While I was tidying my desk, I ___ an old photo of us.",
      "options": [
-      "turned back",
       "came across",
+      "turned back",
       "set off"
      ],
      "answer": [
@@ -6558,17 +6630,18 @@
      "type": "gap",
      "q": "He tripped ___ a rock and hurt his knee.",
      "answer": [
-      "over"
+      "over",
+      "on"
      ],
-     "why": "Vấp phải: trip over."
+     "why": "Vấp phải: trip over. Trip on cũng đúng."
     },
     {
      "type": "mcq",
      "q": "The road was flooded, so the bus had to ___.",
      "options": [
+      "turn back",
       "cheer up",
-      "come across",
-      "turn back"
+      "come across"
      ],
      "answer": [
       "turn back"
@@ -6612,6 +6685,10 @@
     {
      "label": "Cambridge Dictionary: come across",
      "url": "https://dictionary.cambridge.org/dictionary/english/come-across"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: set out",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/set-out"
     },
     {
      "label": "Oxford Learner’s Dictionaries: trip",
@@ -6737,8 +6814,8 @@
       {
        "wrong": [
         {
-         "wrong": "The juice is diluted by water.",
-         "right": "The juice is diluted with water.",
+         "wrong": "Workers dilute the paint by water.",
+         "right": "Workers dilute the paint with water.",
          "why": "Pha với chất gì: with."
         },
         {
@@ -6761,8 +6838,8 @@
      "type": "mcq",
      "q": "The parcel was not heavy, but it was too ___ to fit in my bag.",
      "options": [
-      "vivid",
       "dense",
+      "vivid",
       "bulky"
      ],
      "answer": [
@@ -6774,9 +6851,9 @@
      "type": "mcq",
      "q": "We got lost in a ___ forest where little light came through.",
      "options": [
+      "bulky",
       "dense",
-      "pastel",
-      "bulky"
+      "pastel"
      ],
      "answer": [
       "dense"
@@ -6784,20 +6861,25 @@
      "why": "Cây mọc sát nhau: dense."
     },
     {
-     "type": "gap",
+     "type": "mcq",
      "q": "Before use, the paint is diluted ___ water.",
+     "options": [
+      "of",
+      "with",
+      "to"
+     ],
      "answer": [
       "with"
      ],
-     "why": "Diluted with water."
+     "why": "Pha với nước: diluted with water."
     },
     {
      "type": "mcq",
      "q": "Add some flour to ___ the soup.",
      "options": [
+      "weigh",
       "thicken",
-      "dilute",
-      "weigh"
+      "dilute"
      ],
      "answer": [
       "thicken"
@@ -6808,9 +6890,9 @@
      "type": "mcq",
      "q": "The hot metal is poured into a mould, where it cools and ___.",
      "options": [
-      "dilutes",
       "thins",
-      "solidifies"
+      "solidifies",
+      "dilutes"
      ],
      "answer": [
       "solidifies"
@@ -6821,9 +6903,9 @@
      "type": "mcq",
      "q": "The baby's room is painted in soft ___ colours.",
      "options": [
-      "vivid",
+      "navy",
       "pastel",
-      "navy"
+      "vivid"
      ],
      "answer": [
       "pastel"
@@ -6834,9 +6916,9 @@
      "type": "mcq",
      "q": "Her costume was a ___ red that everyone noticed.",
      "options": [
+      "pastel",
       "pale",
-      "vivid",
-      "pastel"
+      "vivid"
      ],
      "answer": [
       "vivid"
@@ -6845,11 +6927,11 @@
     },
     {
      "type": "fix",
-     "q": "The liquid is diluted by water.",
+     "q": "The liquid is left to cool until it solidify.",
      "answer": [
-      "The liquid is diluted with water."
+      "The liquid is left to cool until it solidifies."
      ],
-     "why": "Diluted with."
+     "why": "It là số ít nên động từ thêm es: solidifies."
     }
    ],
    "go": {
