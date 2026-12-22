@@ -3764,7 +3764,7 @@
     const set = Object.assign({}, got, { id: got.id || uid(), t: Date.now() });
     // Lưu ngay cả khi đã rời trang để bài lấy ra không bị mất
     S.ielts = C.ieltsRSaveSet(ieltsState(), set);
-    save();
+    save(true);
     if (location.hash !== myHash) return null;
     return set;
   }
