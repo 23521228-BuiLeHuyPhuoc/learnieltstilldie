@@ -120,6 +120,8 @@ a.ly-tool:hover { border-color: var(--border-strong); background: var(--surface-
 .ly-notes h3 { font-size: var(--fs-base); margin: 0 0 4px; line-height: 1.4; display: block; }
 .ly-notes h4 { font-size: var(--fs-sm); margin: 10px 0 0; line-height: 1.4; }
 .ly-notes p { margin: 0; }
+.ly-notes h4 ~ p { display: list-item; list-style: disc; margin-left: 1.15em; }   /* ghi chú có tiêu đề: mỗi dòng một gạch đầu dòng như đề thật */
+.ly-page > .banner { margin-bottom: 12px; }
 .ly-q { margin: 0 0 14px; scroll-margin-top: 140px; }
 .ly-q-t { display: flex; gap: 10px; align-items: flex-start; font-size: var(--fs-sm); margin-bottom: 8px; line-height: 1.5; }
 .ly-q-t span { padding-top: 3px; }
