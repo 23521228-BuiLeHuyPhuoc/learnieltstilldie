@@ -52,6 +52,12 @@ bt-bai { display: block; }
 .bt-fb.warn { border-left-color: var(--warn); }
 .bt-fb.bad { border-left-color: var(--bad); }
 .bt-fb.bad > b { color: var(--bad); }
+/* Giải thích câu vừa chấm (khối <cau-sai>): nằm ngang cả hai cột để lời thoại không bị ép hẹp */
+.bt-why { grid-column: 1 / -1; min-width: 0; }
+.bt-why .cs { margin-top: 2px; }
+/* Câu đúng đã có nút "Vì sao đúng?" để mở và đóng */
+.bt-why.is-ok .cs > summary { display: none; }
+.bt-fb .ie-link + .ie-link { margin-left: 10px; }
 .bt button.ie-link { background: none; border: 0; padding: 4px 0; font: inherit; font-size: var(--fs-sm); cursor: pointer; text-decoration: underline; color: var(--fg-2); }
 .bt-act { margin-top: 8px; gap: 6px; }
 .bt-foot { gap: 8px; flex-wrap: wrap; align-items: center; }
