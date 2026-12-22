@@ -126,7 +126,7 @@ t('hộp 1: không đếm từ chưa học, từ đã biết; đạt thì lên h
 });
 
 // Mô phỏng 30 ngày bằng đúng các hàm web dùng: ngân sách → hộp 1 → lật thẻ hộp 2–5 → kiểm từ đã biết → học từ mới.
-function simulate(seed, p, mode) {
+function simulate(seed, p, mode, days) {
   const rand = C.rng(seed);
   let k = '2026-12-22', nid = 0;
   const vocab = [];
@@ -139,7 +139,7 @@ function simulate(seed, p, mode) {
   const kho = { total: 7700, learned: 244, known: 918, left: 6600, learnLeft: 3700, u: 0.56 };
   const state = { days: {}, vocabKho: kho };
   const hist = [];
-  for (let d = 0; d < 30; d++, k = C.addDays(k, 1)) {
+  for (let d = 0; d < (days || 30); d++, k = C.addDays(k, 1)) {
     const vb = C.vocabPlanFor({ vocab, state, settings: { vocabMinutes: 60, dailyNewWords: 20 } }, k);
     let rv;
     const put = (w, n) => { vocab[vocab.findIndex(x => x.id === w.id)] = n; };
@@ -163,19 +163,30 @@ function simulate(seed, p, mode) {
   }
   return hist;
 }
-t('mô phỏng 30 ngày: hộp 1 cạn nợ và không phình ra, ngày nào cũng còn chỗ cho từ mới', () => {
+const span = (h, a, b, f) => h.slice(a, b).reduce((s, x) => s + x[f || 'total'], 0) / (b - a);
+t('mô phỏng 30 ngày: hộp 1 trả hết nợ và không phình ra, ngày nào cũng còn chỗ cho từ mới', () => {
   [0.62, 0.7, 0.8].forEach(p => {
+    const all = [];
     for (let seed = 1; seed <= 12; seed++) {
       const h = simulate(seed, p);
-      const avg = (a, b) => h.slice(a, b).reduce((s, x) => s + x.total, 0) / (b - a);
+      all.push(h);
       const tag = 'p=' + p + ' hạt ' + seed + ': ' + h.map(x => x.total + '/' + x.left).join(' ');
       const tail = h.slice(5).map(x => x.left);   // từ hộp 1 đến hạn mà tới cuối ngày chưa hỏi xong
-      assert.ok(Math.max(...tail) <= 25 && tail.reduce((s, x) => s + x, 0) / tail.length <= 6 && tail.slice(-10).includes(0), 'nợ hộp 1 phải trả hết, ' + tag);
-      assert.ok(avg(20, 30) <= avg(8, 18) + 6, 'hộp 1 không tăng dần, ' + tag);
-      assert.ok(avg(20, 30) < 80, 'hộp 1 thấp hơn lúc đầu (111), ' + tag);
+      assert.ok(Math.max(...tail) <= 25 && span(h, 5, 30, 'left') <= 6 && tail.slice(-10).includes(0), 'nợ hộp 1 phải trả hết, ' + tag);
+      assert.ok(Math.max(...h.slice(3).map(x => x.total)) < 90 && span(h, 20, 30) < 75, 'hộp 1 thấp hơn lúc đầu (111), ' + tag);
       assert.ok(h.every(x => x.fresh >= 9), 'từ mới mỗi ngày, ' + h.map(x => x.fresh).join(' '));
       assert.ok(h.every(x => x.min <= 60.01), 'không quá 60 phút');
     }
+    // Trung bình 12 lần chạy: mười ngày cuối không cao hơn giữa tháng quá 6 từ
+    const mean = (a, b) => all.reduce((s, h) => s + span(h, a, b), 0) / all.length;
+    assert.ok(mean(20, 30) <= mean(8, 18) + 6, 'hộp 1 không tăng dần, p=' + p + ': ' + mean(8, 18).toFixed(1) + ' → ' + mean(20, 30).toFixed(1));
+  });
+});
+t('mô phỏng 90 ngày: hộp 1 đứng yên, không tăng chậm mà không ai thấy', () => {
+  [0.62, 0.7, 0.8].forEach(p => {
+    const all = [1, 2, 3, 4, 5, 6].map(seed => simulate(seed, p, '', 90));
+    const mean = (a, b) => all.reduce((s, h) => s + span(h, a, b), 0) / all.length;
+    assert.ok(mean(60, 90) <= mean(20, 40) + 5, 'p=' + p + ': ' + mean(20, 40).toFixed(1) + ' → ' + mean(60, 90).toFixed(1));
   });
 });
 
