@@ -13,13 +13,18 @@ Nghĩa là: mọi hình trong đề (bản đồ, sơ đồ, biểu đồ, bản
 - Đã bỏ: `IELTS_W1_AI_TYPES`, `ieltsChartOk`, kho `ielts_w1`, dạng `diagram` do AI soạn, `mapSvg`, `diaSvg`, `rdDiagramHtml`.
 - `viet-noi.json`: 7 bài Task 1 có hướng dẫn đi theo đề trong sách (`book`, `bookName`), không còn số liệu tự nghĩ.
 
+## Ai làm gói nào
+- NGHE: phiên "Phân công công việc cho hai Claude", worktree `kho-de`, nhánh `viec/kho-de`.
+- TEST: phiên "New session", worktree `phu`, nhánh `viec/phu`.
+- THỬ và gộp: phiên "Công việc còn dở", worktree `tu-vung`, nhánh `viec/tu-vung`.
+
 ## Quy tắc chung
 - Làm trong worktree và nhánh sẵn có của bạn; trước hết `git merge viec/ke-hoach` (tua nhanh được). Commit trên nhánh của bạn, không push, không gộp vào `tram-hoc-mvp`.
 - Chỉ dùng Opus. Không đụng cổng 8777, không ghi vào `E:\ai-thucchien\data\user`. Chạy thử thì đặt `TRAM_USER_DIR` là bản sao trong thư mục tạm, `TRAM_PHONE_HOST=127.0.0.1`, cổng riêng, tắt tiếng.
 - Không chép câu hỏi, đáp án, lời thoại của sách vào repo. Hình chỉ được trỏ tới, không lưu vào repo.
 - Chỉ sửa file trong gói của mình. `data/ielts/tu-soan/muc-luc.json`: dựng lại để thử (`node scripts/build-tu-soan.js`) nhưng đừng commit, phiên giữ gói THỬ dựng khi gộp.
 - Commit kết bằng dòng `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`.
-- Gói NGHE và gói TEST xong thì nhắn phiên "New session" (giữ gói THỬ, worktree `phu`): mã commit, đã thử gì, còn gì chưa thử. Usage của tài khoản bạn quá 85% thì commit phần đang có và nhắn luôn.
+- Gói NGHE và gói TEST xong thì nhắn phiên "Công việc còn dở" (giữ gói THỬ, worktree `tu-vung`): mã commit, đã thử gì, còn gì chưa thử. Usage của tài khoản bạn quá 85% thì commit phần đang có và nhắn luôn.
 
 ## Gói NGHE: `nghe-1.json` Part 2 và `nghe-3.json` Part 2
 File giữ: hai file đó trong `data/ielts/tu-soan/`. Giữ nguyên `id`, số câu, giọng đọc.
@@ -55,10 +60,10 @@ Thử từng cái, máy tính và khung 375px, giao diện sáng và tối, xem 
 Lỗi thì sửa luôn, thấy gì chưa đẹp ở khung hình thì chỉnh. Ghi lại những gì đã thử.
 
 ## Gộp lại (phiên giữ gói THỬ làm, sau khi hai gói kia nhắn xong)
-1. Trên `viec/phu`: gộp `viec/kho-de` (gói NGHE) và `viec/tu-vung` (gói TEST), chạy `node scripts/build-tu-soan.js`, xóa file này.
+1. Trên `viec/tu-vung`: gộp `viec/kho-de` (gói NGHE) và `viec/phu` (gói TEST), chạy `node scripts/build-tu-soan.js`, xóa file này.
 2. Mở lại hai Part nghe mới trên bản thử: hình hiện đúng, chữ cái và số trên hình khớp câu hỏi, nghe thử vài dòng.
 3. `node --check` mọi file js đã sửa, chạy hết `tests/` và đọc từng dòng `✗`, `node scripts/check-content.js`.
 4. Ghi vào `docs/BAN-GIAO-tram-hoc.md`; sửa `docs/viec-lam-tiep.md` nếu có dòng lỗi thời.
-5. Gộp vào nhánh làm việc: `git -C E:/ai-thucchien merge --ff-only viec/phu` (nhánh `tram-hoc-mvp`). Không push, không đụng `main`. Cổng 8777 đọc file tĩnh thẳng từ thư mục gốc nên gộp xong là người dùng F5 thấy ngay: chỉ gộp khi bước 1–3 sạch.
+5. Gộp vào nhánh làm việc: `git -C E:/ai-thucchien merge --ff-only viec/tu-vung` (nhánh `tram-hoc-mvp`). Không push, không đụng `main`. Cổng 8777 đọc file tĩnh thẳng từ thư mục gốc nên gộp xong là người dùng F5 thấy ngay: chỉ gộp khi bước 1–3 sạch.
 6. Lưu memory: hình, bản đồ, sơ đồ, biểu đồ, bảng trong đề phải chèn từ PDF, không vẽ lại, áp dụng cho cả bốn kỹ năng.
 7. Báo người dùng bằng tiếng Việt, gồm cả những gì chưa thử, rồi hỏi hai việc còn chờ họ đồng ý từ trưa: bật lại web cổng 8777 (cần để route cắt hình, nhịp giọng đọc và đáp án trong `de.json` chạy; chưa bật lại thì web mở cả trang PDF thay cho hình cắt), và chép 17 đề mới vào thư mục sách (`node E:/ai-thucchien/scripts/dat-de-json.js --ghi`). Chưa được đồng ý thì đừng tự làm.
