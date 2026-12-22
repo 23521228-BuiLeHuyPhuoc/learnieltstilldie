@@ -1,0 +1,2780 @@
+{
+  "lessons": [
+    {
+      "id": "hien-tai-don",
+      "topics": [
+        "hien-tai-don-present-simple"
+      ],
+      "title": "Hiện tại đơn: thói quen và sự thật",
+      "lead": "Học xong bài này bạn hết quên **s** ở ngôi thứ ba và chia đúng **do / does**.",
+      "level": {"cefr": "A2", "why": "English Grammar Profile: câu hỏi và phủ định ở A2; thói quen, sự thật ở A1"},
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "Dùng cho thói quen, sự thật, điều đúng lâu dài."
+            },
+            {
+              "ex": [
+                {
+                  "en": "I **take** the bus to work.",
+                  "vi": "Tui đi làm bằng xe buýt."
+                },
+                {
+                  "en": "Water **boils** at 100 degrees.",
+                  "vi": "Nước sôi ở 100 độ."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Chia động từ",
+          "blocks": [
+            {
+              "table": {
+                "head": [
+                  "Câu",
+                  "I, you, we, they",
+                  "he, she, it"
+                ],
+                "rows": [
+                  [
+                    "khẳng định",
+                    "work",
+                    "work**s**"
+                  ],
+                  [
+                    "phủ định",
+                    "**don't** work",
+                    "**doesn't** work"
+                  ],
+                  [
+                    "câu hỏi",
+                    "**Do** you work?",
+                    "**Does** she work?"
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "He go to work by bus.",
+                  "right": "He goes to work by bus.",
+                  "why": "Ngôi thứ ba số ít thêm s hoặc es."
+                },
+                {
+                  "wrong": "Does she works here?",
+                  "right": "Does she work here?",
+                  "why": "Does đã mang s rồi."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "My brother ___ in a hospital.",
+          "options": [
+            "is work",
+            "works",
+            "work"
+          ],
+          "answer": [
+            "works"
+          ],
+          "why": "My brother là ngôi thứ ba số ít."
+        },
+        {
+          "type": "mcq",
+          "q": "___ your sister play tennis?",
+          "options": [
+            "Does",
+            "Do",
+            "Is"
+          ],
+          "answer": [
+            "Does"
+          ],
+          "why": "Your sister đi với does."
+        },
+        {
+          "type": "mcq",
+          "q": "How often ___ you cook?",
+          "options": [
+            "does",
+            "are",
+            "do"
+          ],
+          "answer": [
+            "do"
+          ],
+          "why": "You đi với do."
+        },
+        {
+          "type": "gap",
+          "q": "My shop ___ (open) at eight every day.",
+          "answer": [
+            "opens"
+          ],
+          "why": "Thói quen, chủ ngữ số ít."
+        },
+        {
+          "type": "gap",
+          "q": "She ___ (not / have) a car.",
+          "answer": [
+            "doesn't have"
+          ],
+          "why": "Doesn't rồi thì have về nguyên mẫu."
+        },
+        {
+          "type": "fix",
+          "q": "He go swimming every Sunday.",
+          "answer": [
+            "He goes swimming every Sunday."
+          ],
+          "why": "Go thêm es thành goes."
+        },
+        {
+          "type": "fix",
+          "q": "Does he likes spicy food?",
+          "answer": [
+            "Does he like spicy food?"
+          ],
+          "why": "Sau does dùng nguyên mẫu."
+        },
+        {
+          "type": "fix",
+          "q": "My parents doesn't eat meat.",
+          "answer": [
+            "My parents don't eat meat."
+          ],
+          "why": "Số nhiều đi với don't."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Present simple",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/present-simple"
+        }
+      ]
+    },
+    {
+      "id": "hien-tai-tiep-dien",
+      "topics": [
+        "hien-tai-tiep-dien-present-continuous"
+      ],
+      "title": "Hiện tại tiếp diễn: đang diễn ra hoặc chỉ tạm thời",
+      "lead": "Học xong bài này bạn phân biệt được **I work** với **I'm working**.",
+      "level": {"cefr": "A2", "why": "English Grammar Profile: tình huống tạm thời ở A2; việc đang diễn ra ở A1"},
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "**Am / is / are + V-ing** cho việc đang diễn ra lúc nói, hoặc một tình huống tạm thời."
+            },
+            {
+              "table": {
+                "head": [
+                  "Hiện tại đơn",
+                  "Hiện tại tiếp diễn"
+                ],
+                "rows": [
+                  [
+                    "I **live** in Hue. | lâu dài",
+                    "I**'m living** with my aunt this month. | tạm thời"
+                  ],
+                  [
+                    "She **cooks** well. | nói chung",
+                    "She**'s cooking** now. | ngay lúc này"
+                  ]
+                ]
+              }
+            },
+            {
+              "p": "Đi với **always** thì nói về việc cứ lặp đi lặp lại: He**'s always losing** his keys."
+            }
+          ]
+        },
+        {
+          "h": "Động từ trạng thái",
+          "blocks": [
+            {
+              "p": "**Know, own, belong, seem** và các động từ chỉ trạng thái tương tự thường không dùng dạng tiếp diễn."
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "She working now.",
+                  "right": "She is working now.",
+                  "why": "Thiếu be."
+                },
+                {
+                  "wrong": "I am knowing the answer.",
+                  "right": "I know the answer.",
+                  "why": "Know là động từ trạng thái."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "Quiet, please. The baby ___.",
+          "options": [
+            "is sleeping",
+            "sleeps",
+            "sleeping"
+          ],
+          "answer": [
+            "is sleeping"
+          ],
+          "why": "Đang diễn ra lúc nói."
+        },
+        {
+          "type": "mcq",
+          "q": "I usually drive, but this week I ___ the bus.",
+          "options": [
+            "taking",
+            "am taking",
+            "take"
+          ],
+          "answer": [
+            "am taking"
+          ],
+          "why": "Tình huống tạm thời."
+        },
+        {
+          "type": "mcq",
+          "q": "This bike ___ to my cousin.",
+          "options": [
+            "belongs",
+            "is belonging",
+            "belong"
+          ],
+          "answer": [
+            "belongs"
+          ],
+          "why": "Belong là động từ trạng thái."
+        },
+        {
+          "type": "mcq",
+          "q": "He ___ coffee every morning.",
+          "options": [
+            "drinks",
+            "is drinking",
+            "drink"
+          ],
+          "answer": [
+            "drinks"
+          ],
+          "why": "Every morning là thói quen."
+        },
+        {
+          "type": "gap",
+          "q": "Look! It ___ (snow).",
+          "answer": [
+            "is snowing"
+          ],
+          "why": "Look! cho biết việc đang diễn ra."
+        },
+        {
+          "type": "fix",
+          "q": "They playing in the yard now.",
+          "answer": [
+            "They are playing in the yard now."
+          ],
+          "why": "Thiếu are."
+        },
+        {
+          "type": "fix",
+          "q": "I am knowing her very well.",
+          "answer": [
+            "I know her very well."
+          ],
+          "why": "Know không dùng tiếp diễn."
+        },
+        {
+          "type": "fix",
+          "q": "Why you are laughing?",
+          "answer": [
+            "Why are you laughing?"
+          ],
+          "why": "Câu hỏi thì be đứng trước chủ ngữ."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Present continuous",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/present-continuous"
+        },
+        {
+          "label": "British Council LearnEnglish, Stative verbs",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/stative-verbs"
+        }
+      ]
+    },
+    {
+      "id": "hien-tai-hoan-thanh",
+      "topics": [
+        "hien-tai-hoan-thanh-present-perfect"
+      ],
+      "title": "Hiện tại hoàn thành khác quá khứ đơn chỗ nào",
+      "lead": "Học xong bài này bạn không còn viết **I have seen him yesterday**.",
+      "level": {"cefr": "B1", "why": "English Grammar Profile: việc vừa xong, việc chưa dứt ở B1; kinh nghiệm ở A2"},
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "**Have / has + V3** nối quá khứ với hiện tại. Dùng khi nói tới kinh nghiệm, kết quả còn thấy bây giờ, hoặc khoảng thời gian chưa hết."
+            },
+            {
+              "ex": [
+                {
+                  "en": "I**'ve lost** my key, so I can't get in.",
+                  "vi": "Tui làm mất chìa khóa nên giờ không vô nhà được."
+                },
+                {
+                  "en": "**Have** you ever **tried** durian?",
+                  "vi": "Bạn từng ăn sầu riêng chưa?"
+                },
+                {
+                  "en": "She**'s called** twice today.",
+                  "vi": "Hôm nay cô ấy đã gọi hai lần."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Có nói rõ lúc nào thì dùng quá khứ đơn",
+          "blocks": [
+            {
+              "table": {
+                "head": [
+                  "Hiện tại hoàn thành",
+                  "Quá khứ đơn"
+                ],
+                "rows": [
+                  [
+                    "I**'ve seen** that film.",
+                    "I **saw** it last week."
+                  ],
+                  [
+                    "They**'ve moved** house.",
+                    "They **moved** in 2019."
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Just, already, yet",
+          "blocks": [
+            {
+              "list": [
+                "**Just**: vừa mới. She has **just** left.",
+                "**Already**: đã rồi, sớm hơn người ta nghĩ. I've **already** paid.",
+                "**Yet**: đứng cuối câu hỏi và câu phủ định. Have you paid **yet**?"
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "I have seen him yesterday.",
+                  "right": "I saw him yesterday.",
+                  "why": "Yesterday là thời gian đã kết thúc."
+                },
+                {
+                  "wrong": "She has went home.",
+                  "right": "She has gone home.",
+                  "why": "Sau has dùng V3."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "I ___ him at the market yesterday.",
+          "options": [
+            "saw",
+            "have seen",
+            "have saw"
+          ],
+          "answer": [
+            "saw"
+          ],
+          "why": "Có yesterday nên dùng quá khứ đơn."
+        },
+        {
+          "type": "mcq",
+          "q": "She ___ to Japan three times in her life.",
+          "options": [
+            "has been",
+            "is",
+            "has be"
+          ],
+          "answer": [
+            "has been"
+          ],
+          "why": "Kinh nghiệm tính tới bây giờ."
+        },
+        {
+          "type": "mcq",
+          "q": "Have you ever ___ snow?",
+          "options": [
+            "see",
+            "seen",
+            "saw"
+          ],
+          "answer": [
+            "seen"
+          ],
+          "why": "Sau have dùng V3."
+        },
+        {
+          "type": "mcq",
+          "q": "I haven't finished ___.",
+          "options": [
+            "just",
+            "yet",
+            "already"
+          ],
+          "answer": [
+            "yet"
+          ],
+          "why": "Câu phủ định dùng yet ở cuối."
+        },
+        {
+          "type": "gap",
+          "q": "They ___ (move) here in 2019.",
+          "answer": [
+            "moved"
+          ],
+          "why": "In 2019 là thời gian đã kết thúc."
+        },
+        {
+          "type": "fix",
+          "q": "I have bought this bag last month.",
+          "answer": [
+            "I bought this bag last month."
+          ],
+          "why": "Last month đi với quá khứ đơn."
+        },
+        {
+          "type": "fix",
+          "q": "He has broke his arm.",
+          "answer": [
+            "He has broken his arm.",
+            "He broke his arm."
+          ],
+          "why": "V3 của break là broken."
+        },
+        {
+          "type": "fix",
+          "q": "When have you arrived?",
+          "answer": [
+            "When did you arrive?"
+          ],
+          "why": "Hỏi thời điểm thì dùng quá khứ đơn."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Present perfect",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/present-perfect"
+        },
+        {
+          "label": "British Council LearnEnglish, Present perfect: 'just', 'yet', 'still' and 'already'",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/present-perfect-just-yet-still-already"
+        }
+      ]
+    },
+    {
+      "id": "hien-tai-hoan-thanh-tiep-dien",
+      "topics": [
+        "hien-tai-hoan-thanh-tiep-dien-present-perfect-continuous"
+      ],
+      "title": "How long: have been waiting hay have waited",
+      "lead": "Học xong bài này bạn không còn viết **I am living here since 2021**.",
+      "level": {"cefr": "B1", "why": "English Grammar Profile: hiện tại hoàn thành tiếp diễn ở B1"},
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "**Have / has been + V-ing** nhấn vào **hoạt động** hoặc việc nó kéo dài bao lâu. **Have / has + V3** nhấn vào **kết quả** hoặc số lượng."
+            },
+            {
+              "table": {
+                "head": [
+                  "Nhấn hoạt động",
+                  "Nhấn kết quả"
+                ],
+                "rows": [
+                  [
+                    "I**'ve been reading** all morning.",
+                    "I**'ve read** three chapters."
+                  ],
+                  [
+                    "She**'s been painting** the door.",
+                    "She**'s painted** the door. It looks great."
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "For và since",
+          "blocks": [
+            {
+              "list": [
+                "**For** + khoảng thời gian: for two hours, for ten years.",
+                "**Since** + mốc bắt đầu: since Monday, since 2021."
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Động từ trạng thái",
+          "blocks": [
+            {
+              "p": "**Know, own, belong** thường dùng dạng đơn: I **have known** her for years."
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "I am living here since 2021.",
+                  "right": "I have been living here since 2021.",
+                  "why": "Bắt đầu từ trước và còn tới giờ."
+                },
+                {
+                  "wrong": "I have been knowing her for years.",
+                  "right": "I have known her for years.",
+                  "why": "Know là động từ trạng thái."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "It ___ since six this morning.",
+          "options": [
+            "is raining",
+            "rains",
+            "has been raining"
+          ],
+          "answer": [
+            "has been raining"
+          ],
+          "why": "Bắt đầu lúc sáu giờ và còn tới giờ."
+        },
+        {
+          "type": "mcq",
+          "q": "I have known her ___ ten years.",
+          "options": [
+            "since",
+            "from",
+            "for"
+          ],
+          "answer": [
+            "for"
+          ],
+          "why": "Ten years là khoảng thời gian."
+        },
+        {
+          "type": "mcq",
+          "q": "He has worked here ___ 2020.",
+          "options": [
+            "for",
+            "in",
+            "since"
+          ],
+          "answer": [
+            "since"
+          ],
+          "why": "2020 là mốc bắt đầu."
+        },
+        {
+          "type": "mcq",
+          "q": "She ___ five emails so far this morning.",
+          "options": [
+            "has written",
+            "has been writing",
+            "is writing"
+          ],
+          "answer": [
+            "has written"
+          ],
+          "why": "Có số lượng nên nhấn kết quả."
+        },
+        {
+          "type": "mcq",
+          "q": "How long ___ each other?",
+          "options": [
+            "have you known",
+            "have you been knowing",
+            "do you know"
+          ],
+          "answer": [
+            "have you known"
+          ],
+          "why": "Know không dùng tiếp diễn."
+        },
+        {
+          "type": "gap",
+          "q": "Sorry I'm late. How long ___ (you / wait)?",
+          "answer": [
+            "have you been waiting",
+            "have you waited"
+          ],
+          "why": "Hỏi việc kéo dài bao lâu."
+        },
+        {
+          "type": "fix",
+          "q": "I am learning English since March.",
+          "answer": [
+            "I have been learning English since March.",
+            "I have learned English since March.",
+            "I have learnt English since March."
+          ],
+          "why": "Since March thì dùng hiện tại hoàn thành."
+        },
+        {
+          "type": "fix",
+          "q": "They have been play for two hours.",
+          "answer": [
+            "They have been playing for two hours.",
+            "They have played for two hours."
+          ],
+          "why": "Sau have been dùng V-ing."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Present perfect simple and present perfect continuous",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/present-perfect-simple-continuous"
+        },
+        {
+          "label": "British Council LearnEnglish, Present perfect",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/present-perfect"
+        }
+      ]
+    },
+    {
+      "id": "qua-khu-don",
+      "topics": [
+        "qua-khu-don-past-simple"
+      ],
+      "title": "Quá khứ đơn: did đi với nguyên mẫu",
+      "lead": "Học xong bài này bạn không còn viết **Did you went**.",
+      "level": {"cefr": "A2", "why": "English Grammar Profile: câu hỏi và phủ định ở A2; câu khẳng định ở A1"},
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "Dùng cho việc đã xong ở một thời điểm đã qua: yesterday, last week, two years ago, in 2019."
+            },
+            {
+              "table": {
+                "head": [
+                  "Câu",
+                  "Động từ thường",
+                  "Be"
+                ],
+                "rows": [
+                  [
+                    "khẳng định",
+                    "I **called** her. | He **went** home.",
+                    "She **was** late. | They **were** late."
+                  ],
+                  [
+                    "phủ định",
+                    "I **didn't call** her.",
+                    "She **wasn't** late."
+                  ],
+                  [
+                    "câu hỏi",
+                    "**Did** you **call** her?",
+                    "**Were** they late?"
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "Did you went to the party?",
+                  "right": "Did you go to the party?",
+                  "why": "Sau did dùng nguyên mẫu."
+                },
+                {
+                  "wrong": "I didn't saw the sign.",
+                  "right": "I didn't see the sign.",
+                  "why": "Sau didn't dùng nguyên mẫu."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "We ___ to the beach last Sunday.",
+          "options": [
+            "goed",
+            "went",
+            "have gone"
+          ],
+          "answer": [
+            "went"
+          ],
+          "why": "Last Sunday là thời gian đã qua."
+        },
+        {
+          "type": "mcq",
+          "q": "___ you call me last night?",
+          "options": [
+            "Were",
+            "Did",
+            "Have"
+          ],
+          "answer": [
+            "Did"
+          ],
+          "why": "Call là động từ thường nên mượn did."
+        },
+        {
+          "type": "mcq",
+          "q": "They ___ at home yesterday evening.",
+          "options": [
+            "were",
+            "was",
+            "did"
+          ],
+          "answer": [
+            "were"
+          ],
+          "why": "They đi với were."
+        },
+        {
+          "type": "gap",
+          "q": "He ___ (buy) this phone two years ago.",
+          "answer": [
+            "bought"
+          ],
+          "why": "Buy là động từ bất quy tắc."
+        },
+        {
+          "type": "gap",
+          "q": "She ___ (not / like) the film last night.",
+          "answer": [
+            "didn't like"
+          ],
+          "why": "Didn't rồi thì like về nguyên mẫu."
+        },
+        {
+          "type": "fix",
+          "q": "Did they won the game?",
+          "answer": [
+            "Did they win the game?"
+          ],
+          "why": "Sau did dùng nguyên mẫu."
+        },
+        {
+          "type": "fix",
+          "q": "I didn't knew that.",
+          "answer": [
+            "I didn't know that."
+          ],
+          "why": "Sau didn't dùng nguyên mẫu."
+        },
+        {
+          "type": "fix",
+          "q": "Where you stayed in Hue?",
+          "answer": [
+            "Where did you stay in Hue?"
+          ],
+          "why": "Câu hỏi cần did."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Past simple",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/past-simple"
+        }
+      ]
+    },
+    {
+      "id": "qua-khu-tiep-dien",
+      "topics": [
+        "qua-khu-tiep-dien-past-continuous"
+      ],
+      "title": "Quá khứ tiếp diễn: đang làm thì có việc xen vào",
+      "lead": "Học xong bài này bạn kể được **I was cooking when the phone rang**.",
+      "level": {"cefr": "A2", "why": "English Grammar Profile: việc đang diễn ra trong quá khứ ở A2"},
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "**Was / were + V-ing** cho việc đang diễn ra ở một lúc trong quá khứ. Việc xen vào dùng quá khứ đơn."
+            },
+            {
+              "ex": [
+                {
+                  "en": "I **was cooking** when the phone **rang**.",
+                  "vi": "Tui đang nấu ăn thì điện thoại reo."
+                },
+                {
+                  "en": "While we **were walking** home, it **started** to rain.",
+                  "vi": "Đang đi bộ về thì trời mưa."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "So sánh",
+          "blocks": [
+            {
+              "table": {
+                "head": [
+                  "Câu",
+                  "Nghĩa"
+                ],
+                "rows": [
+                  [
+                    "When he came, we **were eating**.",
+                    "Đang ăn thì anh ấy tới."
+                  ],
+                  [
+                    "When he came, we **ate**.",
+                    "Anh ấy tới rồi tụi tui mới ăn."
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "She was read when I came in.",
+                  "right": "She was reading when I came in.",
+                  "why": "Sau was dùng V-ing."
+                },
+                {
+                  "wrong": "I cooking when you called.",
+                  "right": "I was cooking when you called.",
+                  "why": "Thiếu was."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "I ___ TV when the lights went out.",
+          "options": [
+            "was watching",
+            "were watching",
+            "am watching"
+          ],
+          "answer": [
+            "was watching"
+          ],
+          "why": "I đi với was."
+        },
+        {
+          "type": "mcq",
+          "q": "While we were driving home, we ___ an accident.",
+          "options": [
+            "were seeing",
+            "see",
+            "saw"
+          ],
+          "answer": [
+            "saw"
+          ],
+          "why": "Việc xen vào dùng quá khứ đơn."
+        },
+        {
+          "type": "mcq",
+          "q": "What ___ at nine last night?",
+          "options": [
+            "was you doing",
+            "were you doing",
+            "you were doing"
+          ],
+          "answer": [
+            "were you doing"
+          ],
+          "why": "Were đứng trước you."
+        },
+        {
+          "type": "mcq",
+          "q": "The doorbell ___ while she was sleeping.",
+          "options": [
+            "was ring",
+            "rings",
+            "rang"
+          ],
+          "answer": [
+            "rang"
+          ],
+          "why": "Việc xen vào dùng quá khứ đơn."
+        },
+        {
+          "type": "gap",
+          "q": "He fell while he ___ (climb) over the wall.",
+          "answer": [
+            "was climbing"
+          ],
+          "why": "Việc đang diễn ra."
+        },
+        {
+          "type": "gap",
+          "q": "They ___ (play) football when it started to snow.",
+          "answer": [
+            "were playing"
+          ],
+          "why": "Việc đang diễn ra, chủ ngữ they."
+        },
+        {
+          "type": "fix",
+          "q": "We was waiting for you.",
+          "answer": [
+            "We were waiting for you."
+          ],
+          "why": "We đi với were."
+        },
+        {
+          "type": "fix",
+          "q": "I walking home when I met her.",
+          "answer": [
+            "I was walking home when I met her."
+          ],
+          "why": "Thiếu was."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Past continuous and past simple",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/past-continuous-past-simple"
+        },
+        {
+          "label": "British Council LearnEnglish, Talking about the past",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/talking-about-past"
+        }
+      ]
+    },
+    {
+      "id": "qua-khu-hoan-thanh",
+      "topics": [
+        "qua-khu-hoan-thanh-past-perfect"
+      ],
+      "title": "Quá khứ hoàn thành: việc xảy ra trước một việc khác",
+      "lead": "Học xong bài này bạn kể được chuyện có hai mốc quá khứ mà không rối.",
+      "level": {"cefr": "B1", "why": "English Grammar Profile: quá khứ hoàn thành ở B1"},
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "Đang kể chuyện quá khứ mà nhắc tới một việc **trước đó nữa** thì dùng **had + V3**."
+            },
+            {
+              "ex": [
+                {
+                  "en": "When we got to the station, the train **had left**.",
+                  "vi": "Lúc tụi tui tới ga thì tàu đã chạy rồi."
+                },
+                {
+                  "en": "She was sad because she **had lost** her ring.",
+                  "vi": "Cô ấy buồn vì đã làm mất nhẫn."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "So sánh",
+          "blocks": [
+            {
+              "table": {
+                "head": [
+                  "Câu",
+                  "Nghĩa"
+                ],
+                "rows": [
+                  [
+                    "When I arrived, they **left**.",
+                    "Tui tới rồi họ mới đi."
+                  ],
+                  [
+                    "When I arrived, they **had left**.",
+                    "Tui tới thì họ đã đi rồi."
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "When we arrived, the film has started.",
+                  "right": "When we arrived, the film had started.",
+                  "why": "Mốc là quá khứ nên dùng had."
+                },
+                {
+                  "wrong": "She told me she had saw it.",
+                  "right": "She told me she had seen it.",
+                  "why": "Sau had dùng V3."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "When I got home, everyone ___ dinner, so I ate alone.",
+          "options": [
+            "had finished",
+            "has finished",
+            "finishes"
+          ],
+          "answer": [
+            "had finished"
+          ],
+          "why": "Họ ăn xong trước khi tui về."
+        },
+        {
+          "type": "mcq",
+          "q": "He was angry because someone ___ his bike.",
+          "options": [
+            "had taken",
+            "has taken",
+            "had took"
+          ],
+          "answer": [
+            "had taken"
+          ],
+          "why": "Việc lấy xe xảy ra trước."
+        },
+        {
+          "type": "mcq",
+          "q": "I didn't watch the film because I ___ it before.",
+          "options": [
+            "had seen",
+            "have seen",
+            "had saw"
+          ],
+          "answer": [
+            "had seen"
+          ],
+          "why": "Đã xem từ trước một mốc quá khứ."
+        },
+        {
+          "type": "gap",
+          "q": "When the police arrived, the thieves ___ (already / leave).",
+          "answer": [
+            "had already left"
+          ],
+          "why": "Already đứng giữa had và V3."
+        },
+        {
+          "type": "gap",
+          "q": "The ground was wet because it ___ (rain).",
+          "answer": [
+            "had rained",
+            "had been raining"
+          ],
+          "why": "Mưa xảy ra trước."
+        },
+        {
+          "type": "fix",
+          "q": "When I called, she has gone out.",
+          "answer": [
+            "When I called, she had gone out."
+          ],
+          "why": "Mốc called là quá khứ."
+        },
+        {
+          "type": "fix",
+          "q": "I was hungry because I hadn't ate.",
+          "answer": [
+            "I was hungry because I hadn't eaten."
+          ],
+          "why": "V3 của eat là eaten."
+        },
+        {
+          "type": "fix",
+          "q": "He knew the city because he had live there.",
+          "answer": [
+            "He knew the city because he had lived there.",
+            "He knew the city because he lived there."
+          ],
+          "why": "Sau had dùng V3."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Past perfect",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/past-perfect"
+        },
+        {
+          "label": "British Council LearnEnglish, Past perfect",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/past-perfect"
+        }
+      ]
+    },
+    {
+      "id": "qua-khu-hoan-thanh-tiep-dien",
+      "topics": [
+        "qua-khu-hoan-thanh-tiep-dien-past-perfect-continuous"
+      ],
+      "title": "Had been waiting: việc kéo dài tới một mốc quá khứ",
+      "lead": "Học xong bài này bạn giải thích được vì sao lúc đó **her eyes were red**.",
+      "level": {"cefr": "B1", "why": "English Grammar Profile: việc kéo dài tới một mốc quá khứ ở B1"},
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "**Had been + V-ing** cho một hoạt động kéo dài tới một mốc trong quá khứ."
+            },
+            {
+              "ex": [
+                {
+                  "en": "Her eyes were red because she **had been crying**.",
+                  "vi": "Mắt cô ấy đỏ vì trước đó cô ấy khóc."
+                },
+                {
+                  "en": "We **had been waiting** for an hour when the bus came.",
+                  "vi": "Tụi tui đã đợi một tiếng thì xe tới."
+                }
+              ]
+            },
+            {
+              "p": "Động từ trạng thái như **know, own** dùng **had + V3**: I **had known** him for years when he moved away."
+            }
+          ]
+        },
+        {
+          "h": "Chọn mốc",
+          "blocks": [
+            {
+              "table": {
+                "head": [
+                  "Mốc là bây giờ",
+                  "Mốc là quá khứ"
+                ],
+                "rows": [
+                  [
+                    "I'm tired. I **have been driving** all day.",
+                    "I was tired. I **had been driving** all day."
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "I was tired because I have been driving.",
+                  "right": "I was tired because I had been driving.",
+                  "why": "Mốc was là quá khứ nên dùng had."
+                },
+                {
+                  "wrong": "They had been play for an hour.",
+                  "right": "They had been playing for an hour.",
+                  "why": "Sau had been dùng V-ing."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "He was out of breath because he ___.",
+          "options": [
+            "is running",
+            "had been running",
+            "has been running"
+          ],
+          "answer": [
+            "had been running"
+          ],
+          "why": "Mốc was là quá khứ."
+        },
+        {
+          "type": "mcq",
+          "q": "They ___ for an hour when the bus finally came.",
+          "options": [
+            "had been waiting",
+            "have been waiting",
+            "are waiting"
+          ],
+          "answer": [
+            "had been waiting"
+          ],
+          "why": "Kéo dài tới lúc xe tới."
+        },
+        {
+          "type": "mcq",
+          "q": "I ___ him for years when he moved away.",
+          "options": [
+            "had known",
+            "had been knowing",
+            "have known"
+          ],
+          "answer": [
+            "had known"
+          ],
+          "why": "Know không dùng tiếp diễn."
+        },
+        {
+          "type": "mcq",
+          "q": "The kitchen was a mess because we ___ all day.",
+          "options": [
+            "had been cook",
+            "had been cooking",
+            "have been cooking"
+          ],
+          "answer": [
+            "had been cooking"
+          ],
+          "why": "Mốc was là quá khứ."
+        },
+        {
+          "type": "gap",
+          "q": "She ___ (work) there for ten years when it closed.",
+          "answer": [
+            "had been working",
+            "had worked"
+          ],
+          "why": "Kéo dài tới lúc nó đóng cửa."
+        },
+        {
+          "type": "gap",
+          "q": "The road was wet. It ___ (rain) all night.",
+          "answer": [
+            "had been raining",
+            "had rained"
+          ],
+          "why": "Kéo dài tới mốc quá khứ."
+        },
+        {
+          "type": "fix",
+          "q": "My back hurt because I have been sitting all day.",
+          "answer": [
+            "My back hurt because I had been sitting all day."
+          ],
+          "why": "Hurt ở đây là quá khứ nên dùng had."
+        },
+        {
+          "type": "fix",
+          "q": "He had been study for hours when I called.",
+          "answer": [
+            "He had been studying for hours when I called.",
+            "He had studied for hours when I called."
+          ],
+          "why": "Sau had been dùng V-ing."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Past perfect",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/past-perfect"
+        }
+      ]
+    },
+    {
+      "id": "will",
+      "topics": [
+        "tuong-lai-don-future-simple"
+      ],
+      "title": "Will: quyết ngay lúc nói, dự đoán, hứa",
+      "lead": "Học xong bài này bạn biết lúc nào nên bật ra **I'll ...**",
+      "level": {"cefr": "A2", "why": "English Grammar Profile: will để nhờ, sẵn lòng làm ở A2; dự đoán ở B1"},
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "**Will + động từ nguyên mẫu**, giống nhau cho mọi ngôi. Phủ định là **won't**."
+            },
+            {
+              "table": {
+                "head": [
+                  "Dùng khi",
+                  "Ví dụ"
+                ],
+                "rows": [
+                  [
+                    "quyết ngay lúc nói",
+                    "The phone's ringing. I**'ll get** it."
+                  ],
+                  [
+                    "dự đoán theo ý mình",
+                    "I think it **will be** fun."
+                  ],
+                  [
+                    "đề nghị giúp, hứa",
+                    "I**'ll carry** that for you. | I **won't tell** anyone."
+                  ],
+                  [
+                    "nhờ ai làm giúp",
+                    "**Will** you hold this for me? | Muốn lịch sự hơn thì dùng would you."
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "I will to call you.",
+                  "right": "I will call you.",
+                  "why": "Sau will không có to."
+                },
+                {
+                  "wrong": "She will comes back soon.",
+                  "right": "She will come back soon.",
+                  "why": "Sau will dùng nguyên mẫu."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "Someone's at the door. I ___ it.",
+          "options": [
+            "open",
+            "opened",
+            "'ll open"
+          ],
+          "answer": [
+            "'ll open"
+          ],
+          "why": "Quyết ngay lúc nói."
+        },
+        {
+          "type": "mcq",
+          "q": "I think our team ___.",
+          "options": [
+            "will win",
+            "will wins",
+            "will to win"
+          ],
+          "answer": [
+            "will win"
+          ],
+          "why": "Sau will dùng nguyên mẫu."
+        },
+        {
+          "type": "mcq",
+          "q": "Don't worry, I ___ anyone.",
+          "options": [
+            "won't to tell",
+            "won't tell",
+            "don't will tell"
+          ],
+          "answer": [
+            "won't tell"
+          ],
+          "why": "Phủ định của will là won't."
+        },
+        {
+          "type": "mcq",
+          "q": "___ you help me with this box?",
+          "options": [
+            "Are",
+            "Have",
+            "Will"
+          ],
+          "answer": [
+            "Will"
+          ],
+          "why": "Nhờ ai làm giúp thì dùng will you."
+        },
+        {
+          "type": "gap",
+          "q": "That bag looks heavy. I ___ (carry) it for you.",
+          "answer": [
+            "will carry"
+          ],
+          "why": "Đề nghị giúp ngay lúc nói."
+        },
+        {
+          "type": "fix",
+          "q": "I will to send it tonight.",
+          "answer": [
+            "I will send it tonight."
+          ],
+          "why": "Bỏ to."
+        },
+        {
+          "type": "fix",
+          "q": "She will is happy to see you.",
+          "answer": [
+            "She will be happy to see you."
+          ],
+          "why": "Sau will dùng be."
+        },
+        {
+          "type": "fix",
+          "q": "I promise I don't will be late.",
+          "answer": [
+            "I promise I won't be late.",
+            "I promise not to be late."
+          ],
+          "why": "Dùng won't."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Future forms: 'will', 'be going to' and present continuous",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/future-forms-will-be-going-present-continuous"
+        },
+        {
+          "label": "British Council LearnEnglish, Talking about the future",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/talking-about-future"
+        },
+        {
+          "label": "British Council LearnEnglish, Requests, offers and invitations",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/requests-offers-invitations"
+        }
+      ]
+    },
+    {
+      "id": "be-going-to",
+      "topics": [
+        "tuong-lai-gan-be-going-to"
+      ],
+      "title": "Be going to: đã tính trước, hoặc thấy dấu hiệu",
+      "lead": "Học xong bài này bạn chọn đúng giữa **will** và **be going to**.",
+      "level": {"cefr": "A2", "why": "English Grammar Profile: dự định với be going to ở A2; dự đoán ở B1"},
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "table": {
+                "head": [
+                  "**be going to**",
+                  "**will**"
+                ],
+                "rows": [
+                  [
+                    "đã tính từ trước | We**'re going to move** next month.",
+                    "quyết ngay lúc nói | I'm hungry. I**'ll make** a sandwich."
+                  ],
+                  [
+                    "thấy dấu hiệu ngay trước mắt | Look at that sky! It**'s going to rain**.",
+                    "dự đoán theo ý mình | I think she**'ll like** it."
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "I going to visit my aunt.",
+                  "right": "I am going to visit my aunt.",
+                  "why": "Thiếu be."
+                },
+                {
+                  "wrong": "They are going to moving.",
+                  "right": "They are going to move.",
+                  "why": "Sau going to dùng nguyên mẫu."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "Look at those clouds. It ___ rain.",
+          "options": [
+            "will to",
+            "is going to",
+            "going to"
+          ],
+          "answer": [
+            "is going to"
+          ],
+          "why": "Dấu hiệu ngay trước mắt."
+        },
+        {
+          "type": "mcq",
+          "q": "We've bought the paint. We ___ the kitchen this weekend.",
+          "options": [
+            "going to paint",
+            "are going to paint",
+            "are go to paint"
+          ],
+          "answer": [
+            "are going to paint"
+          ],
+          "why": "Đã tính từ trước."
+        },
+        {
+          "type": "mcq",
+          "q": "\"We have no milk.\" \"OK, I ___ some.\"",
+          "options": [
+            "got",
+            "'ll get",
+            "get"
+          ],
+          "answer": [
+            "'ll get"
+          ],
+          "why": "Vừa nghe xong mới quyết."
+        },
+        {
+          "type": "mcq",
+          "q": "___ to apply for that job?",
+          "options": [
+            "Will you going",
+            "Are you going",
+            "Do you going"
+          ],
+          "answer": [
+            "Are you going"
+          ],
+          "why": "Câu hỏi đưa are lên trước you."
+        },
+        {
+          "type": "gap",
+          "q": "She has made up her mind. She ___ (be going to / study) law.",
+          "answer": [
+            "is going to study"
+          ],
+          "why": "Đã quyết từ trước."
+        },
+        {
+          "type": "gap",
+          "q": "Watch out! That shelf ___ (be going to / fall)!",
+          "answer": [
+            "is going to fall"
+          ],
+          "why": "Dấu hiệu ngay trước mắt."
+        },
+        {
+          "type": "fix",
+          "q": "We going to have a baby in May.",
+          "answer": [
+            "We are going to have a baby in May.",
+            "We are having a baby in May."
+          ],
+          "why": "Thiếu are."
+        },
+        {
+          "type": "fix",
+          "q": "He is going to sells his car.",
+          "answer": [
+            "He is going to sell his car.",
+            "He is selling his car."
+          ],
+          "why": "Sau going to dùng nguyên mẫu."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Future forms: 'will', 'be going to' and present continuous",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/future-forms-will-be-going-present-continuous"
+        },
+        {
+          "label": "British Council LearnEnglish, Talking about the future",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/talking-about-future"
+        }
+      ]
+    },
+    {
+      "id": "lich-hen-lich-trinh",
+      "topics": [
+        "hien-tai-tiep-dien-mang-nghia-tuong-lai",
+        "hien-tai-don-mang-nghia-tuong-lai-lich-trinh"
+      ],
+      "title": "I'm meeting Lan at six, the train leaves at seven",
+      "lead": "Học xong bài này bạn dùng được hai thì hiện tại để nói chuyện tương lai.",
+      "level": {"cefr": "A2", "why": "English Grammar Profile: lịch hẹn và lịch trình ở A2"},
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "table": {
+                "head": [
+                  "Thì",
+                  "Dùng cho",
+                  "Ví dụ"
+                ],
+                "rows": [
+                  [
+                    "hiện tại tiếp diễn",
+                    "cuộc hẹn đã sắp xếp với người khác, có giờ hoặc chỗ",
+                    "I**'m meeting** Lan at six tonight."
+                  ],
+                  [
+                    "hiện tại đơn",
+                    "lịch trình cố định: tàu xe, phim, lớp học",
+                    "The train **leaves** at seven tomorrow."
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Nhớ nói rõ lúc nào",
+          "blocks": [
+            {
+              "p": "Hai thì này vốn nói về hiện tại, nên thường cần từ chỉ thời gian như **tonight, tomorrow, on Monday** để người nghe hiểu là tương lai."
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "The train is leave at seven.",
+                  "right": "The train leaves at seven.",
+                  "why": "Lịch tàu dùng hiện tại đơn."
+                },
+                {
+                  "wrong": "I meeting Lan tonight.",
+                  "right": "I am meeting Lan tonight.",
+                  "why": "Thiếu be."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "I ___ Lan for lunch at noon tomorrow. We've booked a table.",
+          "options": [
+            "met",
+            "am meeting",
+            "meet"
+          ],
+          "answer": [
+            "am meeting"
+          ],
+          "why": "Cuộc hẹn đã sắp xếp."
+        },
+        {
+          "type": "mcq",
+          "q": "The ferry ___ at 6.40 tomorrow morning.",
+          "options": [
+            "leaves",
+            "leave",
+            "left"
+          ],
+          "answer": [
+            "leaves"
+          ],
+          "why": "Lịch trình, chủ ngữ số ít."
+        },
+        {
+          "type": "mcq",
+          "q": "What ___ this Saturday evening?",
+          "options": [
+            "are you doing",
+            "do you do",
+            "you are doing"
+          ],
+          "answer": [
+            "are you doing"
+          ],
+          "why": "Hỏi về lịch hẹn."
+        },
+        {
+          "type": "mcq",
+          "q": "Hurry! The film ___ in ten minutes.",
+          "options": [
+            "started",
+            "starts",
+            "start"
+          ],
+          "answer": [
+            "starts"
+          ],
+          "why": "Giờ chiếu là lịch cố định."
+        },
+        {
+          "type": "gap",
+          "q": "We ___ (have) dinner with my boss tonight. It's all arranged.",
+          "answer": [
+            "are having",
+            "are going to have"
+          ],
+          "why": "Cuộc hẹn đã sắp xếp."
+        },
+        {
+          "type": "gap",
+          "q": "The course ___ (begin) on 5 May next year.",
+          "answer": [
+            "begins",
+            "will begin"
+          ],
+          "why": "Lịch cố định, chủ ngữ số ít."
+        },
+        {
+          "type": "fix",
+          "q": "I seeing the dentist on Monday.",
+          "answer": [
+            "I am seeing the dentist on Monday.",
+            "I am going to see the dentist on Monday."
+          ],
+          "why": "Thiếu am."
+        },
+        {
+          "type": "fix",
+          "q": "The next bus leave at five.",
+          "answer": [
+            "The next bus leaves at five.",
+            "The next bus will leave at five.",
+            "The next bus is leaving at five."
+          ],
+          "why": "Chủ ngữ số ít nên thêm s."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Future forms: 'will', 'be going to' and present continuous",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/future-forms-will-be-going-present-continuous"
+        },
+        {
+          "label": "British Council LearnEnglish, Talking about the future",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/talking-about-future"
+        },
+        {
+          "label": "British Council LearnEnglish, Present simple",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/present-simple"
+        }
+      ]
+    },
+    {
+      "id": "tuong-lai-tiep-dien",
+      "topics": [
+        "tuong-lai-tiep-dien-future-continuous"
+      ],
+      "title": "This time tomorrow I'll be flying",
+      "lead": "Học xong bài này bạn nói được mình **đang làm gì** ở một lúc trong tương lai.",
+      "level": {"cefr": "B1", "why": "English Grammar Profile: will be + V-ing ở B1"},
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "**Will be + V-ing** cho việc đang diễn ra ở một thời điểm trong tương lai."
+            },
+            {
+              "ex": [
+                {
+                  "en": "This time tomorrow I**'ll be flying** to Seoul.",
+                  "vi": "Giờ này ngày mai tui đang bay tới Seoul."
+                },
+                {
+                  "en": "Don't call at eight. We**'ll be having** dinner.",
+                  "vi": "Đừng gọi lúc tám giờ. Lúc đó tụi tui đang ăn tối."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "I will be fly tomorrow.",
+                  "right": "I will be flying tomorrow.",
+                  "why": "Sau will be dùng V-ing."
+                },
+                {
+                  "wrong": "I will flying at noon.",
+                  "right": "I will be flying at noon.",
+                  "why": "Thiếu be."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "Don't ring at nine. I ___ then.",
+          "options": [
+            "worked",
+            "will be working",
+            "will working"
+          ],
+          "answer": [
+            "will be working"
+          ],
+          "why": "Đang làm dở lúc chín giờ."
+        },
+        {
+          "type": "mcq",
+          "q": "This time next week, she ___ on a beach.",
+          "options": [
+            "will lying",
+            "will be lying",
+            "will be lie"
+          ],
+          "answer": [
+            "will be lying"
+          ],
+          "why": "Sau will be dùng V-ing."
+        },
+        {
+          "type": "mcq",
+          "q": "What ___ at this time tomorrow?",
+          "options": [
+            "will you be doing",
+            "you will be doing",
+            "will you doing"
+          ],
+          "answer": [
+            "will you be doing"
+          ],
+          "why": "Will đứng trước you."
+        },
+        {
+          "type": "mcq",
+          "q": "At seven tonight he ___, so he can't answer.",
+          "options": [
+            "drove",
+            "will be driving",
+            "has driven"
+          ],
+          "answer": [
+            "will be driving"
+          ],
+          "why": "Đang lái xe vào lúc đó."
+        },
+        {
+          "type": "gap",
+          "q": "At this time tomorrow, they ___ (take) their exam.",
+          "answer": [
+            "will be taking"
+          ],
+          "why": "Đang diễn ra vào lúc đó."
+        },
+        {
+          "type": "gap",
+          "q": "This time next month, we ___ (live) in our new flat.",
+          "answer": [
+            "will be living"
+          ],
+          "why": "Đang diễn ra vào lúc đó."
+        },
+        {
+          "type": "fix",
+          "q": "This time tomorrow I will be sit on the train.",
+          "answer": [
+            "This time tomorrow I will be sitting on the train."
+          ],
+          "why": "Sau will be dùng V-ing."
+        },
+        {
+          "type": "fix",
+          "q": "She will sleeping when you get back.",
+          "answer": [
+            "She will be sleeping when you get back."
+          ],
+          "why": "Thiếu be."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Future continuous and future perfect",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/future-continuous-future-perfect"
+        }
+      ]
+    },
+    {
+      "id": "tuong-lai-hoan-thanh",
+      "topics": [
+        "tuong-lai-hoan-thanh-future-perfect"
+      ],
+      "title": "By Friday I'll have finished",
+      "lead": "Học xong bài này bạn nói được việc sẽ **xong trước** một mốc tương lai.",
+      "level": {"cefr": "B2", "why": "English Grammar Profile: will have + V3 ở B2"},
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "**Will have + V3** cho việc hoàn tất trước một mốc trong tương lai. Hay đi với **by, by the time, in two years**."
+            },
+            {
+              "ex": [
+                {
+                  "en": "I**'ll have finished** the report **by Friday**.",
+                  "vi": "Tới thứ Sáu là tui đã xong báo cáo."
+                },
+                {
+                  "en": "**By the time** you get here, we**'ll have eaten**.",
+                  "vi": "Lúc bạn tới thì tụi tui đã ăn xong."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "So với tương lai tiếp diễn",
+          "blocks": [
+            {
+              "table": {
+                "head": [
+                  "Câu",
+                  "Lúc tám giờ"
+                ],
+                "rows": [
+                  [
+                    "At eight, I**'ll be cooking**.",
+                    "đang nấu dở"
+                  ],
+                  [
+                    "By eight, I**'ll have cooked** dinner.",
+                    "đã nấu xong"
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "By Friday I will have finish it.",
+                  "right": "By Friday I will have finished it.",
+                  "why": "Sau have dùng V3."
+                },
+                {
+                  "wrong": "She will has left by then.",
+                  "right": "She will have left by then.",
+                  "why": "Sau will luôn là have."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "By Friday, I ___ the report.",
+          "options": [
+            "will have finished",
+            "will have finish",
+            "have finished"
+          ],
+          "answer": [
+            "will have finished"
+          ],
+          "why": "Xong trước mốc thứ Sáu."
+        },
+        {
+          "type": "mcq",
+          "q": "She ___ by the time we arrive.",
+          "options": [
+            "left",
+            "will have left",
+            "will has left"
+          ],
+          "answer": [
+            "will have left"
+          ],
+          "why": "Sau will dùng have."
+        },
+        {
+          "type": "mcq",
+          "q": "In two years, they ___ paying for the house.",
+          "options": [
+            "have finished",
+            "finished",
+            "will have finished"
+          ],
+          "answer": [
+            "will have finished"
+          ],
+          "why": "Xong trước một mốc tương lai."
+        },
+        {
+          "type": "mcq",
+          "q": "At eight tonight I ___ dinner, so please come at nine.",
+          "options": [
+            "will cooking",
+            "will be cooking",
+            "will have been cook"
+          ],
+          "answer": [
+            "will be cooking"
+          ],
+          "why": "Lúc tám giờ đang nấu dở."
+        },
+        {
+          "type": "gap",
+          "q": "By 2030, the city ___ (build) two new bridges.",
+          "answer": [
+            "will have built"
+          ],
+          "why": "Xong trước mốc 2030."
+        },
+        {
+          "type": "gap",
+          "q": "By the time he is thirty, he ___ (visit) forty countries.",
+          "answer": [
+            "will have visited"
+          ],
+          "why": "Xong trước một mốc tương lai."
+        },
+        {
+          "type": "fix",
+          "q": "By next month, he will has saved enough.",
+          "answer": [
+            "By next month, he will have saved enough."
+          ],
+          "why": "Sau will dùng have."
+        },
+        {
+          "type": "fix",
+          "q": "They will have went home by ten.",
+          "answer": [
+            "They will have gone home by ten."
+          ],
+          "why": "V3 của go là gone."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Future continuous and future perfect",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/future-continuous-future-perfect"
+        }
+      ]
+    },
+    {
+      "id": "tuong-lai-hoan-thanh-tiep-dien",
+      "topics": [
+        "tuong-lai-hoan-thanh-tiep-dien-future-perfect-continuous"
+      ],
+      "title": "By June I'll have been working here for ten years",
+      "lead": "Học xong bài này bạn nói được một việc sẽ **kéo dài bao lâu** tính tới mốc tương lai.",
+      "level": {"cefr": "B2", "why": "English Grammar Profile: will have been + V-ing ở B2"},
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "**Will have been + V-ing** nhấn vào độ dài của việc tính tới một mốc tương lai. Thường có cả **mốc** lẫn **khoảng thời gian**."
+            },
+            {
+              "ex": [
+                {
+                  "en": "By June, I**'ll have been working** here **for ten years**.",
+                  "vi": "Tới tháng Sáu là tui làm ở đây được mười năm."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "So với will have + V3",
+          "blocks": [
+            {
+              "table": {
+                "head": [
+                  "Nhấn độ dài",
+                  "Nhấn việc đã xong"
+                ],
+                "rows": [
+                  [
+                    "By noon, we**'ll have been painting** for five hours.",
+                    "By noon, we**'ll have painted** all the doors."
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "By June I will have been work here for a year.",
+                  "right": "By June I will have been working here for a year.",
+                  "why": "Sau have been dùng V-ing."
+                },
+                {
+                  "wrong": "By June I will been working here for a year.",
+                  "right": "By June I will have been working here for a year.",
+                  "why": "Thiếu have."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "By ten o'clock, we ___ for six hours.",
+          "options": [
+            "will have been drive",
+            "have been driving",
+            "will have been driving"
+          ],
+          "answer": [
+            "will have been driving"
+          ],
+          "why": "Độ dài tính tới một mốc tương lai."
+        },
+        {
+          "type": "mcq",
+          "q": "Next month she ___ here for five years.",
+          "options": [
+            "will have been working",
+            "will been working",
+            "is working"
+          ],
+          "answer": [
+            "will have been working"
+          ],
+          "why": "Cần đủ will have been."
+        },
+        {
+          "type": "mcq",
+          "q": "By noon, they ___ all the chairs.",
+          "options": [
+            "will have paint",
+            "will have painted",
+            "will have been painted"
+          ],
+          "answer": [
+            "will have painted"
+          ],
+          "why": "Nhấn việc đã xong, có tân ngữ all the chairs."
+        },
+        {
+          "type": "mcq",
+          "q": "By December, he ___ Korean for two years.",
+          "options": [
+            "is learning",
+            "will have been learning",
+            "will have learning"
+          ],
+          "answer": [
+            "will have been learning"
+          ],
+          "why": "Có for two years nên nhấn độ dài."
+        },
+        {
+          "type": "gap",
+          "q": "By five, it ___ (rain) for twelve hours.",
+          "answer": [
+            "will have been raining",
+            "will have rained"
+          ],
+          "why": "Độ dài tính tới năm giờ."
+        },
+        {
+          "type": "gap",
+          "q": "In May, we ___ (live) in this flat for a year.",
+          "answer": [
+            "will have been living",
+            "will have lived"
+          ],
+          "why": "Độ dài tính tới tháng Năm."
+        },
+        {
+          "type": "fix",
+          "q": "By tonight, she will been studying for eight hours.",
+          "answer": [
+            "By tonight, she will have been studying for eight hours.",
+            "By tonight, she will have studied for eight hours."
+          ],
+          "why": "Thiếu have."
+        },
+        {
+          "type": "fix",
+          "q": "By July, they will have been travel for a year.",
+          "answer": [
+            "By July, they will have been travelling for a year.",
+            "By July, they will have been traveling for a year.",
+            "By July, they will have travelled for a year.",
+            "By July, they will have traveled for a year."
+          ],
+          "why": "Sau have been dùng V-ing."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Cambridge Dictionary, Future perfect continuous",
+          "url": "https://dictionary.cambridge.org/grammar/british-grammar/future-perfect-continuous-i-will-have-been-working-here-ten-years"
+        }
+      ]
+    },
+    {
+      "id": "be-about-to-due-to-be-to",
+      "topics": [
+        "cau-truc-be-about-to-v1-sap-sua",
+        "cau-truc-be-due-to-v1-theo-han-dinh",
+        "cau-truc-be-to-v1-ke-hoach-chinh-thuc-menh-lenh"
+      ],
+      "title": "Be about to, be due to, be to",
+      "lead": "Học xong bài này bạn phân biệt được **sắp sửa**, **theo lịch** và **quyết định chính thức**.",
+      "level": {"cefr": "B2", "why": "English Grammar Profile: be about to, be due to, be to ở B2"},
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "table": {
+                "head": [
+                  "Cấu trúc",
+                  "Nghĩa",
+                  "Ví dụ"
+                ],
+                "rows": [
+                  [
+                    "**be about to** + động từ",
+                    "sắp xảy ra ngay",
+                    "Sit down. The show **is about to start**."
+                  ],
+                  [
+                    "**be due to** + động từ",
+                    "theo lịch đã định",
+                    "The plane **is due to land** at 10.15."
+                  ],
+                  [
+                    "**be to** + động từ",
+                    "quyết định chính thức hoặc điều bắt buộc, văn trang trọng",
+                    "The two leaders **are to meet** in May."
+                  ]
+                ]
+              }
+            },
+            {
+              "p": "**Be about to** không đi với giờ cụ thể. Có giờ thì dùng be due to hoặc hiện tại đơn."
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "The bus is about to leave at 5.30.",
+                  "right": "The bus is due to leave at 5.30.",
+                  "why": "Có giờ cụ thể."
+                },
+                {
+                  "wrong": "I am about leaving.",
+                  "right": "I am about to leave.",
+                  "why": "Sau about là to + động từ."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "Hurry up! The shop is ___ to close.",
+          "options": [
+            "near",
+            "soon",
+            "about"
+          ],
+          "answer": [
+            "about"
+          ],
+          "why": "Sắp xảy ra ngay."
+        },
+        {
+          "type": "mcq",
+          "q": "The flight is ___ to land at 10.15.",
+          "options": [
+            "due",
+            "about",
+            "just"
+          ],
+          "answer": [
+            "due"
+          ],
+          "why": "Có giờ cụ thể nên dùng due."
+        },
+        {
+          "type": "mcq",
+          "q": "I was just about ___ you.",
+          "options": [
+            "call",
+            "to call",
+            "calling"
+          ],
+          "answer": [
+            "to call"
+          ],
+          "why": "Sau about là to + động từ."
+        },
+        {
+          "type": "mcq",
+          "q": "The president ___ the school next week, the report says.",
+          "options": [
+            "to visit",
+            "is to visit",
+            "is visit"
+          ],
+          "answer": [
+            "is to visit"
+          ],
+          "why": "Kế hoạch chính thức, văn trang trọng."
+        },
+        {
+          "type": "gap",
+          "q": "Quiet! The film is about ___ (start).",
+          "answer": [
+            "to start"
+          ],
+          "why": "Sau about là to + động từ."
+        },
+        {
+          "type": "fix",
+          "q": "She is due finish in May.",
+          "answer": [
+            "She is due to finish in May."
+          ],
+          "why": "Sau due là to + động từ."
+        },
+        {
+          "type": "fix",
+          "q": "Wait, I am about paying.",
+          "answer": [
+            "Wait, I am about to pay."
+          ],
+          "why": "Sau about là to + động từ."
+        },
+        {
+          "type": "fix",
+          "q": "The train is about to arrive at 9.05.",
+          "answer": [
+            "The train is due to arrive at 9.05.",
+            "The train arrives at 9.05.",
+            "The train is about to arrive.",
+            "The train will arrive at 9.05.",
+            "The train is arriving at 9.05."
+          ],
+          "why": "Có giờ cụ thể thì không dùng about to."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Cambridge Dictionary, Future: other expressions to talk about the future",
+          "url": "https://dictionary.cambridge.org/grammar/british-grammar/future-other-expressions-to-talk-about-the-future"
+        }
+      ]
+    },
+    {
+      "id": "tuong-lai-trong-qua-khu",
+      "topics": [
+        "tuong-lai-trong-qua-khu-future-in-the-past"
+      ],
+      "title": "I was going to call you: tương lai nhìn từ quá khứ",
+      "lead": "Học xong bài này bạn kể được dự định cũ và lời hứa cũ.",
+      "level": {"cefr": "B1", "why": "English Grammar Profile: was going to và would ở B1"},
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "Đứng ở một lúc trong quá khứ mà nói về việc sau đó thì **will** thành **would**, **am / is / are going to** thành **was / were going to**."
+            },
+            {
+              "ex": [
+                {
+                  "en": "I **was going to call** you, but I forgot.",
+                  "vi": "Tui định gọi cho bạn mà quên mất."
+                },
+                {
+                  "en": "She promised she **would help**.",
+                  "vi": "Cô ấy hứa sẽ giúp."
+                },
+                {
+                  "en": "At 18, he didn't know he **would become** a doctor.",
+                  "vi": "Năm 18 tuổi anh ấy chưa biết sau này mình sẽ làm bác sĩ."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "I am going to call you, but I forgot.",
+                  "right": "I was going to call you, but I forgot.",
+                  "why": "Dự định đã nằm trong quá khứ."
+                },
+                {
+                  "wrong": "He said he would comes.",
+                  "right": "He said he would come.",
+                  "why": "Sau would dùng nguyên mẫu."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "I ___ call you, but I forgot.",
+          "options": [
+            "was go to",
+            "was going to",
+            "am going to"
+          ],
+          "answer": [
+            "was going to"
+          ],
+          "why": "Dự định trong quá khứ."
+        },
+        {
+          "type": "mcq",
+          "q": "She said she ___ us later.",
+          "options": [
+            "would joins",
+            "would to join",
+            "would join"
+          ],
+          "answer": [
+            "would join"
+          ],
+          "why": "Sau would dùng nguyên mẫu."
+        },
+        {
+          "type": "mcq",
+          "q": "We ___ stay two days, but we stayed a week.",
+          "options": [
+            "was going to",
+            "are going to",
+            "were going to"
+          ],
+          "answer": [
+            "were going to"
+          ],
+          "why": "We đi với were."
+        },
+        {
+          "type": "mcq",
+          "q": "When he was ten, he didn't know he ___ famous one day.",
+          "options": [
+            "would be",
+            "would been",
+            "would is"
+          ],
+          "answer": [
+            "would be"
+          ],
+          "why": "Tương lai nhìn từ lúc mười tuổi."
+        },
+        {
+          "type": "gap",
+          "q": "They promised they ___ (help) us move.",
+          "answer": [
+            "would help",
+            "were going to help"
+          ],
+          "why": "Lời hứa trong quá khứ."
+        },
+        {
+          "type": "gap",
+          "q": "I ___ (be going to / cook), but we ordered pizza instead.",
+          "answer": [
+            "was going to cook"
+          ],
+          "why": "Dự định không thành."
+        },
+        {
+          "type": "fix",
+          "q": "I was going to telling you.",
+          "answer": [
+            "I was going to tell you."
+          ],
+          "why": "Sau going to dùng nguyên mẫu."
+        },
+        {
+          "type": "fix",
+          "q": "They was going to buy it, but it was too expensive.",
+          "answer": [
+            "They were going to buy it, but it was too expensive."
+          ],
+          "why": "They đi với were."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Talking about the past",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/talking-about-past"
+        }
+      ]
+    },
+    {
+      "id": "thi-trong-menh-de-thoi-gian",
+      "topics": [
+        "quy-tac-thi-trong-menh-de-thoi-gian-tuong-lai"
+      ],
+      "title": "I'll call you when I get home: không dùng will sau when",
+      "lead": "Học xong bài này bạn không còn viết **when I will arrive**.",
+      "level": {"cefr": "A2", "why": "English Grammar Profile: when + hiện tại đơn ở A2; as soon as ở B1"},
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "Nói về tương lai, sau **when, after, before, until, if** dùng thì **hiện tại**, không dùng will. **Will** nằm ở mệnh đề chính."
+            },
+            {
+              "table": {
+                "head": [
+                  "Mệnh đề chính",
+                  "Mệnh đề thời gian hoặc điều kiện"
+                ],
+                "rows": [
+                  [
+                    "I**'ll call** you",
+                    "when I **get** home."
+                  ],
+                  [
+                    "We**'ll wait**",
+                    "until the rain **stops**."
+                  ],
+                  [
+                    "She**'ll be** upset",
+                    "if you **forget**."
+                  ]
+                ]
+              }
+            },
+            {
+              "p": "Muốn nhấn việc đó phải **xong rồi** thì dùng hiện tại hoàn thành: I'll go out when I**'ve finished** this."
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "I'll text you when I will arrive.",
+                  "right": "I'll text you when I arrive.",
+                  "why": "Sau when không dùng will."
+                },
+                {
+                  "wrong": "If it will rain, we'll stay in.",
+                  "right": "If it rains, we'll stay in.",
+                  "why": "Sau if dùng hiện tại."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "I'll call you when I ___ home.",
+          "options": [
+            "get",
+            "will get",
+            "got"
+          ],
+          "answer": [
+            "get"
+          ],
+          "why": "Sau when dùng hiện tại."
+        },
+        {
+          "type": "mcq",
+          "q": "We'll wait until the rain ___.",
+          "options": [
+            "will stop",
+            "stopped",
+            "stops"
+          ],
+          "answer": [
+            "stops"
+          ],
+          "why": "Sau until dùng hiện tại."
+        },
+        {
+          "type": "mcq",
+          "q": "Before you ___, turn off the lights.",
+          "options": [
+            "leave",
+            "will leave",
+            "left"
+          ],
+          "answer": [
+            "leave"
+          ],
+          "why": "Sau before dùng hiện tại."
+        },
+        {
+          "type": "mcq",
+          "q": "I ___ dinner after I finish this.",
+          "options": [
+            "made",
+            "making",
+            "will make"
+          ],
+          "answer": [
+            "will make"
+          ],
+          "why": "Will nằm ở mệnh đề chính."
+        },
+        {
+          "type": "gap",
+          "q": "They'll start when everyone ___ (be) ready.",
+          "answer": [
+            "is"
+          ],
+          "why": "Everyone là số ít, sau when dùng hiện tại."
+        },
+        {
+          "type": "gap",
+          "q": "If she ___ (call), I'll tell her.",
+          "answer": [
+            "calls"
+          ],
+          "why": "Sau if dùng hiện tại."
+        },
+        {
+          "type": "fix",
+          "q": "I'll cook when they will come.",
+          "answer": [
+            "I'll cook when they come.",
+            "I'll cook when they have come."
+          ],
+          "why": "Bỏ will sau when."
+        },
+        {
+          "type": "fix",
+          "q": "We'll go out after the rain will stop.",
+          "answer": [
+            "We'll go out after the rain stops.",
+            "We'll go out after the rain has stopped."
+          ],
+          "why": "Bỏ will sau after."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Verbs in time clauses and 'if' clauses",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/verbs-time-clauses-if-clauses"
+        },
+        {
+          "label": "British Council LearnEnglish, Talking about the future",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/talking-about-future"
+        }
+      ]
+    }
+  ]
+}

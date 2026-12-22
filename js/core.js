@@ -763,6 +763,7 @@
       sentences: Array.isArray(r.sentences) ? r.sentences.filter(x => x && x.id && x.phrase && typeof x.phrase.text === 'string' && Array.isArray(x.texts)) : [],
       sentReview: obj(r.sentReview),
       errPractice: obj(r.errPractice),
+      baiHoc: obj(r.baiHoc),   // 22/12: hộp ôn bài kỹ năng (data/ielts/bai-hoc) { [mã bài]: { box, due, day, last, n, ok, total, best } }
       // Đợt 4a: buổi nói nhiều Part { id, t, day, kind 'daily'|'mock', setId, topic, ids: [id bài từng Part theo thứ tự] }
       sMocks: Array.isArray(r.sMocks) ? r.sMocks.filter(x => x && x.id && Array.isArray(x.ids) && (x.kind === 'daily' || x.kind === 'mock')) : [],
       // Đợt 4b: bài nghe đã chia câu { [id]: clip }, hộp ôn 'd:<bài>:<câu>' / 'sh:<bài>:<câu>', nhật ký lượt nghe (400 lượt gần nhất)
@@ -4573,7 +4574,10 @@
   // thêm bước Vá lỗi (1–2 vòng) mỗi ngày có kiểu lỗi đang lặp, tới hạn kiểm lại hay tái phát.
   // planV 9 (20/12/2026, khổ luyện Đọc/Viết/Nói): luyện đọc mỗi ngày (2 bài ngày không làm Passage sách), viết câu 6 câu,
   // viết lại và nói lại bài đã chấm theo góp ý, nói hằng ngày đủ Part 1–3; luyện đọc có cả trong hai tuần khởi động.
-  const PLAN_V = 9;
+  // planV 10 (22/12/2026, học hết kho trước mốc sẵn sàng thi): ngữ pháp tách suất bài mới khỏi suất ôn và chạy từ hôm nay; thêm bước
+  // Học bài (ielts_bai: chiến thuật Nghe/Đọc, bài Viết/Nói, phát âm, sổ lỗi). Phần mỗi ngày tính từ kho còn lại (coverShare).
+  const PLAN_V = 10;
+  const PLAN_KEEP_V = 9;   // từ bản này, soạn lại trong ngày giữ chỉ tiêu của bước đã bắt đầu, kể cả khi vừa lên bản kế hoạch mới
   const ON_TAP_CAP = 6;
   const JOB_ORDER = ['interview', 'dsa', 'project_rn', 'project_kt'];
   const DEFAULT_TRACK_STARTS = {
@@ -4595,9 +4599,42 @@
     const k = today || dayKey();
     return grammarDueList(topics, grammarMap, studyPlan, k).filter(item => !(item && item.state && item.state.last === k));
   }
-  function nextGrammarTopic(topics, grammarMap, studyPlan, today) {
-    const list = nextGrammarDueList(topics, grammarMap, studyPlan, today);
-    return list.length ? list[0].topic : null;
+  // Hàng ngữ pháp tách làm hai: chủ điểm chưa học lần nào (fresh) và chủ điểm đã học tới hạn ôn (review). Trước 22/12 hai loại chung
+  // một hàng với một suất mỗi ngày, nên càng học nhiều thì bài ôn càng chiếm hết chỗ của bài mới.
+  // fresh: chủ điểm được ưu tiên vì lỗi gần đây đứng trước, rồi theo cấp từ dễ tới khó, rồi theo thứ tự trong sách.
+  function grammarQueue(topics, grammarMap, studyPlan, today) {
+    const k = today || dayKey();
+    const list = (Array.isArray(topics) ? topics : []).filter(t => t && t.id);
+    const prio = new Map();
+    ((studyPlan && Array.isArray(studyPlan.grammarPriority)) ? studyPlan.grammarPriority : []).forEach((p, i) => { if (p && p.id && !prio.has(p.id)) prio.set(p.id, i); });
+    const st = t => grammarEntry(t, grammarMap, k);
+    const CEFR_ORDER = { A1: 1, A2: 2, B1: 3, B2: 4, C1: 5, C2: 6 };
+    const rank = t => CEFR_ORDER[t.lv && t.lv.cefr] || 4.5;   // bài chưa có nhãn cấp xếp giữa B2 và C1
+    const fresh = list.map((topic, i) => ({ topic, state: st(topic), i }))
+      .filter(x => !(Number(x.state.n) > 0))
+      .sort((a, b) => (prio.has(a.topic.id) ? prio.get(a.topic.id) : 1e6) - (prio.has(b.topic.id) ? prio.get(b.topic.id) : 1e6) || rank(a.topic) - rank(b.topic) || a.i - b.i)
+      .map(x => ({ topic: x.topic, state: x.state, priority: prio.has(x.topic.id) }));
+    const review = nextGrammarDueList(list, grammarMap, studyPlan, k).filter(x => Number(x.state.n) > 0);
+    const today0 = list.map(st).filter(x => Number(x.n) > 0 && x.last === k);
+    const newToday = today0.filter(x => x.first === k).length;
+    return { fresh, review, newToday, reviewedToday: today0.length - newToday, total: list.length };
+  }
+  // newN: số chủ điểm mới kế hoạch giao hôm nay. Chưa đủ thì ra bài mới trước, đủ rồi thì ra bài ôn, hết bài ôn thì cho học thêm bài mới.
+  // Không truyền newN thì theo hàng chung như trước.
+  function nextGrammarTopic(topics, grammarMap, studyPlan, today, newN) {
+    if (newN === undefined || newN === null) {
+      const list = nextGrammarDueList(topics, grammarMap, studyPlan, today);
+      return list.length ? list[0].topic : null;
+    }
+    const q = grammarQueue(topics, grammarMap, studyPlan, today);
+    const it = (q.newToday < Number(newN) && q.fresh[0]) || q.review[0] || q.fresh[0] || null;
+    return it ? it.topic : null;
+  }
+  // Số chủ điểm mới trong bước Ngữ pháp của kế hoạch hôm nay (chưa có kế hoạch thì 1)
+  function grammarNewToday(state, today) {
+    const d = state && state.days && state.days[today || dayKey()];
+    const q = d && Array.isArray(d.quests) ? d.quests.find(x => x && x.kind === 'grammar') : null;
+    return q && q.newN !== undefined ? Math.max(0, Number(q.newN) || 0) : 1;
   }
   // Tính route đích cho các đường dẫn "việc tiếp theo" lúc người dùng bấm.
   function resolveNextRoute(route, ctx) {
@@ -4607,7 +4644,7 @@
     const k = c.today || dayKey();
     if (r === 'ngu-phap' || r === 'grammar') {
       const topics = Array.isArray(c.grammarTopics) ? c.grammarTopics : [];
-      const next = nextGrammarTopic(topics, state.grammar || {}, state.studyPlan || c.studyPlan, k);
+      const next = nextGrammarTopic(topics, state.grammar || {}, state.studyPlan || c.studyPlan, k, grammarNewToday(state, k));
       return next && next.id ? '#/ngu-phap/' + encodeURIComponent(next.id) : '#/ngu-phap';
     }
     if (r === 'kotlin') {
@@ -4676,6 +4713,25 @@
       return 'Gợi ý: ' + IELTS_SKILLS[sk].label + ' (' + why + ') · đề Cambridge, ' + IELTS_SKILLS[sk].minutes + ' phút' + (left >= 0 ? ' · còn ' + left + ' ngày tới thi IELTS' : '');
     }
 
+    if (step.kind === 'ielts_bai') {
+      const lq = lessonMix(c.lessonQueue);
+      if (!lq.length) return Number(step.progress) > 0 || step.done ? 'Đã học hết bài trong kho' : String(step.detail || '');
+      const share = coverShare(lq.length, k, coverBy('bai', set, k), COVER_RULES.bai.max);
+      const next = lq[0];
+      return 'Tiếp theo: ' + next.title + (Number(next.min) > 0 ? ' (khoảng ' + Math.round(next.min) + ' phút)' : '') +
+        ' · còn ' + lq.length + ' bài, theo lịch này học hết khoảng ' + viDay(share.finish);
+    }
+    if ((step.kind === 'grammar' || step.id === 'grammar') && step.newN !== undefined && Array.isArray(c.grammarTopics) && c.grammarTopics.length) {
+      const q = grammarQueue(c.grammarTopics, state.grammar || {}, sp, k);
+      const parts = [];
+      const newLeft = Math.max(0, Number(step.newN) - q.newToday);
+      if (newLeft && q.fresh[0]) parts.push('Bài mới: ' + q.fresh[0].topic.title);
+      if (q.review[0] && !step.done) parts.push((newLeft ? 'rồi ôn: ' : 'Ôn: ') + q.review[0].topic.title);
+      const left = q.fresh.length;
+      if (left) parts.push('còn ' + left + ' chủ điểm chưa học, theo lịch này học hết khoảng ' + viDay(coverShare(left, k, coverBy('grammar', set, k), COVER_RULES.grammar.max).finish));
+      else parts.push('đã học hết ' + q.total + ' chủ điểm, từ giờ chỉ ôn tới hạn');
+      return parts.join(' · ');
+    }
     if (step.kind === 'grammar' || step.id === 'grammar') {
       const topics = Array.isArray(c.grammarTopics) ? c.grammarTopics : [];
       const hasTopics = topics.length > 0;
@@ -4895,68 +4951,104 @@
     }, meta);
   }
 
-  // ---------------- Số từ mới mỗi ngày vừa sức ----------------
-  // Số từ mới = thời gian dành cho từ vựng ÷ (công học lần đầu + công ôn lại cho tới khi qua hộp 5).
-  // Căn cứ: Anki Manual (học đều 20 thẻ mới/ngày ≈ 200 lượt ôn/ngày, ôn dồn thì giảm thẻ mới),
+  // ---------------- Số từ mới mỗi ngày: tính ngược từ kho, trong sức học ----------------
+  // 22/12, người học: "từ vựng học 1 ngày có 11 từ mới có đủ không vậy?". Trước đây chỉ tính theo sức (phút ÷ công mỗi từ).
+  // Giờ có hai số: cần (từ chưa biết còn lại ÷ số ngày tới mốc sẵn sàng) và sức (phút ÷ công mỗi từ); lấy số lớn hơn,
+  // chặn bởi mức tối đa trong Cài đặt và thời gian còn lại sau khi ôn.
+  // Căn cứ phần công ôn: Anki Manual (học đều 20 thẻ mới/ngày ≈ 200 lượt ôn/ngày, ôn dồn thì giảm thẻ mới),
   // Nakata & Webb 2016 (giãn cách quyết định, không phải cỡ lô), Nation 1980 (học lần đầu nhanh, tốn công ở phần ôn).
   const VOCAB_MIN_DEFAULT = 30;
-  const NEW_WORD_MIN = 1.2;        // luồng Học từ mới 4 bước
-  const REVIEWS_PER_MIN = 6;       // khoảng 10 giây mỗi lượt ôn
+  const NEW_WORD_MIN = 1.6;        // xem thẻ, đoán nghĩa, khoảng 3 câu luyện trộn
+  const REVIEWS_PER_MIN = 6;       // khoảng 10 giây mỗi lượt lật thẻ
+  const BOX1_WORD_MIN = 0.45;      // một từ hộp 1 hỏi tới khi đạt: khoảng 2 câu
+  const BOX1_DAY = 60;             // hộp 1 mỗi ngày: hết sạch nếu tối đa 60 từ, dồn nhiều hơn thì làm ít nhất hai phần ba
   const KNOWN_CHECK_CAP = 30;      // mỗi ngày kiểm lại tối đa 30 từ "Đã biết rồi"
   const RECALL_DAYS = 14, RECALL_MIN_N = 30, RECALL_DEFAULT = 0.8;
-  function addRecallTally(tally, ok) {
+  const RECALL_PRIOR_N = 40;       // cộng 40 lượt giả định nhớ 80% để một ngày xấu không kéo số từ mới xuống nửa
+  const RECALL_DAY_MAX = 40;       // một ngày nặng tối đa bằng 40 lượt (21/12 ôn dồn 176 lượt, tỉ lệ rớt 81% → 62%)
+  const RECALL_LATE = 3;           // quá hạn hơn 3 ngày: quên là do nghỉ ôn, đếm riêng (ln, lok), không tính vào tỉ lệ nhớ
+  const VOCAB_REST_DAYS = 30;      // 30 ngày cuối trước mốc sẵn sàng chỉ ôn, không học từ mới
+  const VOCAB_NEW_SHARE = 0.3;     // còn nợ từ mới so với mốc thi thì giữ ít nhất 30% thời gian cho từ mới
+  const VOCAB_UNK_FROM = '2026-12-20';   // từ ngày này mới có lướt biết / chưa biết trước khi học; trước đó đánh dấu hàng loạt từ dễ
+  const VOCAB_UNK_PRIOR = 0.6, VOCAB_UNK_PRIOR_N = 40, VOCAB_UNK_DAYS = 45;
+  function addRecallTally(tally, ok, late) {
     const t = tally && typeof tally === 'object' ? tally : {};
-    return { n: (Number(t.n) || 0) + 1, ok: (Number(t.ok) || 0) + (ok ? 1 : 0) };
+    const out = { n: Number(t.n) || 0, ok: Number(t.ok) || 0 };
+    if (t.ln || late) { out.ln = (Number(t.ln) || 0) + (late ? 1 : 0); out.lok = (Number(t.lok) || 0) + (late && ok ? 1 : 0); }
+    if (!late) { out.n++; out.ok += ok ? 1 : 0; }
+    return out;
+  }
+  function reviewIsLate(w, today) {
+    return !!(w && isDay(w.due) && diffDays(w.due, today || dayKey()) > RECALL_LATE);
   }
   // Tỉ lệ nhớ đúng của từ đang học: 14 ngày gần nhất (đủ 30 lượt) → cả sổ từ (đủ 30 lượt) → tạm 0,8. Không tính lượt kiểm từ đã biết.
   function recallRate(state, vocab, today) {
     const k = today || dayKey();
     const days = (state && state.days) || {};
-    let n = 0, ok = 0;
+    const mix = (ok, n) => Math.min(1, (ok + RECALL_DEFAULT * RECALL_PRIOR_N) / (n + RECALL_PRIOR_N));
+    let n = 0, wn = 0, wok = 0;
     for (let i = 0; i < RECALL_DAYS; i++) {
       const d = days[addDays(k, -i)];
       const rv = d && d.rv;
-      if (rv) { n += Math.max(0, Number(rv.n) || 0); ok += Math.max(0, Number(rv.ok) || 0); }
+      const dn = Math.max(0, Number(rv && rv.n) || 0);
+      if (!dn) continue;
+      const w = Math.min(dn, RECALL_DAY_MAX);
+      n += dn; wn += w; wok += w * Math.min(1, Math.max(0, Number(rv.ok) || 0) / dn);
     }
-    if (n >= RECALL_MIN_N) return { p: Math.min(1, ok / n), n, src: 'days' };
+    if (n >= RECALL_MIN_N) return { p: mix(wok, wn), n, src: 'days' };
     let vn = 0, vok = 0;
     (Array.isArray(vocab) ? vocab : []).forEach(w => {
       if (!w || isNewWord(w) || isKnownWord(w)) return;
       vn += Math.max(0, Number(w.n) || 0);
       vok += Math.max(0, Number(w.ok) || 0);
     });
-    if (vn >= RECALL_MIN_N) return { p: Math.min(1, vok / vn), n: vn, src: 'vocab' };
+    if (vn >= RECALL_MIN_N) return { p: mix(vok, vn), n: vn, src: 'vocab' };
     return { p: RECALL_DEFAULT, n: n + vn, src: 'default' };
   }
-  // Sai thì về hộp 1, nên số lượt ôn kỳ vọng = số lượt để đúng 5 lần liên tiếp (hộp 1 → qua hộp 5).
-  function expectedReviews(p) {
+  // Công ôn một từ từ lúc vào hộp 1 tới khi qua hộp 5. Sai ở hộp nào cũng về hộp 1, nhưng từ 22/12 hộp 1 hỏi tới khi đạt trong
+  // ngày rồi lên hộp 2, nên chỉ cần đúng 4 lần liên tiếp (hộp 2 → 5): ghé hộp 1 trung bình 1/p⁴ lần.
+  function vocabReviewCost(p) {
     const q = clampNum(Number(p) || 0, 0.5, 0.97);
-    const p5 = Math.pow(q, 5);
-    return (1 - p5) / ((1 - q) * p5);
+    const p4 = Math.pow(q, 4);
+    const box1 = 1 / p4, reviews = (1 - p4) / ((1 - q) * p4);
+    return { box1, reviews, total: box1 + reviews, minutes: box1 * BOX1_WORD_MIN + reviews / REVIEWS_PER_MIN };
   }
+  function expectedReviews(p) { return vocabReviewCost(p).total; }
   function vocabBudgetPlan(o) {
     const opt = o || {};
     const minutes = clampNum(Math.round(Number(opt.minutes) || VOCAB_MIN_DEFAULT), 10, 120);
     const cap = clampNum(Math.round(Number(opt.cap) || 10), 1, 50);
     const rawP = opt.recall == null || !Number.isFinite(Number(opt.recall)) ? RECALL_DEFAULT : Number(opt.recall);
     const p = clampNum(rawP, 0.5, 0.97);
-    const expReviews = expectedReviews(p);
-    const perWordMin = NEW_WORD_MIN + expReviews / REVIEWS_PER_MIN;
+    const cost = vocabReviewCost(p), expReviews = cost.total;
+    const perWordMin = NEW_WORD_MIN + cost.minutes;
     const steady = Math.max(1, Math.round(minutes / perWordMin));
+    const need = Math.max(0, Math.ceil(Number(opt.need) || 0));   // số từ học mỗi ngày để kịp mốc thi; 0 = chưa biết
     const learnDue = Math.max(0, Math.round(Number(opt.learnDue) || 0));
+    const box1Due = clampNum(Math.round(Number(opt.box1Due) || 0), 0, learnDue);
     const knownDue = Math.max(0, Math.round(Number(opt.knownDue) || 0));
-    const reviewTarget = Math.min(learnDue, minutes * REVIEWS_PER_MIN);   // ôn được dùng hết thời gian dành cho từ vựng
+    const minOf = (b, r) => b * BOX1_WORD_MIN + r / REVIEWS_PER_MIN;
+    const box1Want = vocabBox1Target(box1Due), restDue = learnDue - box1Due;
+    // Giữ chỗ cho từ mới khi còn nợ so với mốc thi, trừ khi ôn đã dồn quá ba ngày sức học.
+    const flooded = minOf(box1Due, restDue) > 3 * minutes;
+    const keep = need && !flooded ? Math.min(need, cap, Math.floor((minutes * VOCAB_NEW_SHARE) / NEW_WORD_MIN + 1e-9)) : 0;
+    const revMax = minutes - keep * NEW_WORD_MIN;
+    const box1Target = Math.min(box1Want, Math.floor(revMax / BOX1_WORD_MIN + 1e-9));
+    const restTarget = Math.min(restDue, Math.max(0, Math.floor((revMax - box1Target * BOX1_WORD_MIN) * REVIEWS_PER_MIN + 1e-9)));
+    const reviewTarget = box1Target + restTarget;
     const knownTarget = Math.min(knownDue, KNOWN_CHECK_CAP);              // không tính vào thời gian, không chặn từ mới
-    const reviewMinutes = reviewTarget / REVIEWS_PER_MIN;
-    const roomWords = Math.max(0, Math.floor((minutes - reviewMinutes) / NEW_WORD_MIN + 1e-9));
-    const newTarget = Math.max(0, Math.min(steady, cap, roomWords));
-    let limitedBy = 'steady';
+    const reviewMinutes = minOf(box1Target, restTarget);
+    const roomWords = Math.max(keep, Math.floor((minutes - reviewMinutes) / NEW_WORD_MIN + 1e-9), 0);
+    const want = Math.max(steady, need);
+    const newTarget = Math.max(0, Math.min(want, cap, roomWords));
+    let limitedBy = need > steady ? 'need' : 'steady';
     if (newTarget === 0) limitedBy = 'full';
-    else if (roomWords < Math.min(steady, cap)) limitedBy = 'room';
-    else if (cap < steady) limitedBy = 'cap';
+    else if (roomWords < Math.min(want, cap)) limitedBy = 'room';
+    else if (cap < want) limitedBy = 'cap';
     const pending = opt.pending == null ? null : Math.max(0, Math.round(Number(opt.pending) || 0));
-    const weeksToFinish = pending ? Math.ceil(pending / Math.min(steady, cap) / 7) : 0;
-    return { minutes, cap, p, expReviews, perWordMin, steady, learnDue, knownDue, reviewTarget, knownTarget, reviewMinutes, newTarget, limitedBy, pending, weeksToFinish };
+    const weeksToFinish = pending ? Math.ceil(pending / Math.min(want, cap) / 7) : 0;
+    const needMinutes = need ? Math.ceil(need * perWordMin) : 0;          // số phút mỗi ngày để giữ được nhịp "cần" về lâu dài
+    return { minutes, cap, p, expReviews, perWordMin, steady, need, needMinutes, learnDue, box1Due, box1Target, knownDue, reviewTarget, knownTarget, reviewMinutes, newTarget, limitedBy, pending, weeksToFinish };
   }
   function vocabPlanFor(ctx, today) {
     const c = ctx || {};
@@ -4966,24 +5058,264 @@
     const vocab = Array.isArray(c.vocab) ? c.vocab : null;
     const split = vocab ? dueSplit(vocab, k) : { learn: Math.max(0, Math.round(Number(c.dueCount) || 0)), known: 0 };
     const rec = recallRate(c.state || {}, vocab, k);
+    // Ảnh chụp kho từ do trang Từ vựng ghi lại (S.vocabKho); chỉ dùng cho từ IELTS, kế hoạch riêng của từ IT không có.
+    const kho = c.state && c.state.vocabKho;
+    const onlyTech = vocab && vocab.length && vocab.every(isTechWord);
+    const pace = kho && !onlyTech ? vocabPace(kho, k, { ready: ieltsReadyDate(set) }) : null;
     const vb = vocabBudgetPlan({
       minutes: pick('vocabMinutes', VOCAB_MIN_DEFAULT),
       cap: pick('dailyNewWords', 10),
       recall: rec.p,
+      need: pace ? pace.need : 0,
       learnDue: split.learn,
+      box1Due: vocab ? vocab.filter(w => vocabInBox1(w) && isDue(w, k)).length : 0,
       knownDue: split.known,
       pending: vocab ? vocab.filter(isPendingNewWord).length : null,
     });
-    return Object.assign(vb, { recallSrc: rec.src, recallN: rec.n });
+    return Object.assign(vb, { recallSrc: rec.src, recallN: rec.n, pace });
   }
+  const fmtNum = n => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const fmtDay = d => (isDay(d) ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : '');
   function newWordsDetail(vb) {
     const pct = Math.round(vb.p * 100);
+    if (vb.pace && vb.pace.need) {
+      const pc = vb.pace;
+      let d = 'Kho còn ' + fmtNum(pc.left) + ' từ và cụm, ước ' + fmtNum(pc.learnLeft) + ' từ bạn chưa biết · học hết trước ' + fmtDay(pc.last) + ' cần ' + pc.need + ' từ/ngày';
+      if (vb.newTarget < pc.need) d += vb.limitedBy === 'cap' ? ' · Cài đặt đang chặn ở ' + vb.cap + ' từ/ngày' : ' · hôm nay ôn chiếm ' + Math.round(vb.reviewMinutes) + ' phút nên còn chỗ cho ' + vb.newTarget + ' từ';
+      else if (vb.newTarget > pc.need) d += ' · hôm nay còn sức nên học ' + vb.newTarget;
+      return d + ' · nhớ đúng ' + pct + '%';
+    }
     let d = (vb.recallSrc === 'default' ? 'Chưa đủ lượt ôn để đo, tạm tính nhớ đúng ' + pct + '%' : 'Nhớ đúng ' + pct + '%')
       + ' → mỗi từ cần khoảng ' + Math.round(vb.expReviews) + ' lượt ôn · ' + vb.minutes + ' phút đủ cho ' + vb.steady + ' từ/ngày';
     if (vb.limitedBy === 'cap') d += ' (tối đa ' + vb.cap + ' theo Cài đặt)';
     if (vb.limitedBy === 'room') d += ' · hôm nay ôn chiếm ' + Math.round(vb.reviewMinutes) + ' phút nên còn chỗ cho ' + vb.newTarget + ' từ';
     if (vb.pending) d += ' · ' + vb.pending + ' từ chờ học, hết trong khoảng ' + vb.weeksToFinish + ' tuần';
     return d;
+  }
+
+  // ---------------- Chia lịch học hết kho (22/12/2026) ----------------
+  // Mỗi loại kiến thức có hạn xong riêng, lùi từ mốc sẵn sàng thi (30/09/2027): lý thuyết xong trước để còn thời gian dùng vào đề,
+  // tháng cuối chỉ ôn và thi thử. Phần mỗi ngày = phần còn lại ÷ số ngày còn lại, nên kho có thêm bài hay bỏ lỡ ngày nào thì
+  // phần mỗi ngày tự tăng. Chạm trần một ngày (max) thì ngày xong lùi lại và báo trễ, không lặng lẽ bỏ bớt bài.
+  const COVER_EPOCH = '2026-12-22';
+  const COVER_RULES = {
+    bai: { label: 'Bài học', unit: 'bài', back: 7, max: 3 },            // tới 28/02/2027
+    grammar: { label: 'Ngữ pháp', unit: 'chủ điểm', back: 5, max: 3 },  // tới 30/04/2027
+    vocab: { label: 'Từ vựng', unit: 'từ', back: 1, max: 60 },          // tới 31/08/2027
+    bank: { label: 'Kho đề', unit: 'phần', back: 0, max: 4 },           // tới 30/09/2027
+  };
+  const COVER_CATCH_UP = 14;   // hạn đã qua mà còn bài (kho có thêm bài về sau): rải trong 14 ngày tới
+  const GRAMMAR_NEW_MIN = 20, GRAMMAR_REV_MIN = 8, GRAMMAR_REV_CAP = 3, LESSON_MIN = 15;
+  const viDay = fmtDay;
+  function coverBy(kind, set, today) {
+    const k = today || dayKey();
+    const r = COVER_RULES[kind] || COVER_RULES.bank;
+    const ready = ieltsReadyDate(set);
+    const by = r.back ? monthEndBefore(ready, r.back) : ready;
+    if (k <= by) return by;
+    const soon = addDays(k, COVER_CATCH_UP - 1);
+    return k <= ready && soon > ready ? ready : soon;
+  }
+  // left: số bài còn lại (tính cả bài đã học hôm nay để soạn lại giữa ngày không đổi số). Trả n = số bài hôm nay.
+  // Còn bài thì mỗi ngày ít nhất một bài; phần lẻ (ví dụ 1,4 bài/ngày) rải đều thành ngày 1 bài, ngày 2 bài.
+  function coverShare(left, today, by, max) {
+    const k = today || dayKey();
+    const n = Math.max(0, Math.round(Number(left) || 0));
+    if (!n) return { n: 0, left: 0, rate: 0, perWeek: 0, finish: '', by: by || '', late: false };
+    const cap = Math.max(1, Math.round(Number(max) || 1));
+    const days = Math.max(1, isDay(by) ? diffDays(k, by) + 1 : 1);
+    const need = n / days;
+    const rate = Math.max(1, Math.min(cap, need));
+    const base = Math.floor(rate + 1e-9), frac = rate - base > 1e-9 ? rate - base : 0;
+    const i = Math.max(0, diffDays(COVER_EPOCH, k));
+    const extra = Math.floor((i + 1) * frac + 1e-9) - Math.floor(i * frac + 1e-9);
+    const finish = addDays(k, Math.ceil(n / rate - 1e-9) - 1);
+    return { n: Math.min(n, cap, base + extra), left: n, rate, perWeek: Math.min(n, Math.round(rate * 7)), finish, by: by || '', late: isDay(by) && finish > by };
+  }
+  // Xếp xen kẽ các loại bài (chiến thuật, Viết, Nói, phát âm, sổ lỗi) để không học liền một tuần toàn một loại; trong mỗi loại giữ đúng thứ tự.
+  function lessonMix(queue) {
+    const list = (Array.isArray(queue) ? queue : []).filter(x => x && x.id && x.href);
+    const by = new Map();
+    list.forEach(x => { const t = String(x.kind || ''); if (!by.has(t)) by.set(t, []); by.get(t).push(x); });
+    const rows = Array.from(by.values());
+    const out = [];
+    for (let i = 0; out.length < list.length; i++) rows.forEach(r => { if (i < r.length) out.push(r[i]); });
+    return out;
+  }
+  // Bảng "học hết kho" cho trang Tiến độ. groups: [{ kind: 'bai'|'grammar'|'vocab'|'bank', merge?, id?, label?, unit?, rate?, from?, rows }],
+  // rows: [{ id, label, unit, total, done, minPer, href, perDay?, finish?, daily?, noKey? }].
+  // merge: gộp các dòng thành một, vẫn giữ từng phần trong parts. rate: nhịp chung của cả nhóm mỗi ngày (ví dụ Viết 1 bài/ngày),
+  // from: ngày bắt đầu tính nhịp đó. Dòng tự mang perDay/finish thì giữ số của nó (finish null = không kịp mốc).
+  // daily: việc ôn của riêng hôm nay, chỉ cộng vào số phút. noKey: đề không có đáp án, để riêng, không chia vào lịch.
+  function coveragePlan(groups, today, set) {
+    const k = today || dayKey();
+    const num = v => Math.max(0, Math.round(Number(v) || 0));
+    const ready = ieltsReadyDate(set);
+    const rows = [], daily = [], extra = [];
+    (Array.isArray(groups) ? groups : []).forEach(g => {
+      const rule = g && COVER_RULES[g.kind];
+      if (!rule) return;
+      const list = ((g && g.rows) || []).filter(r => r && num(r.total) > 0).map(r => {
+        const total = num(r.total), done = Math.min(total, num(r.done));
+        return Object.assign({}, r, { kind: g.kind, total, done, left: total - done, minPer: Math.max(0, Number(r.minPer) || 0) });
+      });
+      list.filter(r => r.daily).forEach(r => daily.push(Object.assign(r, { minutes: r.left * r.minPer })));
+      list.filter(r => r.noKey && !r.daily).forEach(r => extra.push(r));
+      const main = list.filter(r => !r.daily && !r.noKey);
+      if (!main.length) return;
+      const by = coverBy(g.kind, set, k);
+      const from = isDay(g.from) && g.from > k ? g.from : k;
+      const pace = (left, own) => {
+        if (!left) return { perDay: 0, perWeek: 0, finish: '', by, late: false };
+        const s = coverShare(left, from, by, rule.max);
+        const perDay = own && Number(own.perDay) > 0 ? Number(own.perDay) : s.rate;
+        const missed = !!own && own.finish === null;
+        const finish = own && isDay(own.finish) ? own.finish : own && Number(own.perDay) > 0 ? addDays(from, Math.ceil(left / perDay - 1e-9) - 1) : s.finish;
+        return { perDay, perWeek: Math.min(left, Math.round(perDay * 7)), finish, by, late: missed || finish > by };
+      };
+      main.forEach(r => Object.assign(r, pace(r.left, r)));
+      main.forEach(r => { r.minPerDay = r.perDay * r.minPer; });
+      if (!g.merge && g.kind !== 'bai') { rows.push(...main); return; }
+      const total = main.reduce((a, r) => a + r.total, 0), done = main.reduce((a, r) => a + r.done, 0), left = total - done;
+      const open = main.filter(r => r.left > 0), mins = open.reduce((a, r) => a + r.left * r.minPer, 0);
+      const row = { kind: g.kind, id: g.id || g.kind, label: g.label || rule.label, unit: g.unit || rule.unit, total, done, left, minPer: left ? mins / left : 0, href: g.href || main[0].href, parts: main };
+      // Nhịp chung: nhóm có rate, hoặc nhóm bài học (mỗi ngày học vài bài, trộn các loại). Còn lại thì cộng nhịp từng phần.
+      if (Number(g.rate) > 0 || g.kind === 'bai') {
+        Object.assign(row, pace(left, Number(g.rate) > 0 ? { perDay: Number(g.rate) } : null));
+        row.minPerDay = row.perDay * row.minPer;
+        // từng phần trong nhóm chung nhịp thì không có ngày xong riêng
+        main.forEach(r => { r.perDay = 0; r.perWeek = 0; r.finish = ''; r.late = false; r.minPerDay = 0; });
+      } else {
+        const perDay = open.reduce((a, r) => a + r.perDay, 0);
+        Object.assign(row, { perDay, perWeek: Math.min(left, Math.round(perDay * 7)), finish: open.map(r => r.finish).sort().pop() || '', by, late: open.some(r => r.late), minPerDay: open.reduce((a, r) => a + r.minPerDay, 0) });
+      }
+      rows.push(row);
+    });
+    const open = rows.filter(r => r.left > 0);
+    return {
+      rows, daily, extra, ready,
+      minPerDay: Math.round(open.reduce((a, r) => a + r.minPerDay, 0)),
+      dailyMinutes: Math.round(daily.reduce((a, r) => a + r.minutes, 0)),
+      finish: open.map(r => r.finish).sort().pop() || '',
+      late: open.filter(r => r.late).map(r => r.id),
+    };
+  }
+
+  // Tỉ lệ chưa biết của từ lấy ra từ lộ trình: đếm 45 ngày gần nhất (chưa biết = bấm Chưa biết hoặc đã học; biết = Biết rồi),
+  // cộng 40 từ giả định 60% chưa biết khi số liệu còn ít. Tầng 1 (từ lõi, dễ) đo riêng với các tầng sau để không ước thiếu.
+  function vocabUnkRate(vocab, today, sets) {
+    const k = today || dayKey();
+    const from = [addDays(k, -VOCAB_UNK_DAYS), VOCAB_UNK_FROM].sort()[1];
+    const g = { base: { unk: 0, known: 0 }, high: { unk: 0, known: 0 } };
+    (Array.isArray(vocab) ? vocab : []).forEach(w => {
+      if (!w || isTechWord(w)) return;
+      const unk = (w.qc && w.qc >= from) || (w.learnedAt && w.learnedAt >= from), kn = !unk && w.knownAt && w.knownAt >= from;
+      if (!unk && !kn) return;
+      const x = vocabTierOf(w, sets) === 1 ? g.base : g.high;
+      if (unk) x.unk++; else x.known++;
+    });
+    const rate = x => (x.unk + VOCAB_UNK_PRIOR * VOCAB_UNK_PRIOR_N) / (x.unk + x.known + VOCAB_UNK_PRIOR_N);
+    return { base: rate(g.base), high: rate(g.high), n: g.base.unk + g.base.known + g.high.unk + g.high.known };
+  }
+  // Kho từ của lộ trình: tổng, đã qua (đang ôn + đã biết), còn lại (chờ học trong sổ + chưa nhập), ước số từ còn phải học thật.
+  // Từ trong đề (de) ngoài các tầng cũng tính vì bài học lấy chúng. Từ IT và Kho mở rộng không tính.
+  function vocabKho(vocab, sets, today) {
+    const k = today || dayKey();
+    const s = sets || vocabPathSets(null);
+    const st = vocabPathStats(vocab, s);
+    let learned = 0, known = 0;
+    const left = { base: 0, high: 0 }, sure = { base: 0, high: 0 };
+    st.tiers.forEach(r => { learned += r.learning; known += r.known; left[r.tier === 1 ? 'base' : 'high'] += r.remaining; });
+    (Array.isArray(vocab) ? vocab : []).forEach(w => {
+      if (!w || !isPendingNewWord(w)) return;
+      const t = vocabTierOf(w, s);
+      if (t === VOCAB_TIER_IT) return;
+      if (t === VOCAB_TIER_KHO) { if (!w.de) return; left.high++; }
+      if (w.qc || w.wantLearn) sure[t === 1 ? 'base' : 'high']++;
+    });
+    const r = vocabUnkRate(vocab, k, s);
+    const est = g => sure[g] + (left[g] - sure[g]) * r[g];
+    const all = left.base + left.high, learnLeft = Math.min(all, Math.round(est('base') + est('high')));
+    return { day: k, total: learned + known + all, learned, known, left: all, sure: sure.base + sure.high, learnLeft, u: all ? Math.round((1000 * learnLeft) / all) / 1000 : 0, un: r.n };
+  }
+  // Nhịp học: cần bao nhiêu từ mới mỗi ngày để hết kho trước mốc sẵn sàng (chừa 30 ngày cuối chỉ ôn).
+  // perDay: nhịp thật (mặc định bằng nhịp cần) để tính ngày xong. pass: số mục phải lướt qua mỗi ngày, gồm từ đã biết.
+  function vocabPace(kho, today, o) {
+    const x = kho || {}, opt = o || {};
+    const k = today || dayKey();
+    const ready = isDay(opt.ready) ? opt.ready : IELTS_READY_DEFAULT;
+    const last = addDays(ready, -VOCAB_REST_DAYS);
+    const days = Math.max(1, diffDays(k, last) + 1);
+    const learnLeft = Math.max(0, Math.round(Number(x.learnLeft) || 0)), left = Math.max(learnLeft, Math.round(Number(x.left) || 0));
+    const need = Math.ceil(learnLeft / days), pass = Math.ceil(left / days);
+    const perDay = Math.max(0, Math.round(Number(opt.perDay) || 0)) || need;
+    const finish = perDay && learnLeft ? addDays(k, Math.ceil(learnLeft / perDay) - 1) : k;
+    return { ready, last, days, total: Number(x.total) || 0, learned: Number(x.learned) || 0, known: Number(x.known) || 0, left, learnLeft, u: Number(x.u) || 0, need, pass, perDay, finish, late: finish > last };
+  }
+  // Khối lượng từ vựng cho kế hoạch và trang Tiến độ. Hàng không có daily: việc phải học hết trước mốc (total, done, perDay, finish).
+  // Hàng daily: việc của riêng hôm nay. minPer là số phút cho một đơn vị.
+  function vocabWorkload(vocab, sets, today, ctx) {
+    const k = today || dayKey();
+    const c = ctx || {};
+    const list = (Array.isArray(vocab) ? vocab : []).filter(w => w && !isTechWord(w));
+    const kho = sets ? vocabKho(list, sets, k) : (c.state && c.state.vocabKho) || null;
+    const vb = vocabPlanFor({ vocab: list, state: Object.assign({}, c.state, { vocabKho: kho }), settings: c.settings }, k);
+    const b1 = vocabBox1Stats(list, k);
+    const rows = [];
+    if (kho) {
+      const steadyNew = Math.min(Math.max(vb.steady, vb.need), vb.cap);
+      const pc = vocabPace(kho, k, { ready: ieltsReadyDate(c.settings), perDay: steadyNew });
+      rows.push({ id: 'tu-moi', label: 'Từ mới theo lộ trình', unit: 'từ', total: kho.learned + kho.learnLeft, done: kho.learned, minPer: NEW_WORD_MIN,
+        perDay: steadyNew, need: pc.need, finish: pc.finish, last: pc.last, href: '#/tu-vung/hoc-moi?album=' + encodeURIComponent(VOCAB_PATH_KEY), kho, pace: pc });
+    }
+    rows.push({ id: 'hop-1', label: 'Hộp 1 hôm nay', unit: 'từ', total: b1.target, done: b1.done, minPer: BOX1_WORD_MIN, daily: true, perDay: b1.target, href: '#/tu-vung/hop-1' });
+    const rest = Math.max(0, vb.reviewTarget - vb.box1Target);
+    rows.push({ id: 'on-tu', label: 'Ôn từ hộp 2–5 đến hạn', unit: 'từ', total: rest, done: 0, minPer: 1 / REVIEWS_PER_MIN, daily: true, perDay: rest, href: '#/tu-vung/lat-the' });
+    rows.push({ id: 'kiem-tu', label: 'Kiểm lại từ đã biết', unit: 'từ', total: vb.knownTarget, done: 0, minPer: 1 / REVIEWS_PER_MIN, daily: true, perDay: vb.knownTarget, href: '#/tu-vung/lat-the' });
+    return rows;
+  }
+
+  // ---------------- Hộp 1 theo ngày (22/12) ----------------
+  // Người học: "hộp 1 tồn tại rất rất nhiều... đừng có để hộp 1 diễn tiếp miết". Từ hộp 1 đến hạn được hỏi tới khi đạt ngay trong
+  // ngày rồi lên hộp 2. Từ chờ học (status new) cũng ghi box = 1 nhưng chưa phải hộp 1, không đếm ở đây.
+  function vocabInBox1(w) { return !!w && isLearnedWord(w) && !isKnownWord(w) && (Number(w.box) || 1) === 1; }
+  function vocabBox1Target(n) { const x = Math.max(0, Math.round(Number(n) || 0)); return Math.min(x, Math.max(BOX1_DAY, Math.ceil((x * 2) / 3))); }
+  // b1d: ngày từ này được hỏi xong ở màn Hộp 1 (đạt hoặc để mai).
+  function vocabBox1Stats(vocab, today) {
+    const k = today || dayKey();
+    let due = 0, done = 0, total = 0, noMeaning = 0, later = 0;
+    (Array.isArray(vocab) ? vocab : []).forEach(w => {
+      if (!w || !isLearnedWord(w)) return;
+      if (w.b1d === k) done++;
+      if (!vocabInBox1(w)) return;
+      total++;
+      if (!isDue(w, k)) { later++; return; }
+      if (vtMeaning(w)) due++; else noMeaning++;
+    });
+    const target = Math.max(done, vocabBox1Target(due + done));
+    return { total, due, done, target, left: Math.max(0, target - done), noMeaning, later };
+  }
+  // Hàng đợi một lượt: từ hay sai và quá hạn lâu trước, xáo trong từng nhóm để không học thuộc thứ tự.
+  function vocabBox1Queue(vocab, today, n, rand) {
+    const k = today || dayKey();
+    const list = shuffle((Array.isArray(vocab) ? vocab : []).filter(w => vocabInBox1(w) && isDue(w, k) && vtMeaning(w)), rand);
+    const key = w => (Math.min(3, Number(w.lapses) || 0)) * 10 + Math.min(9, Math.max(0, diffDays(w.due || k, k)));
+    return list.sort((a, b) => key(b) - key(a)).slice(0, Math.max(1, Math.round(Number(n) || 12)));
+  }
+  // Xong một từ hộp 1. passed: đã đạt trong lượt; firstOk: đúng ngay câu đầu. Đạt thì lên hộp 2 (đúng ngay: 2 ngày sau, phải hỏi lại
+  // mới đạt: ngày mai); chưa đạt thì ở lại hộp 1, mai hỏi tiếp.
+  function vocabBox1Done(w, passed, firstOk, today) {
+    const k = today || dayKey();
+    const n = Object.assign({}, w);
+    n.n = (Number(n.n) || 0) + 1;
+    n.last = k;
+    n.b1d = k;
+    delete n.ivl;
+    if (firstOk) n.ok = (Number(n.ok) || 0) + 1; else n.lapses = (Number(n.lapses) || 0) + 1;
+    n.box = passed ? 2 : 1;
+    n.due = addDays(k, passed && firstOk ? BOX_DAYS[2] : 1);
+    if (!n.status || n.status === 'new' || n.status === 'known') n.status = 'learning';
+    return n;
   }
 
   // Kế hoạch hôm nay: trả về mảng các bước theo đúng thứ tự nên làm, tính theo khối lượng kiến thức còn lại.
@@ -5015,20 +5347,31 @@
 
     const steps = [];
 
-    // 1. Ôn từ đến hạn: từ đang học dùng tối đa hết thời gian dành cho từ vựng, cộng tối đa 30 từ "đã biết" chờ kiểm.
-    const revTotal = vb.reviewTarget + vb.knownTarget;
+    // 1a. Dọn hộp 1 (22/12): từ hay quên nhất có bước riêng để ngày nào hộp 1 cũng vơi. Màn Hộp 1 đổi dạng bài liên tục, hỏi tới khi
+    // từ đạt thì lên hộp 2; mỗi từ xong ghi một sự kiện 'vocab_b1'.
+    const b1 = vb.box1Target;
+    if (b1 > 0) {
+      steps.push({
+        id: 'hop1', kind: 'vocab_b1', group: 'ielts',
+        label: 'Dọn hộp 1: ' + b1 + ' từ hay quên',
+        detail: 'Mỗi từ hỏi bằng dạng bài khác lần trước, đạt thì lên hộp 2' + (vb.box1Due > b1 ? ' · còn ' + (vb.box1Due - b1) + ' từ hộp 1 để mai' : ' · xong là hết hộp 1 đến hạn'),
+        target: b1, progress: 0, xp: clampNum(15 + Math.round(b1 / 3), 15, 50),
+        href: '#/tu-vung/hop-1', unit: 'từ', minutes: Math.max(1, Math.round(b1 * BOX1_WORD_MIN)),
+      });
+    }
+    // 1. Ôn từ đến hạn (hộp 2–5): dùng tối đa hết thời gian dành cho từ vựng, cộng tối đa 30 từ "đã biết" chờ kiểm.
+    const restTarget = Math.max(0, vb.reviewTarget - b1), restDue = Math.max(0, vb.learnDue - vb.box1Due);
+    const revTotal = restTarget + vb.knownTarget;
     if (revTotal > 0) {
       const parts = [];
-      if (vb.learnDue > vb.reviewTarget) parts.push(vb.reviewTarget + ' của ' + vb.learnDue + ' từ đang học đến hạn, phần còn lại dời sang mai');
-      else if (vb.learnDue > 0) parts.push('Ôn hết ' + vb.learnDue + ' từ đang học đến hạn');
+      if (restDue > restTarget) parts.push(restTarget + ' của ' + restDue + ' từ hộp 2–5 đến hạn, phần còn lại dời sang mai');
+      else if (restDue > 0) parts.push('Ôn hết ' + restDue + ' từ hộp 2–5 đến hạn');
       if (vb.knownTarget > 0) {
         let ks = 'kiểm lại ' + vb.knownTarget + ' từ đã biết';
         if (vb.knownDue > vb.knownTarget) ks += ' (còn ' + (vb.knownDue - vb.knownTarget) + ' từ, mỗi ngày tối đa ' + KNOWN_CHECK_CAP + ')';
         parts.push(parts.length ? ks : 'Hôm nay ' + ks);
       }
       if (techFocus) parts.push('không tính từ Phỏng vấn IT (ôn riêng ở khu Sự nghiệp)');
-      if (paused('new')) parts.push('tạm ngưng học từ mới tới ' + focusEnd + ' để tập trung ôn phỏng vấn');
-      else if (vb.newTarget === 0) parts.push('ôn đã chiếm hết ' + vb.minutes + ' phút dành cho từ vựng nên hôm nay chưa học từ mới');
       steps.push({
         id: 'review',
         kind: 'vocab',
@@ -5040,9 +5383,13 @@
         xp: clampNum(20 + Math.round((revTotal / REVIEW_CAP) * 40), 20, 60),
         href: '#/tu-vung/lat-the', // "Làm bước tiếp theo" vào thẳng bài ôn, không dừng ở trang Từ vựng
         unit: 'từ',
-        minutes: Math.max(1, Math.round(revTotal / REVIEWS_PER_MIN)),
+        minutes: Math.max(1, Math.round(vb.reviewMinutes - b1 * BOX1_WORD_MIN + vb.knownTarget / REVIEWS_PER_MIN)),
       });
     }
+    // Hôm nay không có từ mới thì nói lý do ở bước từ vựng cuối cùng
+    const noNew = paused('new') ? 'tạm ngưng học từ mới tới ' + focusEnd + ' để tập trung ôn phỏng vấn'
+      : vb.newTarget === 0 ? 'ôn đã chiếm hết ' + vb.minutes + ' phút dành cho từ vựng nên hôm nay chưa học từ mới' : '';
+    if (noNew && steps.length) steps[steps.length - 1].detail += ' · ' + noNew;
     // 1b. Đợt tập trung phỏng vấn: bước ôn từ Phỏng vấn IT đến hạn, đếm riêng (kind vocab_it) để ôn từ này không cộng vào bước trên
     const revIt = vbIt ? vbIt.reviewTarget + vbIt.knownTarget : 0;
     if (revIt > 0) {
@@ -5111,9 +5458,26 @@
       });
     }
 
-    // 3. Ngữ pháp: duy trì một chủ điểm mỗi ngày.
-    const ieWarm = ieltsInWarmup(k) && diffDays(k, ieltsExamDate(set, c)) >= 0;   // 18–31/12/2026: khởi động nhẹ, chỉ từ vựng và bài đầu vào
-    if (enabled.grammar !== false && !paused('grammar') && !ieWarm) {
+    // 3. Ngữ pháp: suất bài mới chia đều để học hết trước hạn (coverBy 'grammar'), cộng suất ôn các chủ điểm tới hạn.
+    // 22/12: chạy cả trong hai tuần khởi động, người học muốn mọi phần kiến thức được chia từ bây giờ.
+    const ieWarm = ieltsInWarmup(k) && diffDays(k, ieltsExamDate(set, c)) >= 0;   // 18–31/12/2026: chưa có bài viết và đề sách mỗi ngày
+    const gTopics = Array.isArray(c.grammarTopics) ? c.grammarTopics : [];
+    if (enabled.grammar !== false && !paused('grammar') && gTopics.length) {
+      const gq = grammarQueue(gTopics, state.grammar || {}, sp, k);
+      const newN = Math.min(ieWarm ? 1 : COVER_RULES.grammar.max, coverShare(gq.fresh.length + gq.newToday, k, coverBy('grammar', set, k), COVER_RULES.grammar.max).n);
+      const revN = Math.min(ieWarm ? 1 : GRAMMAR_REV_CAP, gq.review.length + gq.reviewedToday);
+      const target = newN + revN;
+      if (target > 0) {
+        const gStep = {
+          id: 'grammar', kind: 'grammar', group: 'ielts',
+          label: 'Ngữ pháp: ' + [newN ? 'học ' + newN + ' bài mới' : '', revN ? 'ôn ' + revN + ' chủ điểm' : ''].filter(Boolean).join(', '),
+          detail: '', target, newN, progress: 0, xp: clampNum(15 + newN * 20 + revN * 10, 25, 85),
+          href: '#/ngu-phap/tiep-theo', unit: 'chủ điểm', minutes: newN * GRAMMAR_NEW_MIN + revN * GRAMMAR_REV_MIN,
+        };
+        gStep.detail = planStepDetail(gStep, k, c);
+        steps.push(gStep);
+      }
+    } else if (enabled.grammar !== false && !paused('grammar') && !ieWarm) {   // chưa nạp được danh sách chủ điểm: giữ một chủ điểm mỗi ngày
       const target = 1;
       const gStep = {
         id: 'grammar',
@@ -5131,6 +5495,21 @@
       gStep.detail = planStepDetail(gStep, k, c);
       steps.push(gStep);
     }
+
+    // Bước "Học bài" (22/12): bài chưa học trong kho bài học, xen kẽ các loại. lessonsToday: bài đã học hôm nay, để soạn lại giữa ngày không đổi số.
+    const lessonStep = () => {
+      const lq = lessonMix(c.lessonQueue);
+      const n = coverShare(lq.length + Math.max(0, Number(c.lessonsToday) || 0), k, coverBy('bai', set, k), COVER_RULES.bai.max).n;
+      if (!lq.length || !n) return null;
+      const s = {
+        id: 'ielts_bai', kind: 'ielts_bai', group: 'ielts',
+        label: 'Học ' + n + ' bài mới trong kho bài học',
+        detail: '', target: n, progress: 0, xp: Math.min(90, 30 * n), href: lq[0].href, unit: 'bài',
+        minutes: lq.slice(0, n).reduce((t, x) => t + (Number(x.min) > 0 ? Math.round(Number(x.min)) : LESSON_MIN), 0) || LESSON_MIN,
+      };
+      s.detail = planStepDetail(s, k, c);
+      return s;
+    };
 
     // Bước "Sửa điểm yếu": việc tới hạn đầu tiên của lộ trình đang chạy. Khổ luyện 20/12: tuần nhiều việc (nhiều điểm yếu)
     // thì giao 2 việc tới hạn đầu tiên; làm việc nào của lộ trình cũng tính.
@@ -5201,6 +5580,8 @@
 
     // 4a. Hai tuần khởi động: mỗi ngày một phần bài đầu vào (Writing Task 2 → Speaking → Listening → Reading), kể cả khi đang tập trung ôn phỏng vấn.
     if (ieWarm && enabled.ielts !== false) {
+      const bai = paused('ielts') ? null : lessonStep();
+      if (bai) steps.push(bai);
       const dg = ieltsDiagnostic(state.ielts);
       if (dg.next) {
         const D = IELTS_DIAG_STEP[dg.next];
@@ -5241,6 +5622,8 @@
     const rmTask = rmNow && rmNow.next ? rmNow.next : null;
     const ieFocus = ieMain && !rmTask ? ieltsWeekFocus(state, set, k) : null;
     const focusNote = ieltsFocusNote(ieFocus);
+    // Ngày thi thử 4 kỹ năng (khoảng 3 giờ) không giao bài học, phần đó tự chia lại cho các ngày sau
+    if (ieMain && !fmToday) { const bai = lessonStep(); if (bai) steps.push(bai); }
     if (ieMain && fmToday) {
       // Thi thử thay đề Cambridge, bài Writing và bài nói của ngày; phần sàn còn lại (viết câu, nghe chép) giữ nguyên
       const fmStep = {
@@ -6112,6 +6495,33 @@
     return (Array.isArray(steps) ? steps : []).filter(s => s && planStepSpace(s) === sp);
   }
 
+  // Gom các bước của kế hoạch ngày theo loại việc để trang Hôm nay nhìn một lượt là thấy (22/12). Nhóm nào có bước đứng trước trong
+  // kế hoạch thì nhóm đó đứng trước, thứ tự bước trong nhóm giữ nguyên.
+  const PLAN_SECTION_LABEL = { 'tu-vung': 'Từ vựng', 'bai-moi': 'Kiến thức mới', 'ky-nang': 'Luyện kỹ năng', 'sua-on': 'Sửa lỗi và ôn lại', 'khoa-luan': 'Khóa luận', 'di-lam': 'Đi làm' };
+  function planSectionOf(step) {
+    const s = step || {}, kd = String(s.kind || '');
+    if (s.group === 'thesis' || kd === 'thesis') return 'khoa-luan';
+    if (['on_tap', 'ielts_yeu', 'ielts_va', 'ielts_wre', 'ielts_sre'].includes(kd)) return 'sua-on';
+    if (s.group === 'job' || kd === 'motorola') return 'di-lam';
+    if (kd === 'vocab' || kd === 'vocab_b1' || kd === 'vocab_it' || kd === 'vocab_new') return 'tu-vung';
+    if (kd === 'grammar' || kd === 'ielts_bai') return 'bai-moi';
+    return 'ky-nang';
+  }
+  function planSections(steps) {
+    const out = [], by = {};
+    (Array.isArray(steps) ? steps : []).forEach(s => {
+      if (!s) return;
+      const id = planSectionOf(s);
+      if (!by[id]) { by[id] = { id, label: PLAN_SECTION_LABEL[id], steps: [], minutes: 0, minutesLeft: 0, done: 0 }; out.push(by[id]); }
+      const g = by[id], m = Math.max(0, Number(s.minutes) || 0), t = Math.max(1, Number(s.target) || 1);
+      g.steps.push(s);
+      g.minutes += m;
+      if (s.done) g.done++;
+      else g.minutesLeft += Math.round(m * (1 - Math.min(1, Math.max(0, Number(s.progress) || 0) / t)));
+    });
+    return out;
+  }
+
   function planSummary(steps) {
     const list = Array.isArray(steps) ? steps : [];
     let doneSteps = 0;
@@ -6149,6 +6559,7 @@
   function lightStepLabel(q, newTarget) {
     const base = String(q.label || '').replace(/\s*\(bản nhẹ\)\s*$/i, '').trim();
     if (q.kind === 'vocab') return 'Ôn ' + newTarget + ' từ đến hạn (bản nhẹ)';
+    if (q.kind === 'vocab_b1') return 'Dọn hộp 1: ' + newTarget + ' từ hay quên (bản nhẹ)';
     if (q.kind === 'vocab_it') return 'Ôn ' + newTarget + ' từ IT đến hạn (bản nhẹ)';
     if (q.kind === 'vocab_new') return 'Học ' + newTarget + ' từ mới (bản nhẹ)';
     if (q.kind === 'grammar') return 'Ngữ pháp: luyện ' + newTarget + ' chủ điểm (bản nhẹ)';
@@ -6231,13 +6642,13 @@
   // Các bước có chỉ tiêu đếm theo phần CÒN LẠI (từ đến hạn, mục cần ôn, việc lộ trình chưa xong). Soạn lại giữa ngày thì phần còn lại
   // đã trừ phần vừa làm, nên bước đã bắt đầu phải giữ chỉ tiêu cũ; lấy chỉ tiêu mới thì ôn được nửa số từ đã báo xong (21/12: 174/174
   // trong khi sáng đó có 348 từ đến hạn).
-  const PLAN_LEFT_KINDS = ['vocab', 'vocab_it', 'vocab_new', 'on_tap', 'ielts_yeu', 'ielts_va'];
+  const PLAN_LEFT_KINDS = ['vocab', 'vocab_b1', 'vocab_it', 'vocab_new', 'on_tap', 'ielts_yeu', 'ielts_va', 'grammar', 'ielts_bai'];
   function keepStartedStep(prev, fq, opts) {
     if (!prev || !fq || prev.kind !== fq.kind || !PLAN_LEFT_KINDS.includes(fq.kind)) return null;
     const prog = Math.max(0, Number(prev.progress) || 0);
     if (!prev.done && prog <= 0) return null;
     const o = opts || {};
-    const words = fq.kind === 'vocab' || fq.kind === 'vocab_it';
+    const words = fq.kind === 'vocab' || fq.kind === 'vocab_b1' || fq.kind === 'vocab_it';
     if (o.vocab && fq.kind === 'vocab_new' && !prev.done) return null;   // vừa đổi số từ mới hay số phút trong Cài đặt: theo chỉ tiêu mới
     let target = Math.max(1, Number(prev.target) || 1);
     if (o.vocab && words && !prev.done) target = prog + Math.max(0, Number(fq.target) || 0);
@@ -6263,6 +6674,10 @@
   function planStepHref(step, today, ctx) {
     if (!step) return '';
     const ie = ctx && ctx.state && ctx.state.ielts;
+    if (step.kind === 'ielts_bai') {
+      const next = lessonMix(ctx && ctx.lessonQueue)[0];
+      return next ? next.href : step.href;
+    }
     if (ie && step.kind === 'ielts_va') {
       const f = ieltsFixTodo(ie, today)[0];
       return f ? '#/ielts/va-loi/' + encodeURIComponent(f.id) : step.href;
@@ -6284,7 +6699,7 @@
       return Object.assign({ rerolled: false, full: false, xp: 0 }, day || {}, { planV: PLAN_V, quests: freshList });
     }
     const isV2 = Number(day.planV) >= 2;
-    const samePlan = Number(day.planV) >= PLAN_V && !day.preplanned;   // soạn lại trong cùng một ngày, cùng bản kế hoạch
+    const samePlan = Number(day.planV) >= PLAN_KEEP_V && !day.preplanned;   // soạn lại trong cùng một ngày
     const prevById = new Map();
     const prevByKind = new Map();
     day.quests.forEach(q => {
@@ -6411,7 +6826,7 @@
   // ---------------- Làm trước việc ngày mai ----------------
   // Bước đã xong hôm nay có thể bật "làm luôn phần ngày mai": phần làm thêm cùng loại ghi vào kế hoạch ngày mai,
   // tới mai bước đó đã xong sẵn. Không áp dụng cho ôn từ đến hạn và Ôn tập (mục của ngày mai chưa tới hạn).
-  const AHEAD_SKIP_KINDS = ['vocab', 'vocab_it', 'on_tap', 'motorola', 'ielts_diag_w', 'ielts_diag_s', 'ielts_diag_l', 'ielts_diag_r'];   // bài đầu vào làm một lần, không làm trước
+  const AHEAD_SKIP_KINDS = ['vocab', 'vocab_b1', 'vocab_it', 'on_tap', 'motorola', 'ielts_diag_w', 'ielts_diag_s', 'ielts_diag_l', 'ielts_diag_r'];   // bài đầu vào làm một lần, không làm trước
   function canWorkAhead(step) {
     return !!(step && step.done && step.kind && !AHEAD_SKIP_KINDS.includes(step.kind));
   }
@@ -6879,6 +7294,7 @@
   function reviewGrammar(entry, outcome, today) {
     const k = today || dayKey();
     const n = Object.assign({ box: 1, due: k, n: 0, ok: 0, lapses: 0, priority: false }, entry || {});
+    if (!(Number(n.n) > 0)) n.first = k;   // ngày học lần đầu: đếm bài mới của hôm nay
     n.n = (n.n || 0) + 1;
     n.last = k;
     if (outcome === true || outcome === 'up') {
@@ -7023,6 +7439,9 @@
     spread(/\b([a-z]+)'s\b/g, ['$1 is', '$1 has']);
     spread(/\b(i|you|he|she|it|we|they|who|there)'d\b/g, ['$1 had', '$1 would']);
     spread(/\b([a-z]+)n't\b/g, ['$1 not']);
+    spread(/\b([a-z]+)'ll\b/g, ['$1 will']);
+    spread(/\b([a-z]+)'ve\b/g, ['$1 have']);
+    spread(/\b([a-z]+)'re\b/g, ['$1 are']);
     return Array.from(out);
   }
   const grammarSame = (a, b) => { const x = grammarAnswerForms(a); return grammarAnswerForms(b).some(y => x.includes(y)); };
@@ -7036,12 +7455,23 @@
     if (!q || !u.length) return false;
     let list = (Array.isArray(q.answer) ? q.answer : [q.answer]).filter(Boolean).map(String);
     if (q.type === 'mcq') return list.includes(String(user));
+    let typed = user;
     if (q.type === 'gap' && /_{3,}/.test(String(q.q))) {
-      // Gõ phần điền, hoặc gõ nguyên câu đã điền (bỏ gợi ý trong ngoặc ngay sau chỗ trống)
-      const sent = String(q.q).replace(/(_{3,})\s*\([^)]*\)/, '$1');
-      list = list.concat(list.map(a => sent.replace(/_{3,}/, () => a)));
+      // Gõ phần điền, hoặc gõ nguyên câu đã điền (bỏ gợi ý trong ngoặc ngay sau chỗ trống).
+      // Câu tiếng Anh có thể nằm trong ngoặc kép hoặc sau dấu →, phần dẫn tiếng Việt không phải gõ.
+      const whole = String(q.q).replace(/(_{3,})\s*\([^)]*\)/, '$1');
+      const quoted = (whole.match(/“[^”]*”/g) || []).find(x => /_{3,}/.test(x));
+      const sent = quoted ? quoted.slice(1, -1) : whole.split('→').find(x => /_{3,}/.test(x));
+      // Chữ ngay trước chỗ trống dính vào dạng rút gọn: "I ___" thì gõ "'ll carry" hay "I'll carry" đều được
+      const prev = (sent.split(/_{3,}/)[0].match(/([A-Za-z]+)\s*$/) || [])[1] || '';
+      const full = list.map(a => sent.replace(/_{3,}/, () => a)).concat(list.map(a => whole.replace(/_{3,}/, () => a)));
+      if (prev) {
+        if (/^\s*['’‘](ll|s|re|ve|d|m)\b/i.test(user)) typed = prev + String(user).trim();
+        list.slice().forEach(a => full.push(prev + ' ' + a));
+      }
+      list = list.concat(full);
     }
-    return list.some(a => grammarPunctOnly(q, a) ? grammarSame(grammarPunct(a), grammarPunct(user)) : grammarSame(a, user));
+    return list.some(a => grammarPunctOnly(q, a) ? grammarSame(grammarPunct(a), grammarPunct(typed)) : grammarSame(a, typed));
   }
   // Chấm cả bài: answers[i] là chuỗi người học chọn hoặc gõ. log có dạng của lượt luyện cũ nên trang lịch sử đọc được ngay.
   function grammarLessonGrade(lesson, answers) {
@@ -7058,6 +7488,52 @@
     });
     const ok = log.filter(x => x.ok).length;
     return Object.assign({ ok, blank: log.filter(x => !x.user).length, log }, { result: grammarSessionOutcome(ok, qs.length || 1) });
+  }
+
+  // ---------- Bài kỹ năng (data/ielts/bai-hoc, 22/12): cùng cách chấm và xếp hộp với bài ngữ pháp ----------
+  // Mỗi bài mỗi ngày tính điểm một lần. Từ 2/3 số câu đúng thì lên hộp, đúng hết ngay lần đầu thì vào thẳng hộp 3.
+  function skillLessonRecord(ielts, id, ok, total, today) {
+    const st = normalizeIelts(ielts), k = today || dayKey(), prev = st.baiHoc[id];
+    if (!id || (prev && prev.day === k)) return { ielts: st, entry: prev || null, prev: prev || null, counted: false };
+    const o = grammarSessionOutcome(ok, total).outcome;
+    const srs = srsRecord(prev, o === 'up' ? (ok >= total ? 5 : 4) : o === 'hold' ? 3 : 2, k);
+    const pct = Math.round((100 * ok) / Math.max(1, total));
+    const entry = Object.assign(srs, { ok, total, best: Math.max(pct, (prev && Number(prev.best)) || 0) });
+    return { ielts: Object.assign({}, st, { baiHoc: Object.assign({}, st.baiHoc, { [id]: entry }) }), entry, prev: prev || null, counted: true };
+  }
+  // 'chua' chưa học · 'den-han' tới hạn ôn · 'con-yeu' đang ở hộp 1 · 'nho' đã học, chưa tới hạn
+  function skillLessonState(entry, today) {
+    if (!entry || !entry.box) return 'chua';
+    return srsReviewReason(entry, today) || 'nho';
+  }
+  // Bài đã học cần ôn: đến hạn trước, rồi hộp thấp trước
+  function skillLessonReview(ielts, lessons, today) {
+    const map = normalizeIelts(ielts).baiHoc;
+    return (lessons || []).filter(l => l && map[l.id]).map(l => ({ lesson: l, srs: map[l.id], reason: srsReviewReason(map[l.id], today) })).filter(x => x.reason).sort(srsSort);
+  }
+  // Khối lượng bài học còn lại để chia lịch. ix: { grammar: mục lục bài ngữ pháp, skill: mục lục bài kỹ năng, strategies: [bài chiến thuật], ws: [bài Writing/Speaking],
+  // errors: [bài sổ lỗi], pron: [câu phát âm], units: [unit trong Tủ sách { key: mã sách, n: số unit }] }. Thiếu mục nào thì bỏ dòng đó. minPer là số phút cho một đơn vị.
+  function lessonWorkload(state, ix) {
+    const s = state || {}, x = ix || {}, ie = normalizeIelts(s.ielts), g = s.grammar && typeof s.grammar === 'object' ? s.grammar : {};
+    const avg = (ls, d) => { const m = ls.map(l => Number(l.min)).filter(n => n > 0); return m.length ? Math.round(m.reduce((a, b) => a + b, 0) / m.length) : d; };
+    const out = [];
+    const add = (id, label, unit, xs, isDone, minPer, href) => { if (Array.isArray(xs) && xs.length) out.push({ id, label, unit, total: xs.length, done: xs.filter(isDone).length, minPer, href }); };
+    const gl = x.grammar && Array.isArray(x.grammar.lessons) ? x.grammar.lessons : [], gt = (x.grammar && x.grammar.topics) || {};
+    // Bài gắn nhiều chủ điểm: học một lần là các chủ điểm cùng lên lịch, nên có một chủ điểm đã luyện là bài đã học
+    const seen = new Set(Object.keys(gt).filter(t => g[t] && Number(g[t].n) > 0).map(t => gt[t]));
+    add('ngu-phap', 'Bài ngữ pháp', 'bài', gl, l => seen.has(l.id), avg(gl, 12), '#/ngu-phap');
+    const sk = x.skill && Array.isArray(x.skill.lessons) ? x.skill.lessons : [];
+    [['writing', 'Bài kỹ năng Viết'], ['speaking', 'Bài kỹ năng Nói'], ['reading', 'Bài kỹ năng Đọc'], ['listening', 'Bài kỹ năng Nghe'], ['phat-am', 'Bài phát âm'], ['tu-vung', 'Bài cách dùng từ']].forEach(([k, label]) => {
+      const ls = sk.filter(l => l.skill === k);
+      add('ky-nang-' + k, label, 'bài', ls, l => !!ie.baiHoc[l.id], avg(ls, 12), '#/ielts/bai-hoc?ky-nang=' + k);
+    });
+    // Bài chiến thuật, bài Writing/Speaking theo dạng đề và unit sách là bài đọc: đã đọc thì tính xong
+    add('chien-thuat', 'Bài chiến thuật Nghe, Đọc', 'bài', x.strategies, l => !!ie.readStrategies[l.id], 10, '#/ielts/chien-thuat');
+    add('dang-de', 'Bài theo dạng đề Viết, Nói', 'bài', x.ws, l => !!ie.readStrategies[l.id], 12, '#/ielts/bai-hoc');
+    add('so-loi', 'Bài sửa lỗi hay gặp', 'bài', x.errors, l => !!ie.errPractice[l.id], 8, '#/ielts/so-loi');
+    add('phat-am-cau', 'Câu luyện phát âm', 'câu', x.pron, i => !!ie.pronReview['p:' + i.id], 1, '#/ielts/phat-am');
+    add('unit-sach', 'Unit trong Tủ sách', 'unit', x.units, u => !!ie.units[ieltsUnitId(u.key, u.n)], 30, '#/ielts/sach');
+    return out;
   }
 
   // Điểm từng câu ngữ pháp: đúng trọn 1đ, đúng cấu trúc/đúng một phần +0,5đ, sai 0đ.
@@ -8286,7 +8762,13 @@
     n.pending = false;
     delete n.wantLearn;
     delete n.learnCard;
+    return applyLearnCard(n, card);
+  }
+  // Chép nội dung thẻ học vào mục từ (sửa thẳng n), kèm câu luyện để những lần ôn sau có câu khác.
+  function applyLearnCard(n, card) {
     if (card && typeof card === 'object') {
+      const drills = vtCardDrills(card);
+      if (drills.length) n.drills = drills;
       if (card.word) n.word = String(card.word).trim();
       if (card.ipa) n.ipa = String(card.ipa).trim();
       if (card.phonetic_vi) n.phonetic_vi = String(card.phonetic_vi).trim();
@@ -8650,6 +9132,513 @@
       if (extra && (!qs[0] || qs[0].type !== 'word_to_meaning')) qs.push(extra);
     }
     return qs;
+  }
+
+  // ---------------- Bài tập từ vựng nhiều dạng (22/12) ----------------
+  // Người học: "học 1 từ mới mà làm 4 bài tập y chang nhau về từ đó, biết đáp án luôn", "luyện lại hộp 1 phải liên tục thay đổi".
+  // Một bộ dựng câu dùng chung cho Học từ mới và Hộp 1. Luật:
+  //  - không hỏi một từ hai câu liền nhau; mỗi lần gặp lại là dạng khác lần trước, câu khác câu trước;
+  //  - đáp án không nằm trên màn vừa xem; phương án nhiễu lấy từ dễ nhầm (gần mặt chữ, cùng từ loại, gần đề tài, từng chọn nhầm);
+  //  - chỉ hỏi từ đã học hoặc đang học trong lượt này; từ chưa học chỉ làm phương án nhiễu khi sổ còn quá ít từ.
+  // Mục trong sổ lưu thêm: bt = ['dạng|mã câu', ...] 8 lần gần nhất, mx = từ hay chọn nhầm [{ w, m, n }],
+  // drills = câu luyện AI soạn riêng cho từ (bỏ khi từ lên hộp 4).
+  const VT_KINDS = {
+    nghia: { label: 'Nghĩa trong câu', ask: 'Từ tô đậm nghĩa là gì?' },
+    tu: { label: 'Nghĩa → từ', ask: 'Từ tiếng Anh nào hợp với nghĩa này?' },
+    cau: { label: 'Điền vào câu', ask: 'Từ nào hợp với chỗ trống?' },
+    cum: { label: 'Collocation', ask: 'Từ nào đi được với cụm này?' },
+    dongnghia: { label: 'Gần nghĩa', ask: 'Từ nào gần nghĩa nhất?' },
+    nghe: { label: 'Nghe → nghĩa', ask: 'Nghe rồi chọn nghĩa', audio: true },
+    dang: { label: 'Dạng từ', ask: 'Chọn dạng đúng', deep: true },
+    sua: { label: 'Sửa lỗi dùng từ', ask: 'Chỗ tô đậm dùng sai. Chọn cách sửa đúng', deep: true },
+    go: { label: 'Tự gõ từ', ask: 'Gõ từ tiếng Anh', deep: true },
+    gocau: { label: 'Gõ vào câu', ask: 'Gõ từ còn thiếu, đúng dạng trong câu', deep: true },
+    nghego: { label: 'Nghe → gõ', ask: 'Nghe rồi gõ lại từ', audio: true, deep: true },
+  };
+  const VT_HIST = 8;          // nhớ 8 lần hỏi gần nhất của mỗi từ
+  const VT_GAP = 3;           // câu kế của cùng một từ cách ít nhất 2 câu khác (khi còn từ để xen)
+  const VT_MAX_WRONG = 6;     // sai tới 6 lần trong một lượt thì để mai hỏi tiếp
+  const VT_LEECH = 3;         // sai từ 3 lần trở lên qua các ngày: từ khó, đổi cách học ngay lần sai đầu
+  const VT_CLUSTER = 4;       // Học từ mới: xem thẻ 4 từ rồi mới luyện trộn cả cụm
+  const VT_DRILL_MAX = 8;
+  const VT_POS_VI = { noun: 'danh từ', verb: 'động từ', adj: 'tính từ', adv: 'trạng từ', adjective: 'tính từ', adverb: 'trạng từ' };
+  const vtVi = s => stripDiacritics(s).replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const vtSid = s => hashStr(normalizeText(s) || String(s)).toString(36);
+  const vtMeaning = w => String((w && (w.meaning || w.meaning_vi)) || '').trim();
+  function vtSenses(m) {
+    return String(m || '').split(/[;,/()]|\s+hoặc\s+/).map(vtVi).filter(x => x.length >= 2);
+  }
+  // Hai nghĩa tiếng Việt có thể coi là một (trùng một nét nghĩa, hoặc nét này nằm trọn trong nét kia) thì không dùng làm nhiễu cho nhau.
+  function vtSameMeaning(a, b) {
+    const x = vtSenses(a), y = vtSenses(b);
+    return x.some(p => y.some(q => p === q || (' ' + p + ' ').includes(' ' + q + ' ') || (' ' + q + ' ').includes(' ' + p + ' ')));
+  }
+  // Mục trong sổ ghép với thẻ AI vừa soạn (từ đang học chưa ghi thẻ vào sổ).
+  function vtMerge(w, card) {
+    const n = applyLearnCard(Object.assign({}, w), card);
+    if (card && Array.isArray(card.distractors_vi)) n.distractors_vi = card.distractors_vi;
+    return n;
+  }
+  // Câu luyện AI soạn kèm thẻ: check_fill cũng là một câu đục lỗ chưa hiện trên thẻ.
+  function vtCardDrills(card) {
+    const out = [];
+    const cf = card && card.check_fill;
+    if (cf && cf.sentence && Array.isArray(cf.options)) out.push({ k: 'gap', s: String(cf.sentence), o: cf.options.slice(), a: Number(cf.answer) || 0, v: String(cf.explain_vi || '') });
+    return vtCleanDrills(out.concat(Array.isArray(card && card.drills) ? card.drills : []));
+  }
+  // Lọc câu luyện: gap { s có đúng một ____, o 3–4 phương án khác nhau, a }, fix { s, b (đoạn sai có trong câu), o, a },
+  // form { s có ____, b (từ gốc), r (dạng đúng) }. Mục không đủ thì bỏ.
+  function vtCleanDrills(list) {
+    const seen = new Set(), out = [];
+    const uniq = o => Array.isArray(o) && o.length >= 3 && o.length <= 4 && o.every(x => typeof x === 'string' && x.trim()) && new Set(o.map(x => x.trim().toLowerCase())).size === o.length;
+    (Array.isArray(list) ? list : []).forEach(d => {
+      if (!d || typeof d !== 'object') return;
+      const s = String(d.s || '').replace(/\*\*/g, '').replace(/_{3,}/g, '____').trim();
+      const v = String(d.v || '').trim();
+      const blanks = s.split('____').length - 1;
+      const a = Math.round(Number(d.a));
+      let x = null;
+      if (d.k === 'gap' && blanks === 1 && uniq(d.o) && a >= 0 && a < d.o.length) x = { k: 'gap', s, o: d.o.map(t => t.trim()), a, v };
+      else if (d.k === 'fix' && !blanks && uniq(d.o) && a >= 0 && a < d.o.length) {
+        const b = String(d.b || '').trim();
+        if (b && s.includes(b) && !d.o.some(t => t.trim().toLowerCase() === b.toLowerCase())) x = { k: 'fix', s, b, o: d.o.map(t => t.trim()), a, v };
+      } else if (d.k === 'form' && blanks === 1) {
+        const b = String(d.b || '').trim(), r = String(d.r || '').trim();
+        if (/^[a-z-]{2,}$/i.test(b) && /^[a-z-]{2,}$/i.test(r) && b.toLowerCase() !== r.toLowerCase()) x = { k: 'form', s, b, r, v };
+      }
+      if (!x || s.length < 12) return;
+      const id = x.k + vtSid(s);
+      if (seen.has(id)) return;
+      seen.add(id);
+      out.push(x);
+    });
+    return out;
+  }
+  // Thêm câu luyện mới cho một từ: giữ câu chưa dùng, đầy thì bỏ câu đã hỏi trước.
+  function vtAddDrills(w, list) {
+    const used = vtUsedSids(w);
+    const old = Array.isArray(w.drills) ? w.drills : [];
+    const all = vtCleanDrills(old.concat(Array.isArray(list) ? list : []));
+    const fresh = all.filter(d => !used.has(vtDrillSid(d))), stale = all.filter(d => used.has(vtDrillSid(d)));
+    const n = Object.assign({}, w);
+    n.drills = fresh.slice(-VT_DRILL_MAX).concat(stale.slice(0, Math.max(0, VT_DRILL_MAX - fresh.length)));
+    if (!n.drills.length) delete n.drills;
+    return n;
+  }
+  const vtFill = (s, x) => String(s).split('____').join(x);
+  const vtDrillSid = d => vtSid(d.k === 'gap' ? vtFill(d.s, d.o[d.a]) : d.k === 'form' ? vtFill(d.s, d.r) : d.s);
+  const vtHist = w => (w && Array.isArray(w.bt) ? w.bt : []).map(x => { const p = String(x).split('|'); return { k: p[0], s: p[1] || '' }; });
+  function vtUsedSids(w) { return new Set(vtHist(w).map(x => x.s).filter(Boolean)); }
+  function vtLastKind(w) { const h = vtHist(w); return h.length ? h[h.length - 1].k : ''; }
+  // Từ cần AI soạn thêm câu luyện: còn dưới 2 câu chưa hỏi.
+  function vtNeedDrills(words, n) {
+    return (Array.isArray(words) ? words : []).filter(w => {
+      if (!w || !w.word || !vtMeaning(w)) return false;
+      const used = vtUsedSids(w);
+      return (Array.isArray(w.drills) ? w.drills : []).filter(d => !used.has(vtDrillSid(d))).length < 2;
+    }).slice(0, n || 6);
+  }
+
+  // Câu ví dụ có chứa từ (kể cả dạng chia có quy tắc; cụm từ thì chữ đầu được chia) → câu đục lỗ.
+  function vtCloze(word, en) {
+    const w = String(word || '').trim(), text = String(en || '').replace(/\*\*/g, '');
+    if (!w || !text) return null;
+    const esc = s => s.replace(/[.*+?^$(){}|[\]\\]/g, '\\$&');
+    const parts = w.split(/\s+/), head = parts[0];
+    const stem = head.length > 3 && /e$/i.test(head) ? esc(head.slice(0, -1)) : esc(head);
+    const iy = /[^aeiou]y$/i.test(head) ? '|' + esc(head.slice(0, -1)) + '(?:ies|ied)' : '';
+    const dbl = /[^aeiou][aeiou][bdgklmnprt]$/i.test(head) ? '|' + esc(head + head.slice(-1)) + '(?:ed|ing)' : '';
+    const tail = parts.slice(1).map(x => '\\s+' + esc(x)).join('');
+    const re = new RegExp('(^|[^A-Za-z])((?:' + esc(head) + '(?:s|es|d|ed|ing)?|' + stem + '(?:ing|ed)' + iy + dbl + ')' + tail + ')(?![A-Za-z])', 'gi');
+    const hits = [];
+    let m;
+    while ((m = re.exec(text)) !== null) { hits.push({ i: m.index + m[1].length, t: m[2] }); re.lastIndex = m.index + m[0].length; }
+    if (hits.length !== 1) return null;   // từ lặp hai lần thì chỗ còn lại làm lộ đáp án
+    const h = hits[0];
+    return { s: text.slice(0, h.i) + '____' + text.slice(h.i + h.t.length), ans: h.t };
+  }
+  // Mọi câu đục lỗ có sẵn của một từ: câu luyện AI (có phương án), câu ví dụ, câu người học tự đặt (đã chấm đúng).
+  function vtGaps(w) {
+    const out = [];
+    (Array.isArray(w.drills) ? w.drills : []).forEach(d => {
+      if (d.k === 'gap') out.push({ s: d.s, ans: d.o[d.a], o: d.o, a: d.a, v: d.v, vi: '' });
+    });
+    (Array.isArray(w.examples) ? w.examples : []).forEach(e => {
+      const c = vtCloze(w.word, e && e.en);
+      if (c) out.push({ s: c.s, ans: c.ans, vi: String((e && e.vi) || '') });
+    });
+    const mine = vtCloze(w.word, w.mySent);
+    if (mine) out.push({ s: mine.s, ans: mine.ans, vi: '', mine: true });
+    return out.map(x => Object.assign(x, { sid: vtSid(vtFill(x.s, x.ans)) }));
+  }
+  // Câu chưa hỏi trước; hết câu mới thì lấy câu hỏi lâu nhất, không bao giờ lấy lại câu gần nhất.
+  function vtFresh(list, w, rand, shown) {
+    const h = vtHist(w).map(x => x.s).filter(Boolean);
+    const last = h.length ? h[h.length - 1] : '';
+    const ok = list.filter(x => x.sid !== last && !(shown && shown.has(x.sid)));
+    if (!ok.length) return null;
+    const fresh = ok.filter(x => h.indexOf(x.sid) < 0);
+    if (fresh.length) return fresh[Math.floor(rand() * fresh.length)];
+    return ok.slice().sort((a, b) => h.lastIndexOf(a.sid) - h.lastIndexOf(b.sid))[0];
+  }
+
+  const vtTail = k => { const m = String(k).match(/(ing|ed|ly|tion|sion|ity|ment|ness|[^s]s)$/); return m ? (/^[^s]s$/.test(m[1]) ? 's' : m[1]) : ''; };
+  // Từ dễ nhầm với w, xếp từ dễ nhầm nhất. Bỏ từ cùng nghĩa, từ đồng nghĩa và từ cùng họ (dễ thành hai đáp án đúng).
+  function vtConfusers(w, pool, opt) {
+    const o = opt || {};
+    const key = normalizeText(w && w.word);
+    if (!key) return [];
+    const single = key.indexOf(' ') < 0;
+    const stem = single && key.length > 4 ? fixStem(key) : '';
+    const ban = new Set([key]);
+    [w.synonyms, (w.word_family || []).map(f => f && f.word)].forEach(a => (Array.isArray(a) ? a : []).forEach(x => ban.add(normalizeText(x))));
+    const mates = o.mates || null;
+    const mixed = new Map((Array.isArray(w.mx) ? w.mx : []).map(x => [normalizeText(x && x.w), Number(x && x.n) || 1]));
+    const pos = normPos(w.pos), tech = isTechWord(w), meaning = vtMeaning(w), tail = vtTail(key);
+    const toks = new Set(vtVi(meaning).split(' ').filter(t => t.length >= 2 && !VI_STOP_WORDS.has(t)));
+    const run = includeNew => {
+      const seen = new Set(), out = [];
+      (Array.isArray(pool) ? pool : []).forEach(v => {
+        if (!v || v.id === w.id) return;
+        const m = vtMeaning(v), k = normalizeText(v.word);
+        if (!m || !k || ban.has(k) || seen.has(k) || isTechWord(v) !== tech) return;
+        const mate = !!(mates && mates.has(v.id));
+        if (isNewWord(v) && !mate && !includeNew) return;
+        if (stem && k.indexOf(' ') < 0 && fixStem(k) === stem) return;
+        if (vtSameMeaning(meaning, m)) return;
+        let sc = 0;
+        if (normPos(v.pos) === pos && pos) sc += 0.5;
+        if ((k.indexOf(' ') < 0) === single) sc += 0.4;
+        if (single && k.indexOf(' ') < 0) {
+          if (vtTail(k) === tail) sc += 0.35;   // cùng đuôi (số nhiều, -ing, -ed, -ly…): khỏi loại phương án nhờ ngữ pháp
+          const near = Math.abs(k.length - key.length) <= 3 && (k.slice(0, 2) === key.slice(0, 2) || k.slice(-3) === key.slice(-3) || k[0] === key[0]);
+          if (near) {
+            const sim = 1 - ieltsLev(k, key) / Math.max(k.length, key.length);
+            if (sim >= 0.45) sc += sim * 1.3;
+          }
+          if (key.length >= 5 && k.slice(0, 4) === key.slice(0, 4)) sc += 0.3;
+        }
+        const over = vtVi(m).split(' ').filter(t => toks.has(t)).length;
+        sc += Math.min(2, over) * 0.25;
+        if (v.album && v.album === w.album) sc += 0.2;
+        if (mate) sc += 0.45;
+        if (mixed.has(k)) sc += 0.8 + Math.min(3, mixed.get(k)) * 0.2;
+        seen.add(k);
+        out.push({ id: v.id, word: v.word, meaning: m, pos: v.pos || '', score: sc });
+      });
+      return out;
+    };
+    let list = run(false);
+    if (list.length < 6) list = run(true);
+    const r = typeof o.rand === 'function' ? o.rand : () => 0;
+    return list.map(x => [x, x.score + r() * 0.35]).sort((a, b) => b[1] - a[1]).slice(0, o.n || 9).map(x => x[0]);
+  }
+  function vtWordOpts(w, ctx, answer) {
+    const list = ctx.confusers(w);
+    const key = normalizeText(answer);
+    const three = [];
+    shuffle(list.slice(0, 6), ctx.rand).concat(list.slice(6)).forEach(x => { if (three.length < 3 && normalizeText(x.word) !== key) three.push(x); });
+    if (three.length < 3) return null;
+    const items = shuffle([{ word: answer, meaning: vtMeaning(w), ok: true }].concat(three), ctx.rand);
+    return { options: items.map(x => x.word), answer: items.findIndex(x => x.ok), behind: items.map(x => ({ word: x.word, meaning: x.meaning })) };
+  }
+  function vtMeaningOpts(w, ctx) {
+    const list = ctx.confusers(w);
+    const b = balancedMeaningOptions(vtMeaning(w), [], shuffle(list, ctx.rand).map(x => x.meaning));
+    let ds = b.distractors;
+    if (ds.length < 3) ds = balancedMeaningOptions(vtMeaning(w), w.distractors_vi || [], list.map(x => x.meaning)).distractors;
+    if (!b.correct || ds.length < 3) return null;
+    // Sổ có mục viết hoa đầu, có mục không: đưa về cùng kiểu, không thì chữ hoa chỉ ra đáp án.
+    const low = t => (/^[^\s][^\s]*[A-Z]/.test(t.slice(1)) ? t : t.charAt(0).toLowerCase() + t.slice(1));
+    const items = shuffle([{ t: low(b.correct), ok: true, word: w.word }].concat(ds.map(t => {
+      const src = list.find(x => shortSense(x.meaning) === t);
+      return { t: low(t), word: src ? src.word : '' };
+    })), ctx.rand);
+    return { options: items.map(x => x.t), answer: items.findIndex(x => x.ok), behind: items.map(x => ({ word: x.word, meaning: x.t })) };
+  }
+  const vtTypable = w => { const k = normalizeText(w && w.word); return k.length >= 2 && /^[a-z' ]+$/.test(k) && k.split(' ').length <= 3 && !/[^A-Za-z' -]/.test(String(w.word)); };
+  // Gợi ý khi tự gõ: chữ đầu mỗi từ và số chữ, đủ để không gõ nhầm sang từ đồng nghĩa.
+  function vtHint(answer) {
+    return String(answer || '').trim().split(/\s+/).map(x => x[0] + '_'.repeat(Math.max(0, x.length - 1))).join(' ');
+  }
+  function vtMaskWord(text, word) {
+    const c = String(text || '');
+    const k = String(word || '').trim();
+    if (!c || k.length < 3) return c;
+    const stem = k.indexOf(' ') < 0 && k.length > 5 ? k.slice(0, Math.max(4, k.length - 3)) : k;
+    return c.replace(new RegExp('\\b' + stem.replace(/[.*+?^$(){}|[\]\\]/g, '\\$&') + '[a-z]*', 'gi'), '____');
+  }
+
+  // Dựng một câu dạng `kind` cho từ w; thiếu dữ liệu thì trả null để thử dạng khác.
+  function vtBuild(kind, w, ctx) {
+    const def = VT_KINDS[kind];
+    if (!def || !w || !w.word) return null;
+    const m = vtMeaning(w), r = ctx.rand, shown = ctx.shown;
+    const q = { kind, label: def.label, ask: def.ask, type: 'mcq', wordId: w.id, word: w.word, ipa: w.ipa || '', meaning: m, text: '', mark: '', sub: '', say: '', full: '', vi: '', explain: '', sid: '' };
+    const put = o => (o ? Object.assign(q, o) : null);
+    if (kind === 'sua') {
+      const d = vtFresh((w.drills || []).filter(x => x.k === 'fix').map(x => Object.assign({ sid: vtDrillSid(x) }, x)), w, r, shown);
+      if (!d) return null;
+      const items = shuffle(d.o.map((t, i) => ({ t, ok: i === d.a })), r);
+      return put({ text: d.s, mark: d.b, options: items.map(x => x.t), answer: items.findIndex(x => x.ok), full: d.s.replace(d.b, d.o[d.a]), explain: d.v, sid: d.sid });
+    }
+    if (kind === 'nghego') {
+      if (!vtTypable(w)) return null;
+      return put({ type: 'type', say: w.word, answerText: w.word, explain: m });
+    }
+    if (!m) return null;
+    if (kind === 'nghia') {
+      const g = vtFresh(vtGaps(w), w, r, shown);
+      const o = vtMeaningOpts(w, ctx);
+      if (!o) return null;
+      put(o);
+      return g ? put({ text: vtFill(g.s, g.ans), mark: g.ans, vi: g.vi, sid: g.sid }) : put({ text: w.word, mark: w.word, ask: 'Từ này nghĩa là gì?' });
+    }
+    if (kind === 'nghe') {
+      const o = vtMeaningOpts(w, ctx);
+      return o ? put(Object.assign({ say: w.word }, o)) : null;
+    }
+    if (kind === 'tu') {
+      const o = vtWordOpts(w, ctx, w.word);
+      return o ? put(Object.assign({ text: m, sub: vtMaskWord(w.definition_en, w.word) }, o)) : null;
+    }
+    if (kind === 'go') {
+      if (!vtTypable(w)) return null;
+      return put({ type: 'type', text: m, sub: vtMaskWord(w.definition_en, w.word), hint: vtHint(w.word), answerText: w.word });
+    }
+    if (kind === 'cau') {
+      const base = normalizeText(w.word);
+      const g = vtFresh(vtGaps(w).filter(x => x.o || normalizeText(x.ans) === base), w, r, shown);
+      if (!g) return null;
+      let o;
+      if (g.o) {
+        const items = shuffle(g.o.map((t, i) => ({ t, ok: i === g.a })), r);
+        o = { options: items.map(x => x.t), answer: items.findIndex(x => x.ok), behind: items.map(x => ({ word: x.t, meaning: x.ok ? m : ctx.meaningOf(x.t) })) };
+      } else o = vtWordOpts(w, ctx, g.ans);
+      return o ? put(Object.assign({ text: g.s, full: vtFill(g.s, g.ans), vi: g.vi, explain: g.v || '', sid: g.sid }, o)) : null;
+    }
+    if (kind === 'gocau') {
+      if (!vtTypable(w)) return null;
+      const g = vtFresh(vtGaps(w).filter(x => /^[A-Za-z' -]+$/.test(x.ans)), w, r, shown);
+      if (!g) return null;
+      return put({ type: 'type', text: g.s, sub: m, hint: vtHint(g.ans), answerText: g.ans, full: vtFill(g.s, g.ans), vi: g.vi, explain: g.v || '', sid: g.sid });
+    }
+    if (kind === 'cum') {
+      const base = normalizeText(w.word);
+      const list = (Array.isArray(w.collocations) ? w.collocations : []).map(c => {
+        const z = vtCloze(w.word, c && c.en);
+        return z && normalizeText(z.ans) === base && normalizeText(c.en) !== base ? { s: z.s, ans: z.ans, vi: String((c && c.vi) || ''), sid: vtSid(c.en) } : null;
+      }).filter(Boolean);
+      const g = vtFresh(list, w, r, shown);
+      const o = g && vtWordOpts(w, ctx, g.ans);
+      return o ? put(Object.assign({ text: g.s, sub: g.vi, full: vtFill(g.s, g.ans), vi: g.vi, sid: g.sid }, o)) : null;
+    }
+    if (kind === 'dongnghia') {
+      const key = normalizeText(w.word);
+      const syn = (Array.isArray(w.synonyms) ? w.synonyms : []).filter(s => typeof s === 'string' && normalizeText(s) && !(' ' + normalizeText(s) + ' ').includes(' ' + key + ' ')).map(s => ({ s, sid: vtSid('syn ' + s) }));
+      const g = vtFresh(syn, w, r, shown);
+      const o = g && vtWordOpts(w, ctx, g.s);
+      if (!o) return null;
+      o.behind[o.answer] = { word: g.s, meaning: m };
+      return put(Object.assign({ text: w.word, mark: w.word, sid: g.sid }, o));
+    }
+    if (kind === 'dang') {
+      const f1 = vtFresh((w.drills || []).filter(x => x.k === 'form').map(x => Object.assign({ sid: vtDrillSid(x) }, x)), w, r, shown);
+      if (f1) return put({ type: 'type', ask: 'Gõ dạng đúng của "' + f1.b + '" vào chỗ trống', text: f1.s, hint: '', answerText: f1.r, full: vtFill(f1.s, f1.r), explain: f1.v, sid: f1.sid });
+      const key = normalizeText(w.word);
+      const fam = (Array.isArray(w.word_family) ? w.word_family : []).filter(f => f && f.word && /^[A-Za-z-]+$/.test(f.word) && VT_POS_VI[normPos(f.pos)] && normalizeText(f.word) !== key);
+      const cnt = {};
+      fam.forEach(f => { const p = VT_POS_VI[normPos(f.pos)]; cnt[p] = (cnt[p] || 0) + 1; });
+      const own = VT_POS_VI[normPos(w.pos)] || '';
+      const g = vtFresh(fam.filter(f => { const p = VT_POS_VI[normPos(f.pos)]; return cnt[p] === 1 && p !== own; }).map(f => Object.assign({ sid: vtSid('fam ' + f.word) }, f)), w, r, shown);
+      if (!g || key.indexOf(' ') >= 0) return null;
+      const words = [g.word];
+      shuffle(fam.map(f => f.word).concat([w.word]), r).concat(ctx.confusers(w).map(x => x.word)).forEach(x => { if (words.length < 4 && !words.some(y => normalizeText(y) === normalizeText(x))) words.push(x); });
+      if (words.length < 3) return null;
+      const opts = shuffle(words, r);
+      return put({ ask: 'Chọn ' + VT_POS_VI[normPos(g.pos)] + ' cùng họ với "' + w.word + '"', text: String(g.meaning_vi || ''), options: opts, answer: opts.indexOf(g.word), full: g.word + (g.meaning_vi ? ': ' + g.meaning_vi : ''), sid: g.sid });
+    }
+    return null;
+  }
+
+  // Chấm câu tự gõ. variant: đúng từ nhưng khác dạng chia; near: sai một chữ cái (vẫn tính sai, IELTS sai chính tả là mất điểm).
+  function vtCheck(q, typed) {
+    const t = normalizeText(typed).replace(/ /g, ''), a = normalizeText(q && q.answerText).replace(/ /g, '');
+    if (!t || !a) return { ok: false };
+    if (t === a) return { ok: true };
+    if (q.kind !== 'dang') {
+      const base = normalizeText(q.word).replace(/ /g, '');
+      if (t === base || isRegularForm(t, a)) return { ok: true, variant: true };
+    }
+    return ieltsLev(t, a) === 1 && a.length >= 4 ? { ok: false, near: true } : { ok: false };
+  }
+
+  // Chữ hiện trên màn của một câu (cả phần giải thích sau khi trả lời), để câu kế không bị lộ đáp án.
+  function vtTexts(q, extra) {
+    if (!q) return { en: '', vi: '' };
+    const parts = [q.word, q.meaning, q.text, q.sub, q.full, q.vi, q.explain, q.ask, q.answerText].concat(q.options || [], extra || []).filter(Boolean).join(' . ');
+    return { en: ' ' + normalizeText(parts) + ' ', vi: ' ' + vtVi(parts) + ' ' };
+  }
+  // 2: lộ hẳn (câu gõ mà chữ đáp án vừa hiện, hoặc cả từ và nghĩa vừa hiện cùng lúc); 1: từ đáp án vừa hiện làm phương án; 0: không lộ.
+  function vtLeak(q, prev) {
+    if (!q || !prev || !prev.en) return 0;
+    const has = s => { const k = normalizeText(s); return !!k && prev.en.includes(' ' + k + ' '); };
+    if (q.type === 'type' && (has(q.answerText) || has(q.word))) return 2;
+    const wordSeen = has(q.word);
+    const m = vtVi(shortSense(q.meaning));
+    if (wordSeen && m && prev.vi.includes(' ' + m + ' ')) return 2;
+    return wordSeen || (q.options && (q.kind === 'dang' || q.kind === 'dongnghia') && has(q.options[q.answer])) ? 1 : 0;
+  }
+
+  // ---------------- Lượt luyện trộn: Học từ mới và Hộp 1 dùng chung ----------------
+  // words: mục từ (đã ghép thẻ). opts: { vocab, need (số lần đúng liên tiếp để đạt, mặc định 2), rand, fillers (từ xen khi còn một từ),
+  // shown: { id: [câu đã hiện trên thẻ] }, noAudio }.
+  function vtSession(words, opts) {
+    const o = opts || {};
+    const map = new Map();
+    const items = [];
+    (Array.isArray(words) ? words : []).forEach(w => {
+      if (!w || !w.id || map.has(w.id)) return;
+      map.set(w.id, w);
+      items.push({ id: w.id, need: Math.max(1, Number(o.need) || 2), again: Math.max(0, Number(o.again) || 0), got: [], wrong: 0, asked: 0, last: -99, done: false, failed: false, rescued: false, first: null });
+    });
+    const fillers = [];
+    (Array.isArray(o.fillers) ? o.fillers : []).forEach(w => { if (w && w.id && !map.has(w.id)) { map.set(w.id, w); fillers.push(w.id); } });
+    const shown = {};
+    Object.keys(o.shown || {}).forEach(id => { shown[id] = new Set((o.shown[id] || []).map(vtSid)); });
+    const base = Array.isArray(o.vocab) ? o.vocab : [];
+    const pool = base.map(v => (v && map.has(v.id) ? map.get(v.id) : v)).concat(Array.from(map.values()).filter(w => !base.some(v => v && v.id === w.id)));
+    return { words: map, items, fillers, shown, pool, rand: typeof o.rand === 'function' ? o.rand : Math.random, noAudio: !!o.noAudio, step: 0, prevId: '', prev: { en: '', vi: '' }, lastAsk: {} };
+  }
+  function vtCtx(st, id) {
+    const mates = new Set(st.items.map(x => x.id));
+    return {
+      rand: st.rand,
+      shown: st.shown[id] || null,
+      confusers: w => vtConfusers(w, st.pool, { mates, rand: st.rand }),
+      meaningOf: t => { const k = normalizeText(t); const v = st.pool.find(x => x && normalizeText(x.word) === k && vtMeaning(x)); return v ? vtMeaning(v) : ''; },
+    };
+  }
+  // Chọn dạng cho một từ: khác dạng lần trước (kể cả lần trước ở hôm khác); lần đầu nhận diện, lần chốt thì tự gõ / dạng từ / sửa lỗi.
+  function vtPick(st, id, it, maxLeak, any) {
+    const w = st.words.get(id);
+    if (!w) return null;
+    const ctx = vtCtx(st, id);
+    const last = vtLastKind(w), recent = new Set(vtHist(w).slice(-3).map(x => x.k)), inRun = new Set(it ? it.kinds || [] : []);
+    const wantDeep = it ? (it.need > 1 ? it.got.length >= it.need - 1 : true) : false;
+    const all = Object.keys(VT_KINDS).filter(k => (any || k !== last) && !(st.noAudio && VT_KINDS[k].audio));
+    const rank = k => (!!VT_KINDS[k].deep === wantDeep ? 0 : 4) + (inRun.has(k) ? 2 : 0) + (recent.has(k) ? 1 : 0) + st.rand() * 0.9;
+    const order = all.map(k => [k, rank(k)]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+    for (let i = 0; i < order.length; i++) {
+      const q = vtBuild(order[i], w, ctx);
+      if (q && vtLeak(q, st.prev) <= maxLeak) return q;
+    }
+    return null;
+  }
+  // Câu kế tiếp; null khi mọi từ đã đạt. Còn đúng một từ thì xen một từ khác (đã đạt trong lượt, hoặc fillers) để không hỏi liền hai câu.
+  function vtNext(st) {
+    const open = st.items.filter(x => !x.done);
+    if (!open.length) return null;
+    const cand = open.filter(x => x.id !== st.prevId);
+    const jit = list => list.map(x => [x, x.last + st.rand() * 1.5]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+    const far = jit(cand.filter(x => st.step - x.last >= VT_GAP)), near = jit(cand.filter(x => st.step - x.last < VT_GAP));
+    const spare = st.items.filter(x => x.done && x.id !== st.prevId).map(x => x.id).concat(st.fillers.filter(id => id !== st.prevId))
+      .map(id => [id, (st.lastAsk[id] === undefined ? -99 : st.lastAsk[id]) + st.rand()]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+    const tryItems = (list, leak, any) => { for (let i = 0; i < list.length; i++) { const q = vtPick(st, list[i].id, list[i], leak, any); if (q) return q; } return null; };
+    const trySpare = leak => {
+      for (let i = 0; i < Math.min(spare.length, 6); i++) { const q = vtPick(st, spare[i], null, leak); if (q) { q.filler = true; return q; } }
+      return null;
+    };
+    return tryItems(far, 0) || tryItems(far, 1) || (near.length && near.length < 2 ? trySpare(1) : null) || tryItems(near, 0) || tryItems(near, 1) || trySpare(1)
+      || tryItems(open, 1) || tryItems(open, 2) || tryItems(open, 2, true) || null;   // cuối cùng: từ thiếu dữ liệu, chỉ có một dạng
+  }
+  // Ghi lần hỏi vào mục từ (dạng + mã câu) để lần sau, kể cả hôm khác, không lặp.
+  function vtMark(w, q) {
+    const n = Object.assign({}, w);
+    n.bt = (Array.isArray(w.bt) ? w.bt : []).concat([q.kind + '|' + (q.sid || '')]).slice(-VT_HIST);
+    return n;
+  }
+  // Ghi từ vừa chọn nhầm để lần sau đem ra đối chiếu và làm phương án nhiễu.
+  function vtAddMix(w, wrong) {
+    const x = wrong && String(wrong.word || '').trim();
+    if (!x || normalizeText(x) === normalizeText(w && w.word)) return w;
+    const n = Object.assign({}, w);
+    const list = (Array.isArray(w.mx) ? w.mx : []).map(y => Object.assign({}, y));
+    const cur = list.find(y => normalizeText(y.w) === normalizeText(x));
+    if (cur) cur.n = (Number(cur.n) || 1) + 1; else list.push({ w: x, m: String(wrong.meaning || ''), n: 1 });
+    n.mx = list.sort((a, b) => b.n - a.n).slice(0, 4);
+    return n;
+  }
+  const vtIsLeech = w => (Number(w && w.lapses) || 0) >= VT_LEECH;
+  // Ghi kết quả một câu. picked: phương án đã chọn (câu trắc nghiệm). Trả { passed, failed, rescue, filler, wrong, contrast, word }.
+  // word: mục từ kèm lịch sử dạng bài mới; người gọi chép bt, mx vào sổ.
+  function vtAnswer(st, q, ok, picked) {
+    let w = vtMark(st.words.get(q.wordId) || { id: q.wordId, word: q.word }, q);
+    let contrast = null;
+    if (!ok && Array.isArray(q.behind) && q.behind[picked] && q.behind[picked].word) {
+      contrast = q.behind[picked];
+      if (q.kind !== 'dongnghia') w = vtAddMix(w, contrast);
+    }
+    st.words.set(q.wordId, w);
+    st.lastAsk[q.wordId] = st.step;
+    const out = { passed: false, failed: false, rescue: false, filler: !!q.filler, wrong: 0, contrast, word: w };
+    const it = st.items.find(x => x.id === q.wordId);
+    if (it && !q.filler) {
+      it.last = st.step;
+      it.asked++;
+      it.kinds = (it.kinds || []).concat([q.kind]);
+      if (it.first === null) it.first = !!ok;
+      if (ok) {
+        it.got.push(q.kind);
+        if (it.got.length >= it.need) { it.done = true; out.passed = true; }
+      } else {
+        it.wrong++;
+        it.got = [];
+        it.need = Math.max(it.need, it.again || 0);   // Hộp 1: đúng ngay câu đầu là đạt, đã sai thì phải đúng 2 câu liền
+        if (it.wrong >= VT_MAX_WRONG) { it.done = true; it.failed = true; out.failed = true; }
+        else if (!it.rescued && (it.wrong >= 2 || vtIsLeech(w))) { it.rescued = true; out.rescue = true; }
+      }
+      out.wrong = it.wrong;
+    }
+    st.step++;
+    st.prevId = q.wordId;
+    st.prev = vtTexts(q, contrast ? [contrast.word, contrast.meaning] : []);
+    return out;
+  }
+  // Báo cho lượt luyện biết màn vừa rồi còn hiện thêm chữ gì (màn đối chiếu), để câu kế không trùng đáp án.
+  function vtShown(st, parts) {
+    const t = (Array.isArray(parts) ? parts : [parts]).filter(Boolean).join(' . ');
+    st.prev = { en: st.prev.en + normalizeText(t) + ' ', vi: st.prev.vi + vtVi(t) + ' ' };
+  }
+  function vtProgress(st) {
+    const need = st.items.reduce((s, x) => s + x.need, 0);
+    const got = st.items.reduce((s, x) => s + (x.done ? x.need : x.got.length), 0);
+    return { total: st.items.length, done: st.items.filter(x => x.done).length, pct: need ? Math.round((100 * got) / need) : 100 };
+  }
+  // Màn đổi cách học cho từ sai nhiều: tối đa 2 từ hay nhầm (từng chọn nhầm trước, rồi từ gần mặt chữ), mẹo nhớ, câu tự đặt.
+  function vtRescue(w, pool) {
+    const byKey = k => (Array.isArray(pool) ? pool : []).find(v => v && v.id !== w.id && normalizeText(v.word) === k);
+    const rivals = [];
+    const add = (word, meaning) => {
+      const k = normalizeText(word);
+      if (!k || rivals.length >= 2 || rivals.some(x => normalizeText(x.word) === k)) return;
+      const v = byKey(k);
+      const mean = (v && vtMeaning(v)) || String(meaning || '');
+      if (mean) rivals.push({ word, meaning: mean, ipa: (v && v.ipa) || '', pos: (v && v.pos) || '' });
+    };
+    (Array.isArray(w.mx) ? w.mx : []).forEach(x => add(x.w, x.m));
+    if (rivals.length < 2) vtConfusers(w, pool, { n: 2 }).forEach(x => add(x.word, x.meaning));
+    const ex = (Array.isArray(w.examples) ? w.examples : [])[0];
+    return { word: w.word, ipa: w.ipa || '', meaning: vtMeaning(w), rivals, mnemonic: String(w.mnemonic_vi || ''), explain: String(w.explain_vi || ''), example: ex && ex.en ? ex : null, mySent: String(w.mySent || '') };
+  }
+  // Thẻ học chỉ hiện một phần: câu ví dụ thứ hai trở đi và collocation cuối để dành cho phần luyện, nên câu trong bài tập khác câu trên thẻ.
+  // Phrasal verb giữ đủ ví dụ vì mỗi câu ứng với một nghĩa.
+  function vtHoldout(card, w) {
+    const ex = Array.isArray(card && card.examples) ? card.examples : [];
+    const col = Array.isArray(card && card.collocations) ? card.collocations : [];
+    const pv = w && w.kind === 'pv';
+    const examples = pv ? ex : ex.slice(0, 1), collocations = col.length >= 3 ? col.slice(0, -1) : col;
+    return { examples, collocations, heldEx: ex.length - examples.length, shown: [card && card.guess_sentence].concat(examples.map(e => e.en), collocations.map(c => c.en)).filter(Boolean) };
   }
 
   // ---------------- DSA nộp code: cấu trúc dữ liệu, so sánh sâu, phán quyết & thống kê (mục 6) ----------------
@@ -11405,7 +12394,7 @@
   // Hai tab cùng đánh dấu xong thì là xong
   const MERGE_OR = /^days\/[^/]+\/(full|rerolled|quests\/[^/]+\/(done|rewarded))$/;
   // Lựa chọn hiển thị, số liệu chép từ sheet, chữ mô tả của kế hoạch ngày: khác nhau thì giữ bản của tab đang dùng
-  const MERGE_MINE = /^(days\/|thesisSummary|vocabTab$|vocabScope$|newWordAlbum$|grammarDiff$|ivCfg|imgRecent$)/;
+  const MERGE_MINE = /^(days\/|thesisSummary|vocabKho|vocabTab$|vocabScope$|newWordAlbum$|grammarDiff$|ivCfg|imgRecent$)/;
   const hasIds = a => Array.isArray(a) && a.every(x => isObj(x) && x.id !== undefined && x.id !== null) && new Set(a.map(x => String(x.id))).size === a.length;
   function mergeNode(b, l, r, path) {
     if (sameData(l, r) || sameData(b, r)) return l;
@@ -13582,13 +14571,18 @@
     CEFR_BANDS, lessonLevel, lessonLevelRank,
     // Chỗ export riêng của từng gói việc 22/12 (docs/chia-viec-22-12.md): thêm tên hàm mới ngay dưới dòng của mình để khỏi đụng khi gộp.
     // [tu-vung]
+    BOX1_DAY, BOX1_WORD_MIN, newWordsDetail, NEW_WORD_MIN, REVIEWS_PER_MIN, VOCAB_REST_DAYS, reviewIsLate, vocabReviewCost, vocabUnkRate, vocabKho, vocabPace, vocabWorkload, vocabInBox1, vocabBox1Target, vocabBox1Stats, vocabBox1Queue, vocabBox1Done,
+    VT_KINDS, VT_HIST, VT_GAP, VT_MAX_WRONG, VT_LEECH, VT_CLUSTER, applyLearnCard, vtMerge, vtCardDrills, vtCleanDrills, vtAddDrills, vtDrillSid, vtSid, vtHist, vtNeedDrills, vtSameMeaning, vtCloze, vtGaps, vtConfusers, vtBuild, vtCheck, vtTexts, vtLeak, vtSession, vtCtx, vtNext, vtAnswer, vtShown, vtProgress, vtMark, vtAddMix, vtIsLeech, vtRescue, vtHoldout,
 
     // [kho-de]
     ieltsBankWorkload, ieltsSecQ, ieltsSecs, ieltsSecQOf, ieltsAudioAt, ieltsSegPos, ieltsManifestReads, ieltsScoreText,
 
     // [bai-hoc]
+    skillLessonRecord, skillLessonState, skillLessonReview, lessonWorkload,
 
     // [ke-hoach]
+    PLAN_SECTION_LABEL, planSectionOf, planSections,
+    COVER_RULES, COVER_EPOCH, coverBy, coverShare, coveragePlan, lessonMix, grammarQueue, grammarNewToday, viDay,
 
   };
   root.Core = Core;

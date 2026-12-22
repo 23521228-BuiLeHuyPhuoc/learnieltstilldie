@@ -276,6 +276,78 @@ function validateInterviewReply(out, input) {
   };
 }
 
+// Câu luyện riêng cho từng từ (22/12): điền vào câu, sửa lỗi dùng từ, điền dạng từ. Dùng khi học từ mới (kèm trong thẻ) và khi ôn
+// hộp 1 (task word_drills), để mỗi lần gặp lại một từ là câu khác.
+const DRILL_RULES = `- A "gap" is {"sentence": natural sentence of 9-20 words with the target word (in the right grammatical form) replaced by "____" exactly once, "options": [4 unique English strings in the SAME grammatical form: the target + 3 words a B2 learner really confuses with it (look-alikes, near-synonyms with a different collocation or meaning)], "answer": integer 0-3, "explain_vi": 1 short Vietnamese sentence saying why the target fits and why the closest distractor does not}. The context must make the target the ONLY correct option: never include a distractor that is also acceptable in that sentence. Never repeat the target word elsewhere in the sentence.
+- A "fix" is {"sentence": one sentence of 8-18 words where the target word is used WRONGLY in ONE typical way for Vietnamese learners (wrong preposition, wrong collocation, wrong object pattern, wrong word form or confusion with a similar word) and everything else is correct, "wrong": the exact wrong span of 1-5 words copied character by character from the sentence, "options": [3 unique replacements for that span, exactly one correct, none identical to "wrong"], "answer": integer 0-2, "explain_vi": 1 short Vietnamese sentence with the rule}. Only use a mistake you are sure is wrong in standard English; if there is none, return null.
+- A "form" is {"sentence": natural sentence of 8-18 words with one related word form replaced by "____" exactly once, "base": the target word, "answer": the single-word related form (noun, adjective, adverb or verb from the same family, different from "base", not just -s/-ed/-ing), "explain_vi": 1 short Vietnamese sentence naming the part of speech needed}. Return null when the target is a phrase or has no common related form.`;
+// Chữ đáp án phải là từ đang hỏi hoặc dạng của nó (so 3 chữ đầu của từ đầu tiên), không thì bỏ câu đó.
+function drillFits(word, ans) {
+  const a = Core.normalizeText(word).split(' ')[0] || '', b = Core.normalizeText(ans).split(' ')[0] || '';
+  const n = Math.min(3, a.length, b.length);
+  return n > 0 && a.slice(0, n) === b.slice(0, n);
+}
+function sanitizeDrills(raw, word) {
+  const d = raw && typeof raw === 'object' ? raw : {};
+  const out = [];
+  const gaps = (Array.isArray(d.gaps) ? d.gaps : []).concat(d.gap && typeof d.gap === 'object' ? [d.gap] : []);
+  gaps.forEach(g => {
+    if (!g || !isStr(g.sentence) || !Array.isArray(g.options) || !isInt(g.answer, 0, g.options.length - 1)) return;
+    if (!drillFits(word, g.options[g.answer])) return;
+    if ((' ' + Core.normalizeText(g.sentence) + ' ').includes(' ' + Core.normalizeText(g.options[g.answer]) + ' ')) return;
+    out.push({ k: 'gap', s: g.sentence, o: g.options, a: g.answer, v: isStr(g.explain_vi) ? g.explain_vi : '' });
+  });
+  const f = d.fix;
+  if (f && typeof f === 'object' && isStr(f.sentence) && isStr(f.wrong) && Array.isArray(f.options) && isInt(f.answer, 0, f.options.length - 1)) {
+    out.push({ k: 'fix', s: f.sentence, b: f.wrong, o: f.options, a: f.answer, v: isStr(f.explain_vi) ? f.explain_vi : '' });
+  }
+  const m = d.form;
+  if (m && typeof m === 'object' && isStr(m.sentence) && isStr(m.answer) && drillFits(word, m.answer)) {
+    out.push({ k: 'form', s: m.sentence, b: isStr(m.base) ? m.base : word, r: m.answer, v: isStr(m.explain_vi) ? m.explain_vi : '' });
+  }
+  return Core.vtCleanDrills(out);
+}
+const DRILL_WORDS_MAX = 6;
+function wordDrillsPrompt({ words: wordList }) {
+  const list = arr(wordList).slice(0, DRILL_WORDS_MAX).map(w => {
+    const o = { id: w.id, word: w.word };
+    if (w.pos) o.pos = w.pos;
+    if (w.meaning) o.meaning = w.meaning;
+    if (w.kind) o.kind = w.kind;
+    if (w.pattern) o.pattern = w.pattern;
+    const avoid = arr(w.avoid).filter(isStr).map(s => s.slice(0, 160)).slice(-6);
+    if (avoid.length) o.avoid = avoid;
+    const mixed = arr(w.mixed).filter(isStr).map(s => s.slice(0, 40)).slice(0, 4);
+    if (mixed.length) o.confused_with = mixed;
+    return o;
+  });
+  const hasTech = list.some(o => o.kind === 'tech');
+  return `${HEAD}
+You write vocabulary review exercises for a Vietnamese learner preparing for IELTS Academic. The learner has already studied these words but keeps forgetting them, so every review must use NEW sentences.
+Words: ${JSON.stringify(list)}
+For EACH word return two "gap" items on two different topics, one "fix" and one "form":
+${DRILL_RULES}
+- Use the word in the sense given by "meaning". Sentences: academic or everyday English at B2-C1, original, never copied from published exams or textbooks. Never reuse or lightly edit a sentence listed in "avoid". If "confused_with" is given, use those words among the distractors when they do not fit the sentence.${hasTech ? '\n- Items with "kind":"tech" are software engineering terms: use sentences from technical interviews or software projects, facts correct at intern level.' : ''}
+Return a JSON array, one object per word in the same order: [{"wordId": exact "id", "gaps": [gap, gap], "fix": fix or null, "form": form or null}]`;
+}
+function validateWordDrills(out, input) {
+  const inputWords = arr(input && input.words);
+  const byId = new Map(inputWords.map(w => [String(w.id), w]));
+  const seen = new Set();
+  const items = [];
+  arr(out).forEach(it => {
+    const w = it && typeof it === 'object' && isStr(it.wordId) ? byId.get(it.wordId.trim()) : null;
+    if (!w || seen.has(w.id)) return;
+    const avoid = new Set(arr(w.avoid).filter(isStr).map(Core.vtSid));
+    const drills = sanitizeDrills(it, w.word).filter(d => !avoid.has(Core.vtDrillSid(d)));
+    if (!drills.length) return;
+    seen.add(w.id);
+    items.push({ wordId: w.id, drills });
+  });
+  need(items.length, 'Không có câu luyện hợp lệ');
+  return items;
+}
+
 // Học từ mới (mục 4): dùng chung cho kho soạn sẵn new_word_cards và task chạy ngay word_learn (lô 5 từ).
 function wordLearnPrompt({ words: wordList, etymology }) {
   const list = (Array.isArray(wordList) ? wordList : []).slice(0, 5).map(w => {
@@ -368,6 +440,9 @@ Requirements for EACH word:
 - "synonyms": array of 1-3 English synonyms (strings; may be [] if none).
 - "antonyms": array of 0-3 English antonyms (strings).
 - "check_fill": {"sentence": a NEW natural IELTS Academic sentence (different from "guess_sentence") with the target word (in the right grammatical form) replaced by "____" exactly once, "options": [4 unique English strings: correct form + 3 plausible distractors of same POS], "answer": integer 0-3, "explain_vi": 1 short Vietnamese sentence}.
+- "drills": {"gap": gap, "fix": fix or null, "form": form or null}, three extra exercises the learner does later, each with a NEW sentence (different from "guess_sentence", "examples" and "check_fill"):
+${DRILL_RULES}
+- If an item that is not a phrasal verb has "senses", teach exactly that sense (it is an English Vocabulary Profile guideword), even when the word has a more common basic meaning.
 Return a JSON array of objects matching this schema (one per word).`;
 }
 
@@ -461,6 +536,7 @@ function validateWordLearn(out, input) {
         answer: cf.answer,
         explain_vi: cf.explain_vi.trim(),
       },
+      drills: sanitizeDrills(it.drills, word),   // thiếu hoặc hỏng thì bỏ riêng phần này, thẻ vẫn dùng được
     });
   });
 
@@ -1035,6 +1111,13 @@ Return a JSON object: {"word": string, "ipa": American IPA between slashes, "pho
     etymology: true,
     prompt: wordExplainBatchPrompt,
     validate: validateWordExplainBatch,
+  },
+
+  // Câu luyện mới cho từ đang ôn ở hộp 1 (tối đa 6 từ mỗi lượt).
+  word_drills: {
+    tier: 'fast',
+    prompt: wordDrillsPrompt,
+    validate: validateWordDrills,
   },
 
   word_gloss_batch: {

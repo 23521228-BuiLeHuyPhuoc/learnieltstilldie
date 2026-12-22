@@ -1,0 +1,124 @@
+{ "lessons": [
+{
+ "id": "comma-splice",
+ "topics": ["loi-pho-bien-comma-splice-ghep-lien-tu-sai"],
+ "title": "Nối câu bằng dấu phẩy và dùng thừa liên từ",
+ "lead": "Hai lỗi ngược nhau: thiếu từ nối giữa hai mệnh đề, và dùng hai từ nối cho một quan hệ.",
+ "sections": [
+  { "h": "Dấu phẩy một mình không nối được hai mệnh đề", "blocks": [
+    {"p":"Mỗi bên có chủ ngữ và động từ, đứng riêng thành câu được, thì không nối chỉ bằng dấu phẩy."},
+    {"wrong":[{"wrong":"The test failed, we ran it again.","right":"The test failed, so we ran it again.","why":"Hai mệnh đề, thiếu từ nối."}]},
+    {"p":"Bốn cách sửa:"},
+    {"table":{"head":["Cách","Ví dụ"],"rows":[["dấu chấm","The test failed. We ran it again."],["dấu chấm phẩy","The test failed; we ran it again."],["thêm and, but, so","The test failed, **so** we ran it again."],["đổi một vế thành vế phụ","**When** the test failed, we ran it again."]]}}
+  ] },
+  { "h": "Một quan hệ chỉ cần một từ nối", "blocks": [
+    {"p":"Tiếng Việt nói “mặc dù… nhưng”, “vì… nên”. Tiếng Anh chỉ giữ một bên."},
+    {"wrong":[{"wrong":"Although he was tired, but he finished the race.","right":"Although he was tired, he finished the race.","why":"Có although thì bỏ but."},{"wrong":"Because the road was icy, so we drove slowly.","right":"Because the road was icy, we drove slowly.","why":"Có because thì bỏ so."}]}
+  ] },
+  { "h": "However và therefore là trạng từ", "blocks": [
+    {"p":"Hai từ này không nối được hai mệnh đề bằng dấu phẩy. Trước chúng cần dấu chấm hoặc chấm phẩy."},
+    {"ex":[{"en":"The room was small. **However,** it was clean."},{"en":"The room was small, **but** it was clean.","vi":"Muốn một câu thì dùng but."}]}
+  ] }
+ ],
+ "practice": [
+  {"type":"mcq","q":"Câu nào viết đúng?","options":["The lift was broken, we took the stairs.","The lift was broken, so we took the stairs.","Because the lift was broken, so we took the stairs."],"answer":["The lift was broken, so we took the stairs."],"why":"Câu đầu thiếu từ nối, câu cuối thừa so."},
+  {"type":"fix","q":"Although it was late, but the shops were open.","answer":["Although it was late, the shops were open.","It was late, but the shops were open."],"why":"Giữ một trong hai: although hoặc but."},
+  {"type":"fix","q":"Because she speaks three languages, so she found a job quickly.","answer":["Because she speaks three languages, she found a job quickly.","She speaks three languages, so she found a job quickly."],"why":"Giữ một trong hai: because hoặc so."},
+  {"type":"fix","q":"The museum is closed on Mondays, we went on Tuesday.","answer":["The museum is closed on Mondays, so we went on Tuesday.","The museum is closed on Mondays. We went on Tuesday.","The museum is closed on Mondays; we went on Tuesday.","Because the museum is closed on Mondays, we went on Tuesday.","As the museum is closed on Mondays, we went on Tuesday.","Since the museum is closed on Mondays, we went on Tuesday.","The museum is closed on Mondays, and we went on Tuesday."],"why":"Hai mệnh đề cần dấu chấm, chấm phẩy hoặc một từ nối như so."},
+  {"type":"fix","q":"Electric cars are quiet, however, they are expensive.","answer":["Electric cars are quiet. However, they are expensive.","Electric cars are quiet; however, they are expensive.","Electric cars are quiet, but they are expensive.","Although electric cars are quiet, they are expensive."],"why":"Trước however cần dấu chấm hoặc chấm phẩy, hoặc đổi thành but."},
+  {"type":"mcq","q":"“The rent went up, ___ we moved.” Từ nào điền được sau dấu phẩy?","options":["therefore","so","however"],"answer":["so"],"why":"So là liên từ nên nối được hai mệnh đề."},
+  {"type":"mcq","q":"Câu nào mắc lỗi nối bằng dấu phẩy?","options":["When the rain stopped, we left.","The rain stopped, and we left.","The rain stopped, we left."],"answer":["The rain stopped, we left."],"why":"Hai mệnh đề đứng riêng được mà không có từ nối."},
+  {"type":"mcq","q":"___ the food was cold, we ate it all.","options":["But","Although","However"],"answer":["Although"],"why":"Although mở đầu vế phụ, câu không cần but nữa."}
+ ],
+ "sources": [
+  {"label":"Cambridge Grammar: punctuation","url":"https://dictionary.cambridge.org/grammar/british-grammar/punctuation"},
+  {"label":"Cambridge Grammar: conjunctions","url":"https://dictionary.cambridge.org/grammar/british-grammar/conjunctions"},
+  {"label":"Cambridge Grammar: conjunctions: contrasting","url":"https://dictionary.cambridge.org/grammar/british-grammar/conjunctions-contrasting"}
+ ]
+},
+{
+ "id": "hoa-hop-gioi-tu",
+ "topics": ["loi-hoa-hop-chu-vi-gioi-tu-thong-dung"],
+ "title": "People are, married to, discuss: lỗi số nhiều và giới từ",
+ "lead": "Vài danh từ không có s mà vẫn là số nhiều. Vài động từ, tính từ đi với giới từ khác tiếng Việt, hoặc không cần giới từ.",
+ "level": {"cefr": "B1", "why": "English Grammar Profile: động từ + giới từ (nhiều động từ) ở B1"},
+ "sections": [
+  { "h": "People và police đi với động từ số nhiều", "blocks": [
+    {"p":"**People** là số nhiều của person. **Police** luôn là số nhiều."},
+    {"ex":[{"en":"Many people **are** worried about prices."},{"en":"The police **have** arrested two men."}]},
+    {"wrong":[{"wrong":"People in my town is friendly.","right":"People in my town are friendly.","why":"Town đứng gần động từ, nhưng chủ ngữ là people."}]}
+  ] },
+  { "h": "Discuss không cần about", "blocks": [
+    {"p":"**Discuss** đi thẳng với điều được bàn. Muốn có about thì dùng danh từ: have a discussion **about**."},
+    {"wrong":[{"wrong":"We discussed about the plan.","right":"We discussed the plan.","why":"Bỏ about."}]}
+  ] },
+  { "h": "Tính từ + giới từ", "blocks": [
+    {"p":"Không có quy tắc chung, học theo cặp."},
+    {"table":{"head":["Giới từ","Tính từ","Ví dụ"],"rows":[["**to**","married, similar, allergic, addicted","She is married **to** a doctor."],["**at**","good, bad","He is good **at** drawing."],["**in**","interested, involved","I’m interested **in** history."],["**for**","responsible, famous","Who is responsible **for** this?"],["**of**","afraid, proud","They are proud **of** her."]]}}
+  ] },
+  { "h": "Động từ + giới từ", "blocks": [
+    {"table":{"head":["Giới từ","Động từ"],"rows":[["**on**","depend, concentrate, rely"],["**for**","wait, apply, apologise"],["**to**","listen, refer, respond"],["**in**","believe, specialise, succeed"],["**from**","suffer, protect … from, recover"]]}}
+  ] }
+ ],
+ "practice": [
+  {"type":"mcq","q":"The police ___ looking for a white van.","options":["is","are","has been"],"answer":["are"],"why":"Police luôn là số nhiều."},
+  {"type":"mcq","q":"Some people ___ that taxes are too high.","options":["thinks","is thinking","think"],"answer":["think"],"why":"People là số nhiều nên không thêm s."},
+  {"type":"fix","q":"We need to discuss about the budget.","answer":["We need to discuss the budget.","We need to have a discussion about the budget.","We need to talk about the budget."],"why":"Discuss đi thẳng với tân ngữ."},
+  {"type":"fix","q":"My sister is married with a pilot.","answer":["My sister is married to a pilot."],"why":"Married đi với to."},
+  {"type":"gap","q":"Success depends ___ hard work.","answer":["on","upon"],"why":"Depend on."},
+  {"type":"gap","q":"This building is similar ___ the one in our street.","answer":["to"],"why":"Similar to."},
+  {"type":"fix","q":"People who live near the airport suffers from noise.","answer":["People who live near the airport suffer from noise."],"why":"Chủ ngữ là people, động từ là suffer."},
+  {"type":"mcq","q":"She is responsible ___ training new staff.","options":["of","for","to"],"answer":["for"],"why":"Responsible for."},
+  {"type":"gap","q":"Please listen ___ the instructions carefully.","answer":["to"],"why":"Listen to."}
+ ],
+ "sources": [
+  {"label":"British Council: Group nouns","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/group-nouns"},
+  {"label":"British Council: Count nouns","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/count-nouns"},
+  {"label":"British Council: Adjectives and prepositions","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/adjectives-prepositions"},
+  {"label":"British Council: Verbs and prepositions","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/verbs-prepositions"},
+  {"label":"Cambridge Grammar: word patterns: discuss","url":"https://dictionary.cambridge.org/grammar/british-grammar/word-patterns-discuss"}
+ ]
+},
+{
+ "id": "be-va-chu-ngu",
+ "topics": ["bo-sung-loi-nguoi-viet-dong-tu-chu-ngu"],
+ "title": "Thừa be, thiếu chủ ngữ",
+ "lead": "Câu tiếng Anh cần một chủ ngữ và một động từ chia thì. Dịch sát từng chữ từ tiếng Việt dễ thừa be hoặc bỏ mất chủ ngữ.",
+ "level": {"cefr": "A1", "why": "English Grammar Profile: be + bổ ngữ ở A1"},
+ "sections": [
+  { "h": "Be không đứng trước động từ thường ở dạng nguyên mẫu", "blocks": [
+    {"p":"Sau am, is, are thường là tính từ, danh từ, cụm chỉ nơi chốn, V-ing (đang làm) hoặc V3 (bị động)."},
+    {"table":{"head":["Sau be","Ví dụ"],"rows":[["tính từ, danh từ","I **am tired**. She **is a nurse**."],["cụm chỉ nơi chốn","She **is at home**."],["V-ing","They **are waiting**."],["V3","The road **is closed**."]]}},
+    {"wrong":[{"wrong":"I am agree with this idea.","right":"I agree with this idea.","why":"Agree là động từ thường, tự đứng được."},{"wrong":"She is work in a bank.","right":"She works in a bank.","why":"Bỏ is, chia work."}]}
+  ] },
+  { "h": "Phủ định và câu hỏi: be hay do", "blocks": [
+    {"table":{"head":["Động từ","Phủ định","Câu hỏi"],"rows":[["**be**","She **isn’t** ready.","**Is** she ready?"],["**động từ thường**","She **doesn’t** agree.","**Does** she agree?"]]}}
+  ] },
+  { "h": "Câu nào cũng cần chủ ngữ", "blocks": [
+    {"p":"Trừ câu mệnh lệnh (Sit down). Không có người hay vật cụ thể thì dùng **it** hoặc **there** để giữ chỗ."},
+    {"table":{"head":["Từ","Dùng khi","Ví dụ"],"rows":[["**it**","thời tiết, giờ giấc, nhận xét","**It** is convenient to work from home."],["**there**","nói có cái gì đó tồn tại","**There** are many people in the park."]]}},
+    {"wrong":[{"wrong":"Is very hot today.","right":"It is very hot today.","why":"Thiếu chủ ngữ."},{"wrong":"Have many problems in big cities.","right":"There are many problems in big cities.","why":"“Có” theo nghĩa tồn tại là there is, there are."}]}
+  ] },
+  { "h": "Tự kiểm khi viết", "blocks": [
+    {"p":"Với mỗi câu, chỉ ra chủ ngữ và động từ chia thì. Không chỉ ra được thì câu còn thiếu."}
+  ] }
+ ],
+ "practice": [
+  {"type":"fix","q":"I am agree with the second speaker.","answer":["I agree with the second speaker."],"why":"Bỏ am."},
+  {"type":"fix","q":"Have a lot of traffic in my city.","answer":["There is a lot of traffic in my city.","My city has a lot of traffic.","We have a lot of traffic in my city."],"why":"Nói có cái gì ở đâu thì dùng there is. Traffic không đếm được nên là is."},
+  {"type":"mcq","q":"___ important to sleep well before an exam.","options":["Is","There is","It is"],"answer":["It is"],"why":"Nhận xét: it is + tính từ + to."},
+  {"type":"mcq","q":"My parents ___ live in the countryside.","options":["are","don’t","aren’t"],"answer":["don’t"],"why":"Live là động từ thường nên phủ định bằng don’t."},
+  {"type":"fix","q":"He is not like spicy food.","answer":["He does not like spicy food."],"why":"Like là động từ thường: does not like."},
+  {"type":"gap","q":"___ are three libraries in this district.","answer":["There"],"why":"Nói số lượng tồn tại: there are."},
+  {"type":"fix","q":"Is raining heavily now.","answer":["It is raining heavily now."],"why":"Thời tiết cần chủ ngữ it."},
+  {"type":"mcq","q":"Câu nào viết đúng?","options":["Working from home is save time.","Working from home saves time.","Working from home saving time."],"answer":["Working from home saves time."],"why":"Chủ ngữ là working from home, động từ chia thì là saves."},
+  {"type":"mcq","q":"___ you agree with this opinion?","options":["Are","Is","Do"],"answer":["Do"],"why":"Agree là động từ thường nên câu hỏi dùng do."}
+ ],
+ "sources": [
+  {"label":"British Council: 'it' and 'there' as dummy subjects","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/it-there-dummy-subjects"},
+  {"label":"British Council: Present simple: 'to be'","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/present-simple-be"},
+  {"label":"British Council: Present simple","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/present-simple"},
+  {"label":"British Council: Link verbs","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/link-verbs"}
+ ]
+}
+] }

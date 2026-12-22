@@ -1539,4 +1539,40 @@ t('Đợt 7: AI đọc dạng câu theo đoạn từ trang đề: chỉ nhận m
   assert.throws(() => ty.validate({ found: false }, { skill: 'reading' }));
 });
 
+t('câu luyện từ vựng (22/12): word_learn kèm drills, word_drills lọc câu hỏng, câu cũ và không làm hỏng thẻ', () => {
+  const T = TASKS.word_drills;
+  assert.strictEqual(T.tier, 'fast');
+  const input = { words: [
+    { id: 'w1', word: 'retain', pos: 'verb', meaning: 'giữ lại', avoid: ['Firms retain staff by offering flexible hours.'], mixed: ['obtain'] },
+    { id: 'w2', word: 'cache', kind: 'tech', meaning: 'bộ nhớ đệm' },
+  ] };
+  const p = T.prompt(input);
+  assert.ok(p.includes('"w1"') && p.includes('flexible hours') && p.includes('obtain') && p.includes('software engineering terms'));
+  assert.ok(!T.prompt({ words: [input.words[0]] }).includes('software engineering terms'));
+  assert.ok(T.prompt({ words: Array.from({ length: 9 }, (_, i) => ({ id: 'n' + i, word: 'word' })) }).includes('"n5"'));
+  assert.ok(!T.prompt({ words: Array.from({ length: 9 }, (_, i) => ({ id: 'n' + i, word: 'word' })) }).includes('"n6"'), 'tối đa 6 từ mỗi lượt');
+  const gap = { sentence: 'Many universities struggle to ____ international students after graduation.', options: ['retain', 'obtain', 'contain', 'remain'], answer: 0, explain_vi: 'retain students = giữ chân sinh viên.' };
+  const old = { sentence: 'Firms ____ staff by offering flexible hours.', options: ['retain', 'obtain', 'contain', 'remain'], answer: 0, explain_vi: 'x' };
+  const wrongKey = Object.assign({}, gap, { sentence: 'The soil can ____ water for several weeks in summer.', answer: 2 });
+  const leak = Object.assign({}, gap, { sentence: 'Schools retain teachers and also ____ them with better pay.' });
+  const fix = { sentence: 'The museum retains on its original character despite the changes.', wrong: 'retains on', options: ['retains', 'retains to', 'retains with'], answer: 0, explain_vi: 'retain + tân ngữ trực tiếp.' };
+  const form = { sentence: 'Staff ____ is a serious problem in small hospitals.', base: 'retain', answer: 'retention', explain_vi: 'Cần danh từ.' };
+  const out = T.validate([{ wordId: 'w1', gaps: [gap, old, wrongKey, leak], fix, form }, { wordId: 'w2', gaps: [], fix: null, form: null }, { wordId: 'la', gaps: [gap] }], input);
+  assert.strictEqual(out.length, 1, 'từ không có câu nào dùng được thì bỏ');
+  assert.deepStrictEqual(out[0].drills.map(d => d.k), ['gap', 'fix', 'form'], 'bỏ câu cần tránh, câu sai đáp án, câu lộ đáp án');
+  assert.strictEqual(out[0].drills[2].r, 'retention');
+  assert.throws(() => T.validate([{ wordId: 'w1', gaps: [old] }], input), /câu luyện/);
+  const card = {
+    wordId: 'w1', word: 'retain', ipa: '/rɪˈteɪn/', pos: 'verb', meaning_vi: 'giữ lại, duy trì', definition_en: 'to keep something',
+    guess_sentence: 'The firm offered bonuses to retain experienced engineers.', distractors_vi: ['hủy bỏ hợp đồng', 'phân phối hàng hóa', 'đề xuất ý tưởng'],
+    mnemonic_vi: 're- (lại) + tain (giữ).', etymology_vi: '', word_family: [], collocations: [{ en: 'retain customers', vi: 'giữ chân khách hàng' }],
+    examples: [{ en: 'Good leadership helps retain top talent.', vi: 'Lãnh đạo tốt giúp giữ chân nhân tài.' }], synonyms: [], antonyms: [],
+    check_fill: { sentence: 'We need clear policies to ____ skilled staff.', options: ['retain', 'cancel', 'export', 'borrow'], answer: 0, explain_vi: 'retain staff.' },
+  };
+  assert.ok(TASKS.word_learn.prompt(input).includes('"drills"'));
+  assert.deepStrictEqual(TASKS.word_learn.validate([Object.assign({ drills: { gap, fix, form } }, card)], input)[0].drills.map(d => d.k), ['gap', 'fix', 'form']);
+  assert.deepStrictEqual(TASKS.word_learn.validate([Object.assign({ drills: { gap: 'hỏng', fix: { sentence: 1 } } }, card)], input)[0].drills, [], 'câu luyện hỏng không làm mất thẻ');
+  assert.deepStrictEqual(TASKS.word_learn.validate([card], input)[0].drills, [], 'thẻ kho cũ chưa có drills vẫn nhận');
+});
+
 console.log(pass + ' test prompt đạt');

@@ -1,0 +1,192 @@
+{ "lessons": [
+{
+ "id": "because-because-of",
+ "topics": ["nguyen-nhan-because-vs-because-of"],
+ "title": "Because và because of",
+ "lead": "Cả hai đều nêu lý do. Because đi với một mệnh đề, because of đi với danh từ.",
+ "level": {"cefr": "A2", "why": "British Council xếp ở A1–A2; EGP: because ở A1"},
+ "sections": [
+  { "h": "Nhìn phần đứng sau", "blocks": [
+    {"table":{"head":["Từ nối","Theo sau là","Ví dụ"],"rows":[["**because**","chủ ngữ + động từ","We stayed home because **it rained**."],["**because of**, **due to**","danh từ hoặc cụm danh từ","We stayed home because of **the rain**."]]}}
+  ] },
+  { "h": "Đổi qua lại", "blocks": [
+    {"ex":[{"en":"The flight was cancelled **because the weather was bad**."},{"en":"The flight was cancelled **because of the bad weather**."},{"en":"The flight was cancelled **due to bad weather**.","vi":"Due to nghĩa như because of."}]},
+    {"p":"Bỏ động từ, đưa tính từ ra trước danh từ: the weather was bad → the bad weather."}
+  ] },
+  { "h": "Since và as cũng nêu lý do", "blocks": [
+    {"p":"**Since** và **as** dùng như because, cũng đi với mệnh đề."},
+    {"ex":[{"en":"**Since** you know the area, you should lead the way."}]}
+  ] },
+  { "h": "Lỗi cần tránh", "blocks": [
+    {"wrong":[{"wrong":"Because of it was late, we left.","right":"Because it was late, we left.","why":"It was late có động từ nên dùng because."},{"wrong":"Because rents rose, so many shops closed.","right":"Because rents rose, many shops closed.","why":"Đã có because thì bỏ so."},{"wrong":"Many shops closed because the high rent.","right":"Many shops closed because of the high rent.","why":"The high rent chỉ là cụm danh từ nên cần of."}]}
+  ] }
+ ],
+ "practice": [
+  {"type":"mcq","q":"The match was cancelled ___ the storm.","options":["because","because of","since"],"answer":["because of"],"why":"The storm là danh từ."},
+  {"type":"mcq","q":"The match was cancelled ___ there was a storm.","options":["because of","due to","because"],"answer":["because"],"why":"There was a storm là mệnh đề."},
+  {"type":"mcq","q":"Sales fell ___ a lack of demand.","options":["due to","because","as"],"answer":["due to"],"why":"A lack of demand là cụm danh từ."},
+  {"type":"fix","q":"She missed the class because of she was ill.","answer":["She missed the class because she was ill.","She missed the class as she was ill.","She missed the class since she was ill.","She missed the class because of her illness.","She missed the class because of illness."],"why":"She was ill có động từ nên bỏ of."},
+  {"type":"fix","q":"The road is closed because the repair work.","answer":["The road is closed because of the repair work.","The road is closed due to the repair work.","The road is closed because of repair work.","The road is closed due to repair work."],"why":"The repair work là danh từ nên cần because of."},
+  {"type":"mcq","q":"Câu nào cùng nghĩa với “We were late because the traffic was heavy”?","options":["We were late because of the heavy traffic.","We were late because heavy traffic.","We were late because of the traffic was heavy."],"answer":["We were late because of the heavy traffic."],"why":"Đổi mệnh đề thành cụm danh từ rồi dùng because of."},
+  {"type":"mcq","q":"___ the museum is free today, there is a long queue.","options":["Because of","Due to","Since"],"answer":["Since"],"why":"The museum is free là mệnh đề, chỉ since đi được."},
+  {"type":"gap","q":"He couldn’t sleep because ___ the noise.","answer":["of"],"why":"The noise là danh từ: because of."}
+ ],
+ "sources": [
+  {"label":"Cambridge Grammar: because or because of?","url":"https://dictionary.cambridge.org/grammar/british-grammar/word-patterns-because-or-because-of"},
+  {"label":"Cambridge Grammar: as, because or since?","url":"https://dictionary.cambridge.org/grammar/british-grammar/as-because-or-since"},
+  {"label":"Cambridge Grammar: conjunctions","url":"https://dictionary.cambridge.org/grammar/british-grammar/conjunctions"},
+  {"label":"British Council Teens: Conjunctions","url":"https://learnenglishteens.britishcouncil.org/grammar/a1-a2-grammar/conjunctions-or-so-because-although"}
+ ]
+},
+{
+ "id": "although-despite",
+ "topics": ["nhuong-bo-although-vs-despite"],
+ "title": "Although, even though, despite, in spite of",
+ "lead": "Bốn từ nối cùng nói “mặc dù”. Although và even though đi với mệnh đề, despite và in spite of đi với danh từ hoặc V-ing.",
+ "level": {"cefr": "B2", "why": "English Grammar Profile: despite the fact that ở B2; although ở B1"},
+ "sections": [
+  { "h": "Nhìn phần đứng sau", "blocks": [
+    {"table":{"head":["Từ nối","Theo sau là","Ví dụ"],"rows":[["**although, even though**","chủ ngữ + động từ","Although **it was raining**, we went out."],["**despite, in spite of**","danh từ, đại từ hoặc V-ing","Despite **the rain**, we went out."]]}}
+  ] },
+  { "h": "Khác nhau chút ít", "blocks": [
+    {"list":["**Even though** mạnh hơn although một chút.","**Though** dùng như although. Khi nói, though còn đứng được ở cuối câu: “It was cold. I enjoyed it, **though**.”","**Despite** và **in spite of** nghĩa như nhau. Despite không có of."]}
+  ] },
+  { "h": "Muốn dùng despite với mệnh đề", "blocks": [
+    {"p":"Thêm **the fact that**, hoặc đổi sang V-ing khi hai vế cùng chủ ngữ."},
+    {"ex":[{"en":"Despite **the fact that he was ill**, he went to work."},{"en":"Despite **being** ill, he went to work."}]}
+  ] },
+  { "h": "Lỗi cần tránh", "blocks": [
+    {"wrong":[{"wrong":"Although she was tired, but she kept working.","right":"Although she was tired, she kept working.","why":"Đã có although thì bỏ but."},{"wrong":"Despite of the cost, they bought it.","right":"Despite the cost, they bought it.","why":"Chỉ in spite mới có of."},{"wrong":"Despite it was late, he called me.","right":"Although it was late, he called me.","why":"It was late là mệnh đề nên dùng although."}]}
+  ] }
+ ],
+ "practice": [
+  {"type":"mcq","q":"___ the high price, the tickets sold out in an hour.","options":["Although","Despite","Even though"],"answer":["Despite"],"why":"The high price là danh từ."},
+  {"type":"mcq","q":"___ the tickets were expensive, they sold out in an hour.","options":["Despite","In spite of","Although"],"answer":["Although"],"why":"The tickets were expensive là mệnh đề."},
+  {"type":"gap","q":"Despite ___ (have) no experience, she got the job.","answer":["having"],"why":"Sau despite, động từ ở dạng V-ing."},
+  {"type":"fix","q":"Although the city is noisy, but I love living here.","answer":["Although the city is noisy, I love living here.","The city is noisy, but I love living here."],"why":"Giữ một trong hai: although hoặc but."},
+  {"type":"fix","q":"Despite of the delay, we arrived on time.","answer":["Despite the delay, we arrived on time.","In spite of the delay, we arrived on time."],"why":"Despite không có of."},
+  {"type":"gap","q":"In spite ___ the noise, the baby slept well.","answer":["of"],"why":"In spite luôn có of."},
+  {"type":"fix","q":"Despite he studied hard, he failed the test.","answer":["Although he studied hard, he failed the test.","Even though he studied hard, he failed the test.","Though he studied hard, he failed the test.","Despite studying hard, he failed the test.","In spite of studying hard, he failed the test.","Despite the fact that he studied hard, he failed the test.","Despite having studied hard, he failed the test.","In spite of having studied hard, he failed the test.","In spite of the fact that he studied hard, he failed the test.","He studied hard, but he failed the test.","He studied hard but failed the test."],"why":"He studied hard là mệnh đề nên dùng although, hoặc đổi thành studying."},
+  {"type":"mcq","q":"Despite ___ the plan is risky, the board approved it.","options":["of","the fact that","although"],"answer":["the fact that"],"why":"Despite + the fact that + mệnh đề."},
+  {"type":"mcq","q":"The hotel was small. The staff were lovely, ___.","options":["although","despite","though"],"answer":["though"],"why":"Khi nói, chỉ though đứng được ở cuối câu."}
+ ],
+ "sources": [
+  {"label":"British Council: Contrasting ideas: 'although', 'despite' and others","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/contrasting-ideas-although-despite-others"},
+  {"label":"British Council: Contrasting ideas","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/c1/contrasting-ideas"},
+  {"label":"Cambridge Grammar: conjunctions: contrasting","url":"https://dictionary.cambridge.org/grammar/british-grammar/conjunctions-contrasting"}
+ ]
+},
+{
+ "id": "muc-dich",
+ "topics": ["muc-dich-to-v-vs-so-that"],
+ "title": "Nói mục đích: to, in order to, so that",
+ "lead": "Cùng một người làm cả hai việc thì dùng to + động từ. Cần nêu chủ ngữ thứ hai thì dùng so that + mệnh đề.",
+ "level": {"cefr": "B1", "why": "English Grammar Profile: so that ở B1; to chỉ mục đích ở A2"},
+ "sections": [
+  { "h": "To, in order to, so as to + động từ", "blocks": [
+    {"ex":[{"en":"I left early **to avoid** the traffic.","vi":"Tui đi sớm, tui tránh kẹt xe: cùng một người."},{"en":"The city widened the road **in order to reduce** delays."},{"en":"She spoke slowly **so as to be** understood."}]},
+    {"p":"Ba cách cùng nghĩa, **to** là cách ngắn nhất."}
+  ] },
+  { "h": "Phủ định", "blocks": [
+    {"p":"Dùng **in order not to** hoặc **so as not to**."},
+    {"ex":[{"en":"We whispered **so as not to wake** the baby."},{"en":"He took notes **in order not to forget**."}]}
+  ] },
+  { "h": "So that + chủ ngữ + động từ", "blocks": [
+    {"p":"Sau **so that** thường có can, could, will, would."},
+    {"ex":[{"en":"I’ll write it down **so that** you **can** remember it.","vi":"Tui viết, bạn nhớ: hai người khác nhau."},{"en":"They built a ramp **so that** wheelchair users **could** enter easily."}]}
+  ] },
+  { "h": "Lỗi cần tránh", "blocks": [
+    {"wrong":[{"wrong":"I study English for get a better job.","right":"I study English to get a better job.","why":"Nói mục đích bằng động từ thì dùng to, không dùng for."},{"wrong":"She left early so that to catch the bus.","right":"She left early so that she could catch the bus.","why":"Sau so that là mệnh đề, không phải to."}]}
+  ] }
+ ],
+ "practice": [
+  {"type":"gap","q":"He went to the bank ___ (get) some cash.","answer":["to get","in order to get","so as to get"],"why":"Mục đích, cùng chủ ngữ: to + động từ."},
+  {"type":"mcq","q":"Speak louder ___ everyone can hear you.","options":["in order to","so that","so as to"],"answer":["so that"],"why":"Everyone can hear là mệnh đề."},
+  {"type":"mcq","q":"They closed the window ___ the noise.","options":["for reduce","so that reduce","to reduce"],"answer":["to reduce"],"why":"To + động từ nguyên mẫu."},
+  {"type":"fix","q":"I turned off my phone so as to not disturb the class.","answer":["I turned off my phone so as not to disturb the class.","I turned off my phone in order not to disturb the class.","I turned off my phone so that I would not disturb the class."],"why":"Not đứng trước to: so as not to."},
+  {"type":"fix","q":"The museum opens late on Fridays so that attract young people.","answer":["The museum opens late on Fridays to attract young people.","The museum opens late on Fridays in order to attract young people.","The museum opens late on Fridays so as to attract young people.","The museum opens late on Fridays so that it can attract young people."],"why":"Sau so that phải có chủ ngữ và động từ. Gọn hơn thì dùng to."},
+  {"type":"mcq","q":"She gave me a map so that I ___ get lost.","options":["not","wouldn’t","don’t to"],"answer":["wouldn’t"],"why":"So that + chủ ngữ + would not + động từ."},
+  {"type":"mcq","q":"We took a taxi ___ miss the train.","options":["in order not to","not in order to","so that not"],"answer":["in order not to"],"why":"Mục đích phủ định: in order not to + động từ."},
+  {"type":"fix","q":"Many people move to cities for find work.","answer":["Many people move to cities to find work.","Many people move to cities in order to find work.","Many people move to cities so as to find work."],"why":"Đổi for thành to."}
+ ],
+ "sources": [
+  {"label":"British Council: Infinitives","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/infinitives"},
+  {"label":"British Council: Infinitive of purpose","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/infinitive-purpose"},
+  {"label":"Cambridge Grammar: so that or in order that?","url":"https://dictionary.cambridge.org/grammar/british-grammar/so-that-or-in-order-that"}
+ ]
+},
+{
+ "id": "so-such",
+ "topics": ["cau-truc-so-that-such-that"],
+ "title": "So… that và such… that",
+ "lead": "Cả hai nghĩa là “đến nỗi”. So đi với tính từ hoặc trạng từ, such đi với cụm có danh từ.",
+ "level": {"cefr": "B1", "why": "English Grammar Profile: so … that và such a ở B1"},
+ "sections": [
+  { "h": "Công thức", "blocks": [
+    {"table":{"head":["Mẫu","Ví dụ"],"rows":[["**so** + tính từ / trạng từ + that","The test was **so difficult that** many failed."],["**such** + a/an + tính từ + danh từ + that","It was **such a difficult test that** many failed."],["**such** + tính từ + danh từ số nhiều / không đếm được + that","They were **such noisy neighbours that** we moved."],["**so** + much / many / little / few + danh từ + that","There were **so many people that** we couldn’t get in."]]}}
+  ] },
+  { "h": "Chọn so hay such", "blocks": [
+    {"p":"Tìm danh từ ngay sau tính từ. Có danh từ thì dùng **such**, không có thì dùng **so**. Riêng much, many, little, few thì dùng **so** dù có danh từ."}
+  ] },
+  { "h": "Không có that cũng được", "blocks": [
+    {"p":"Dùng để nhấn mạnh, không nêu kết quả:"},
+    {"ex":[{"en":"This soup is **so** good!"},{"en":"She has **such** beautiful handwriting!"}]}
+  ] },
+  { "h": "Lỗi cần tránh", "blocks": [
+    {"wrong":[{"wrong":"It was so good film that I watched it twice.","right":"It was such a good film that I watched it twice.","why":"Có danh từ film nên dùng such a."},{"wrong":"He has such many books that he needs a new shelf.","right":"He has so many books that he needs a new shelf.","why":"Trước many dùng so."}]}
+  ] }
+ ],
+ "practice": [
+  {"type":"mcq","q":"The coffee was ___ hot that I couldn’t drink it.","options":["such","so","such a"],"answer":["so"],"why":"Hot là tính từ, sau nó không có danh từ."},
+  {"type":"mcq","q":"It was ___ boring lecture that two people fell asleep.","options":["so","such","such a"],"answer":["such a"],"why":"Có danh từ lecture số ít."},
+  {"type":"mcq","q":"We had ___ bad weather that the ferry was cancelled.","options":["such","such a","so"],"answer":["such"],"why":"Weather không đếm được nên không có a."},
+  {"type":"mcq","q":"There was ___ traffic that we walked instead.","options":["such many","so much","so many"],"answer":["so much"],"why":"Traffic không đếm được: so much."},
+  {"type":"fix","q":"She speaks such quickly that I can’t follow her.","answer":["She speaks so quickly that I can’t follow her."],"why":"Quickly là trạng từ nên dùng so."},
+  {"type":"fix","q":"They are so friendly people that everyone likes them.","answer":["They are such friendly people that everyone likes them.","They are so friendly that everyone likes them."],"why":"Có danh từ people nên dùng such."},
+  {"type":"gap","q":"He made so ___ mistakes that he had to start again.","answer":["many"],"why":"Mistakes đếm được số nhiều: so many."},
+  {"type":"gap","q":"It was such ___ honest answer that nobody was angry.","answer":["an"],"why":"Answer số ít, honest đọc bắt đầu bằng nguyên âm: such an."}
+ ],
+ "sources": [
+  {"label":"British Council: Intensifiers: 'so' and 'such'","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/intensifiers-so-such"}
+ ]
+},
+{
+ "id": "noi-y-bai-luan",
+ "topics": ["bo-sung-lien-ket-y-bai-luan"],
+ "title": "Nối ý trong bài luận: because, so, therefore, however",
+ "lead": "Có hai loại từ nối. Một loại nối hai mệnh đề trong cùng một câu. Loại kia đứng ở câu sau và cần dấu chấm hoặc chấm phẩy trước nó.",
+ "level": {"cefr": "B1", "why": "English Grammar Profile: therefore, furthermore, otherwise để nối ý ở B1; however, so ở A2"},
+ "sections": [
+  { "h": "Hai loại từ nối", "blocks": [
+    {"table":{"head":["Loại","Từ","Cách viết"],"rows":[["**nối trong một câu**","and, but, so, because, although","Rents are high, **so** many people share flats."],["**nối hai câu**","however, therefore, as a result, moreover, in addition","Rents are high. **Therefore,** many people share flats."]]}}
+  ] },
+  { "h": "Dấu câu với however, therefore", "blocks": [
+    {"p":"Trước chúng là dấu chấm hoặc dấu chấm phẩy. Sau chúng có dấu phẩy."},
+    {"ex":[{"en":"Remote work saves time. **However,** it can be lonely."},{"en":"Remote work saves time; **however,** it can be lonely."}]},
+    {"wrong":[{"wrong":"Remote work saves time, however, it can be lonely.","right":"Remote work saves time. However, it can be lonely.","why":"However không nối được hai mệnh đề chỉ bằng dấu phẩy. Muốn viết một câu thì dùng but."}]}
+  ] },
+  { "h": "Chọn từ theo ý", "blocks": [
+    {"table":{"head":["Ý","Từ nối"],"rows":[["thêm ý","moreover, in addition"],["kết quả","so, therefore, as a result"],["trái ngược","but, however, although"],["lý do","because, since"],["kết bài","in conclusion"]]}}
+  ] },
+  { "h": "Dùng vừa đủ", "blocks": [
+    {"p":"Bài viết còn nối ý bằng đại từ (it, they, this) và mệnh đề quan hệ, không phải câu nào cũng cần một từ nối ở đầu. Tiêu chí chấm của IELTS xem từ nối có linh hoạt và hợp ý hay không."}
+  ] }
+ ],
+ "practice": [
+  {"type":"mcq","q":"The budget is limited. ___, we should fix the most urgent problems first.","options":["However","Therefore","Moreover"],"answer":["Therefore"],"why":"Câu sau là kết quả của câu trước."},
+  {"type":"mcq","q":"Online courses are cheap. ___, many students never finish them.","options":["As a result","In addition","However"],"answer":["However"],"why":"Hai ý trái ngược."},
+  {"type":"mcq","q":"Cycling is good for your health. ___, it does not pollute the air.","options":["In addition","However","Therefore"],"answer":["In addition"],"why":"Thêm một lợi ích nữa."},
+  {"type":"fix","q":"The bus was full, therefore, we walked.","answer":["The bus was full. Therefore, we walked.","The bus was full; therefore, we walked.","The bus was full, so we walked.","The bus was full. Therefore we walked.","The bus was full; therefore we walked.","Because the bus was full, we walked.","As the bus was full, we walked.","Since the bus was full, we walked."],"why":"Trước therefore cần dấu chấm hoặc chấm phẩy, hoặc đổi thành so."},
+  {"type":"fix","q":"Tourism creates jobs, however, it raises prices.","answer":["Tourism creates jobs. However, it raises prices.","Tourism creates jobs; however, it raises prices.","Tourism creates jobs, but it raises prices.","Although tourism creates jobs, it raises prices.","Though tourism creates jobs, it raises prices."],"why":"However không nối hai mệnh đề bằng dấu phẩy."},
+  {"type":"mcq","q":"Chọn từ nối được hai mệnh đề trong một câu: “The town is small, ___ it has three theatres.”","options":["however","but","moreover"],"answer":["but"],"why":"Chỉ but nối được hai mệnh đề sau dấu phẩy."},
+  {"type":"mcq","q":"Few buses run at night. ___, many workers have to drive.","options":["As a result","Although","Because"],"answer":["As a result"],"why":"Kết quả, đứng đầu câu mới. Although và because không đứng một mình như vậy."},
+  {"type":"mcq","q":"Câu nào viết đúng?","options":["Because of prices rose, people spent less.","Prices rose, therefore people spent less money, they saved more.","Prices rose, so people spent less."],"answer":["Prices rose, so people spent less."],"why":"So nối hai mệnh đề, có dấu phẩy phía trước."}
+ ],
+ "sources": [
+  {"label":"ielts.org: tài liệu luyện Writing","url":"https://ielts.org/take-a-test/preparation-resources/writing-test-resources"},
+  {"label":"Cambridge Grammar: conjunctions: contrasting (but và however)","url":"https://dictionary.cambridge.org/grammar/british-grammar/conjunctions-contrasting"},
+  {"label":"Cambridge Grammar: punctuation","url":"https://dictionary.cambridge.org/grammar/british-grammar/punctuation"},
+  {"label":"British Council Teens: Conjunctions","url":"https://learnenglishteens.britishcouncil.org/grammar/a1-a2-grammar/conjunctions-or-so-because-although"}
+ ]
+}
+] }

@@ -1,0 +1,1569 @@
+{
+ "lessons": [
+  {
+   "id": "quan-he-xac-dinh",
+   "topics": [
+    "menh-de-quan-he-xac-dinh-defining"
+   ],
+   "title": "Who, which, that: nói rõ đang nhắc tới ai, cái nào",
+   "lead": "Học xong bài này bạn ghép được hai câu ngắn thành một câu, và biết khi nào bỏ được **that**.",
+   "level": {"cefr": "B1", "why": "English Grammar Profile: mệnh đề quan hệ với where, that chỉ người ở B1; who, which ở A2, whose ở B2"},
+   "sections": [
+    {
+     "h": "Ý chính",
+     "blocks": [
+      {
+       "p": "Mệnh đề này cho biết đang nói tới người nào, vật nào. Bỏ nó đi thì người nghe không biết là ai, là cái gì. Không dùng dấu phẩy."
+      },
+      {
+       "table": {
+        "head": [
+         "Từ",
+         "Dùng cho",
+         "Ví dụ"
+        ],
+        "rows": [
+         [
+          "**who / that**",
+          "người",
+          "The woman **who** lives next door is a pilot."
+         ],
+         [
+          "**which / that**",
+          "vật",
+          "The app **that** I use is free."
+         ],
+         [
+          "**whose**",
+          "của ai",
+          "I know a boy **whose** father is a chef."
+         ],
+         [
+          "**where**",
+          "nơi chốn",
+          "That’s the café **where** we met."
+         ],
+         [
+          "**when**",
+          "thời gian",
+          "I remember the day **when** we moved."
+         ]
+        ]
+       }
+      },
+      {
+       "p": "**That** hay gặp hơn và thân mật hơn who, which một chút."
+      }
+     ]
+    },
+    {
+     "h": "Khi nào bỏ được who, which, that",
+     "blocks": [
+      {
+       "p": "Nhìn từ ngay sau nó. Là chủ ngữ mới thì bỏ được. Là động từ thì phải giữ."
+      },
+      {
+       "ex": [
+        {
+         "en": "The film (that) **we saw** was long.",
+         "vi": "Sau that là we: bỏ được."
+        },
+        {
+         "en": "The film that **won** was long.",
+         "vi": "Sau that là động từ: phải giữ."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỗi hay gặp",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "The man who I met him was kind.",
+         "right": "The man who I met was kind.",
+         "why": "Who đã thay cho him nên bỏ him."
+        },
+        {
+         "wrong": "I have a friend lives in Japan.",
+         "right": "I have a friend who lives in Japan.",
+         "why": "Sau chỗ thiếu là động từ nên không bỏ who được."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "The woman ___ lives next door is a pilot.",
+     "options": [
+      "which",
+      "whose",
+      "who"
+     ],
+     "answer": [
+      "who"
+     ],
+     "why": "Woman là người."
+    },
+    {
+     "type": "mcq",
+     "q": "This is the app ___ helps me learn new words.",
+     "options": [
+      "that",
+      "who",
+      "where"
+     ],
+     "answer": [
+      "that"
+     ],
+     "why": "App là vật: that hoặc which."
+    },
+    {
+     "type": "mcq",
+     "q": "I know a student ___ mother runs a hotel.",
+     "options": [
+      "who",
+      "whose",
+      "that"
+     ],
+     "answer": [
+      "whose"
+     ],
+     "why": "Mẹ của bạn sinh viên đó: whose."
+    },
+    {
+     "type": "mcq",
+     "q": "That’s the café ___ we first met.",
+     "options": [
+      "which",
+      "who",
+      "where"
+     ],
+     "answer": [
+      "where"
+     ],
+     "why": "Gặp nhau ở quán đó: where."
+    },
+    {
+     "type": "mcq",
+     "q": "Câu nào bỏ “that” đi vẫn đúng?",
+     "options": [
+      "The film that we saw is French.",
+      "The film that won the prize is French.",
+      "The man that called is my uncle."
+     ],
+     "answer": [
+      "The film that we saw is French."
+     ],
+     "why": "Sau that là chủ ngữ we nên bỏ được. Hai câu kia sau that là động từ."
+    },
+    {
+     "type": "fix",
+     "q": "The bag that I bought it is too small.",
+     "answer": [
+      "The bag that I bought is too small.",
+      "The bag I bought is too small.",
+      "The bag which I bought is too small."
+     ],
+     "why": "That đã thay cho the bag nên bỏ it."
+    },
+    {
+     "type": "fix",
+     "q": "The people which work here are friendly.",
+     "answer": [
+      "The people who work here are friendly.",
+      "The people that work here are friendly.",
+      "The people working here are friendly."
+     ],
+     "why": "People là người: who hoặc that."
+    },
+    {
+     "type": "fix",
+     "q": "I have a cousin works in Osaka.",
+     "answer": [
+      "I have a cousin who works in Osaka.",
+      "I have a cousin that works in Osaka.",
+      "I have a cousin working in Osaka.",
+      "My cousin works in Osaka."
+     ],
+     "why": "Sau cousin là động từ nên phải có who hoặc that."
+    }
+   ],
+   "sources": [
+    {
+     "label": "British Council LearnEnglish, Defining relative clauses",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/relative-clauses-defining-relative-clauses"
+    },
+    {
+     "label": "British Council LearnEnglish, Relative pronouns and relative clauses",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/relative-pronouns-relative-clauses"
+    }
+   ]
+  },
+  {
+   "id": "quan-he-khong-xac-dinh",
+   "topics": [
+    "menh-de-quan-he-khong-xac-dinh-non-defining"
+   ],
+   "title": "Mệnh đề thêm thông tin, có dấu phẩy",
+   "lead": "**My father, who is 60, still plays football.** Phần giữa hai dấu phẩy bỏ đi thì câu vẫn rõ.",
+   "level": {"cefr": "B1", "why": "English Grammar Profile: mệnh đề không xác định với who làm tân ngữ ở B1; who, which làm chủ ngữ ở A2, whose ở B2"},
+   "sections": [
+    {
+     "h": "Ý chính",
+     "blocks": [
+      {
+       "p": "Người nghe đã biết đang nói tới ai, cái gì. Mệnh đề này chỉ thêm thông tin, nên nằm giữa hai dấu phẩy."
+      },
+      {
+       "table": {
+        "head": [
+         "Nói rõ là ai",
+         "Thêm thông tin"
+        ],
+        "rows": [
+         [
+          "The man **who lives upstairs** is noisy. | không dấu phẩy",
+          "My uncle, **who lives upstairs**, is noisy. | có dấu phẩy"
+         ],
+         [
+          "dùng được **that**",
+          "không dùng **that**"
+         ],
+         [
+          "có khi bỏ được who, which",
+          "không bỏ được"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Which nói về cả câu",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "The bus was late, **which** made us miss the film.",
+         "vi": "Which là cả chuyện xe buýt tới trễ."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "All of whom, most of which",
+     "blocks": [
+      {
+       "p": "Từ chỉ số lượng đi với **of whom** cho người, **of which** cho vật."
+      },
+      {
+       "ex": [
+        {
+         "en": "She has three brothers, **all of whom** are engineers."
+        },
+        {
+         "en": "He owns 200 books, **most of which** are in French."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỗi hay gặp",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "My laptop, that I bought last year, is slow.",
+         "right": "My laptop, which I bought last year, is slow.",
+         "why": "Sau dấu phẩy không dùng that."
+        },
+        {
+         "wrong": "Hue, where is in central Vietnam, is quiet.",
+         "right": "Hue, which is in central Vietnam, is quiet.",
+         "why": "Which làm chủ ngữ của is. Where thì phải có chủ ngữ khác theo sau."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "My grandfather, ___ is 80, still rides a bike.",
+     "options": [
+      "that",
+      "who",
+      "which"
+     ],
+     "answer": [
+      "who"
+     ],
+     "why": "Nói về người, và sau dấu phẩy không dùng that."
+    },
+    {
+     "type": "mcq",
+     "q": "Hue, ___ was once the capital, attracts many visitors.",
+     "options": [
+      "which",
+      "that",
+      "where"
+     ],
+     "answer": [
+      "which"
+     ],
+     "why": "Hue là chủ ngữ của was. Sau dấu phẩy không dùng that."
+    },
+    {
+     "type": "mcq",
+     "q": "It rained all day, ___ ruined our picnic.",
+     "options": [
+      "that",
+      "what",
+      "which"
+     ],
+     "answer": [
+      "which"
+     ],
+     "why": "Which thay cho cả chuyện mưa suốt ngày."
+    },
+    {
+     "type": "mcq",
+     "q": "She has four cousins, all of ___ live abroad.",
+     "options": [
+      "whom",
+      "who",
+      "them"
+     ],
+     "answer": [
+      "whom"
+     ],
+     "why": "Sau of dùng whom. Dùng them thì thành hai câu độc lập chỉ nối bằng dấu phẩy."
+    },
+    {
+     "type": "mcq",
+     "q": "My teacher, ___ car broke down, came late.",
+     "options": [
+      "who",
+      "whose",
+      "which"
+     ],
+     "answer": [
+      "whose"
+     ],
+     "why": "Xe của thầy cô: whose."
+    },
+    {
+     "type": "mcq",
+     "q": "“My sister, who lives in Hue, is a nurse.” Phần “who lives in Hue” cho biết gì?",
+     "options": [
+      "Cần có nó mới biết là người chị nào",
+      "Người chị đã rời Huế",
+      "Chỉ là thông tin thêm"
+     ],
+     "answer": [
+      "Chỉ là thông tin thêm"
+     ],
+     "why": "Nằm giữa hai dấu phẩy nên bỏ đi câu vẫn rõ."
+    },
+    {
+     "type": "fix",
+     "q": "Our flat, that we rent, has two rooms.",
+     "answer": [
+      "Our flat, which we rent, has two rooms."
+     ],
+     "why": "Sau dấu phẩy dùng which."
+    },
+    {
+     "type": "fix",
+     "q": "Da Nang, where is on the coast, has a famous bridge.",
+     "answer": [
+      "Da Nang, which is on the coast, has a famous bridge."
+     ],
+     "why": "Which làm chủ ngữ của is."
+    }
+   ],
+   "sources": [
+    {
+     "label": "British Council LearnEnglish, Non-defining relative clauses",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/relative-clauses-non-defining-relative-clauses"
+    },
+    {
+     "label": "British Council LearnEnglish, Relative pronouns and relative clauses",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/relative-pronouns-relative-clauses"
+    }
+   ]
+  },
+  {
+   "id": "rut-gon-quan-he",
+   "topics": [
+    "rut-gon-menh-de-quan-he-reduced-relative-clauses"
+   ],
+   "title": "Rút gọn: the man standing there, the cars made in Japan",
+   "lead": "Bỏ **who is, which was** cho câu gọn hơn. Chỉ cần chọn đúng V-ing hay V3.",
+   "sections": [
+    {
+     "h": "Ý chính",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Dạng",
+         "Câu đầy đủ",
+         "Câu rút gọn"
+        ],
+        "rows": [
+         [
+          "**V-ing** | người, vật tự làm",
+          "the boy **who is talking** to Lan",
+          "the boy **talking** to Lan"
+         ],
+         [
+          "**V3** | bị, được làm",
+          "the photos **that were taken** in Hue",
+          "the photos **taken** in Hue"
+         ]
+        ]
+       }
+      },
+      {
+       "p": "Với V-ing, thường là việc đang diễn ra lúc đó. Nói về thói quen thì giữ who cho chắc: people **who read** every day."
+      }
+     ]
+    },
+    {
+     "h": "To V sau first, second và so sánh nhất",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "She was **the first person to arrive**.",
+         "vi": "giống the first person who arrived"
+        },
+        {
+         "en": "He is **the youngest player to win** the cup.",
+         "vi": "cầu thủ trẻ nhất đoạt cúp"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỗi hay gặp",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "The man stands there is my boss.",
+         "right": "The man standing there is my boss.",
+         "why": "Câu đã có động từ chính là is, nên stand phải ở dạng V-ing."
+        },
+        {
+         "wrong": "The cakes making by my mum sold out.",
+         "right": "The cakes made by my mum sold out.",
+         "why": "Bánh được làm: V3."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "The girl ___ a red hat is my cousin.",
+     "options": [
+      "wears",
+      "worn",
+      "wearing"
+     ],
+     "answer": [
+      "wearing"
+     ],
+     "why": "Cô bé tự đội: V-ing."
+    },
+    {
+     "type": "mcq",
+     "q": "The photos ___ at the party were terrible.",
+     "options": [
+      "taken",
+      "taking",
+      "took"
+     ],
+     "answer": [
+      "taken"
+     ],
+     "why": "Ảnh được chụp: V3."
+    },
+    {
+     "type": "mcq",
+     "q": "She was the first woman ___ the race.",
+     "options": [
+      "won",
+      "to win",
+      "wins"
+     ],
+     "answer": [
+      "to win"
+     ],
+     "why": "Sau the first + danh từ dùng to V."
+    },
+    {
+     "type": "mcq",
+     "q": "The cars ___ in this factory are sold in Europe.",
+     "options": [
+      "making",
+      "are made",
+      "made"
+     ],
+     "answer": [
+      "made"
+     ],
+     "why": "Xe được sản xuất: V3. Câu đã có động từ chính là are sold."
+    },
+    {
+     "type": "gap",
+     "q": "The children ___ (play) in the yard right now are my neighbours.",
+     "answer": [
+      "playing",
+      "who are playing",
+      "that are playing"
+     ],
+     "why": "Các bé tự chơi: V-ing."
+    },
+    {
+     "type": "gap",
+     "q": "The bags ___ (leave) on the bus yesterday are now at the office.",
+     "answer": [
+      "left",
+      "that were left",
+      "which were left"
+     ],
+     "why": "Túi bị bỏ quên: V3 của leave là left."
+    },
+    {
+     "type": "fix",
+     "q": "The man stands at the door is my uncle.",
+     "answer": [
+      "The man standing at the door is my uncle.",
+      "The man who is standing at the door is my uncle.",
+      "The man that is standing at the door is my uncle.",
+      "The man who stands at the door is my uncle.",
+      "The man at the door is my uncle."
+     ],
+     "why": "Động từ chính là is, nên stand đổi thành standing."
+    },
+    {
+     "type": "fix",
+     "q": "The emails sending to the old address came back.",
+     "answer": [
+      "The emails sent to the old address came back.",
+      "The emails that were sent to the old address came back.",
+      "The emails which were sent to the old address came back."
+     ],
+     "why": "Email được gửi: V3."
+    }
+   ],
+   "sources": [
+    {
+     "label": "British Council LearnEnglish, Noun phrases",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/noun-phrases"
+    },
+    {
+     "label": "British Council LearnEnglish, ‘to’-infinitives (phần LearnEnglish Team trả lời bên dưới bài)",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/infinitives?page=3"
+    },
+    {
+     "label": "Cambridge Grammar, Clauses: finite and non-finite",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/clauses-finite-and-non-finite"
+    }
+   ]
+  },
+  {
+   "id": "quan-he-gioi-tu",
+   "topics": [
+    "menh-de-quan-he-di-cung-gioi-tu"
+   ],
+   "title": "The person I spoke to: giới từ đặt ở đâu",
+   "lead": "Hay quên nhất là chữ nhỏ ở cuối: **the man I spoke to**, không phải **the man I spoke**.",
+   "level": {"cefr": "B2", "why": "English Grammar Profile: giới từ đứng trước whom, which ở B2; để cuối câu ở A2"},
+   "sections": [
+    {
+     "h": "Hai chỗ đặt giới từ",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Cuối mệnh đề",
+         "Đầu mệnh đề"
+        ],
+        "rows": [
+         [
+          "the man (who) I spoke **to**",
+          "the man **to whom** I spoke"
+         ],
+         [
+          "the chair (that) he sat **on**",
+          "the chair **on which** he sat"
+         ],
+         [
+          "Nói và viết hằng ngày",
+          "Trang trọng hơn"
+         ]
+        ]
+       }
+      },
+      {
+       "list": [
+        "Giới từ ở cuối: bỏ được who, which, that khi ngay sau nó là chủ ngữ.",
+        "Giới từ ở đầu: dùng **whom** cho người, **which** cho vật. **That** không đứng sau giới từ."
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Where đã có sẵn nghĩa “ở đó”",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "The town **where** I was born is small."
+        },
+        {
+         "en": "The town **in which** I was born is small."
+        },
+        {
+         "en": "The town I was born **in** is small.",
+         "vi": "Ba câu cùng nghĩa."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỗi hay gặp",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "The film about that we talked is old.",
+         "right": "The film that we talked about is old.",
+         "why": "Dùng that thì giới từ phải ở cuối."
+        },
+        {
+         "wrong": "This is the song I told you.",
+         "right": "This is the song I told you about.",
+         "why": "Tell someone about something: đừng bỏ about."
+        },
+        {
+         "wrong": "The house where I live in is old.",
+         "right": "The house where I live is old.",
+         "why": "Có where rồi thì bỏ in."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "The colleague with ___ I share a desk is on holiday.",
+     "options": [
+      "whom",
+      "that",
+      "which"
+     ],
+     "answer": [
+      "whom"
+     ],
+     "why": "Sau giới từ, nói về người thì dùng whom."
+    },
+    {
+     "type": "mcq",
+     "q": "The chair ___ he is sitting on is broken.",
+     "options": [
+      "who",
+      "whom",
+      "that"
+     ],
+     "answer": [
+      "that"
+     ],
+     "why": "Chair là vật, giới từ on đã nằm ở cuối."
+    },
+    {
+     "type": "mcq",
+     "q": "This is a topic about ___ we often disagree.",
+     "options": [
+      "that",
+      "which",
+      "what"
+     ],
+     "answer": [
+      "which"
+     ],
+     "why": "Sau giới từ, nói về vật thì dùng which."
+    },
+    {
+     "type": "mcq",
+     "q": "The house ___ she grew up is now a shop.",
+     "options": [
+      "which",
+      "that",
+      "where"
+     ],
+     "answer": [
+      "where"
+     ],
+     "why": "Grew up ở đó. Dùng which thì phải có in."
+    },
+    {
+     "type": "mcq",
+     "q": "Câu nào đúng?",
+     "options": [
+      "The man I spoke to was kind.",
+      "The man to that I spoke was kind.",
+      "The man I spoke was kind."
+     ],
+     "answer": [
+      "The man I spoke to was kind."
+     ],
+     "why": "Speak to someone: phải còn to, và that không đứng sau to."
+    },
+    {
+     "type": "gap",
+     "q": "The town in ___ I was born is very small.",
+     "answer": [
+      "which"
+     ],
+     "why": "Sau in, nói về nơi chốn thì dùng which."
+    },
+    {
+     "type": "fix",
+     "q": "The film about that we talked is on tonight.",
+     "answer": [
+      "The film about which we talked is on tonight.",
+      "The film that we talked about is on tonight.",
+      "The film which we talked about is on tonight.",
+      "The film we talked about is on tonight."
+     ],
+     "why": "That không đứng sau giới từ."
+    },
+    {
+     "type": "fix",
+     "q": "This is the book I told you.",
+     "answer": [
+      "This is the book I told you about.",
+      "This is the book that I told you about.",
+      "This is the book which I told you about.",
+      "This is the book about which I told you."
+     ],
+     "why": "Thiếu about."
+    }
+   ],
+   "sources": [
+    {
+     "label": "British Council LearnEnglish, Relative pronouns and relative clauses",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/relative-pronouns-relative-clauses"
+    },
+    {
+     "label": "British Council LearnEnglish, Defining relative clauses",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/relative-clauses-defining-relative-clauses"
+    }
+   ]
+  },
+  {
+   "id": "what-that",
+   "topics": [
+    "phan-biet-what-va-that-trong-menh-de"
+   ],
+   "title": "What hay that",
+   "lead": "Học xong bài này bạn không còn viết **the thing what you said**.",
+   "sections": [
+    {
+     "h": "Nhìn phía trước chỗ trống",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Tình huống",
+         "Dùng",
+         "Ví dụ"
+        ],
+        "rows": [
+         [
+          "Ngay trước đã có danh từ",
+          "**that / which**",
+          "The advice **that** you gave me was useful."
+         ],
+         [
+          "Không có danh từ, cần nghĩa “điều mà, thứ mà”",
+          "**what**",
+          "**What** you said was useful."
+         ],
+         [
+          "Sau think, know, say… là một câu đủ ý",
+          "**that**",
+          "I know **that** you are busy."
+         ]
+        ]
+       }
+      },
+      {
+       "p": "**What** đã gồm sẵn “the thing that”, nên trước nó không cần danh từ nữa."
+      }
+     ]
+    },
+    {
+     "h": "Everything, something, all",
+     "blocks": [
+      {
+       "p": "Các từ này cũng là phần đứng trước, nên theo sau là **that**, hoặc bỏ luôn: Everything (**that**) he said was true."
+      }
+     ]
+    },
+    {
+     "h": "Lỗi hay gặp",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "The thing what you said hurt me.",
+         "right": "What you said hurt me.",
+         "why": "Chọn một: what, hoặc the thing that."
+        },
+        {
+         "wrong": "That I need is a holiday.",
+         "right": "What I need is a holiday.",
+         "why": "Thứ mà tui cần: what."
+        },
+        {
+         "wrong": "I think what he is right.",
+         "right": "I think that he is right.",
+         "why": "He is right đã đủ ý nên dùng that."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "___ I need now is a long sleep.",
+     "options": [
+      "That",
+      "What",
+      "Who"
+     ],
+     "answer": [
+      "What"
+     ],
+     "why": "Thứ mà tui cần: what."
+    },
+    {
+     "type": "mcq",
+     "q": "The advice ___ you gave me was useful.",
+     "options": [
+      "what",
+      "whose",
+      "that"
+     ],
+     "answer": [
+      "that"
+     ],
+     "why": "Trước chỗ trống đã có danh từ advice."
+    },
+    {
+     "type": "mcq",
+     "q": "I don’t understand ___ you mean.",
+     "options": [
+      "what",
+      "that",
+      "where"
+     ],
+     "answer": [
+      "what"
+     ],
+     "why": "Mean còn thiếu tân ngữ, và what lấp vào chỗ đó."
+    },
+    {
+     "type": "mcq",
+     "q": "She knows ___ the shop closes at nine.",
+     "options": [
+      "what",
+      "that",
+      "which"
+     ],
+     "answer": [
+      "that"
+     ],
+     "why": "The shop closes at nine đã là câu đủ ý."
+    },
+    {
+     "type": "mcq",
+     "q": "Everything ___ he told us was true.",
+     "options": [
+      "what",
+      "whose",
+      "that"
+     ],
+     "answer": [
+      "that"
+     ],
+     "why": "Sau everything dùng that, không dùng what."
+    },
+    {
+     "type": "mcq",
+     "q": "Show me ___ you have bought.",
+     "options": [
+      "what",
+      "that",
+      "where"
+     ],
+     "answer": [
+      "what"
+     ],
+     "why": "Bought còn thiếu tân ngữ: thứ mà bạn đã mua."
+    },
+    {
+     "type": "fix",
+     "q": "The thing what worries me is the cost.",
+     "answer": [
+      "The thing that worries me is the cost.",
+      "The thing which worries me is the cost.",
+      "What worries me is the cost."
+     ],
+     "why": "Có the thing thì dùng that. Dùng what thì bỏ the thing."
+    },
+    {
+     "type": "fix",
+     "q": "I believe what he is honest.",
+     "answer": [
+      "I believe that he is honest.",
+      "I believe he is honest."
+     ],
+     "why": "He is honest đã đủ ý nên dùng that, hoặc bỏ luôn."
+    }
+   ],
+   "sources": [
+    {
+     "label": "Oxford Learner’s Dictionaries, what",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/what"
+    },
+    {
+     "label": "Cambridge Grammar, Relative pronouns",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/relative-pronouns"
+    },
+    {
+     "label": "British Council LearnEnglish, Reporting verbs with that, wh- and if clauses",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/reporting-verbs-wh-if-clauses"
+    }
+   ]
+  },
+  {
+   "id": "menh-de-danh-tu",
+   "topics": [
+    "menh-de-danh-tu-noun-clauses"
+   ],
+   "title": "I don’t know where she lives: cả mệnh đề làm danh từ",
+   "lead": "Lỗi hay gặp nhất là giữ trật tự câu hỏi: **I don’t know where does she live**.",
+   "level": {"cefr": "B1", "why": "English Grammar Profile: động từ tường thuật + that ở B1; kể lại câu hỏi wh- ở B1"},
+   "sections": [
+    {
+     "h": "Ý chính",
+     "blocks": [
+      {
+       "p": "Sau các động từ như **know, say, think, explain, wonder**, có thể đặt cả một mệnh đề vào chỗ của tân ngữ."
+      },
+      {
+       "table": {
+        "head": [
+         "Bắt đầu bằng",
+         "Ví dụ"
+        ],
+        "rows": [
+         [
+          "**that** | có thể bỏ",
+          "She said (**that**) the exam was easy."
+         ],
+         [
+          "**what, where, why, how…**",
+          "Can you explain **how** it works?"
+         ],
+         [
+          "**if / whether** | có hay không",
+          "I wonder **if** they are home."
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Trật tự như câu kể",
+     "blocks": [
+      {
+       "p": "Bên trong mệnh đề, chủ ngữ đứng trước động từ. Không đảo, không mượn **do, does, did**."
+      },
+      {
+       "table": {
+        "head": [
+         "Câu hỏi",
+         "Trong mệnh đề"
+        ],
+        "rows": [
+         [
+          "Where **does she live**?",
+          "I don’t know where **she lives**."
+         ],
+         [
+          "What time **is it**?",
+          "Ask him what time **it is**."
+         ],
+         [
+          "Why **did he leave**?",
+          "Nobody knows why **he left**."
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Đứng đầu câu cũng được",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "**What he wanted** is still a mystery.",
+         "vi": "Cả cụm “điều anh ấy muốn” làm chủ ngữ."
+        },
+        {
+         "en": "**How they escaped** is not clear."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Rút gọn bằng to V",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "I didn’t know **where to go**.",
+         "vi": "không biết đi đâu"
+        },
+        {
+         "en": "Show me **how to use** it.",
+         "vi": "cách dùng"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "I don’t know where ___.",
+     "options": [
+      "does she live",
+      "lives she",
+      "she lives"
+     ],
+     "answer": [
+      "she lives"
+     ],
+     "why": "Trong mệnh đề, chủ ngữ đứng trước động từ."
+    },
+    {
+     "type": "mcq",
+     "q": "Can you explain ___ the machine works?",
+     "options": [
+      "how",
+      "what",
+      "which"
+     ],
+     "answer": [
+      "how"
+     ],
+     "why": "Hỏi cách máy chạy: how."
+    },
+    {
+     "type": "mcq",
+     "q": "She said ___ the exam was easy.",
+     "options": [
+      "what",
+      "that",
+      "which"
+     ],
+     "answer": [
+      "that"
+     ],
+     "why": "The exam was easy đã là câu đủ ý."
+    },
+    {
+     "type": "mcq",
+     "q": "What ___ is still a mystery.",
+     "options": [
+      "did he want",
+      "wanted he",
+      "he wanted"
+     ],
+     "answer": [
+      "he wanted"
+     ],
+     "why": "Mệnh đề làm chủ ngữ vẫn theo trật tự câu kể."
+    },
+    {
+     "type": "mcq",
+     "q": "He told us ___ to do next.",
+     "options": [
+      "what",
+      "that",
+      "if"
+     ],
+     "answer": [
+      "what"
+     ],
+     "why": "What + to V: phải làm gì."
+    },
+    {
+     "type": "fix",
+     "q": "Tell me what time does the film start.",
+     "answer": [
+      "Tell me what time the film starts."
+     ],
+     "why": "Bỏ does, động từ thêm s: the film starts."
+    },
+    {
+     "type": "fix",
+     "q": "I wonder why is he angry.",
+     "answer": [
+      "I wonder why he is angry."
+     ],
+     "why": "Chủ ngữ he đứng trước is."
+    },
+    {
+     "type": "fix",
+     "q": "I can’t remember where did I park the car.",
+     "answer": [
+      "I can’t remember where I parked the car.",
+      "I can’t remember where I have parked the car."
+     ],
+     "why": "Bỏ did, park đổi sang quá khứ."
+    }
+   ],
+   "sources": [
+    {
+     "label": "British Council LearnEnglish, Reporting verbs with that, wh- and if clauses",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/reporting-verbs-wh-if-clauses"
+    },
+    {
+     "label": "British Council LearnEnglish, Reported speech: questions",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/reported-speech-questions"
+    },
+    {
+     "label": "British Council LearnEnglish, Emphasis: cleft sentences, inversion and auxiliaries",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/c1/emphasis-cleft-sentences-inversion-auxiliaries"
+    }
+   ]
+  },
+  {
+   "id": "whether-if",
+   "topics": [
+    "phan-biet-whether-va-if"
+   ],
+   "title": "Whether và if",
+   "lead": "Cả hai đều là “có… hay không”. Bài này chỉ ra ba chỗ phải dùng **whether**.",
+   "level": {"cefr": "B1", "why": "English Grammar Profile: kể lại câu hỏi với if, whether ở B1"},
+   "sections": [
+    {
+     "h": "Chỗ dùng được cả hai",
+     "blocks": [
+      {
+       "p": "Thuật lại câu hỏi có hay không thì dùng từ nào cũng đúng. **If** hay gặp hơn, **whether** hợp văn trang trọng hơn."
+      },
+      {
+       "ex": [
+        {
+         "en": "She asked **if / whether** I was hungry.",
+         "vi": "“Are you hungry?”"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Ba chỗ chỉ dùng whether",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Chỗ",
+         "Ví dụ"
+        ],
+        "rows": [
+         [
+          "Trước **to V**",
+          "I can’t decide **whether to go**."
+         ],
+         [
+          "Sau giới từ",
+          "It depends **on whether** we have time."
+         ],
+         [
+          "Ngay trước **or not**",
+          "Tell me **whether or not** you agree."
+         ]
+        ]
+       }
+      },
+      {
+       "p": "**If** vẫn đi được với **or not**, nhưng **or not** phải ở cuối: Tell me **if** you agree **or not**."
+      }
+     ]
+    },
+    {
+     "h": "Lỗi hay gặp",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "We talked about if we should move.",
+         "right": "We talked about whether we should move.",
+         "why": "Sau giới từ about dùng whether."
+        },
+        {
+         "wrong": "I’m not sure if to accept.",
+         "right": "I’m not sure whether to accept.",
+         "why": "Trước to V dùng whether."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "I’m not sure ___ to accept the offer.",
+     "options": [
+      "if",
+      "that",
+      "whether"
+     ],
+     "answer": [
+      "whether"
+     ],
+     "why": "Trước to V dùng whether."
+    },
+    {
+     "type": "mcq",
+     "q": "It depends on ___ we have enough money.",
+     "options": [
+      "whether",
+      "if",
+      "that"
+     ],
+     "answer": [
+      "whether"
+     ],
+     "why": "Sau giới từ on dùng whether."
+    },
+    {
+     "type": "mcq",
+     "q": "Please tell us ___ or not you will come.",
+     "options": [
+      "if",
+      "whether",
+      "that"
+     ],
+     "answer": [
+      "whether"
+     ],
+     "why": "Ngay trước or not dùng whether."
+    },
+    {
+     "type": "mcq",
+     "q": "Câu nào viết sai?",
+     "options": [
+      "She asked if I was hungry.",
+      "She asked whether I was hungry.",
+      "She asked about if I was hungry."
+     ],
+     "answer": [
+      "She asked about if I was hungry."
+     ],
+     "why": "Sau about phải là whether."
+    },
+    {
+     "type": "gap",
+     "q": "“Can you drive?” → He asked me ___ I could drive.",
+     "answer": [
+      "if",
+      "whether"
+     ],
+     "why": "Thuật lại câu hỏi có hay không: if hoặc whether."
+    },
+    {
+     "type": "fix",
+     "q": "They are arguing about if the plan is fair.",
+     "answer": [
+      "They are arguing about whether the plan is fair.",
+      "They are arguing about whether the plan is fair or not.",
+      "They are arguing about whether or not the plan is fair."
+     ],
+     "why": "Sau giới từ about dùng whether."
+    },
+    {
+     "type": "fix",
+     "q": "I can’t decide if to stay or go.",
+     "answer": [
+      "I can’t decide whether to stay or go.",
+      "I can’t decide whether to stay or to go.",
+      "I can’t decide if I should stay or go.",
+      "I can’t decide whether I should stay or go."
+     ],
+     "why": "Trước to V dùng whether."
+    },
+    {
+     "type": "fix",
+     "q": "Do you know if or not the shop is open?",
+     "answer": [
+      "Do you know whether or not the shop is open?",
+      "Do you know whether the shop is open or not?",
+      "Do you know if the shop is open or not?",
+      "Do you know whether the shop is open?",
+      "Do you know if the shop is open?"
+     ],
+     "why": "Or not đứng ngay sau thì phải là whether."
+    }
+   ],
+   "sources": [
+    {
+     "label": "Cambridge Grammar, If or whether?",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/if-or-whether"
+    },
+    {
+     "label": "British Council LearnEnglish, Reported speech: questions",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/reported-speech-questions"
+    }
+   ]
+  },
+  {
+   "id": "menh-de-phan-tu",
+   "topics": [
+    "menh-de-phan-tu-rut-gon-participle-clauses"
+   ],
+   "title": "Mở câu bằng V-ing, V3 và having + V3",
+   "lead": "Cách gộp hai câu thành một trong văn viết: **Hearing the noise, she opened the window.**",
+   "level": {"cefr": "C1", "why": "English Grammar Profile: V3 mở đầu câu ở C1; V-ing mở đầu câu ở B2"},
+   "sections": [
+    {
+     "h": "Ba dạng",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Dạng",
+         "Nghĩa",
+         "Ví dụ"
+        ],
+        "rows": [
+         [
+          "**V-ing**",
+          "chủ động",
+          "**Hearing** the noise, she opened the window."
+         ],
+         [
+          "**V3**",
+          "bị động",
+          "**Built** in 1890, the station still looks new."
+         ],
+         [
+          "**Having + V3**",
+          "xong trước việc chính",
+          "**Having finished** the exam, we went swimming."
+         ]
+        ]
+       }
+      },
+      {
+       "p": "Mệnh đề này không tự cho biết thì. Nhìn động từ chính là biết. Mẫu này chủ yếu gặp trong văn viết."
+      }
+     ]
+    },
+    {
+     "h": "Dùng để nói gì",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "**Knowing** the answer, he smiled.",
+         "vi": "lý do: vì biết đáp án"
+        },
+        {
+         "en": "The bridge collapsed, **killing** two people.",
+         "vi": "kết quả"
+        },
+        {
+         "en": "**Used** with care, the tool lasts for years.",
+         "vi": "điều kiện: nếu dùng cẩn thận"
+        },
+        {
+         "en": "**Not wanting** to wake him, I left quietly.",
+         "vi": "phủ định: not đứng trước"
+        }
+       ]
+      },
+      {
+       "p": "Cũng hay đứng sau **before, after, when, while, since**: **After reading** the report, she called me."
+      }
+     ]
+    },
+    {
+     "h": "Hai vế phải cùng chủ ngữ",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "Walking home, the rain started.",
+         "right": "Walking home, I got caught in the rain.",
+         "why": "Người đi bộ là tui, không phải cơn mưa."
+        },
+        {
+         "wrong": "Being tired, so he went to bed.",
+         "right": "Being tired, he went to bed.",
+         "why": "Mệnh đề phân từ đã nối hai ý nên không thêm so."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "___ the noise, she opened the window.",
+     "options": [
+      "Heard",
+      "Hearing",
+      "Hear"
+     ],
+     "answer": [
+      "Hearing"
+     ],
+     "why": "Cô ấy tự nghe: chủ động nên dùng V-ing."
+    },
+    {
+     "type": "mcq",
+     "q": "___ in 1890, the station is the oldest in the city.",
+     "options": [
+      "Building",
+      "Having built",
+      "Built"
+     ],
+     "answer": [
+      "Built"
+     ],
+     "why": "Nhà ga được xây: bị động nên dùng V3."
+    },
+    {
+     "type": "mcq",
+     "q": "___ her homework, Linh went out.",
+     "options": [
+      "Having finished",
+      "Finished",
+      "Finish"
+     ],
+     "answer": [
+      "Having finished"
+     ],
+     "why": "Làm bài xong rồi mới đi: having + V3."
+    },
+    {
+     "type": "mcq",
+     "q": "___ wanting to wake the baby, he closed the door quietly.",
+     "options": [
+      "Don’t",
+      "Not",
+      "No"
+     ],
+     "answer": [
+      "Not"
+     ],
+     "why": "Phủ định thì đặt not trước V-ing."
+    },
+    {
+     "type": "mcq",
+     "q": "Câu nào đúng?",
+     "options": [
+      "Walking home, the rain started.",
+      "Walking home, my phone rang.",
+      "Walking home, I met an old friend."
+     ],
+     "answer": [
+      "Walking home, I met an old friend."
+     ],
+     "why": "Chủ ngữ của câu phải là người đang đi bộ."
+    },
+    {
+     "type": "mcq",
+     "q": "___ with care, the machine lasts for years.",
+     "options": [
+      "Used",
+      "Using",
+      "Use"
+     ],
+     "answer": [
+      "Used"
+     ],
+     "why": "Máy được dùng: bị động nên dùng V3."
+    },
+    {
+     "type": "fix",
+     "q": "Being tired, so he went to bed early.",
+     "answer": [
+      "Being tired, he went to bed early.",
+      "He was tired, so he went to bed early.",
+      "Because he was tired, he went to bed early.",
+      "As he was tired, he went to bed early.",
+      "Since he was tired, he went to bed early."
+     ],
+     "why": "Có being rồi thì bỏ so."
+    },
+    {
+     "type": "fix",
+     "q": "After finish the report, she went home.",
+     "answer": [
+      "After finishing the report, she went home.",
+      "After having finished the report, she went home.",
+      "Having finished the report, she went home.",
+      "After she finished the report, she went home.",
+      "After she had finished the report, she went home.",
+      "She went home after finishing the report."
+     ],
+     "why": "Sau after dùng V-ing."
+    }
+   ],
+   "sources": [
+    {
+     "label": "British Council LearnEnglish, Participle clauses",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/c1/participle-clauses"
+    }
+   ]
+  }
+ ]
+}

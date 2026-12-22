@@ -1,0 +1,808 @@
+{
+  "lessons": [
+    {
+      "id": "either-neither",
+      "topics": [
+        "hoa-hop-chu-vi-either-or-neither-nor"
+      ],
+      "title": "Either ... or, neither ... nor: chia theo danh từ gần nhất",
+      "lead": "Học xong bài này bạn chọn đúng **is** hay **are** sau hai danh từ nối bằng or, nor.",
+      "level": {"cefr": "B2", "why": "English Grammar Profile: neither … nor ở B2; either … or ở B1"},
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "Với **either ... or** và **neither ... nor**, động từ thường chia theo danh từ **đứng gần nó nhất**."
+            },
+            {
+              "ex": [
+                {
+                  "en": "Either my parents or **my sister is** coming.",
+                  "vi": "Ba mẹ tui hoặc chị tui sẽ tới."
+                },
+                {
+                  "en": "Neither the teacher nor **the students know** why.",
+                  "vi": "Cả thầy lẫn học sinh đều không biết vì sao."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Còn both ... and",
+          "blocks": [
+            {
+              "p": "**Both ... and** luôn đi với động từ số nhiều: Both Lan and Nam **are** here."
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "Neither the manager nor the workers was happy.",
+                  "right": "Neither the manager nor the workers were happy.",
+                  "why": "Gần động từ là the workers, số nhiều."
+                },
+                {
+                  "wrong": "Both the kitchen and the bathroom is small.",
+                  "right": "Both the kitchen and the bathroom are small.",
+                  "why": "Both ... and là số nhiều."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "Neither the driver nor the passengers ___ hurt.",
+          "options": [
+            "were",
+            "was",
+            "is"
+          ],
+          "answer": [
+            "were"
+          ],
+          "why": "Gần động từ là the passengers."
+        },
+        {
+          "type": "mcq",
+          "q": "Either the twins or Mai ___ the key.",
+          "options": [
+            "has",
+            "have",
+            "are having"
+          ],
+          "answer": [
+            "has"
+          ],
+          "why": "Gần động từ là Mai."
+        },
+        {
+          "type": "mcq",
+          "q": "Both the kitchen and the bathroom ___ cleaning.",
+          "options": [
+            "needs",
+            "is need",
+            "need"
+          ],
+          "answer": [
+            "need"
+          ],
+          "why": "Both ... and đi với số nhiều."
+        },
+        {
+          "type": "mcq",
+          "q": "Either the dogs or the cat ___ broken the vase.",
+          "options": [
+            "are",
+            "has",
+            "have"
+          ],
+          "answer": [
+            "has"
+          ],
+          "why": "Gần động từ là the cat."
+        },
+        {
+          "type": "gap",
+          "q": "Either you or she ___ (have) to call him today.",
+          "answer": [
+            "has"
+          ],
+          "why": "Gần động từ là she."
+        },
+        {
+          "type": "gap",
+          "q": "Neither the hotel nor the restaurants ___ (be) open these days.",
+          "answer": [
+            "are"
+          ],
+          "why": "Gần động từ là the restaurants."
+        },
+        {
+          "type": "fix",
+          "q": "Both my sister and I am left-handed.",
+          "answer": [
+            "Both my sister and I are left-handed."
+          ],
+          "why": "Both ... and đi với số nhiều."
+        },
+        {
+          "type": "fix",
+          "q": "Either the players or the coach are wrong.",
+          "answer": [
+            "Either the players or the coach is wrong."
+          ],
+          "why": "Gần động từ là the coach."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Cambridge Dictionary, Either ... or ...",
+          "url": "https://dictionary.cambridge.org/grammar/british-grammar/either-or"
+        },
+        {
+          "label": "Oxford Learner's Dictionaries, neither",
+          "url": "https://www.oxfordlearnersdictionaries.com/definition/english/neither_1"
+        },
+        {
+          "label": "IDP IELTS, Conjunctions in English grammar",
+          "url": "https://ielts.idp.com/vietnam/about/news-and-articles/article-conjunction/en-gb"
+        }
+      ]
+    },
+    {
+      "id": "everyone-every",
+      "topics": [
+        "hoa-hop-chu-vi-dai-tu-bat-dinh"
+      ],
+      "title": "Everyone, nobody, every: động từ số ít",
+      "lead": "Học xong bài này bạn không còn viết **Everyone have**.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "**Everyone, someone, anybody, nobody, everything, nothing**... nghĩa có thể là nhiều người, nhưng động từ chia **số ít**."
+            },
+            {
+              "ex": [
+                {
+                  "en": "Everyone **likes** her.",
+                  "vi": "Ai cũng thích cô ấy."
+                },
+                {
+                  "en": "Nothing **has** changed.",
+                  "vi": "Không có gì thay đổi."
+                }
+              ]
+            },
+            {
+              "p": "**Every** và **each** đi với danh từ số ít, động từ số ít: Every room **has** a window."
+            }
+          ]
+        },
+        {
+          "h": "Nhắc lại bằng từ nào",
+          "blocks": [
+            {
+              "list": [
+                "Nói về người: dùng **they, their**. Someone has left **their** bag.",
+                "Nói về vật: dùng **it**. Everything has **its** place."
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "Everybody know him.",
+                  "right": "Everybody knows him.",
+                  "why": "Động từ chia số ít."
+                },
+                {
+                  "wrong": "Every students have a card.",
+                  "right": "Every student has a card.",
+                  "why": "Sau every là danh từ số ít."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "Everyone in my class ___ the new teacher.",
+          "options": [
+            "likes",
+            "like",
+            "are like"
+          ],
+          "answer": [
+            "likes"
+          ],
+          "why": "Everyone đi với động từ số ít."
+        },
+        {
+          "type": "mcq",
+          "q": "Nothing ___ changed since 2010.",
+          "options": [
+            "has",
+            "have",
+            "are"
+          ],
+          "answer": [
+            "has"
+          ],
+          "why": "Nothing đi với động từ số ít."
+        },
+        {
+          "type": "mcq",
+          "q": "Every student ___ a locker.",
+          "options": [
+            "have",
+            "are having",
+            "has"
+          ],
+          "answer": [
+            "has"
+          ],
+          "why": "Every student là số ít."
+        },
+        {
+          "type": "mcq",
+          "q": "Someone left ___ umbrella here.",
+          "options": [
+            "they",
+            "its",
+            "their"
+          ],
+          "answer": [
+            "their"
+          ],
+          "why": "Nói về người thì nhắc lại bằng their."
+        },
+        {
+          "type": "gap",
+          "q": "Everybody ___ (know) that song.",
+          "answer": [
+            "knows"
+          ],
+          "why": "Everybody đi với động từ số ít."
+        },
+        {
+          "type": "gap",
+          "q": "Each room ___ (have) its own bathroom.",
+          "answer": [
+            "has"
+          ],
+          "why": "Each room là số ít."
+        },
+        {
+          "type": "fix",
+          "q": "Nobody were at home.",
+          "answer": [
+            "Nobody was at home."
+          ],
+          "why": "Nobody đi với động từ số ít."
+        },
+        {
+          "type": "fix",
+          "q": "Every houses in this street are old.",
+          "answer": [
+            "Every house in this street is old.",
+            "All the houses in this street are old."
+          ],
+          "why": "Sau every là danh từ số ít, động từ số ít."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Indefinite pronouns",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/indefinite-pronouns"
+        },
+        {
+          "label": "British Council LearnEnglish, Quantifiers",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/quantifiers"
+        }
+      ]
+    },
+    {
+      "id": "a-number-of",
+      "topics": [
+        "hoa-hop-chu-vi-a-number-of-vs-the-number-of"
+      ],
+      "title": "A number of và the number of",
+      "lead": "Học xong bài này bạn viết đúng câu mở đầu hay gặp khi tả số liệu.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "table": {
+                "head": [
+                  "Cụm",
+                  "Nghĩa",
+                  "Động từ",
+                  "Ví dụ"
+                ],
+                "rows": [
+                  [
+                    "**a number of** + danh từ số nhiều",
+                    "nhiều, một số",
+                    "số nhiều",
+                    "A number of shops **have** closed."
+                  ],
+                  [
+                    "**the number of** + danh từ số nhiều",
+                    "con số",
+                    "số ít",
+                    "The number of shops **has** fallen."
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Mẹo nhớ",
+          "blocks": [
+            {
+              "p": "**The number** là một con số nên số ít. **A number of** nghĩa gần với **many** nên số nhiều."
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "The number of tourists have risen.",
+                  "right": "The number of tourists has risen.",
+                  "why": "Chủ ngữ là the number."
+                },
+                {
+                  "wrong": "A number of problems was found.",
+                  "right": "A number of problems were found.",
+                  "why": "A number of nghĩa gần với many."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "A number of shops ___ closed this year.",
+          "options": [
+            "have",
+            "has",
+            "is"
+          ],
+          "answer": [
+            "have"
+          ],
+          "why": "A number of đi với số nhiều."
+        },
+        {
+          "type": "mcq",
+          "q": "The number of visitors ___ doubled since May.",
+          "options": [
+            "have",
+            "are",
+            "has"
+          ],
+          "answer": [
+            "has"
+          ],
+          "why": "The number là số ít."
+        },
+        {
+          "type": "mcq",
+          "q": "The number of accidents ___ falling.",
+          "options": [
+            "have",
+            "is",
+            "are"
+          ],
+          "answer": [
+            "is"
+          ],
+          "why": "The number là số ít."
+        },
+        {
+          "type": "mcq",
+          "q": "A small number of people ___ with the plan.",
+          "options": [
+            "disagree",
+            "disagrees",
+            "is disagree"
+          ],
+          "answer": [
+            "disagree"
+          ],
+          "why": "A number of đi với số nhiều."
+        },
+        {
+          "type": "gap",
+          "q": "The number of empty seats ___ (be) very small tonight.",
+          "answer": [
+            "is",
+            "was"
+          ],
+          "why": "The number là số ít."
+        },
+        {
+          "type": "gap",
+          "q": "Last year, a large number of trees ___ (be) cut down.",
+          "answer": [
+            "were"
+          ],
+          "why": "A number of đi với số nhiều, quá khứ."
+        },
+        {
+          "type": "fix",
+          "q": "The number of students in the class are thirty.",
+          "answer": [
+            "The number of students in the class is thirty."
+          ],
+          "why": "Chủ ngữ là the number."
+        },
+        {
+          "type": "fix",
+          "q": "A number of my friends lives abroad.",
+          "answer": [
+            "A number of my friends live abroad."
+          ],
+          "why": "A number of đi với số nhiều."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Oxford Learner's Dictionaries, number",
+          "url": "https://www.oxfordlearnersdictionaries.com/definition/english/number_1"
+        },
+        {
+          "label": "IDP IELTS, Quantifiers in English",
+          "url": "https://ielts.idp.com/vietnam/about/news-and-articles/article-quantifiers/en-gb"
+        }
+      ]
+    },
+    {
+      "id": "danh-tu-chinh",
+      "topics": [
+        "hoa-hop-chu-vi-cum-gioi-tu-chen-giua"
+      ],
+      "title": "The price of these shoes is: tìm danh từ chính",
+      "lead": "Học xong bài này bạn không bị danh từ đứng sát động từ đánh lừa.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "Động từ chia theo **danh từ chính** của chủ ngữ. Phần **of ..., to ..., in ...** đi sau chỉ bổ nghĩa cho nó."
+            },
+            {
+              "ex": [
+                {
+                  "en": "**The price** of these shoes **is** too high.",
+                  "vi": "Giá đôi giày này cao quá."
+                },
+                {
+                  "en": "**The keys** to the office **are** on my desk.",
+                  "vi": "Chìa khóa văn phòng ở trên bàn tui."
+                },
+                {
+                  "en": "**One** of my cousins **lives** in Canada.",
+                  "vi": "Một người anh em họ của tui sống ở Canada."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "As well as, along with, together with",
+          "blocks": [
+            {
+              "p": "Mấy cụm này không gộp hai chủ ngữ lại như **and**. Động từ chia theo chủ ngữ **đầu tiên**."
+            },
+            {
+              "table": {
+                "head": [
+                  "Nối bằng and",
+                  "Nối bằng along with"
+                ],
+                "rows": [
+                  [
+                    "My boss and two colleagues **are** coming.",
+                    "My boss, along with two colleagues, **is** coming."
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "The quality of the photos are poor.",
+                  "right": "The quality of the photos is poor.",
+                  "why": "Danh từ chính là the quality."
+                },
+                {
+                  "wrong": "One of the windows are broken.",
+                  "right": "One of the windows is broken.",
+                  "why": "Chủ ngữ là one."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "The price of these shoes ___ too high.",
+          "options": [
+            "have",
+            "is",
+            "are"
+          ],
+          "answer": [
+            "is"
+          ],
+          "why": "Danh từ chính là the price."
+        },
+        {
+          "type": "mcq",
+          "q": "The keys to the office ___ on my desk.",
+          "options": [
+            "has",
+            "are",
+            "is"
+          ],
+          "answer": [
+            "are"
+          ],
+          "why": "Danh từ chính là the keys."
+        },
+        {
+          "type": "mcq",
+          "q": "One of my cousins ___ in Canada.",
+          "options": [
+            "lives",
+            "live",
+            "living"
+          ],
+          "answer": [
+            "lives"
+          ],
+          "why": "Chủ ngữ là one."
+        },
+        {
+          "type": "mcq",
+          "q": "My boss, along with two colleagues, ___ coming today.",
+          "options": [
+            "are",
+            "be",
+            "is"
+          ],
+          "answer": [
+            "is"
+          ],
+          "why": "Chia theo chủ ngữ đầu tiên, my boss."
+        },
+        {
+          "type": "gap",
+          "q": "The colour of the walls ___ (be) too dark for this room.",
+          "answer": [
+            "is",
+            "was"
+          ],
+          "why": "Danh từ chính là the colour."
+        },
+        {
+          "type": "gap",
+          "q": "The teacher, together with her students, ___ (clean) the classroom every Friday.",
+          "answer": [
+            "cleans"
+          ],
+          "why": "Chia theo chủ ngữ đầu tiên, the teacher."
+        },
+        {
+          "type": "fix",
+          "q": "The size of the rooms are a problem.",
+          "answer": [
+            "The size of the rooms is a problem."
+          ],
+          "why": "Danh từ chính là the size."
+        },
+        {
+          "type": "fix",
+          "q": "One of my friends work in a bakery.",
+          "answer": [
+            "One of my friends works in a bakery."
+          ],
+          "why": "Chủ ngữ là one."
+        }
+      ],
+      "sources": [
+        {
+          "label": "IDP IELTS, Cách chia động từ trong tiếng Anh",
+          "url": "https://ielts.idp.com/vietnam/about/news-and-articles/article-verb-conjugation"
+        },
+        {
+          "label": "IDP IELTS, Common grammar mistakes in IELTS Writing",
+          "url": "https://ielts.idp.com/prepare/article-avoid-these-common-grammar-mistakes-in-ielts-writing"
+        }
+      ]
+    },
+    {
+      "id": "dai-luong-so-it",
+      "topics": [
+        "hoa-hop-chu-vi-dai-luong-do-luong-tien-bac-thoi-gian"
+      ],
+      "title": "Ten minutes is enough: tiền, thời gian, quãng đường",
+      "lead": "Học xong bài này bạn hết phân vân khi thấy **s** ở cuối mà động từ lại là **is**.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "Một khoản tiền, một khoảng thời gian hay một quãng đường thường được xem là **một khối**, nên động từ thường chia **số ít**."
+            },
+            {
+              "table": {
+                "head": [
+                  "Loại",
+                  "Ví dụ"
+                ],
+                "rows": [
+                  [
+                    "thời gian",
+                    "Ten minutes **is** enough."
+                  ],
+                  [
+                    "tiền",
+                    "Two hundred dollars **is** too much for a shirt."
+                  ],
+                  [
+                    "quãng đường",
+                    "Three kilometres **is** a short run for her."
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "Twenty dollars are too much for a sandwich.",
+                  "right": "Twenty dollars is too much for a sandwich.",
+                  "why": "Đây là một khoản tiền."
+                },
+                {
+                  "wrong": "Two hours are too long to wait.",
+                  "right": "Two hours is too long to wait.",
+                  "why": "Đây là một khoảng thời gian."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "Ten minutes ___ enough for a short break.",
+          "options": [
+            "have",
+            "is",
+            "are"
+          ],
+          "answer": [
+            "is"
+          ],
+          "why": "Một khoảng thời gian, số ít."
+        },
+        {
+          "type": "mcq",
+          "q": "Fifty dollars ___ a lot for a T-shirt.",
+          "options": [
+            "are",
+            "have",
+            "is"
+          ],
+          "answer": [
+            "is"
+          ],
+          "why": "Một khoản tiền, số ít."
+        },
+        {
+          "type": "mcq",
+          "q": "Three kilometres ___ too far to walk in this heat.",
+          "options": [
+            "do",
+            "is",
+            "are"
+          ],
+          "answer": [
+            "is"
+          ],
+          "why": "Một quãng đường, số ít."
+        },
+        {
+          "type": "mcq",
+          "q": "Two weeks ___ not long to learn to drive.",
+          "options": [
+            "is",
+            "are",
+            "does"
+          ],
+          "answer": [
+            "is"
+          ],
+          "why": "Một khoảng thời gian, số ít."
+        },
+        {
+          "type": "gap",
+          "q": "I think six hours ___ (be) too long for one exam.",
+          "answer": [
+            "is"
+          ],
+          "why": "Một khoảng thời gian, số ít."
+        },
+        {
+          "type": "gap",
+          "q": "A thousand dollars ___ (seem) like a fair price for that laptop.",
+          "answer": [
+            "seems"
+          ],
+          "why": "Một khoản tiền, số ít."
+        },
+        {
+          "type": "fix",
+          "q": "Eight hours of sleep are enough for me.",
+          "answer": [
+            "Eight hours of sleep is enough for me."
+          ],
+          "why": "Một khoảng thời gian, số ít."
+        },
+        {
+          "type": "fix",
+          "q": "Five hundred metres are a long way to swim.",
+          "answer": [
+            "Five hundred metres is a long way to swim."
+          ],
+          "why": "Một quãng đường, số ít."
+        }
+      ],
+      "sources": [
+        {
+          "label": "IDP IELTS, Simple present tense",
+          "url": "https://ielts.idp.com/vietnam/about/news-and-articles/article-present-simple-tense/en-gb"
+        }
+      ]
+    }
+  ]
+}
