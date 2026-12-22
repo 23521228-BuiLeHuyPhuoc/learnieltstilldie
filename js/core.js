@@ -1434,7 +1434,38 @@
   // finish (ngày dự kiến hết kho nếu làm đủ hạn mức, null là không kịp trước mốc) và capped (hạn mức đang bị trần chặn).
   // Đề không có đáp án (noKey) không tính vào hạn mức: làm xong không chấm được nên không biết sai chỗ nào.
   const IELTS_LR_DOSE = { q3Weight: 0.5, max: 14, min: { listening: 20, reading: 30 }, unit: { listening: 'Part', reading: 'Passage' } };
-  function ieltsLRDose(ielts, set, today, focusSkill) {
+  // Đề nghe, đọc tự soạn (data/ielts/tu-soan/muc-luc.json) cũng nằm trong hạn mức và đi trước đề sách, vì câu nào cũng có chữa.
+  // Web nạp mục lục một lần lúc mở (ieltsSetOwnIndex); chưa nạp thì coi như không có đề tự soạn.
+  let IELTS_OWN_INDEX = null;
+  function ieltsSetOwnIndex(index) { IELTS_OWN_INDEX = index && Array.isArray(index.tests) ? index : null; }
+  // Các Part, Passage tự soạn của một kỹ năng theo thứ tự làm: [{ src, set, part, name, label, title, href, day }], day là ngày làm lần đầu ('' = chưa)
+  function ieltsOwnParts(ielts, skill, index) {
+    const st = normalizeIelts(ielts);
+    const sk = skill === 'reading' ? 'reading' : 'listening';
+    const ix = index === undefined ? IELTS_OWN_INDEX : index;
+    const out = [];
+    ((ix && ix.tests) || []).filter(x => x && x.skill === sk).forEach(x => (x.parts || []).forEach((p, i) => {
+      const days = st.ownRuns.filter(r => r.set === x.id && (r.part === i || r.part === null) && isDay(r.day)).map(r => r.day).sort();
+      out.push({ src: 'tu-soan', set: x.id, part: i, name: x.name, title: p.title || '', label: x.name + ' · ' + IELTS_SKILLS[sk].sections[i][0], href: '#/ielts/de/lam/' + encodeURIComponent(x.id) + '?part=' + i, day: days[0] || '' });
+    }));
+    return out;
+  }
+  // Phần kế tiếp của hạn mức tuần: bài tự soạn chưa làm, hết thì Part/Passage đầu hàng luyện trong sách. null = hết kho.
+  function ieltsLRNext(ielts, skill) {
+    const sk = skill === 'reading' ? 'reading' : 'listening';
+    return ieltsOwnParts(ielts, sk).find(x => !x.day) || ieltsPracticeQueue(ielts, sk)[0] || null;
+  }
+  // Nút "Làm" của bước IELTS: bài đang dở trước (sách rồi tự soạn), không có thì phần kế tiếp của kỹ năng
+  function ieltsLRNextHref(ielts, skill) {
+    const st = normalizeIelts(ielts);
+    if (st.active && IELTS_SKILLS[st.active.skill]) return '#/ielts/lam/' + st.active.skill;
+    const d = st.ownDraft;
+    if (d) return '#/ielts/de/lam/' + encodeURIComponent(d.set) + (d.part === null || d.part === undefined ? '' : '?part=' + d.part);
+    const sk = skill === 'reading' ? 'reading' : 'listening';
+    const x = ieltsLRNext(st, sk);
+    return x && x.src === 'tu-soan' ? x.href : '#/ielts/lam/' + sk;
+  }
+  function ieltsLRDose(ielts, set, today, focusSkill, ownIndex) {
     const st = normalizeIelts(ielts);
     const k = toDayKey(today === undefined ? dayKey() : today);
     const ws = weekKey(k);
@@ -1460,7 +1491,8 @@
         const keys = units[canon + '#all'] !== undefined ? [canon + '#all'] : ieltsAttemptSections(a).map(i => canon + '#' + i);
         keys.forEach(u => { if (units[u] === '' || (units[u] && a.day < units[u])) units[u] = a.day; });
       });
-      const days = Object.values(units);
+      const own = ieltsOwnParts(st, sk, ownIndex), ownLeft = own.filter(x => !x.day).length;
+      const days = own.map(x => x.day).concat(Object.values(units));
       const left = days.filter(d => !d).length;
       const weekDone = days.filter(d => d && d >= ws).length;
       const before = days.filter(d => d && d >= ws && d < k).length;
@@ -1469,15 +1501,17 @@
       let quota = need;
       if (quota && focusSkill === sk) quota += 1;
       quota = Math.min(quota, IELTS_LR_DOSE.max, left0);
-      if (tests.length) out.none = false;
+      if (days.length) out.none = false;
       // Ngày dự kiến hết kho: tuần này làm nốt hạn mức, các tuần sau chia lại theo đúng cách trên
-      let rem = left0 - Math.max(quota, weekDone), finish = left ? null : k;
+      let rem = left0 - Math.max(quota, weekDone), finish = left ? null : k, ownFinish = ownLeft ? null : k;
       for (let w = ws, sw = sumW; finish === null && w <= end; w = addDays(w, 7)) {
         if (w > ws) rem -= Math.min(IELTS_LR_DOSE.max, sw > 0 ? Math.max(1, Math.ceil(rem * wOf(w) / sw)) : 0);
-        if (rem <= 0) finish = addDays(w, 6) < end ? addDays(w, 6) : end;
+        const till = addDays(w, 6) < end ? addDays(w, 6) : end;
+        if (ownFinish === null && left - Math.max(0, rem) >= ownLeft) ownFinish = till;
+        if (rem <= 0) finish = till;
         sw -= wOf(w);
       }
-      out.skills[sk] = { total: days.length, left, left0, quota, before, doneToday: days.filter(d => d === k).length, rest: Math.max(0, quota - before), finish, capped: need > IELTS_LR_DOSE.max };
+      out.skills[sk] = { total: days.length, own: { total: own.length, left: ownLeft, finish: ownFinish }, left, left0, quota, before, doneToday: days.filter(d => d === k).length, rest: Math.max(0, quota - before), finish, capped: need > IELTS_LR_DOSE.max };
     });
     const daysLeft = diffDays(k < start ? start : k, addDays(ws, 6)) + 1;
     const L = out.skills.listening, R = out.skills.reading;
@@ -1490,9 +1524,17 @@
         : (focusSkill === 'listening' || focusSkill === 'reading' ? focusSkill : (L.left >= R.left ? 'listening' : 'reading'));
       // Chia đều phần còn lại cho các ngày còn lại của tuần, làm tròn: bỏ lỡ một ngày thì phần dư dồn về cuối tuần
       const n = Math.min(out.skills[pick].rest, Math.max(1, daysLeft <= 1 ? all : Math.round(all / daysLeft)));
-      out.today = { skill: pick, n, unit: IELTS_LR_DOSE.unit[pick], minutes: n * IELTS_LR_DOSE.min[pick] };
+      // nOwn: trong n phần hôm nay có mấy phần là bài tự soạn (đi trước), còn lại lấy trong sách
+      out.today = { skill: pick, n, nOwn: Math.min(n, out.skills[pick].own.left), unit: IELTS_LR_DOSE.unit[pick], minutes: n * IELTS_LR_DOSE.min[pick] };
     }
     return out;
+  }
+  // Tên việc của bước IELTS trong ngày: "làm 1 Part tự soạn", "làm 2 Passage trong sách", "làm 2 Part (1 tự soạn, 1 trong sách)"
+  function ieltsLRStepLabel(dose) {
+    const t = dose && dose.today;
+    if (!t) return '';
+    const src = t.nOwn >= t.n ? ' tự soạn' : t.nOwn > 0 ? ' (' + t.nOwn + ' tự soạn, ' + (t.n - t.nOwn) + ' trong sách)' : ' trong sách';
+    return 'IELTS ' + IELTS_SKILLS[t.skill].label + ': làm ' + t.n + ' ' + t.unit + src;
   }
   function ieltsLRDoseText(dose) {
     if (!dose || dose.none) return '';
@@ -1506,8 +1548,9 @@
   }
   // Khối lượng kho đề để chia lịch và đo tiến độ (docs/chia-viec-22-12.md): mảng { id, label, unit, total, done, minPer, href }.
   // Chỉ tính phần để luyện: Cambridge 15 trở lên giữ cho thi thử và Cambridge 1–9 không nằm trong đây. Hàng có noKey là đề
-  // sách không kèm đáp án, web không giao vào hạn mức. Hàng sách Listening, Reading có finish (ngày dự kiến hết kho theo hạn mức
-  // tuần) và perDay (số phần trung bình mỗi ngày từ nay, hoặc từ 01/01/2027, tới ngày đó).
+  // sách không kèm đáp án, web không giao vào hạn mức. Hàng Listening, Reading của sách và tự soạn chung một hạn mức tuần, bài tự
+  // soạn làm trước: finish là ngày dự kiến hết riêng hàng đó, perDay là phần của hàng trong nhịp chung mỗi ngày (cộng hai hàng ra
+  // đúng nhịp chung, tính từ nay hoặc từ 01/01/2027).
   // ctx: { today, settings, index: tu-soan/muc-luc.json, ws: tu-soan/viet-noi.json, books: lần quét thư mục sách }, thiếu mục nào
   // thì bỏ hàng của mục đó. Phút: Part, Passage theo hạn mức tuần; Writing gồm 10 phút xem lại như kế hoạch ngày.
   function ieltsBankWorkload(ielts, ctx) {
@@ -1515,7 +1558,7 @@
     const c = ctx || {};
     const out = [];
     const add = (id, label, unit, total, done, minPer, href, more) => { if (total > 0) out.push(Object.assign({ id, label, unit, total, done: Math.min(done, total), minPer, href }, more || {})); };
-    const dose = ieltsLRDose(st, c.settings || {}, c.today);
+    const dose = ieltsLRDose(st, c.settings || {}, c.today, '', c.index || undefined);
     const k = toDayKey(c.today === undefined ? dayKey() : c.today);
     const from = k > IELTS_WARMUP.end ? k : addDays(IELTS_WARMUP.end, 1);
     ['listening', 'reading'].forEach(sk => {
@@ -1532,16 +1575,10 @@
         // Đề chỉ có một file nghe thì làm cả đề một lần: đã làm là đủ các Part
         s[1] += L && (x.audio || []).filter(Boolean).length === 1 && d ? nSec - skip.length : d;
       });
-      add('sach-' + (L ? 'nghe' : 'doc'), ten + ': ' + unit + ' trong sách luyện', unit, sum.key[0], sum.key[1], min, kho, (d => {
-        const to = d.finish || dose.end;
-        return { finish: d.finish, perDay: d.left ? Math.round(10 * d.left / Math.max(1, diffDays(from, to) + 1)) / 10 : 0 };
-      })(dose.skills[sk]));
-      const own = [0, 0];
-      ((c.index && c.index.tests) || []).filter(x => x.skill === sk).forEach(x => (x.parts || []).forEach((p, i) => {
-        own[0]++;
-        if (st.ownRuns.some(r => r.set === x.id && (r.part === i || r.part === null))) own[1]++;
-      }));
-      add('tu-soan-' + (L ? 'nghe' : 'doc'), ten + ': ' + unit + ' tự soạn, có chữa từng câu', unit, own[0], own[1], min, kho);
+      const d = dose.skills[sk], span = Math.max(1, diffDays(from, d.finish || dose.end) + 1);
+      const share = n => Math.round(1000 * Math.max(0, n) / span) / 1000;
+      add('sach-' + (L ? 'nghe' : 'doc'), ten + ': ' + unit + ' trong sách luyện', unit, sum.key[0], sum.key[1], min, kho, { finish: d.finish, perDay: share(d.left - d.own.left) });
+      add('tu-soan-' + (L ? 'nghe' : 'doc'), ten + ': ' + unit + ' tự soạn, có chữa từng câu', unit, d.own.total, d.own.total - d.own.left, min, kho, { finish: d.own.finish, perDay: share(d.own.left) });
       add('khong-dap-an-' + (L ? 'nghe' : 'doc'), ten + ': ' + unit + ' chưa có đáp án', unit, sum.noKey[0], sum.noKey[1], min, kho, { noKey: true });
     });
     const W = ieltsBookWSList(st, 'writing', c.books).filter(x => x.use === 'practice');
@@ -4701,8 +4738,8 @@
     }
     if ((step.kind === 'ielts' || step.id === 'ielts') && (step.unit === 'Part' || step.unit === 'Passage')) {
       const sk = IELTS_SKILLS[step.suggestedKind] ? step.suggestedKind : 'listening';
-      const q = ieltsPracticeQueue(state.ielts, sk)[0];
-      return (q ? 'Tiếp theo: ' + q.label + ', ' + (sk === 'reading' ? '20 phút làm, 10 phút soát câu sai trong bài' : 'nghe một lần như thi thật, rồi 10 phút nghe lại chỗ sai, dò audioscript cuối sách') + ' · ' : '') +
+      const q = ieltsLRNext(state.ielts, sk);
+      return (q ? 'Tiếp theo: ' + q.label + ', ' + (q.src === 'tu-soan' ? 'làm xong có chữa từng câu' : sk === 'reading' ? '20 phút làm, 10 phút soát câu sai trong bài' : 'nghe một lần như thi thật, rồi 10 phút nghe lại chỗ sai, dò audioscript cuối sách') + ' · ' : '') +
         ieltsLRDoseText(ieltsLRDose(state.ielts, set, k));
     }
     if (step.kind === 'ielts' || step.id === 'ielts') {
@@ -14609,6 +14646,7 @@
     VT_KINDS, VT_HIST, VT_GAP, VT_MAX_WRONG, VT_LEECH, VT_CLUSTER, applyLearnCard, vtMerge, vtCardDrills, vtCleanDrills, vtAddDrills, vtDrillSid, vtSid, vtHist, vtNeedDrills, vtSameMeaning, vtCloze, vtGaps, vtConfusers, vtBuild, vtCheck, vtTexts, vtLeak, vtSession, vtCtx, vtNext, vtAnswer, vtShown, vtProgress, vtMark, vtAddMix, vtIsLeech, vtRescue, vtHoldout,
 
     // [kho-de]
+    ieltsSetOwnIndex, ieltsOwnParts, ieltsLRNext, ieltsLRNextHref, ieltsLRStepLabel,
     ieltsBankWorkload, ieltsSecQ, ieltsSecs, ieltsSecQOf, ieltsAudioAt, ieltsSegPos, ieltsManifestReads, ieltsScoreText,
 
     // [bai-hoc]
