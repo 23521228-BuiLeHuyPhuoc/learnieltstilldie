@@ -10015,9 +10015,10 @@
     const kho = C.vocabKho(V.filter(w => !C.isTechWord(w)), ps, today());
     const prev = S.vocabKho, k = today();
     if (!C.sameData(kho, prev)) { S.vocabKho = kho; save(); }
-    // Lần đầu có số kho, hoặc số cần mỗi ngày đổi: tính lại hai bước từ vựng của hôm nay, phần đã làm giữ nguyên
+    // Lần chụp đầu tiên trong ngày mà số cần mỗi ngày đổi: tính lại các bước từ vựng của hôm nay, phần đã làm giữ nguyên.
+    // Các lần sau trong ngày thì thôi, để chỉ tiêu hôm nay không nhảy số khi vừa học xong vài từ.
     const need = x => (x ? C.vocabPace(x, k, { ready: C.ieltsReadyDate(SET) }).need : 0);
-    if (need(kho) !== need(prev) && S.days[k] && !staleTab) {
+    if ((!prev || prev.day !== k) && need(kho) !== need(prev) && S.days[k] && !staleTab) {
       const up = C.upgradeDayPlan(S.days[k], C.dailyPlan(k, buildPlanCtx(k)));
       if (!C.sameData(up, S.days[k])) { S.days[k] = up; save(); renderSidebar(); refreshToday(); }
     }

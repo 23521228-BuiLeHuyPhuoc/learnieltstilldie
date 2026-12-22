@@ -211,7 +211,7 @@ t('còn câu mới thì không hỏi lại câu vừa làm trong cùng buổi (v
   let seen = 0;
   for (let seed = 1; seed <= 300; seed++) {
     // Câu sửa lỗi đã hỏi đầu cụm, sau đó tới năm dạng khác (đúng vụ "latter" thấy trên web 22/12); câu đục lỗ chưa hỏi lần nào
-    const st = C.vtSession([Object.assign({}, w, { bt: ['sua|' + C.vtDrillSid(fix), 'cum|', 'nghe|', 'nghego|', 'nghia|', 'go|'] })], { vocab, need: 1, rand: C.rng(seed) });
+    const st = C.vtSession([Object.assign({}, w, { bt: ['sua|' + C.vtDrillSid(fix), 'cum|s1', 'nghe|', 'nghego|', 'nghia|s2', 'go|'] })], { vocab, need: 1, rand: C.rng(seed) });
     const q = C.vtNext(st);
     assert.notStrictEqual(q.sid, C.vtDrillSid(fix), 'hạt ' + seed + ' hỏi lại câu cũ');
     if (q.sid === C.vtDrillSid(gap)) seen++;
