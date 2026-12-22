@@ -793,7 +793,7 @@ window.TramLuyen = function (K) {
         if (step === 0) {
           const toks = stem.split(/(\s+)/).map((t, i) => (/^\s*$/.test(t) || /^_+/.test(t) ? esc(t) : `<button type="button" class="ly-tok${keys.has(i) ? ' on' : ''}" data-k="${i}">${esc(t)}</button>`)).join('');
           const gap = !optLetters(g, q);
-          b = `<p>Bấm vào 1 tới 3 từ bạn sẽ dựa vào để ${L ? 'nghe' : 'tìm'} trong bài.${gap ? ' Đoán luôn chỗ trống cần loại từ gì: số, danh từ, tính từ hay động từ.' : ''}</p><div class="ly-stem">${toks}</div>${g.type === 'mcq' ? `<ul class="ly-optlist">${q.opts.map((o, i) => `<li><b>${letter(i)}</b>${esc(o)}</li>`).join('')}</ul>` : ''}${g.fig ? figOf(g.fig) : ''}${g.words ? `<p class="small muted">Giới hạn: ${g.words === 1 ? 'một từ' : g.words + ' từ'}${/NUMBER/i.test(g.ins) ? ' và/hoặc một số' : ''}.</p>` : ''}
+          b = `<p>Bấm vào 1 tới 3 từ bạn sẽ dựa vào để ${L ? 'nghe' : 'tìm'} trong bài.${gap ? ' Đoán luôn chỗ trống cần loại từ gì: số, danh từ, tính từ hay động từ.' : ''}</p><div class="ly-stem">${toks}</div>${g.type === 'mcq' || (g.type === 'map' && g.box) ? `<ul class="ly-optlist">${(q.opts || g.box).map((o, i) => `<li><b>${letter(i)}</b>${esc(o)}</li>`).join('')}</ul>` : ''}${g.fig ? figOf(g.fig) : ''}${g.words ? `<p class="small muted">Giới hạn: ${g.words === 1 ? 'một từ' : g.words + ' từ'}${/NUMBER/i.test(g.ins) ? ' và/hoặc một số' : ''}.</p>` : ''}
             <div class="row"><button type="button" class="btn primary" data-a="next">${L ? 'Nghe lại' : 'Tìm trong bài'}${I('arrow-right')}</button></div>`;
         } else if (L && step === 1) {
           const left = 3 - plays;

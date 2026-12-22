@@ -9262,6 +9262,9 @@ button.list-row[data-cvd-go]:hover { background: var(--surface-2); }
 .hs-dlg[open] { display: flex; flex-direction: column; }
 .hs-dlg::backdrop { background: rgb(0 0 0 / .62); }
 .hs-bar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+.hs-bar > .small { flex: 1 1 0; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }   /* mô tả dài không đẩy hình xuống */
+.hs-bar > .spacer { display: none; }
+.hs-bar > .btn, .hs-bar > .icon-btn { flex: none; }
 .hs-full { flex: 1; min-height: 0; overflow: auto; padding: 10px; background: #fff; }
 .hs-full img { display: block; width: 100%; height: 100%; object-fit: contain; cursor: zoom-in; }
 .hs-dlg.is-big .hs-full img { width: auto; height: auto; max-width: 240%; margin: 0 auto; cursor: zoom-out; }
