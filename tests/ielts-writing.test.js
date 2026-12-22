@@ -30,7 +30,11 @@ const sentResult = () => ({
 
 t('ieltsErrCat: đổi nhãn tự do của bài chấm cũ về nhóm sổ lỗi', () => {
   assert.strictEqual(C.ieltsErrCat('Articles'), 'article');
-  assert.strictEqual(C.ieltsErrCat('subject-verb agreement'), 'verb_form');
+  assert.strictEqual(C.ieltsErrCat('subject-verb agreement'), 'agreement');   // 22/12: tách khỏi Chia động từ, có bài học riêng
+  assert.strictEqual(C.ieltsErrCat('singular/plural agreement'), 'agreement');
+  assert.strictEqual(C.ieltsErrCat('verb tense'), 'verb_form');
+  assert.strictEqual(C.ieltsErrCat('apostrophe'), 'punctuation');
+  assert.strictEqual(C.ieltsErrCat('spelling'), 'spelling');
   assert.strictEqual(C.ieltsErrCat('adverb vs adjective'), 'word_form');   // "adverb" chứa "verb" nhưng là dạng từ
   assert.strictEqual(C.ieltsErrCat('comma splice'), 'comma_splice');
   assert.strictEqual(C.ieltsErrCat('run-on sentence'), 'comma_splice');
@@ -176,7 +180,7 @@ t('Chấm Writing theo tầng: Phải sửa tối đa 5, xếp theo mức nặng
     { quote: 'Overall', fix: 'Overall,', type: 'cohesion' },
   ] };
   const mfOld = C.ieltsMustFix(old, answer, []);
-  assert.deepStrictEqual(mfOld.map(m => [m.quote, m.cat, m.sentence]), [['Cars is', 'verb_form', 'Cars is useful, they save time.'], ['goverment', 'spelling', 'The goverment should act.']]);
+  assert.deepStrictEqual(mfOld.map(m => [m.quote, m.cat, m.sentence]), [['Cars is', 'agreement', 'Cars is useful, they save time.'], ['goverment', 'spelling', 'The goverment should act.']]);
   assert.deepStrictEqual(C.ieltsMustFix(null, '', []), []);
 });
 
@@ -292,7 +296,7 @@ t('Prompt chấm câu viết lại và phần Phải sửa trong chấm bài Wri
   assert.throws(() => R.validate({ items: [{ ok: 'yes' }, { ok: true }] }, { items }));
   const W = TASKS.grade_ielts_writing;
   const wp = W.prompt({ task: 2, type: 'opinion', prompt: 'Discuss.', answer: 'Many student go.', recurring: [] });
-  assert.ok(wp.includes('"must_fix"') && wp.includes('"next_band"') && wp.includes('"comma_splice"'));
+  assert.ok(wp.includes('"must_fix"') && wp.includes('"next_band"') && wp.includes('"comma_splice"') && wp.includes('"agreement"'));
   const bands = { ta: 6, cc: 6, lr: 6, gra: 6 };
   const wr = W.validate({ bands, summary_vi: 'ok', must_fix: [
     { sentence: 'Many student go.', quote: 'student', fix: 'students', cat: 'Plural', severity: 3 },
@@ -306,9 +310,10 @@ t('Prompt chấm câu viết lại và phần Phải sửa trong chấm bài Wri
   assert.deepStrictEqual(plain.must_fix, []);
 });
 
-t('Bài học sổ lỗi: 6 nhóm chính, mỗi nhóm 5 câu luyện, cách sửa khác câu sai', () => {
+t('Bài học sổ lỗi: đủ 10 nhóm, mỗi nhóm 5 câu luyện, cách sửa khác câu sai', () => {
   const doc = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/ielts/error-lessons.json'), 'utf8'));
-  assert.deepStrictEqual(doc.lessons.map(l => l.id), ['article', 'plural', 'verb_form', 'word_form', 'comma_splice', 'preposition']);
+  assert.deepStrictEqual(doc.lessons.map(l => l.id).sort(), C.IELTS_ERR_LESSONS.slice().sort());
+  assert.deepStrictEqual(['agreement', 'collocation', 'spelling', 'punctuation'].filter(x => !C.IELTS_ERR_LESSONS.includes(x)), []);
   doc.lessons.forEach(l => {
     assert.ok(C.IELTS_ERR_CATS[l.id], l.id);
     assert.strictEqual(l.practice.length, 5, l.id);
