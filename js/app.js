@@ -30741,7 +30741,7 @@
     pollAi();
     fetchThesisData(false).catch(() => {});
     // Đếm đề Viết, Nói khai trong thư mục sách cần lần quét này; quét xong thì cập nhật số ở Hôm nay và Tiến độ
-    if (SPACE === 'ielts') ieltsScan().then(() => { if (isTodayRoute()) refreshToday(); else if (location.hash.startsWith('#/tien-do')) rerenderHere(); }).catch(() => {});
+    if (SPACE === 'ielts') ieltsScan().then(() => { if (isTodayRoute()) refreshToday(); else if (location.hash.startsWith('#/tien-do')) { animateNext = false; const y = window.scrollY; viewProgress(); window.scrollTo(0, y); } }).catch(() => {});
     // Khổ luyện 20/12: chạy bù lộ trình sau thi thử và từ B2–C1 của các bài đã làm (mỗi bài một lần)
     setTimeout(() => { if (!staleTab) { rmAutoSync(); deWordsBackfill(); } }, 3000);
   }
