@@ -45,6 +45,56 @@
    }
   },
   {
+   "id": "tranh-lap-tu",
+   "file": "c1.json",
+   "title": "Tránh lặp từ: one, that of, such, do so",
+   "n": 10,
+   "level": {
+    "cefr": "C1",
+    "why": "English Grammar Profile: that of, those of ở C1; those who ở B2; one, ones ở B1"
+   }
+  },
+  {
+   "id": "tinh-luoc",
+   "file": "c1.json",
+   "title": "Tỉnh lược: bỏ phần người nghe đã biết",
+   "n": 9,
+   "level": {
+    "cefr": "C1",
+    "why": "British Council xếp bài tỉnh lược ở C1; English Grammar Profile: bỏ động từ sau should, used to ở B2"
+   }
+  },
+  {
+   "id": "bo-nghia-danh-tu",
+   "file": "c1.json",
+   "title": "Bổ nghĩa danh từ: 's, of, hay danh từ đứng trước",
+   "n": 9,
+   "level": {
+    "cefr": "C1",
+    "why": "British Council xếp bài sở hữu và danh từ bổ nghĩa ở C1; English Grammar Profile: danh từ + cụm giới từ ở B1"
+   }
+  },
+  {
+   "id": "whereas-much-as",
+   "file": "c1.json",
+   "title": "Whereas, while, much as: đặt hai ý trái nhau trong một câu",
+   "n": 9,
+   "level": {
+    "cefr": "C1",
+    "why": "British Council xếp bài whereas, while, much as ở C1; English Grammar Profile: whereas ở B2"
+   }
+  },
+  {
+   "id": "trat-tu-phrasal-verb",
+   "file": "c1.json",
+   "title": "Phrasal verb: khi nào chen tân ngữ vào giữa",
+   "n": 10,
+   "level": {
+    "cefr": "C1",
+    "why": "English Grammar Profile: chen đại từ vào giữa với nhiều phrasal verb khác nhau ở C1; động từ + tiểu từ + tân ngữ ở B2"
+   }
+  },
+  {
    "id": "there-be",
    "file": "cau-truc-cau.json",
    "title": "There is, there are: nói có cái gì ở đâu",
@@ -1297,6 +1347,11 @@
   "cau-bi-dong-voi-hai-tan-ngu": "bi-dong-hai-tan-ngu",
   "bi-dong-tuong-thuat-khach-quan": "bi-dong-tuong-thuat",
   "bi-dong-voi-get-get-passive": "bi-dong-get",
+  "bo-sung-thay-the-tranh-lap-tu": "tranh-lap-tu",
+  "bo-sung-tinh-luoc": "tinh-luoc",
+  "bo-sung-bo-nghia-danh-tu": "bo-nghia-danh-tu",
+  "bo-sung-tuong-phan-whereas-much-as": "whereas-much-as",
+  "bo-sung-trat-tu-phrasal-verb": "trat-tu-phrasal-verb",
   "chu-ngu-gia-there-existential-there": "there-be",
   "chu-ngu-gia-it-dummy-it": "it-chu-ngu-gia",
   "vi-tri-trang-tu-tan-suat": "trang-tu-tan-suat",

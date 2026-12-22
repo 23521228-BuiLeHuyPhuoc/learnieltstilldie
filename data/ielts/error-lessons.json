@@ -122,6 +122,90 @@
         { "wrong": "The success of a business depends in its employees.", "right": ["The success of a business depends on its employees."], "hint_vi": "\"depend …\"." },
         { "wrong": "Sales increased with 15% in the second quarter.", "right": ["Sales increased by 15% in the second quarter."], "hint_vi": "Mức tăng thêm." }
       ]
+    },
+    {
+      "id": "agreement", "sources": [{ "label": "IDP IELTS: lỗi ngữ pháp hay gặp trong Writing", "url": "https://ielts.idp.com/prepare/article-avoid-these-common-grammar-mistakes-in-ielts-writing" }, { "label": "British Council LearnEnglish: Quantifiers", "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/quantifiers" }, { "label": "Oxford Learner's Dictionaries: number", "url": "https://www.oxfordlearnersdictionaries.com/definition/english/number_1" }, { "label": "British Council LearnEnglish: Group nouns", "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/group-nouns" }],
+      "label": "Hòa hợp chủ vị",
+      "rules_vi": [
+        "Động từ chia theo danh từ chính, không theo danh từ đứng sát nó: \"The price of these houses is high\" (chia theo price).",
+        "\"One of\" + danh từ số nhiều + động từ số ít: \"One of my friends lives in Hue\".",
+        "Each, every, either, neither đi với động từ số ít: \"Each child has a desk\".",
+        "\"The number of\" + danh từ số nhiều + động từ số ít. \"A number of\" nghĩa là \"một số\", động từ số nhiều.",
+        "People và police luôn đi với động từ số nhiều: \"The police are here\"."
+      ],
+      "examples": [
+        { "wrong": "The head of the two schools are very young.", "right": "The head of the two schools is very young." },
+        { "wrong": "Every room have a window.", "right": "Every room has a window." }
+      ],
+      "practice": [
+        { "wrong": "The quality of the roads are poor in rural areas.", "right": ["The quality of the roads is poor in rural areas."], "hint_vi": "Danh từ chính là \"quality\"." },
+        { "wrong": "One of the biggest problems are the lack of clean water.", "right": ["One of the biggest problems is the lack of clean water."], "hint_vi": "\"One of\" đi với động từ số ít." },
+        { "wrong": "The number of tourists have doubled since 2010.", "right": ["The number of tourists has doubled since 2010."], "hint_vi": "\"The number of\" khác \"a number of\"." },
+        { "wrong": "Each student have to write a short report.", "right": ["Each student has to write a short report."], "hint_vi": "Sau \"each\" động từ chia số ít." },
+        { "wrong": "The police is looking for the driver of the car.", "right": ["The police are looking for the driver of the car."], "hint_vi": "\"Police\" luôn là số nhiều." }
+      ]
+    },
+    {
+      "id": "collocation", "sources": [{ "label": "Oxford Learner's Dictionaries: effect", "url": "https://www.oxfordlearnersdictionaries.com/definition/english/effect_1" }, { "label": "Oxford Learner's Dictionaries: measure", "url": "https://www.oxfordlearnersdictionaries.com/definition/english/measure_2" }, { "label": "Oxford Learner's Dictionaries: progress", "url": "https://www.oxfordlearnersdictionaries.com/definition/english/progress_1" }, { "label": "Oxford Learner's Dictionaries: attention", "url": "https://www.oxfordlearnersdictionaries.com/definition/english/attention_1" }, { "label": "Oxford Learner's Dictionaries: threat", "url": "https://www.oxfordlearnersdictionaries.com/definition/english/threat" }, { "label": "Oxford Learner's Dictionaries: rain", "url": "https://www.oxfordlearnersdictionaries.com/definition/english/rain_1" }],
+      "label": "Kết hợp từ",
+      "rules_vi": [
+        "Học động từ cùng danh từ: make a decision, make progress, have an effect on, take measures, pay attention to, pose a threat to.",
+        "Tính từ cũng đi theo cặp: heavy rain, heavy traffic, high price, poor quality.",
+        "Không chắc thì tra danh từ trong từ điển Oxford, xem câu ví dụ để biết động từ và tính từ đi cùng."
+      ],
+      "examples": [
+        { "wrong": "She did a difficult decision.", "right": "She made a difficult decision." },
+        { "wrong": "The country has a strong rain in July.", "right": "The country has heavy rain in July." }
+      ],
+      "practice": [
+        { "wrong": "The new road did a big effect on small shops.", "right": ["The new road had a big effect on small shops."], "hint_vi": "Động từ nào đi với \"an effect\"?" },
+        { "wrong": "The city must do measures to reduce noise.", "right": ["The city must take measures to reduce noise.", "The city must introduce measures to reduce noise.", "The city must adopt measures to reduce noise."], "hint_vi": "Động từ nào đi với \"measures\"?" },
+        { "wrong": "The students have done a lot of progress this year.", "right": ["The students have made a lot of progress this year."], "hint_vi": "Động từ nào đi với \"progress\"?" },
+        { "wrong": "Many drivers do not put attention to road signs.", "right": ["Many drivers do not pay attention to road signs.", "Many drivers don't pay attention to road signs."], "hint_vi": "Động từ nào đi với \"attention\"?" },
+        { "wrong": "The match was cancelled because of strong rain.", "right": ["The match was cancelled because of heavy rain."], "hint_vi": "Mưa to trong tiếng Anh là mưa \"nặng\"." }
+      ]
+    },
+    {
+      "id": "spelling", "sources": [{ "label": "Cambridge Grammar: Spelling", "url": "https://dictionary.cambridge.org/grammar/british-grammar/spelling_2" }, { "label": "Cambridge Dictionary: spelling (quy tắc ie, ei)", "url": "https://dictionary.cambridge.org/dictionary/english/spelling" }],
+      "label": "Chính tả",
+      "rules_vi": [
+        "Gấp đôi phụ âm cuối khi thêm -ed, -ing nếu âm tiết cuối có trọng âm: stop → stopped, occur → occurred. Visit có trọng âm ở đầu nên là visited.",
+        "Bỏ -e trước đuôi bắt đầu bằng nguyên âm: use → using. Giữ -e trước -ly, -ful: complete → completely.",
+        "Phụ âm + y thì đổi y thành i: country → countries, easy → easily.",
+        "Âm /iː/ viết là ie, sau chữ c thì viết ei: believe, receive."
+      ],
+      "examples": [
+        { "wrong": "The number of visitors droped in 2015.", "right": "The number of visitors dropped in 2015." },
+        { "wrong": "Many familys moved to the city.", "right": "Many families moved to the city." }
+      ],
+      "practice": [
+        { "wrong": "The biggest change occured in 2015.", "right": ["The biggest change occurred in 2015."], "hint_vi": "\"Occur\" có trọng âm ở âm tiết cuối." },
+        { "wrong": "Smoking is definitly bad for your health.", "right": ["Smoking is definitely bad for your health."], "hint_vi": "\"Definite\" + -ly thì giữ chữ e." },
+        { "wrong": "Students recieve help from their teachers every week.", "right": ["Students receive help from their teachers every week."], "hint_vi": "Sau chữ c viết ie hay ei?" },
+        { "wrong": "More people are useing public transport than before.", "right": ["More people are using public transport than before."], "hint_vi": "Thêm -ing vào \"use\" thì bỏ chữ nào?" },
+        { "wrong": "Several citys have closed their old factories.", "right": ["Several cities have closed their old factories."], "hint_vi": "Số nhiều của từ có phụ âm + y." }
+      ]
+    },
+    {
+      "id": "punctuation", "sources": [{ "label": "Cambridge Grammar: Punctuation", "url": "https://dictionary.cambridge.org/grammar/british-grammar/punctuation" }, { "label": "Cambridge Grammar: It's or its?", "url": "https://dictionary.cambridge.org/grammar/british-grammar/it-s-or-its" }, { "label": "Cambridge Grammar: Relative clauses, defining and non-defining", "url": "https://dictionary.cambridge.org/grammar/british-grammar/relative-clauses-defining-and-non-defining" }, { "label": "IDP IELTS: lỗi ngữ pháp hay gặp trong Writing", "url": "https://ielts.idp.com/prepare/article-avoid-these-common-grammar-mistakes-in-ielts-writing" }],
+      "label": "Dấu câu",
+      "rules_vi": [
+        "Mệnh đề phụ hoặc từ nối đứng đầu câu thì có dấu phẩy sau nó: \"When prices rise, people spend less.\" \"However, some people disagree.\"",
+        "Its = của nó. It's = it is hoặc it has.",
+        "Danh từ số nhiều chỉ thêm -s, không thêm 's: \"cars\", không viết \"car's\".",
+        "Mệnh đề who, which, that cho biết đang nói tới ai, cái nào thì không có dấu phẩy: \"People who smoke get ill more often.\""
+      ],
+      "examples": [
+        { "wrong": "Unfortunately the plan failed.", "right": "Unfortunately, the plan failed." },
+        { "wrong": "The company changed it's name.", "right": "The company changed its name." }
+      ],
+      "practice": [
+        { "wrong": "When the weather is bad many people stay at home.", "right": ["When the weather is bad, many people stay at home.", "Many people stay at home when the weather is bad."], "hint_vi": "Mệnh đề \"when\" đang đứng đầu câu." },
+        { "wrong": "The city has lost much of it's green space.", "right": ["The city has lost much of its green space."], "hint_vi": "\"Của nó\" viết thế nào?" },
+        { "wrong": "Car's cause most of the pollution in the city.", "right": ["Cars cause most of the pollution in the city."], "hint_vi": "Đây chỉ là số nhiều." },
+        { "wrong": "However many experts disagree with this view.", "right": ["However, many experts disagree with this view.", "Many experts, however, disagree with this view.", "Many experts disagree with this view, however."], "hint_vi": "Từ nối đứng đầu câu." },
+        { "wrong": "People, who exercise every day, usually sleep better.", "right": ["People who exercise every day usually sleep better."], "hint_vi": "Mệnh đề \"who\" cho biết đang nói tới nhóm người nào." }
+      ]
     }
   ]
 }

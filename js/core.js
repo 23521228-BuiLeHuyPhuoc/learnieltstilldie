@@ -2409,11 +2409,12 @@
     return list.find(q => q.date >= k) || list[list.length - 1] || null;
   }
   // ---------- Đợt 2: sổ lỗi chung Writing và Speaking ----------
-  // 6 nhóm đầu có bài học ngắn và 5 câu luyện trong data/ielts/error-lessons.json.
+  // 10 nhóm trong IELTS_ERR_LESSONS có bài học ngắn và 5 câu luyện trong data/ielts/error-lessons.json.
   const IELTS_ERR_CATS = {
     article: 'Mạo từ',
     plural: 'Số nhiều',
     verb_form: 'Chia động từ',
+    agreement: 'Hòa hợp chủ vị',
     word_form: 'Dạng từ',
     comma_splice: 'Nối câu bằng dấu phẩy',
     preposition: 'Giới từ',
@@ -2425,6 +2426,7 @@
     other: 'Lỗi khác',
   };
   const IELTS_ERR_KEYS = Object.keys(IELTS_ERR_CATS);
+  const IELTS_ERR_LESSONS = ['article', 'plural', 'verb_form', 'agreement', 'word_form', 'comma_splice', 'preposition', 'collocation', 'spelling', 'punctuation'];
   // Đổi nhãn lỗi tự do của bài chấm cũ ("subject-verb agreement", "articles"…) về một nhóm của sổ lỗi
   function ieltsErrCat(label) {
     const s = String(label || '').toLowerCase().trim();
@@ -2432,9 +2434,10 @@
     if (!s) return 'other';
     if (/comma splice|run-?on|fused sentence/.test(s)) return 'comma_splice';
     if (/article|determiner/.test(s)) return 'article';
+    if (/subject.?verb|agreement|concord/.test(s)) return 'agreement';
     if (/plural|countable|singular/.test(s)) return 'plural';
     if (/word form|part of speech|derivation|adjective|adverb|noun form/.test(s)) return 'word_form';
-    if (/subject.?verb|agreement|tense|verb|gerund|infinitive|modal|passive|auxiliar/.test(s)) return 'verb_form';
+    if (/tense|verb|gerund|infinitive|modal|passive|auxiliar/.test(s)) return 'verb_form';
     if (/preposition/.test(s)) return 'preposition';
     if (/collocation/.test(s)) return 'collocation';
     if (/spelling/.test(s)) return 'spelling';
@@ -4005,7 +4008,7 @@
   // chính tả, dạng từ; Grammatical Range and Accuracy gồm cấu trúc câu, ngữ pháp, dấu câu.
   const IELTS_ERR_CRIT = {
     word_form: 'lr', collocation: 'lr', word_choice: 'lr', spelling: 'lr',
-    article: 'gra', plural: 'gra', verb_form: 'gra', comma_splice: 'gra', preposition: 'gra', sentence_structure: 'gra', punctuation: 'gra',
+    article: 'gra', plural: 'gra', verb_form: 'gra', agreement: 'gra', comma_splice: 'gra', preposition: 'gra', sentence_structure: 'gra', punctuation: 'gra',
   };
   // Luật chọn điểm yếu (chốt 18/12): tối đa 3 mục, nhiều nhất 2 mục một kỹ năng. Dạng câu L/R chỉ xét khi có từ 4 câu
   // trở lên trong đề thi thử cộng các bài luyện 4 tuần trước.
@@ -4025,7 +4028,7 @@
     const out = [];
     const push = (label, href) => { if (!out.some(x => x.href === href)) out.push({ label, href }); };
     const lesson = (skill, id) => { if (has(L.lessons, id)) push('Bài học: ' + (lessonTitle(id) || id), '#/ielts/' + skill + '/bai-hoc/' + encodeURIComponent(id)); };
-    const errLesson = cat => { if (has(L.errLessons, cat) && ['article', 'plural', 'verb_form', 'word_form', 'comma_splice', 'preposition'].includes(cat)) push('Sổ lỗi: ' + IELTS_ERR_CATS[cat] + ' (bài học + 5 câu luyện)', '#/ielts/so-loi/' + cat); };
+    const errLesson = cat => { if (has(L.errLessons, cat) && IELTS_ERR_LESSONS.includes(cat)) push('Sổ lỗi: ' + IELTS_ERR_CATS[cat] + ' (bài học + 5 câu luyện)', '#/ielts/so-loi/' + cat); };
     if (w.kind === 'type') {
       const sid = (w.skill === 'reading' ? 'r-' : 'l-') + w.key;
       if (has(L.strategies, sid)) push('Chiến thuật: ' + ieltsTypeLabel(w.skill, w.key), '#/ielts/chien-thuat/' + encodeURIComponent(sid));
@@ -5864,7 +5867,7 @@
     { id: 'collocation', label: 'Kết hợp từ', skills: ['writing', 'speaking'], tip: 'Từ đúng nghĩa nhưng người bản ngữ không ghép như vậy.' },
   ];
   const IELTS_FIX_IDS = IELTS_FIX.map(x => x.id);
-  const IELTS_FIX_OF_CAT = { plural: 'plural', word_form: 'wordform', spelling: 'spelling', article: 'article', verb_form: 'verb_form', comma_splice: 'comma_splice', preposition: 'preposition', collocation: 'collocation' };
+  const IELTS_FIX_OF_CAT = { plural: 'plural', word_form: 'wordform', spelling: 'spelling', article: 'article', verb_form: 'verb_form', agreement: 'verb_form', comma_splice: 'comma_splice', preposition: 'preposition', collocation: 'collocation' };
   const IELTS_FIX_ROUND = 5, IELTS_FIX_PASS = 0.8, IELTS_FIX_WAIT = 3;   // mỗi vòng 5 câu mới, đúng từ 4; 3 ngày sau kiểm lại
   function ieltsFixDef(id) { return IELTS_FIX.find(x => x.id === id) || null; }
 
@@ -14558,7 +14561,7 @@
     ieltsBandHistory, ieltsExpectedBand, IELTS_TRACK_WARN, ieltsSkillTrack, IELTS_WEEK_MIN, IELTS_FLOOR_IDS, ieltsWeekReport, ieltsWeekMoveHint, ieltsWeekFocus, ieltsFocusNote, IELTS_SKILL_VI, ieltsMainSkill,
     ieltsCoachLevel, ieltsAim, IELTS_R_FOCUS, IELTS_R_HUNT_LABEL, ieltsRFocusOk, ieltsBufKey, dedupeByKey, ieltsRGapOk, ieltsRFocusPlan, ieltsBaseline, IELTS_ERR_CRIT, IELTS_WK, ieltsWeaknesses, ieltsWeakLinks, IELTS_RM_WEEKS, IELTS_RM_WEEK_TASKS, ieltsRoadmapTasks, ieltsRoadmapDraft, ieltsRoadmapValid, vocabDeOrder, vocabLemmaCands, vocabDeLevel, vocabSentences, vocabDeScan, vocabDeFromBook, vocabDeMerge, vocabDeAlbum, VOCAB_DE_PREFIX, VOCAB_DE_LEVELS, VOCAB_DE_SHARE, ieltsRoadmapApply, ieltsRoadmapAutoKeep, ieltsRoadmapPerDay, IELTS_RM_MIN_PER, ieltsRoadmapToggle, ieltsRoadmapFixRedo, ieltsRoadmapNow, ieltsRoadmapProgress, ieltsRoadmapWritingMatch,
     IELTS_DEFAULT_DATE, ieltsExamDate, IELTS_TARGET, IELTS_READY_DEFAULT, IELTS_WARMUP, ieltsReadyDate, ieltsInWarmup, IELTS_DIAG_ORDER, IELTS_DIAG_STEP, ieltsDiagnostic, ieltsDiagStepHit, IELTS_FAR_GAP, monthEndBefore, ieltsMilestones, ieltsCurrentQuarter,
-    IELTS_ERR_CATS, IELTS_ERR_KEYS, ieltsErrCat, ieltsErrPieces, IELTS_ERR_WINDOW, ieltsErrorLog, ieltsErrRecurring, ieltsErrPracticeRecord,
+    IELTS_ERR_CATS, IELTS_ERR_KEYS, IELTS_ERR_LESSONS, ieltsErrCat, ieltsErrPieces, IELTS_ERR_WINDOW, ieltsErrorLog, ieltsErrRecurring, ieltsErrPracticeRecord,
     ieltsNormSent, ieltsHasPhrase, ieltsSentCheckFix, ieltsSentenceOf, ieltsApplyFix, ieltsMustFix, ieltsWRewriteSave, ieltsWSRewriteSave,
     IELTS_SENT_EPOCH, ieltsWeekTopic, ieltsSentCandidates, ieltsSentPick, ieltsSentAdd, ieltsSentFind, ieltsSentUpdate, ieltsSentSetResult,
     ieltsKeyPart, ieltsAttemptKey, ieltsRegrade, ieltsRTSubmitted,
