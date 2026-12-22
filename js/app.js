@@ -14808,9 +14808,9 @@
       box.innerHTML = `<span class="badge soft">${esc(topic.group)}</span>
         ${topic.source === 'bo-sung' ? '<span class="badge soft">Bổ sung</span>' : ''}
         ${topic.edited ? `<span class="badge soft" title="Chủ điểm đã sửa trong web, được giữ nguyên khi dựng lại từ CSV">đã sửa ${viDate(topic.edited)}</span>` : ''}
-        <span class="badge boxb b${st.box}">Hộp ${st.box}</span>
+        ${st.n ? `<span class="badge boxb b${st.box}">Hộp ${st.box}</span>
         <span class="badge ${st.due <= k || pri ? 'warn' : 'soft'}">${st.due <= k || pri ? 'Đến hạn hôm nay' : 'Ôn tiếp ' + viDate(st.due)}</span>
-        <span class="small muted">Đã luyện ${st.n || 0} lần${topic.level !== null && topic.level !== undefined ? ' · mức ban đầu ' + topic.level + '%' : ''}</span>`;
+        <span class="small muted">Đã luyện ${st.n} lần${topic.level !== null && topic.level !== undefined ? ' · mức ban đầu ' + topic.level + '%' : ''}</span>` : '<span class="badge soft">Chưa học</span>'}`;
       const priBanner = $('#gPriBanner');
       if (priBanner) {
         priBanner.innerHTML = pri ? `<div class="banner warn">${I('sparkles')}<span><b>Ưu tiên ôn lại từ lỗi gần đây:</b> ${esc(pri.why_vi || 'AI đề xuất củng cố chủ điểm này.')}</span></div>` : '';
