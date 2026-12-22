@@ -1,0 +1,180 @@
+{
+ "id": "bo-nho",
+ "part": "core",
+ "title": "Bộ nhớ của chương trình: Stack, Heap, Data, BSS, Text",
+ "minutes": 20,
+ "hook": "Câu mở màn quen thuộc của vòng phỏng vấn C++: \"Biến này nằm ở đâu trong bộ nhớ?\". Trả lời được thì người phỏng vấn biết bạn hiểu chương trình chạy thật thế nào, không chỉ thuộc cú pháp.",
+ "goals": [
+  "Kể đúng 5 vùng nhớ Text, Data, BSS, Heap, Stack và mỗi vùng chứa gì",
+  "Chỉ ra biến toàn cục, biến cục bộ, biến static và vùng nhớ new/malloc nằm ở đâu",
+  "So sánh stack và heap: tốc độ, kích thước, ai giải phóng, lỗi hay gặp",
+  "Biết biến nào tự bằng 0, biến nào chứa giá trị rác nếu không khởi tạo"
+ ],
+ "sections": [
+  {
+   "type": "text",
+   "title": "Bức tranh tổng thể",
+   "md": "Khi bạn chạy một chương trình, hệ điều hành cấp cho tiến trình (process) một **không gian địa chỉ ảo** riêng, chia thành nhiều vùng. Mỗi vùng giữ một loại dữ liệu và có \"tuổi thọ\" khác nhau:\n- **Text**: mã máy của các hàm. Chỉ đọc, ghi vào là bị hệ điều hành chặn.\n- **Data**: biến toàn cục và biến `static` **có giá trị đầu khác 0**.\n- **BSS**: biến toàn cục và biến `static` **chưa gán hoặc gán bằng 0**. Lúc chạy được xóa về 0.\n- **Heap**: vùng nhớ cấp phát động bằng `new` / `malloc`. Sống tới khi bạn giải phóng.\n- **Stack**: biến cục bộ, tham số, địa chỉ trả về của từng lời gọi hàm. Tự thu hồi khi hàm kết thúc. Mỗi luồng (thread) có một stack riêng."
+  },
+  {
+   "type": "diagram",
+   "title": "Sơ đồ không gian địa chỉ (điển hình trên Linux)",
+   "art": "  Địa chỉ cao\n ┌────────────────────────────┐\n │ Stack   ↓ (lớn dần xuống)   │  biến cục bộ, tham số, địa chỉ trả về\n │                            │\n │        ... trống ...       │\n │                            │\n │ Heap    ↑ (lớn dần lên)     │  new / malloc\n ├────────────────────────────┤\n │ BSS                        │  int g;  static int cnt = 0;   (tự = 0)\n ├────────────────────────────┤\n │ Data                       │  int g = 5;  static int s = 7;\n ├────────────────────────────┤\n │ .rodata (hằng chỉ đọc)      │  chuỗi \"hello\", hằng toàn cục\n │ Text (mã máy)              │  code của main(), các hàm\n └────────────────────────────┘\n  Địa chỉ thấp",
+   "md": "Vị trí và chiều lớn của từng vùng là chuyện của hệ điều hành và trình biên dịch, không do chuẩn C++ quy định. Khi trả lời, nói \"thường thì\" là chuẩn xác."
+  },
+  {
+   "type": "table",
+   "title": "Mỗi vùng chứa gì, sống bao lâu",
+   "head": [
+    "Vùng",
+    "Chứa gì",
+    "Cấp và thu hồi",
+    "Lưu ý"
+   ],
+   "rows": [
+    [
+     "Text",
+     "mã máy của các hàm",
+     "nạp khi chạy, chỉ đọc",
+     "ghi vào → segmentation fault"
+    ],
+    [
+     ".rodata",
+     "chuỗi hằng `\"abc\"`, hằng toàn cục",
+     "nạp khi chạy, chỉ đọc",
+     "sửa chuỗi hằng là undefined behavior"
+    ],
+    [
+     "Data",
+     "`int g = 5;` `static int s = 7;`",
+     "có từ lúc chạy tới lúc thoát",
+     "giá trị đầu nằm sẵn trong file thực thi"
+    ],
+    [
+     "BSS",
+     "`int g2;` `static int cnt = 0;`",
+     "được xóa về 0 lúc chạy",
+     "không chiếm chỗ trong file thực thi"
+    ],
+    [
+     "Heap",
+     "vùng nhớ `new`, `malloc`",
+     "bạn tự `delete`/`free` (hoặc smart pointer)",
+     "quên giải phóng → memory leak"
+    ],
+    [
+     "Stack",
+     "biến cục bộ, tham số, địa chỉ trả về",
+     "tự động khi vào/ra hàm",
+     "nhỏ (thường 8 MB trên Linux, 1 MB trên Windows) → stack overflow"
+    ]
+   ]
+  },
+  {
+   "type": "example",
+   "title": "Biến nào nằm ở đâu",
+   "code": "#include <iostream>\n\nint g_init = 5;          // Data: biến toàn cục có giá trị đầu\nint g_zero;              // BSS: biến toàn cục chưa gán → tự bằng 0\nconst char* msg = \"hi\";  // con trỏ msg ở Data, chuỗi \"hi\" ở .rodata\n\nint counter() {\n    static int calls = 0;  // BSS: sống suốt chương trình, chỉ khởi tạo 1 lần\n    return ++calls;\n}\n\nint main() {\n    int local = 10;            // Stack\n    int* heap = new int(42);   // biến con trỏ heap ở Stack, số 42 ở Heap\n    counter();\n    counter();\n    std::cout << \"g_zero = \" << g_zero << \"\\n\";\n    std::cout << \"calls = \" << counter() << \"\\n\";\n    std::cout << \"local = \" << local << \", *heap = \" << *heap << \"\\n\";\n    delete heap;               // trả vùng nhớ heap, nếu quên là leak\n}",
+   "output": "g_zero = 0\ncalls = 3\nlocal = 10, *heap = 42",
+   "note": "`calls` không bị khởi tạo lại mỗi lần gọi hàm vì nó không nằm trên stack của `counter()`."
+  },
+  {
+   "type": "text",
+   "title": "Stack và Heap khác nhau thế nào",
+   "md": "**Stack** hoạt động như chồng đĩa (LIFO). Gọi hàm thì đẩy một **stack frame** (khung gồm tham số, biến cục bộ, địa chỉ trả về) lên trên; hàm kết thúc thì bỏ frame đó đi. Cấp phát chỉ là dịch con trỏ stack nên **rất nhanh**, nhưng kích thước nhỏ và phải biết trước lúc biên dịch.\n\n**Heap** là kho lớn dùng chung. `new` phải tìm một khối trống đủ lớn (có khi phải khóa để an toàn đa luồng) nên **chậm hơn**, nhưng bạn chọn được kích thước lúc chạy và đối tượng sống lâu hơn hàm tạo ra nó. Đổi lại bạn phải giải phóng, và cấp/giải phóng nhiều lần có thể gây phân mảnh (fragmentation).\n\nMẹo nhớ: **con trỏ nằm trên stack, thứ nó trỏ tới nằm trên heap**. Hàm kết thúc thì con trỏ mất, còn vùng heap vẫn ở đó cho tới khi `delete`."
+  },
+  {
+   "type": "compare",
+   "title": "Lỗi kinh điển: trả về địa chỉ biến cục bộ",
+   "leftLabel": "Sai: con trỏ treo (dangling)",
+   "rightLabel": "Đúng: trả về giá trị, dữ liệu do vector giữ trên heap",
+   "left": "int* makeArray() {\n    int arr[3] = {1, 2, 3};  // nằm trên stack frame của makeArray\n    return arr;              // hàm xong → frame bị thu hồi\n}                            // → con trỏ trả về trỏ vào vùng đã chết\n\nint* p = makeArray();\nstd::cout << p[0];           // undefined behavior",
+   "right": "std::vector<int> makeArray() {\n    return {1, 2, 3};        // phần tử nằm trên heap do vector quản lý\n}                            // trả về an toàn (move hoặc RVO, không copy)\n\nauto v = makeArray();\nstd::cout << v[0];           // 1",
+   "note": "g++ có cảnh báo \"address of local variable returned\" nếu bật `-Wall`. Đây là lý do luôn biên dịch với `-Wall -Wextra`."
+  },
+  {
+   "type": "text",
+   "title": "Khởi tạo: biến nào tự bằng 0?",
+   "md": "- Biến **toàn cục** và biến **static** (kể cả static cục bộ) không gán giá trị → được **zero-initialize** (bằng 0), vì chúng nằm ở BSS.\n- Biến **cục bộ** kiểu cơ bản (`int`, `double`, con trỏ) không gán → chứa **giá trị rác**. Đọc nó là **undefined behavior**: chạy máy bạn ra 0, lên server ra số khác.\n- `new int` cũng cho giá trị rác; `new int()` hoặc `new int{}` mới cho 0.\n\nThói quen tốt: **luôn khởi tạo khi khai báo** (`int count = 0;`, `int* p = nullptr;`, `std::vector<int> v(n, 0);`) và bật `-Wall -Wextra` để trình biên dịch nhắc \"may be used uninitialized\"."
+  },
+  {
+   "type": "warn",
+   "title": "Stack overflow",
+   "md": "Stack nhỏ, nên hai thứ dễ làm tràn: **đệ quy quá sâu** (hoặc vô hạn) và **mảng cục bộ quá lớn** như `int big[10000000];` (40 MB). Chương trình crash ngay với segmentation fault. Dữ liệu lớn hãy để trên heap: `std::vector<int> big(10000000);`."
+  },
+  {
+   "type": "say",
+   "title": "Nói khi phỏng vấn",
+   "en": "A running C++ program has five memory areas. Text holds the machine code. Data holds initialized globals and statics, and BSS holds zero-initialized ones. The heap is for new or malloc, and the stack is for local variables and function calls. The stack is fast and frees itself, but it is small. The heap is bigger but must be freed, so I use RAII, like std::vector or std::unique_ptr.",
+   "vi": "Một chương trình C++ đang chạy có năm vùng nhớ. Text chứa mã máy. Data chứa biến toàn cục và static đã khởi tạo, còn BSS chứa những biến khởi tạo bằng 0. Heap dành cho new hoặc malloc, còn stack dành cho biến cục bộ và lời gọi hàm. Stack nhanh và tự giải phóng nhưng nhỏ. Heap lớn hơn nhưng phải tự giải phóng, nên tôi dùng RAII, như std::vector hay std::unique_ptr."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Biến `static int count = 0;` khai báo **bên trong một hàm** nằm ở vùng nào?",
+   "options": [
+    "Stack của hàm đó",
+    "BSS",
+    "Heap",
+    "Text"
+   ],
+   "answer": 1,
+   "explain": "Biến static sống suốt chương trình nên không thể nằm trên stack frame (frame mất khi hàm trả về). Nó được khởi tạo bằng 0 nên nằm ở BSS; nếu gán giá trị khác 0 thì nằm ở Data."
+  },
+  {
+   "q": "Trong `int* p = new int(5);` đặt trong `main`, biến `p` và số `5` nằm ở đâu?",
+   "options": [
+    "`p` trên stack, số 5 trên heap",
+    "Cả hai trên heap",
+    "Cả hai trên stack",
+    "`p` trên heap, số 5 trên stack"
+   ],
+   "answer": 0,
+   "explain": "`p` là biến cục bộ của main nên ở stack; `new` cấp vùng nhớ chứa số 5 trên heap. Hàm kết thúc thì `p` mất nhưng vùng heap còn, nếu không `delete` là leak."
+  },
+  {
+   "q": "Vì sao cấp phát trên stack nhanh hơn trên heap?",
+   "options": [
+    "Vì stack nằm trong CPU cache",
+    "Chỉ cần dịch con trỏ stack, không phải tìm khối trống",
+    "Vì heap luôn bị khóa bằng mutex",
+    "Vì stack dùng địa chỉ vật lý"
+   ],
+   "answer": 1,
+   "explain": "Cấp phát trên stack chỉ là cộng/trừ con trỏ stack. Heap phải nhờ bộ cấp phát tìm khối trống phù hợp và quản lý sổ sách, nên tốn hơn."
+  },
+  {
+   "q": "Khai báo `int big[10000000];` trong `main` rồi chạy, chuyện gì dễ xảy ra nhất?",
+   "options": [
+    "Chạy bình thường vì RAM còn nhiều",
+    "Lỗi biên dịch",
+    "Stack overflow, chương trình crash",
+    "Mảng tự chuyển lên heap"
+   ],
+   "answer": 2,
+   "explain": "40 MB vượt quá stack mặc định (8 MB Linux, 1 MB Windows). Dùng `std::vector<int> big(10000000);` để dữ liệu nằm trên heap."
+  },
+  {
+   "q": "Đọc biến cục bộ `int x;` chưa gán giá trị thì sao?",
+   "options": [
+    "Luôn bằng 0",
+    "Luôn bằng -1",
+    "Undefined behavior: giá trị rác, mỗi lần chạy có thể khác",
+    "Lỗi biên dịch"
+   ],
+   "answer": 2,
+   "explain": "Chỉ biến toàn cục/static mới tự bằng 0. Biến cục bộ kiểu cơ bản không khởi tạo chứa rác; trình biên dịch chỉ cảnh báo (với -Wall), không chặn."
+  }
+ ],
+ "cards": [
+  "cpp-mem-layout",
+  "cpp-mem-where-vars",
+  "cpp-mem-stack-heap",
+  "cpp-core-init"
+ ],
+ "sources": [
+  "https://en.cppreference.com/w/cpp/language/storage_duration",
+  "https://en.cppreference.com/w/cpp/language/zero_initialization",
+  "https://en.cppreference.com/w/cpp/language/default_initialization",
+  "https://man7.org/linux/man-pages/man3/end.3.html"
+ ]
+}

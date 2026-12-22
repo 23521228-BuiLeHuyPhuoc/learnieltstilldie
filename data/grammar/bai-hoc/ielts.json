@@ -1,0 +1,156 @@
+{ "lessons": [
+{
+ "id": "neu-y-kien",
+ "topics": ["bo-sung-cum-tu-neu-y-kien"],
+ "title": "Nêu quan điểm, lý do và ví dụ",
+ "lead": "Mỗi cụm nêu ý kiến đi với một mẫu câu riêng. Nắm mẫu câu thì đổi cách nói được mà không sai ngữ pháp.",
+ "level": {"cefr": "C1", "band": [7,7], "why": "thang điểm Writing Task 2, band 7: lập trường rõ và được phát triển"},
+ "sections": [
+  { "h": "Cụm nêu ý kiến và mẫu câu", "blocks": [
+    {"table":{"head":["Cụm","Theo sau là","Ví dụ"],"rows":[["**In my opinion,** / **From my perspective,**","dấu phẩy + mệnh đề","In my opinion, homework should be shorter."],["**I think** / **I believe** (that)","mệnh đề","I believe that cities need more trees."],["**I agree with**","danh từ","I agree with this view."],["**I am in favour of** / **I am against**","danh từ hoặc V-ing","I am in favour of banning plastic bags."]]}}
+  ] },
+  { "h": "Không dùng hai cụm cùng lúc", "blocks": [
+    {"wrong":[{"wrong":"In my opinion, I think the law is fair.","right":"In my opinion, the law is fair.","why":"In my opinion và I think cùng một ý, chọn một."},{"wrong":"According to me, the law is fair.","right":"In my opinion, the law is fair.","why":"According to dùng để dẫn ý người khác hoặc nguồn khác, không dùng cho ý của mình."}]}
+  ] },
+  { "h": "Nêu lý do và ví dụ", "blocks": [
+    {"ex":[{"en":"One reason is **that** public transport is cheaper.","vi":"sau that là mệnh đề"},{"en":"The main reason **for this** is the lack of housing.","vi":"for + danh từ"},{"en":"**For example,** many offices now close at noon on Fridays.","vi":"dấu phẩy + mệnh đề"},{"en":"Some jobs, **such as** nursing, cannot be done online.","vi":"such as + danh từ hoặc V-ing"}]}
+  ] },
+  { "h": "Trong bài thi", "blocks": [
+    {"p":"Task 2 xem bạn có nêu lập trường rõ và phát triển nó bằng lý do, ví dụ hay không. Cụm mở đầu chỉ để dẫn vào ý."}
+  ] }
+ ],
+ "practice": [
+  {"type":"fix","q":"In my opinion, I think students should wear uniforms.","answer":["In my opinion, students should wear uniforms.","I think students should wear uniforms.","I think that students should wear uniforms."],"why":"Bỏ một trong hai cụm."},
+  {"type":"mcq","q":"I am in favour of ___ the speed limit.","options":["reduce","to reduce","reducing"],"answer":["reducing"],"why":"Sau of là V-ing."},
+  {"type":"mcq","q":"I agree ___ the idea that children need more free time.","options":["about","with","to be"],"answer":["with"],"why":"Agree with + ý kiến."},
+  {"type":"mcq","q":"Some hobbies, ___ gardening, cost very little.","options":["for example that","such as","such"],"answer":["such as"],"why":"Such as + danh từ hoặc V-ing."},
+  {"type":"fix","q":"One reason is because of that rents are high.","answer":["One reason is that rents are high."],"why":"One reason is that + mệnh đề."},
+  {"type":"mcq","q":"___ my perspective, the benefits are greater than the risks.","options":["In","From","On"],"answer":["From"],"why":"From my perspective, nhưng in my opinion."},
+  {"type":"gap","q":"The main reason ___ this change is the cost of fuel.","answer":["for"],"why":"Reason for + danh từ."},
+  {"type":"mcq","q":"Câu nào nêu ý kiến của chính người viết?","options":["According to the report, traffic is falling.","Some people argue that traffic is falling.","I believe that traffic is falling."],"answer":["I believe that traffic is falling."],"why":"Hai câu kia dẫn ý của báo cáo và của người khác."}
+ ],
+ "sources": [
+  {"label":"Cambridge Grammar: opinion","url":"https://dictionary.cambridge.org/grammar/british-grammar/opinion"},
+  {"label":"Cambridge Grammar: according to","url":"https://dictionary.cambridge.org/grammar/british-grammar/word-choice-according-to"},
+  {"label":"ielts.org: tài liệu luyện Writing","url":"https://ielts.org/take-a-test/preparation-resources/writing-test-resources"},
+  {"label":"ielts.org: Writing band descriptors","url":"https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf"},
+  {"label":"British Council: Verbs and prepositions","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/verbs-prepositions"}
+ ]
+},
+{
+ "id": "hoi-gian-tiep-lich-su",
+ "topics": ["bo-sung-de-nghi-yeu-cau-email"],
+ "title": "Câu hỏi gián tiếp và lời nhờ lịch sự",
+ "lead": "Mở đầu bằng Could you tell me… thì phần sau trở lại trật tự câu kể: chủ ngữ trước, động từ sau.",
+ "level": {"cefr": "B1", "why": "English Grammar Profile: would để nhờ lịch sự ở B1; câu hỏi gián tiếp ở A2"},
+ "sections": [
+  { "h": "Từ câu hỏi thẳng sang câu hỏi gián tiếp", "blocks": [
+    {"table":{"head":["Hỏi thẳng","Hỏi gián tiếp"],"rows":[["Where **is the station**?","Could you tell me where **the station is**?"],["What time **does it close**?","Do you know what time **it closes**?"],["**Is the café** open?","Do you know **if the café is** open?"]]}},
+    {"p":"Bỏ do, does, did rồi chia lại động từ. Câu hỏi Yes/No thì thêm **if** hoặc **whether**."}
+  ] },
+  { "h": "Lời nhờ: ba mức lịch sự", "blocks": [
+    {"table":{"head":["Mẫu","Ví dụ"],"rows":[["**Can you** + động từ","Can you help me?"],["**Could you** + động từ | lịch sự hơn can","Could you help me, please?"],["**Would you mind** + V-ing | dài và trang trọng hơn","Would you mind opening the window?"]]}}
+  ] },
+  { "h": "Đề nghị giúp và mời", "blocks": [
+    {"ex":[{"en":"**Shall I** carry that for you?","vi":"đề nghị giúp"},{"en":"**Would you like to** join us?","vi":"mời làm gì: to + động từ"},{"en":"**Would you like** some tea?","vi":"mời cái gì: danh từ"}]}
+  ] },
+  { "h": "Lỗi cần tránh", "blocks": [
+    {"wrong":[{"wrong":"Could you tell me where is the station?","right":"Could you tell me where the station is?","why":"Phần sau là câu kể."},{"wrong":"Do you know what time does it close?","right":"Do you know what time it closes?","why":"Bỏ does, thêm s cho close."},{"wrong":"Would you mind to open the window?","right":"Would you mind opening the window?","why":"Mind + V-ing."}]}
+  ] }
+ ],
+ "practice": [
+  {"type":"mcq","q":"Could you tell me how much ___?","options":["does it cost","it costs","costs it"],"answer":["it costs"],"why":"Chủ ngữ it đứng trước động từ."},
+  {"type":"fix","q":"Do you know where is my umbrella?","answer":["Do you know where my umbrella is?"],"why":"My umbrella đứng trước is."},
+  {"type":"gap","q":"Would you mind ___ (repeat) the question?","answer":["repeating"],"why":"Mind + V-ing."},
+  {"type":"fix","q":"Could you tell me what time does the bus leave?","answer":["Could you tell me what time the bus leaves?"],"why":"Bỏ does, leave thành leaves."},
+  {"type":"mcq","q":"Do you know ___ the shop sells stamps?","options":["that","if","does"],"answer":["if"],"why":"Câu hỏi Yes/No gián tiếp cần if hoặc whether."},
+  {"type":"mcq","q":"Câu nào lịch sự nhất khi nhờ người lạ?","options":["Open the door.","Can you open the door?","Could you open the door, please?"],"answer":["Could you open the door, please?"],"why":"Could lịch sự hơn can, thêm please."},
+  {"type":"mcq","q":"Would you like ___ us for lunch?","options":["joining","to join","join"],"answer":["to join"],"why":"Would you like + to + động từ."},
+  {"type":"fix","q":"Can you explain why did you choose this course?","answer":["Can you explain why you chose this course?","Can you explain why you have chosen this course?"],"why":"Bỏ did, choose thành chose."}
+ ],
+ "sources": [
+  {"label":"British Council Teens: Can, could and would","url":"https://learnenglishteens.britishcouncil.org/grammar/b1-b2-grammar/can-could-would-invitations-offers-requests-permission"},
+  {"label":"British Council: Questions and negatives","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/questions-negatives"},
+  {"label":"British Council: Requests, offers and invitations","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/requests-offers-invitations"},
+  {"label":"Cambridge Grammar: word order: where","url":"https://dictionary.cambridge.org/grammar/british-grammar/word-order-where"}
+ ]
+},
+{
+ "id": "mo-ta-ban-do",
+ "topics": ["bo-sung-cau-truc-mo-ta-tranh"],
+ "title": "Task 1 bản đồ: vị trí và thay đổi",
+ "lead": "Bài bản đồ cần hai thứ ngữ pháp: giới từ chỉ vị trí và câu bị động đúng thì.",
+ "level": {"cefr": "C1", "band": [7,7], "why": "thang điểm Writing Task 1, band 7: có tổng quan rõ, nêu được khác biệt chính"},
+ "sections": [
+  { "h": "Chỉ vị trí", "blocks": [
+    {"table":{"head":["Mẫu","Ví dụ"],"rows":[["**to the north of** + địa điểm | nằm ngoài, ở phía bắc","The school is to the north of the river."],["**in the north of** + địa điểm | nằm trong, ở phần phía bắc","There is a lake in the north of the park."],["**next to, opposite**","The café is opposite the library."],["**on** + đường, sông, bờ","The hotel stands on the main road."],["**along**","Trees were planted along the canal."]]}}
+  ] },
+  { "h": "Nói thay đổi bằng bị động", "blocks": [
+    {"p":"Người xây không quan trọng, nên dùng **be + V3**. Chỉ be đổi theo thì."},
+    {"table":{"head":["Mốc thời gian","Dạng","Ví dụ"],"rows":[["quá khứ → quá khứ","was / were + V3","In 1995, the factory **was demolished**."],["quá khứ → hiện tại","has / have been + V3","Since 1995, the factory **has been demolished**."],["kế hoạch tương lai","will be + V3","A bridge **will be built** in 2030."]]}}
+  ] },
+  { "h": "Động từ hay cần", "blocks": [
+    {"list":["thay bằng cái khác: be replaced **by** hoặc **with**","chuyển công năng: be converted **into**","mở rộng: be extended, be widened","dỡ bỏ: be demolished, be removed","dời chỗ: be moved **to**, be relocated **to**"]},
+    {"ex":[{"en":"The car park **was converted into** a garden."},{"en":"The houses **were replaced by** a hotel."}]}
+  ] },
+  { "h": "Viết phần tổng quan", "blocks": [
+    {"p":"Overview nêu những thay đổi lớn nhất của cả khu vực, chưa cần chi tiết từng tòa nhà. Chỉ tả những gì bản đồ cho thấy, không đoán lý do."}
+  ] }
+ ],
+ "practice": [
+  {"type":"gap","q":"In 2005, the old cinema ___ (demolish).","answer":["was demolished"],"why":"Mốc quá khứ, cinema số ít: was + V3."},
+  {"type":"mcq","q":"The farmland was converted ___ a golf course.","options":["by","into","at"],"answer":["into"],"why":"Convert into: chuyển thành."},
+  {"type":"mcq","q":"Since 1990, two new roads ___.","options":["were built","have been built","are built"],"answer":["have been built"],"why":"Since 1990 tới nay: hiện tại hoàn thành bị động."},
+  {"type":"fix","q":"The shops was replaced by a car park.","answer":["The shops were replaced by a car park.","The shops were replaced with a car park.","The shop was replaced by a car park.","The shop was replaced with a car park."],"why":"The shops số nhiều: were. With cũng đi với replace."},
+  {"type":"mcq","q":"Sân bay nằm ngoài thành phố, về phía nam: “The airport is ___ the city.”","options":["in the south of","to the south of","on the south"],"answer":["to the south of"],"why":"Nằm ngoài thì dùng to the south of."},
+  {"type":"gap","q":"Under the plan, a new school ___ (build) next to the park in 2030.","answer":["will be built","is going to be built","is to be built"],"why":"Kế hoạch tương lai: will be + V3."},
+  {"type":"fix","q":"A footpath built along the river in 2010.","answer":["A footpath was built along the river in 2010."],"why":"Thiếu was. Con đường được xây, không tự xây."},
+  {"type":"mcq","q":"Câu nào hợp làm overview nhất?","options":["The bakery moved from Hill Street to King Street.","Overall, the village became much more residential, with most farmland replaced by housing.","A bench was added near the pond."],"answer":["Overall, the village became much more residential, with most farmland replaced by housing."],"why":"Overview nói thay đổi lớn của cả khu. Hai câu kia là chi tiết."}
+ ],
+ "sources": [
+  {"label":"ielts.org: tài liệu luyện Writing","url":"https://ielts.org/take-a-test/preparation-resources/writing-test-resources"},
+  {"label":"ielts.org: định dạng bài Writing Academic","url":"https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-writing"},
+  {"label":"British Council: Passives","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/passives"},
+  {"label":"British Council: Prepositions of place: 'in', 'on', 'at'","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/prepositions-place"}
+ ]
+},
+{
+ "id": "phat-trien-lap-luan",
+ "topics": ["bo-sung-bo-cuc-bai-luan-bai-noi"],
+ "title": "Phát triển lập luận: câu chủ đề, giải thích, ví dụ",
+ "lead": "Một đoạn thân bài đi theo một ý: nêu ý, giải thích vì sao, rồi đưa ví dụ. Mỗi bước có vài mẫu câu quen.",
+ "level": {"cefr": "C1", "band": [7,7], "why": "thang điểm Writing Task 2, band 7: các ý chính được mở rộng và có dẫn chứng"},
+ "sections": [
+  { "h": "Bố cục bài Task 2", "blocks": [
+    {"table":{"head":["Phần","Làm gì"],"rows":[["**Mở bài**","giới thiệu đề tài bằng lời của mình, nêu lập trường"],["**Thân bài**","mỗi đoạn một ý chính, có giải thích và ví dụ"],["**Kết bài**","nhắc lại lập trường, không thêm ý mới"]]}}
+  ] },
+  { "h": "Ba bước trong một đoạn", "blocks": [
+    {"table":{"head":["Bước","Ví dụ"],"rows":[["**1. Câu chủ đề**","Working from home gives people more free time."],["**2. Giải thích**","This is because they no longer have to travel to an office."],["**3. Ví dụ**","For example, someone who used to drive for an hour each way now has two extra hours a day."]]}},
+    {"p":"Bước 2 trả lời “vì sao?” hoặc “rồi sao nữa?”. Thiếu bước này thì đoạn chỉ là liệt kê."}
+  ] },
+  { "h": "Nhượng bộ rồi nêu ý mình", "blocks": [
+    {"p":"Dùng **while** hoặc **although** cho ý kia, mệnh đề chính cho ý của mình. Ý chính của bạn nằm ở mệnh đề chính."},
+    {"ex":[{"en":"**While** some people enjoy working in an office, **I believe** remote work has greater benefits."},{"en":"**Although** cars are convenient, cities should limit them."}]}
+  ] },
+  { "h": "Nói Part 3 cũng theo thứ tự này", "blocks": [
+    {"p":"Trả lời thẳng câu hỏi trước, rồi thêm lý do hoặc ví dụ."},
+    {"ex":[{"en":"Yes, I think so. Young people read less **because** they spend more time on their phones."}]}
+  ] }
+ ],
+ "practice": [
+  {"type":"mcq","q":"Câu nào hợp làm câu chủ đề của đoạn nói về lợi ích của xe đạp?","options":["For example, my uncle cycles to work.","Cycling improves public health.","This is because cycling is exercise."],"answer":["Cycling improves public health."],"why":"Câu chủ đề nêu ý chính, chưa vào lý do hay ví dụ."},
+  {"type":"mcq","q":"“Tourism creates jobs.” Câu nào giải thích vì sao?","options":["Tourism also has some problems.","In conclusion, tourism is useful.","This is because hotels and restaurants need more staff."],"answer":["This is because hotels and restaurants need more staff."],"why":"This is because + mệnh đề nêu lý do."},
+  {"type":"mcq","q":"While some people prefer the city, ___.","options":["but I like the countryside","I would rather live in the countryside","and the countryside is quiet"],"answer":["I would rather live in the countryside"],"why":"Có while rồi thì mệnh đề chính không thêm but hay and."},
+  {"type":"fix","q":"While exams are stressful, but they motivate students.","answer":["While exams are stressful, they motivate students.","Exams are stressful, but they motivate students.","Although exams are stressful, they motivate students."],"why":"Bỏ but vì đã có while."},
+  {"type":"mcq","q":"Câu nào không nên nằm trong kết bài?","options":["In conclusion, I believe the benefits are greater.","Another advantage is that it reduces noise.","To sum up, both sides have a point, but I support the first."],"answer":["Another advantage is that it reduces noise."],"why":"Đây là ý mới, phải nằm ở thân bài."},
+  {"type":"mcq","q":"Mở bài nào nêu rõ lập trường?","options":["This essay is about zoos.","Zoos have existed for many years.","I believe zoos should be closed, except for those that protect rare animals."],"answer":["I believe zoos should be closed, except for those that protect rare animals."],"why":"Hai câu kia không cho biết người viết nghĩ gì."},
+  {"type":"fix","q":"Remote work saves money. For example that people spend less on fuel.","answer":["Remote work saves money. For example, people spend less on fuel.","Remote work saves money. For example people spend less on fuel.","Remote work saves money. For instance, people spend less on fuel."],"why":"For example + dấu phẩy + mệnh đề, không có that."}
+ ],
+ "sources": [
+  {"label":"ielts.org: tài liệu luyện Writing","url":"https://ielts.org/take-a-test/preparation-resources/writing-test-resources"},
+  {"label":"ielts.org: định dạng bài Writing Academic","url":"https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-writing"},
+  {"label":"ielts.org: Writing band descriptors","url":"https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf"},
+  {"label":"British Council: Contrasting ideas","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/c1/contrasting-ideas"}
+ ]
+}
+] }

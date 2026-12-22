@@ -1,0 +1,2291 @@
+{
+ "builtAt": "2026-11-28",
+ "parts": [
+  {
+   "id": "kotlin",
+   "title": "Phần 1 · Ngôn ngữ Kotlin",
+   "where": "Chạy và chấm ngay trong Trạm học"
+  },
+  {
+   "id": "android",
+   "title": "Phần 2 · Android với Kotlin",
+   "where": "Làm trong Android Studio; Trạm học đọc project, chạy test, xem log điện thoại"
+  },
+  {
+   "id": "project",
+   "title": "Phần 3 · Project thật",
+   "where": "Hai app hoàn chỉnh để đưa vào CV"
+  }
+ ],
+ "chapters": [
+  {
+   "id": "c01",
+   "part": "kotlin",
+   "title": "Khởi động: Kotlin cho người đã biết TypeScript",
+   "summary": "Viết và chạy chương trình Kotlin, khai báo biến, viết hàm, rẽ nhánh, vòng lặp và xử lý chuỗi. Mỗi bài đặt cạnh cách bạn đã viết trong TypeScript để học nhanh hơn.",
+   "ready": true,
+   "lessons": [
+    {
+     "id": "c01-l01",
+     "title": "Chương trình Kotlin đầu tiên",
+     "minutes": 15,
+     "prereq": [],
+     "concepts": [
+      "main",
+      "println",
+      "string-template",
+      "comment"
+     ],
+     "goals": [
+      "Viết hàm main() là điểm bắt đầu của chương trình",
+      "In ra màn hình bằng println() và print()",
+      "Ghép biến vào chuỗi bằng $ten và ${biểu thức}"
+     ]
+    },
+    {
+     "id": "c01-l02",
+     "title": "Biến và kiểu dữ liệu: val, var, Int, Double…",
+     "minutes": 20,
+     "prereq": [
+      "c01-l01"
+     ],
+     "concepts": [
+      "val",
+      "var",
+      "type-inference",
+      "int",
+      "double",
+      "long",
+      "boolean",
+      "char",
+      "conversion",
+      "integer-division"
+     ],
+     "goals": [
+      "Chọn đúng val (không gán lại) và var (gán lại được)",
+      "Biết các kiểu cơ bản Int, Long, Double, Boolean, Char, String",
+      "Tránh bẫy chia số nguyên và chuyển kiểu bằng toDouble(), toInt()…"
+     ]
+    },
+    {
+     "id": "c01-l03",
+     "title": "Hàm: tham số mặc định, tham số có tên, hàm một dòng",
+     "minutes": 20,
+     "prereq": [
+      "c01-l02"
+     ],
+     "concepts": [
+      "fun",
+      "return-type",
+      "unit",
+      "single-expression",
+      "default-args",
+      "named-args"
+     ],
+     "goals": [
+      "Khai báo hàm với kiểu tham số và kiểu trả về",
+      "Viết hàm một biểu thức bằng dấu =",
+      "Dùng tham số mặc định và tham số có tên thay cho object options của TypeScript"
+     ]
+    },
+    {
+     "id": "c01-l04",
+     "title": "if và when là biểu thức",
+     "minutes": 20,
+     "prereq": [
+      "c01-l03"
+     ],
+     "concepts": [
+      "if-expression",
+      "when",
+      "range-check"
+     ],
+     "goals": [
+      "Dùng if như biểu thức thay cho toán tử ba ngôi ?: của TypeScript",
+      "Dùng when thay cho switch, kể cả kiểm khoảng bằng in",
+      "Biết khi nào when bắt buộc có else"
+     ]
+    },
+    {
+     "id": "c01-l05",
+     "title": "Vòng lặp và khoảng: for, while, repeat",
+     "minutes": 20,
+     "prereq": [
+      "c01-l04"
+     ],
+     "concepts": [
+      "for-range",
+      "until",
+      "downTo",
+      "step",
+      "while",
+      "repeat",
+      "break-continue"
+     ],
+     "goals": [
+      "Duyệt khoảng số bằng for (i in 1..n), until, downTo, step",
+      "Dùng while khi chưa biết trước số lần lặp",
+      "Ghép chuỗi trong vòng lặp bằng buildString"
+     ]
+    },
+    {
+     "id": "c01-l06",
+     "title": "Chuỗi và ký tự",
+     "minutes": 25,
+     "prereq": [
+      "c01-l05"
+     ],
+     "concepts": [
+      "string-index",
+      "string-functions",
+      "char-checks",
+      "split",
+      "string-iteration"
+     ],
+     "goals": [
+      "Lấy ký tự theo vị trí, cắt chuỗi, đổi hoa/thường, bỏ khoảng trắng",
+      "Duyệt từng ký tự và kiểm tra chữ/số",
+      "Tách chuỗi bằng split và ghép kết quả"
+     ]
+    }
+   ],
+   "project": {
+    "id": "c01-project",
+    "title": "Project chương 1: Hóa đơn quán cà phê"
+   }
+  },
+  {
+   "id": "c02",
+   "part": "kotlin",
+   "title": "Null safety: hết lo \"cannot read properties of undefined\"",
+   "summary": "Kotlin bắt bạn nói rõ biến nào được phép null ngay từ kiểu dữ liệu, nên phần lớn lỗi null bị chặn lúc biên dịch. Chương này học String?, ?., ?:, let, smart cast, vì sao tránh !!, xử lý dữ liệu nhập và lateinit/by lazy.",
+   "ready": true,
+   "lessons": [
+    {
+     "id": "c02-l01",
+     "title": "Kiểu có thể null: String và String?",
+     "minutes": 15,
+     "prereq": [
+      "c01-l06"
+     ],
+     "concepts": [
+      "nullable-type",
+      "null-check"
+     ],
+     "goals": [
+      "Phân biệt String (không bao giờ null) và String? (có thể null)",
+      "Hiểu vì sao trình biên dịch chặn gọi thẳng s.length khi s là String?",
+      "Kiểm null bằng if (s != null) và để Kotlin tự hiểu s là String bên trong"
+     ]
+    },
+    {
+     "id": "c02-l02",
+     "title": "Gọi an toàn ?. và toán tử Elvis ?:",
+     "minutes": 20,
+     "prereq": [
+      "c02-l01"
+     ],
+     "concepts": [
+      "safe-call",
+      "elvis"
+     ],
+     "goals": [
+      "Dùng ?. để gọi khi có giá trị, trả về null khi không có",
+      "Dùng ?: để đưa ra giá trị mặc định",
+      "Nối nhiều ?. và kết thúc bằng ?:"
+     ]
+    },
+    {
+     "id": "c02-l03",
+     "title": "let, return sớm và smart cast",
+     "minutes": 20,
+     "prereq": [
+      "c02-l02"
+     ],
+     "concepts": [
+      "let",
+      "early-return",
+      "smart-cast",
+      "is"
+     ],
+     "goals": [
+      "Chạy một đoạn code chỉ khi giá trị khác null bằng ?.let { }",
+      "Viết hàm gọn bằng return sớm: val x = y ?: return …",
+      "Dùng is để kiểm kiểu và để Kotlin tự ép kiểu"
+     ]
+    },
+    {
+     "id": "c02-l04",
+     "title": "Toán tử !! và vì sao nên tránh",
+     "minutes": 15,
+     "prereq": [
+      "c02-l03"
+     ],
+     "concepts": [
+      "not-null-assertion",
+      "npe"
+     ],
+     "goals": [
+      "Hiểu !! làm gì: \"tôi chắc chắn không null\", sai thì app crash",
+      "Đọc được lỗi NullPointerException và tìm dòng gây ra",
+      "Thay !! bằng ?., ?:, let hoặc return sớm"
+     ]
+    },
+    {
+     "id": "c02-l05",
+     "title": "toIntOrNull, chuỗi rỗng và dữ liệu người dùng nhập",
+     "minutes": 20,
+     "prereq": [
+      "c02-l04"
+     ],
+     "concepts": [
+      "toIntOrNull",
+      "isNullOrBlank",
+      "orEmpty",
+      "ifBlank",
+      "readln"
+     ],
+     "goals": [
+      "Đổi chuỗi sang số an toàn bằng toIntOrNull()/toDoubleOrNull()",
+      "Xử lý null và chuỗi rỗng cùng lúc bằng isNullOrBlank, orEmpty, ifBlank",
+      "Đọc dữ liệu từ bàn phím bằng readln()/readlnOrNull()"
+     ]
+    },
+    {
+     "id": "c02-l06",
+     "title": "lateinit và by lazy",
+     "minutes": 15,
+     "prereq": [
+      "c02-l05"
+     ],
+     "concepts": [
+      "lateinit",
+      "lazy",
+      "class-property-preview"
+     ],
+     "goals": [
+      "Biết lateinit var dùng khi giá trị được gán sau (ví dụ trong onCreate của Activity)",
+      "Biết by lazy tính giá trị lần đầu được dùng rồi nhớ lại",
+      "Chọn đúng giữa String?, lateinit và by lazy"
+     ]
+    }
+   ],
+   "project": {
+    "id": "c02-project",
+    "title": "Project chương 2: Kiểm tra form đăng ký"
+   }
+  },
+  {
+   "id": "c03",
+   "part": "kotlin",
+   "title": "Collection và lambda",
+   "summary": "List, Map, Set và các hàm xử lý danh sách bằng lambda (filter, map, groupBy, fold…). Đây là phần bạn dùng nhiều nhất khi viết app: hiển thị danh sách, lọc, thống kê. Rất giống array method của TypeScript, nhưng phong phú hơn.",
+   "ready": true,
+   "lessons": [
+    {
+     "id": "c03-l01",
+     "title": "List, MutableList và chỉ số",
+     "minutes": 20,
+     "prereq": [
+      "c02-l06"
+     ],
+     "concepts": [
+      "list",
+      "mutable-list",
+      "index",
+      "getOrNull",
+      "for-list",
+      "withIndex"
+     ],
+     "goals": [
+      "Tạo danh sách chỉ đọc bằng listOf và danh sách sửa được bằng mutableListOf",
+      "Lấy phần tử an toàn bằng getOrNull, firstOrNull, lastOrNull",
+      "Duyệt danh sách bằng for, kèm chỉ số bằng withIndex()"
+     ]
+    },
+    {
+     "id": "c03-l02",
+     "title": "Map và Set",
+     "minutes": 20,
+     "prereq": [
+      "c03-l01"
+     ],
+     "concepts": [
+      "map",
+      "mutable-map",
+      "set",
+      "pair-to",
+      "destructuring-map"
+     ],
+     "goals": [
+      "Tạo Map bằng mapOf(\"a\" to 1) và đọc giá trị (kết quả có thể null)",
+      "Đếm, cộng dồn bằng MutableMap",
+      "Dùng Set để loại trùng và kiểm thuộc nhanh"
+     ]
+    },
+    {
+     "id": "c03-l03",
+     "title": "Lambda, it và tham chiếu hàm",
+     "minutes": 20,
+     "prereq": [
+      "c03-l02"
+     ],
+     "concepts": [
+      "lambda",
+      "it",
+      "function-type",
+      "higher-order",
+      "function-reference",
+      "trailing-lambda"
+     ],
+     "goals": [
+      "Viết lambda { x -> x * 2 } và dùng it khi chỉ có một tham số",
+      "Hiểu kiểu hàm (Int) -> Int và viết hàm nhận hàm khác (hàm bậc cao)",
+      "Dùng cú pháp lambda đặt ngoài ngoặc và tham chiếu hàm ::"
+     ]
+    },
+    {
+     "id": "c03-l04",
+     "title": "filter, map, count, sum, any, all, first",
+     "minutes": 25,
+     "prereq": [
+      "c03-l03"
+     ],
+     "concepts": [
+      "filter",
+      "map-op",
+      "count-op",
+      "sum-sumOf",
+      "any-all-none",
+      "first-firstOrNull",
+      "joinToString"
+     ],
+     "goals": [
+      "Biến đổi danh sách bằng chuỗi filter → map",
+      "Tính tổng hợp bằng count, sumOf, any, all, none",
+      "Lấy phần tử bằng firstOrNull { } và ghép chuỗi bằng joinToString"
+     ]
+    },
+    {
+     "id": "c03-l05",
+     "title": "Sắp xếp và gom nhóm: sortedBy, groupBy, associateBy, partition",
+     "minutes": 25,
+     "prereq": [
+      "c03-l04"
+     ],
+     "concepts": [
+      "sortedBy",
+      "sortedByDescending",
+      "groupBy",
+      "associateBy",
+      "partition",
+      "take-drop",
+      "maxByOrNull",
+      "distinct"
+     ],
+     "goals": [
+      "Sắp xếp theo khóa bằng sortedBy / sortedByDescending",
+      "Gom nhóm bằng groupBy, tạo Map tra cứu bằng associateBy",
+      "Chia đôi danh sách bằng partition, lấy n phần tử bằng take"
+     ]
+    },
+    {
+     "id": "c03-l06",
+     "title": "fold, reduce và tự viết hàm bậc cao",
+     "minutes": 20,
+     "prereq": [
+      "c03-l05"
+     ],
+     "concepts": [
+      "fold",
+      "reduce",
+      "runningFold",
+      "buildList"
+     ],
+     "goals": [
+      "Cộng dồn với giá trị khởi đầu bằng fold, phân biệt với reduce",
+      "Tính chuỗi giá trị tích lũy bằng runningFold",
+      "Tự viết hàm bậc cao như map/filter để hiểu chúng chạy thế nào"
+     ]
+    },
+    {
+     "id": "c03-l07",
+     "title": "Sequence: khi nào lười tính có lợi",
+     "minutes": 15,
+     "prereq": [
+      "c03-l06"
+     ],
+     "concepts": [
+      "sequence",
+      "asSequence",
+      "generateSequence",
+      "lazy-evaluation"
+     ],
+     "goals": [
+      "Hiểu List xử lý từng bước cho cả danh sách, còn Sequence xử lý từng phần tử và dừng sớm",
+      "Tạo dãy vô hạn bằng generateSequence và cắt bằng take",
+      "Biết khi nào nên dùng asSequence()"
+     ]
+    },
+    {
+     "id": "c03-l08",
+     "title": "Scope function: let, apply, also, run, with",
+     "minutes": 20,
+     "prereq": [
+      "c03-l07"
+     ],
+     "concepts": [
+      "let",
+      "apply",
+      "also",
+      "run",
+      "with"
+     ],
+     "goals": [
+      "Phân biệt 5 scope function theo hai câu hỏi: gọi đối tượng là it hay this, trả về đối tượng hay kết quả khối",
+      "Dùng apply để cấu hình đối tượng, also để làm thêm việc phụ (log)",
+      "Dùng run/with để tính một kết quả từ đối tượng"
+     ]
+    },
+    {
+     "id": "c03-l09",
+     "title": "Mảng: Array, IntArray và lưới 2 chiều",
+     "minutes": 20,
+     "prereq": [
+      "c03-l08"
+     ],
+     "concepts": [
+      "array",
+      "intArray",
+      "array-constructor",
+      "contentEquals",
+      "grid-2d",
+      "sort-in-place"
+     ],
+     "goals": [
+      "Tạo mảng bằng intArrayOf, IntArray(n), Array(n) { … } và sửa phần tử tại chỗ",
+      "Biết mảng khác List ở đâu: kích thước cố định, == so sánh tham chiếu",
+      "Duyệt lưới 2 chiều theo hàng và cột, dạng hay gặp trong bài thuật toán"
+     ]
+    }
+   ],
+   "project": {
+    "id": "c03-project",
+    "title": "Project chương 3: Thống kê điểm lớp"
+   }
+  },
+  {
+   "id": "c04",
+   "part": "kotlin",
+   "title": "Lập trình hướng đối tượng kiểu Kotlin",
+   "summary": "class, data class, kế thừa, interface, object, enum và sealed class. Đây là nền để đọc và viết code Android: ViewModel, state của màn hình, model dữ liệu từ API đều là class.",
+   "ready": true,
+   "lessons": [
+    {
+     "id": "c04-l01",
+     "title": "class, constructor, thuộc tính và init",
+     "minutes": 20,
+     "prereq": [
+      "c03-l08"
+     ],
+     "concepts": [
+      "class",
+      "primary-constructor",
+      "property",
+      "init",
+      "custom-getter",
+      "private-set"
+     ],
+     "goals": [
+      "Khai báo class với constructor chính ngay trên dòng class",
+      "Phân biệt tham số constructor và thuộc tính (val/var trong ngoặc)",
+      "Kiểm dữ liệu trong init, thuộc tính tính toán bằng get(), và private set"
+     ]
+    },
+    {
+     "id": "c04-l02",
+     "title": "data class: equals, copy, destructuring",
+     "minutes": 20,
+     "prereq": [
+      "c04-l01"
+     ],
+     "concepts": [
+      "data-class",
+      "equals-by-value",
+      "copy",
+      "destructuring",
+      "toString"
+     ],
+     "goals": [
+      "Dùng data class cho dữ liệu: tự có equals, hashCode, toString, copy",
+      "Tạo bản sửa đổi bằng copy() thay vì sửa trực tiếp (dữ liệu bất biến)",
+      "Tách thuộc tính bằng val (a, b) = …"
+     ]
+    },
+    {
+     "id": "c04-l03",
+     "title": "Kế thừa: open, override, abstract",
+     "minutes": 20,
+     "prereq": [
+      "c04-l02"
+     ],
+     "concepts": [
+      "open",
+      "override",
+      "abstract",
+      "super",
+      "polymorphism"
+     ],
+     "goals": [
+      "Biết class Kotlin mặc định không kế thừa được (final), phải ghi open",
+      "Ghi đè hàm bằng override, gọi bản gốc bằng super",
+      "Dùng abstract class khi lớp cha chưa đủ để tạo đối tượng"
+     ]
+    },
+    {
+     "id": "c04-l04",
+     "title": "interface và đa hình",
+     "minutes": 20,
+     "prereq": [
+      "c04-l03"
+     ],
+     "concepts": [
+      "interface",
+      "default-method",
+      "multiple-interfaces",
+      "is-check"
+     ],
+     "goals": [
+      "Định nghĩa interface có hàm abstract và hàm có sẵn thân",
+      "Một class hiện thực nhiều interface",
+      "Viết code làm việc với interface thay vì class cụ thể (để dễ thay thế, dễ test)"
+     ]
+    },
+    {
+     "id": "c04-l05",
+     "title": "object, companion object và const val",
+     "minutes": 15,
+     "prereq": [
+      "c04-l04"
+     ],
+     "concepts": [
+      "object-singleton",
+      "companion",
+      "const-val",
+      "factory"
+     ],
+     "goals": [
+      "Tạo singleton bằng object (một đối tượng duy nhất trong cả chương trình)",
+      "Dùng companion object cho hàm và hằng gắn với class (thay cho static)",
+      "Viết factory function trong companion: User.fromCsv(…)"
+     ]
+    },
+    {
+     "id": "c04-l06",
+     "title": "enum class và sealed class với when đầy đủ nhánh",
+     "minutes": 25,
+     "prereq": [
+      "c04-l05"
+     ],
+     "concepts": [
+      "enum",
+      "enum-properties",
+      "sealed",
+      "exhaustive-when",
+      "ui-state"
+     ],
+     "goals": [
+      "Dùng enum class cho tập giá trị cố định, có thuộc tính và hàm",
+      "Dùng sealed class/interface mô tả các trạng thái khác dạng (Loading, Success, Error)",
+      "Để when kiểm đủ nhánh, không cần else, thêm trạng thái mới thì trình biên dịch nhắc"
+     ]
+    },
+    {
+     "id": "c04-l07",
+     "title": "Extension function và extension property",
+     "minutes": 15,
+     "prereq": [
+      "c04-l06"
+     ],
+     "concepts": [
+      "extension-function",
+      "extension-property",
+      "receiver"
+     ],
+     "goals": [
+      "Thêm hàm cho class có sẵn (String, Int, List…) mà không sửa class đó",
+      "Hiểu extension không truy cập được thành phần private",
+      "Viết extension property cho các giá trị tính toán hay dùng"
+     ]
+    },
+    {
+     "id": "c04-l08",
+     "title": "Phạm vi truy cập: private, internal, protected",
+     "minutes": 15,
+     "prereq": [
+      "c04-l07"
+     ],
+     "concepts": [
+      "visibility",
+      "private",
+      "internal",
+      "protected",
+      "encapsulation"
+     ],
+     "goals": [
+      "Biết 4 mức: public (mặc định), private, protected, internal",
+      "Đóng gói dữ liệu: để thuộc tính private, mở hàm public có kiểm tra",
+      "Hiểu mẫu _state riêng tư và state công khai chỉ đọc hay gặp trong ViewModel"
+     ]
+    },
+    {
+     "id": "c04-l09",
+     "title": "Nạp chồng toán tử, infix và sắp xếp nhiều tiêu chí",
+     "minutes": 25,
+     "prereq": [
+      "c04-l08"
+     ],
+     "concepts": [
+      "operator-overloading",
+      "plus-times",
+      "comparable",
+      "compareTo",
+      "infix",
+      "get-set-operator",
+      "comparator-thenBy"
+     ],
+     "goals": [
+      "Viết operator fun plus, times, get, contains cho class của mình",
+      "Cho class so sánh được bằng Comparable/compareTo để dùng <, >, max(), sorted()",
+      "Sắp xếp theo nhiều tiêu chí bằng compareBy, compareByDescending và thenBy"
+     ]
+    }
+   ],
+   "project": {
+    "id": "c04-project",
+    "title": "Project chương 4: Ví điện tử mini"
+   }
+  },
+  {
+   "id": "c05",
+   "part": "kotlin",
+   "title": "Lỗi, generic và mã sạch",
+   "summary": "Xử lý lỗi đúng cách (exception, require/check, Result), viết code dùng lại được cho nhiều kiểu bằng generic, và các công cụ giúp code gọn: delegation, typealias.",
+   "ready": true,
+   "lessons": [
+    {
+     "id": "c05-l01",
+     "title": "Exception, try/catch là biểu thức",
+     "minutes": 20,
+     "prereq": [
+      "c04-l08"
+     ],
+     "concepts": [
+      "exception",
+      "try-catch-expression",
+      "finally",
+      "custom-exception",
+      "throw"
+     ],
+     "goals": [
+      "Bắt lỗi bằng try/catch và dùng try như biểu thức trả về giá trị",
+      "Tạo exception riêng kế thừa Exception",
+      "Biết Kotlin không bắt buộc khai báo throws như Java"
+     ]
+    },
+    {
+     "id": "c05-l02",
+     "title": "require, check, error và Result/runCatching",
+     "minutes": 20,
+     "prereq": [
+      "c05-l01"
+     ],
+     "concepts": [
+      "require",
+      "check",
+      "error-fn",
+      "result",
+      "runCatching",
+      "getOrElse",
+      "fold-result"
+     ],
+     "goals": [
+      "Kiểm tham số bằng require, kiểm trạng thái bằng check, báo lỗi nhanh bằng error()",
+      "Bọc thao tác có thể lỗi bằng runCatching và đọc kết quả bằng getOrElse/fold",
+      "Chọn giữa ném exception, trả null hay trả Result"
+     ]
+    },
+    {
+     "id": "c05-l03",
+     "title": "Generic: hàm và class tổng quát, ràng buộc kiểu",
+     "minutes": 25,
+     "prereq": [
+      "c05-l02"
+     ],
+     "concepts": [
+      "generic-function",
+      "generic-class",
+      "type-bound",
+      "reified-preview"
+     ],
+     "goals": [
+      "Viết hàm generic <T> dùng cho mọi kiểu",
+      "Viết class generic như Box<T>, Stack<T>",
+      "Giới hạn kiểu bằng <T : Comparable<T>>"
+     ]
+    },
+    {
+     "id": "c05-l04",
+     "title": "Delegation (by), typealias và vài thói quen mã sạch",
+     "minutes": 15,
+     "prereq": [
+      "c05-l03"
+     ],
+     "concepts": [
+      "class-delegation",
+      "property-delegation",
+      "observable",
+      "typealias"
+     ],
+     "goals": [
+      "Ủy quyền interface cho đối tượng khác bằng by (thay vì kế thừa)",
+      "Dùng Delegates.observable để chạy code mỗi khi thuộc tính đổi",
+      "Đặt tên ngắn cho kiểu dài bằng typealias"
+     ]
+    },
+    {
+     "id": "c05-l05",
+     "title": "Generic nâng cao: out, in và reified",
+     "minutes": 25,
+     "prereq": [
+      "c05-l04"
+     ],
+     "concepts": [
+      "variance",
+      "out-producer",
+      "in-consumer",
+      "type-erasure",
+      "reified",
+      "filterIsInstance"
+     ],
+     "goals": [
+      "Hiểu vì sao List<Int> dùng được như List<Any> nhưng MutableList<Int> thì không",
+      "Khai báo out cho kiểu chỉ trả ra, in cho kiểu chỉ nhận vào",
+      "Dùng inline + reified để kiểm kiểu generic lúc chạy"
+     ]
+    },
+    {
+     "id": "c05-l06",
+     "title": "Lambda có receiver, inline và DSL nhỏ",
+     "minutes": 25,
+     "prereq": [
+      "c05-l05"
+     ],
+     "concepts": [
+      "lambda-with-receiver",
+      "function-type-receiver",
+      "inline-function",
+      "non-local-return",
+      "dsl-builder"
+     ],
+     "goals": [
+      "Đọc và viết kiểu hàm có receiver như StringBuilder.() -> Unit",
+      "Tự viết hàm dựng kiểu DSL giống buildString, Compose và Gradle Kotlin DSL",
+      "Biết inline làm gì và vì sao return trong forEach thoát khỏi hàm bao ngoài"
+     ]
+    }
+   ],
+   "project": {
+    "id": "c05-project",
+    "title": "Project chương 5: Bộ đọc cấu hình"
+   }
+  },
+  {
+   "id": "c06",
+   "part": "kotlin",
+   "title": "Coroutines: lập trình bất đồng bộ",
+   "summary": "Coroutine là cách Kotlin viết code bất đồng bộ trông như code tuần tự, tương tự async/await của TypeScript nhưng có thêm cơ chế hủy và phạm vi rõ ràng. Mọi app Android hiện đại dùng coroutine để gọi mạng, đọc database mà không treo giao diện.",
+   "ready": true,
+   "lessons": [
+    {
+     "id": "c06-l01",
+     "title": "suspend function: so với async/await của TypeScript",
+     "minutes": 20,
+     "prereq": [
+      "c05-l04"
+     ],
+     "concepts": [
+      "suspend",
+      "delay",
+      "runBlocking",
+      "sequential-by-default"
+     ],
+     "goals": [
+      "Hiểu suspend fun là hàm có thể tạm dừng mà không chặn luồng",
+      "Gọi suspend fun từ coroutine (ở đây dùng runBlocking để thử)",
+      "Biết code trong coroutine chạy tuần tự mặc định, không cần await"
+     ]
+    },
+    {
+     "id": "c06-l02",
+     "title": "launch, async/await: chạy song song",
+     "minutes": 20,
+     "prereq": [
+      "c06-l01"
+     ],
+     "concepts": [
+      "launch",
+      "async",
+      "await",
+      "Job",
+      "Deferred",
+      "awaitAll"
+     ],
+     "goals": [
+      "Dùng launch cho việc không cần kết quả, async khi cần kết quả",
+      "Chạy nhiều việc song song bằng async rồi await / awaitAll",
+      "Hiểu Job (từ launch) và Deferred (từ async)"
+     ]
+    },
+    {
+     "id": "c06-l03",
+     "title": "Structured concurrency: coroutineScope và Job",
+     "minutes": 20,
+     "prereq": [
+      "c06-l02"
+     ],
+     "concepts": [
+      "structured-concurrency",
+      "coroutineScope",
+      "scope-waits-children",
+      "job-hierarchy"
+     ],
+     "goals": [
+      "Hiểu coroutine con luôn nằm trong một phạm vi (scope); scope chỉ xong khi mọi con xong",
+      "Lỗi ở một coroutine con hủy cả scope (và các con khác)",
+      "Biết viewModelScope/lifecycleScope trong Android tự hủy khi màn hình đóng"
+     ]
+    },
+    {
+     "id": "c06-l04",
+     "title": "Dispatcher: Main, IO, Default và withContext",
+     "minutes": 15,
+     "prereq": [
+      "c06-l03"
+     ],
+     "concepts": [
+      "dispatcher",
+      "withContext",
+      "main-safety"
+     ],
+     "goals": [
+      "Biết Dispatchers.Main (giao diện), IO (mạng, file, database), Default (tính toán nặng)",
+      "Chuyển luồng trong một suspend fun bằng withContext",
+      "Viết hàm \"main-safe\": tự chuyển sang IO bên trong để ai gọi cũng an toàn"
+     ]
+    },
+    {
+     "id": "c06-l05",
+     "title": "Hủy coroutine và timeout",
+     "minutes": 20,
+     "prereq": [
+      "c06-l04"
+     ],
+     "concepts": [
+      "cancel",
+      "cooperative-cancellation",
+      "isActive",
+      "withTimeout",
+      "withTimeoutOrNull"
+     ],
+     "goals": [
+      "Hủy một Job bằng cancel() và hiểu hủy là \"hợp tác\": code phải kiểm isActive hoặc gọi suspend fun",
+      "Giới hạn thời gian bằng withTimeoutOrNull",
+      "Biết CancellationException không phải lỗi thật, đừng nuốt nó"
+     ]
+    },
+    {
+     "id": "c06-l06",
+     "title": "Xử lý lỗi trong coroutine: try/catch, supervisorScope",
+     "minutes": 20,
+     "prereq": [
+      "c06-l05"
+     ],
+     "concepts": [
+      "coroutine-exceptions",
+      "supervisorScope",
+      "async-exception",
+      "CoroutineExceptionHandler"
+     ],
+     "goals": [
+      "Bắt lỗi của async tại chỗ await, của suspend fun bằng try/catch thường",
+      "Dùng supervisorScope khi muốn các việc con độc lập: một việc lỗi không hủy việc khác",
+      "Biết CoroutineExceptionHandler bắt lỗi chưa xử lý của launch"
+     ]
+    }
+   ],
+   "project": {
+    "id": "c06-project",
+    "title": "Project chương 6: Tải ảnh có giới hạn song song"
+   }
+  },
+  {
+   "id": "c07",
+   "part": "kotlin",
+   "title": "Flow: dòng dữ liệu theo thời gian",
+   "summary": "Flow là dòng giá trị phát ra theo thời gian (kết quả tìm kiếm khi gõ, dữ liệu database thay đổi, trạng thái màn hình). StateFlow là cách chuẩn để ViewModel giữ state cho giao diện Compose.",
+   "ready": true,
+   "lessons": [
+    {
+     "id": "c07-l01",
+     "title": "flow { emit() } và collect",
+     "minutes": 20,
+     "prereq": [
+      "c06-l06"
+     ],
+     "concepts": [
+      "flow-builder",
+      "emit",
+      "collect",
+      "cold-flow",
+      "toList",
+      "flowOf"
+     ],
+     "goals": [
+      "Tạo Flow bằng flow { emit(…) } và flowOf(…)",
+      "Nhận giá trị bằng collect, hoặc gom lại bằng toList()",
+      "Hiểu Flow \"lạnh\": chỉ chạy khi có người collect, mỗi người collect chạy lại từ đầu"
+     ]
+    },
+    {
+     "id": "c07-l02",
+     "title": "Toán tử map, filter, onEach, catch, take",
+     "minutes": 20,
+     "prereq": [
+      "c07-l01"
+     ],
+     "concepts": [
+      "flow-map",
+      "flow-filter",
+      "onEach",
+      "flow-catch",
+      "flow-take",
+      "onCompletion"
+     ],
+     "goals": [
+      "Biến đổi flow bằng map, filter, take giống như với List",
+      "Làm việc phụ bằng onEach, bắt lỗi của flow bằng catch",
+      "Phát giá trị thay thế khi lỗi (emit trong catch)"
+     ]
+    },
+    {
+     "id": "c07-l03",
+     "title": "StateFlow và SharedFlow",
+     "minutes": 25,
+     "prereq": [
+      "c07-l02"
+     ],
+     "concepts": [
+      "StateFlow",
+      "MutableStateFlow",
+      "update",
+      "asStateFlow",
+      "SharedFlow",
+      "hot-flow"
+     ],
+     "goals": [
+      "Giữ state bằng MutableStateFlow, mở ra ngoài dạng StateFlow chỉ đọc",
+      "Cập nhật state an toàn bằng update { it.copy(…) }",
+      "Biết StateFlow luôn có giá trị hiện tại, bỏ qua giá trị trùng; SharedFlow dùng cho sự kiện một lần"
+     ]
+    },
+    {
+     "id": "c07-l04",
+     "title": "combine, debounce và luồng dữ liệu cho màn hình tìm kiếm",
+     "minutes": 25,
+     "prereq": [
+      "c07-l03"
+     ],
+     "concepts": [
+      "combine",
+      "debounce",
+      "distinctUntilChanged",
+      "flatMapLatest",
+      "stateIn-preview"
+     ],
+     "goals": [
+      "Ghép nhiều nguồn bằng combine (ô tìm kiếm + bộ lọc → kết quả)",
+      "Chờ người dùng ngừng gõ bằng debounce, bỏ giá trị trùng bằng distinctUntilChanged",
+      "Hủy tìm kiếm cũ khi có từ khóa mới bằng flatMapLatest"
+     ]
+    }
+   ],
+   "project": {
+    "id": "c07-project",
+    "title": "Project chương 7: ViewModel màn hình tìm sản phẩm"
+   }
+  },
+  {
+   "id": "c08",
+   "part": "kotlin",
+   "title": "Project Kotlin console: Quản lý chi tiêu",
+   "summary": "Ghép mọi kiến thức Phần 1 thành một chương trình hoàn chỉnh: mô hình dữ liệu bằng enum và data class, đọc dữ liệu có kiểm lỗi, thống kê bằng collection, báo cáo và cảnh báo ngân sách. Logic này sẽ được dùng lại trong Project Kotlin 1 trên Android.",
+   "ready": true,
+   "lessons": [
+    {
+     "id": "c08-l01",
+     "title": "Phân tích yêu cầu và mô hình dữ liệu",
+     "minutes": 20,
+     "prereq": [
+      "c07-l04"
+     ],
+     "concepts": [
+      "modeling",
+      "enum",
+      "data-class",
+      "validation"
+     ],
+     "goals": [
+      "Chuyển yêu cầu thành mô hình: enum Category và data class Expense",
+      "Kiểm dữ liệu hợp lệ ngay khi tạo đối tượng",
+      "Viết vài hàm tiện ích (extension) cho mô hình"
+     ]
+    },
+    {
+     "id": "c08-l02",
+     "title": "Đọc dữ liệu và xử lý lỗi từng dòng",
+     "minutes": 25,
+     "prereq": [
+      "c08-l01"
+     ],
+     "concepts": [
+      "parsing",
+      "result",
+      "error-report",
+      "enum-valueOf"
+     ],
+     "goals": [
+      "Đọc một dòng CSV thành Expense, trả Result để biết lý do lỗi",
+      "Đọc nhiều dòng: giữ dòng hợp lệ, báo dòng lỗi kèm số dòng",
+      "Tra enum từ chuỗi an toàn bằng entries.find"
+     ]
+    },
+    {
+     "id": "c08-l03",
+     "title": "Thống kê bằng collection",
+     "minutes": 25,
+     "prereq": [
+      "c08-l02"
+     ],
+     "concepts": [
+      "groupBy-stats",
+      "sumOf",
+      "month-filter",
+      "sortedByDescending",
+      "average"
+     ],
+     "goals": [
+      "Tổng theo danh mục bằng groupBy + sumOf",
+      "Lọc theo tháng, lấy các khoản lớn nhất",
+      "Tính trung bình mỗi ngày có chi tiêu"
+     ]
+    },
+    {
+     "id": "c08-l04",
+     "title": "Cảnh báo ngân sách và kiểm thử logic",
+     "minutes": 25,
+     "prereq": [
+      "c08-l03"
+     ],
+     "concepts": [
+      "budget-rules",
+      "when-thresholds",
+      "self-testing"
+     ],
+     "goals": [
+      "Viết luật cảnh báo theo ngưỡng phần trăm bằng when",
+      "Tách logic thuần (không in, không đọc file) để dễ kiểm thử",
+      "Tự viết hàm kiểm tra nhỏ để tin vào code của mình"
+     ]
+    }
+   ],
+   "project": {
+    "id": "c08-project",
+    "title": "Project chương 8: Ứng dụng chi tiêu hoàn chỉnh"
+   }
+  },
+  {
+   "id": "c09",
+   "part": "android",
+   "title": "Nền tảng Android",
+   "summary": "Cài đặt và chạy app đầu tiên lên điện thoại thật, hiểu Activity và vòng đời, Intent để mở màn hình và chia sẻ, Manifest và quyền lúc chạy, đọc Logcat để sửa crash. So sánh liên tục với React Native mà bạn đã biết.",
+   "ready": true,
+   "lessons": [
+    {
+     "id": "c09-l01",
+     "title": "Android Studio, project đầu tiên và chạy trên điện thoại qua USB",
+     "minutes": 45,
+     "prereq": [
+      "c08-l04"
+     ],
+     "concepts": [
+      "android-studio",
+      "gradle",
+      "project-structure",
+      "usb-debugging"
+     ],
+     "goals": [
+      "Biết một project Android gồm những phần nào và mỗi phần giống gì bên React Native",
+      "Tạo project Empty Activity trong Android Studio và chạy lên điện thoại thật qua USB",
+      "Làm quen với ô chấm bài Android của Trạm học"
+     ]
+    },
+    {
+     "id": "c09-l02",
+     "title": "Activity và vòng đời",
+     "minutes": 35,
+     "prereq": [
+      "c09-l01"
+     ],
+     "concepts": [
+      "activity",
+      "lifecycle",
+      "configuration-change",
+      "lifecycle-observer"
+     ],
+     "goals": [
+      "Biết Activity là gì và các trạng thái trong vòng đời của nó",
+      "Biết hàm nào được gọi khi mở app, chuyển app khác, quay lại, xoay màn hình",
+      "Viết một lớp tự bật/tắt theo vòng đời bằng DefaultLifecycleObserver"
+     ]
+    },
+    {
+     "id": "c09-l03",
+     "title": "Intent: mở màn hình khác, chia sẻ, mở link",
+     "minutes": 35,
+     "prereq": [
+      "c09-l02"
+     ],
+     "concepts": [
+      "intent",
+      "explicit-intent",
+      "implicit-intent",
+      "extras"
+     ],
+     "goals": [
+      "Phân biệt Intent tường minh (mở Activity cụ thể) và Intent ngầm (nhờ app khác làm)",
+      "Gửi và đọc dữ liệu kèm theo (extras)",
+      "Chia sẻ văn bản và mở đường link bằng app có sẵn trên máy"
+     ]
+    },
+    {
+     "id": "c09-l04",
+     "title": "AndroidManifest và quyền lúc chạy",
+     "minutes": 35,
+     "prereq": [
+      "c09-l03"
+     ],
+     "concepts": [
+      "manifest",
+      "permission",
+      "runtime-permission",
+      "activity-result"
+     ],
+     "goals": [
+      "Đọc hiểu AndroidManifest.xml: application, activity, intent-filter, uses-permission",
+      "Phân biệt quyền thường (cấp khi cài) và quyền nguy hiểm (phải xin lúc chạy)",
+      "Viết đúng quy trình xin quyền: kiểm tra, giải thích, xin, xử lý khi bị từ chối"
+     ]
+    },
+    {
+     "id": "c09-l05",
+     "title": "Đọc Logcat và sửa crash",
+     "minutes": 40,
+     "prereq": [
+      "c09-l04"
+     ],
+     "concepts": [
+      "logcat",
+      "stack-trace",
+      "crash",
+      "defensive-code"
+     ],
+     "goals": [
+      "Ghi log đúng mức (d, i, w, e) và lọc log trong Logcat",
+      "Đọc stack trace: tìm loại lỗi, dòng \"Caused by\" và dòng đầu tiên thuộc code của bạn",
+      "Sửa các crash hay gặp nhất của người mới: null, chuyển số, chỉ số mảng, lateinit"
+     ]
+    }
+   ],
+   "project": null
+  },
+  {
+   "id": "c10",
+   "part": "android",
+   "title": "Jetpack Compose cơ bản",
+   "summary": "Viết giao diện bằng hàm Kotlin giống React: composable, Modifier, bố cục Column/Row/Box, state với remember và nâng state lên cha, danh sách LazyColumn, theme Material 3 và chế độ tối.",
+   "ready": true,
+   "lessons": [
+    {
+     "id": "c10-l01",
+     "title": "Composable đầu tiên: Text, Button, Icon và Modifier",
+     "minutes": 35,
+     "prereq": [
+      "c09-l01"
+     ],
+     "concepts": [
+      "composable",
+      "modifier",
+      "text",
+      "button",
+      "preview"
+     ],
+     "goals": [
+      "Viết hàm @Composable nhận tham số như một component React nhận props",
+      "Dùng Text, Button, Icon và chuỗi Modifier (padding, fillMaxWidth, clickable)",
+      "Hiểu vì sao thứ tự Modifier quan trọng, và xem giao diện bằng @Preview"
+     ]
+    },
+    {
+     "id": "c10-l02",
+     "title": "Bố cục: Column, Row, Box, Spacer và weight",
+     "minutes": 35,
+     "prereq": [
+      "c10-l01"
+     ],
+     "concepts": [
+      "layout",
+      "row",
+      "column",
+      "box",
+      "weight",
+      "arrangement"
+     ],
+     "goals": [
+      "Xếp phần tử theo chiều dọc, chiều ngang và chồng lên nhau",
+      "Căn chỉnh bằng Arrangement, Alignment và chia chỗ bằng weight",
+      "Viết hàm định dạng tiền dùng chung cho giao diện"
+     ]
+    },
+    {
+     "id": "c10-l03",
+     "title": "State: remember, mutableStateOf và nâng state lên cha",
+     "minutes": 40,
+     "prereq": [
+      "c10-l02"
+     ],
+     "concepts": [
+      "state",
+      "remember",
+      "recomposition",
+      "state-hoisting",
+      "remember-saveable",
+      "text-field"
+     ],
+     "goals": [
+      "Giữ state trong composable bằng remember { mutableStateOf(…) }",
+      "Hiểu khi nào giao diện vẽ lại (recomposition)",
+      "Nâng state lên cha (state hoisting) để composable con dễ dùng lại và dễ test"
+     ]
+    },
+    {
+     "id": "c10-l04",
+     "title": "Danh sách với LazyColumn",
+     "minutes": 35,
+     "prereq": [
+      "c10-l03"
+     ],
+     "concepts": [
+      "lazy-column",
+      "items-key",
+      "empty-state",
+      "list-ui"
+     ],
+     "goals": [
+      "Hiện danh sách dài hiệu quả bằng LazyColumn và items(key = …)",
+      "Xử lý trạng thái rỗng và bấm vào từng dòng",
+      "Chèn tiêu đề nhóm trong danh sách"
+     ]
+    },
+    {
+     "id": "c10-l05",
+     "title": "Theme, Material 3 và chế độ tối",
+     "minutes": 30,
+     "prereq": [
+      "c10-l04"
+     ],
+     "concepts": [
+      "material3",
+      "theme",
+      "color-scheme",
+      "dark-mode",
+      "typography"
+     ],
+     "goals": [
+      "Dùng màu và kiểu chữ từ MaterialTheme thay vì ghi cứng",
+      "Viết theme riêng của app với bảng màu sáng và tối",
+      "Theo chế độ tối của hệ thống bằng isSystemInDarkTheme()"
+     ]
+    }
+   ],
+   "project": null
+  },
+  {
+   "id": "c11",
+   "part": "android",
+   "title": "ViewModel và kiến trúc UDF",
+   "summary": "Đưa state và logic ra khỏi giao diện: ViewModel sống qua xoay màn hình, StateFlow làm nguồn state duy nhất, luồng dữ liệu một chiều (sự kiện đi lên, state đi xuống), và SavedStateHandle để không mất dữ liệu khi hệ thống giết app.",
+   "ready": true,
+   "lessons": [
+    {
+     "id": "c11-l01",
+     "title": "ViewModel và vòng đời",
+     "minutes": 35,
+     "prereq": [
+      "c10-l03"
+     ],
+     "concepts": [
+      "viewmodel",
+      "viewmodel-scope",
+      "configuration-change",
+      "on-cleared"
+     ],
+     "goals": [
+      "Biết vì sao cần ViewModel: giữ dữ liệu qua xoay màn hình",
+      "Lấy ViewModel trong Activity (by viewModels()) và trong Compose (viewModel())",
+      "Chạy coroutine trong viewModelScope, tự hủy khi ViewModel bị dọn"
+     ]
+    },
+    {
+     "id": "c11-l02",
+     "title": "StateFlow trong ViewModel và collectAsStateWithLifecycle",
+     "minutes": 40,
+     "prereq": [
+      "c11-l01"
+     ],
+     "concepts": [
+      "stateflow",
+      "ui-state",
+      "collect-as-state-with-lifecycle",
+      "immutable-state"
+     ],
+     "goals": [
+      "Gom state màn hình thành một data class UiState bất biến",
+      "Lộ StateFlow chỉ đọc, sửa bằng MutableStateFlow.update { … }",
+      "Thu state trong Compose bằng collectAsStateWithLifecycle"
+     ]
+    },
+    {
+     "id": "c11-l03",
+     "title": "Luồng dữ liệu một chiều (UDF): sự kiện đi lên, state đi xuống",
+     "minutes": 40,
+     "prereq": [
+      "c11-l02"
+     ],
+     "concepts": [
+      "udf",
+      "sealed-event",
+      "stateless-screen",
+      "reducer"
+     ],
+     "goals": [
+      "Mô hình hóa thao tác người dùng thành sealed interface sự kiện",
+      "Viết hàm onSuKien xử lý mọi sự kiện ở một chỗ, giống reducer",
+      "Tách màn hình thành phần không state, dễ preview và dễ test"
+     ]
+    },
+    {
+     "id": "c11-l04",
+     "title": "SavedStateHandle và process death",
+     "minutes": 35,
+     "prereq": [
+      "c11-l03"
+     ],
+     "concepts": [
+      "saved-state-handle",
+      "process-death",
+      "navigation-arguments"
+     ],
+     "goals": [
+      "Hiểu process death: khi nào ViewModel cũng mất",
+      "Lưu state nhỏ (từ khóa, tab đang chọn) bằng SavedStateHandle",
+      "Đọc tham số màn hình từ SavedStateHandle"
+     ]
+    }
+   ],
+   "project": null
+  },
+  {
+   "id": "c12",
+   "part": "android",
+   "title": "Điều hướng",
+   "summary": "Chuyển màn hình bằng Navigation Compose: route an toàn kiểu với @Serializable, truyền tham số, quản lý back stack (popUpTo, launchSingleTop) và thanh điều hướng dưới với nhiều tab.",
+   "ready": true,
+   "lessons": [
+    {
+     "id": "c12-l01",
+     "title": "Navigation Compose: route và tham số",
+     "minutes": 40,
+     "prereq": [
+      "c11-l04"
+     ],
+     "concepts": [
+      "navigation-compose",
+      "type-safe-route",
+      "nav-host",
+      "to-route"
+     ],
+     "goals": [
+      "Khai báo các màn hình bằng route @Serializable (object và data class)",
+      "Dựng NavHost, chuyển màn hình bằng navController.navigate(...)",
+      "Đọc tham số bằng toRoute() trong composable và trong ViewModel"
+     ]
+    },
+    {
+     "id": "c12-l02",
+     "title": "Back stack: popUpTo, launchSingleTop và luồng đăng nhập",
+     "minutes": 35,
+     "prereq": [
+      "c12-l01"
+     ],
+     "concepts": [
+      "back-stack",
+      "pop-up-to",
+      "launch-single-top",
+      "auth-flow"
+     ],
+     "goals": [
+      "Đọc và hình dung back stack sau mỗi lần navigate",
+      "Bỏ màn hình đăng nhập khỏi back stack sau khi đăng nhập (popUpTo inclusive)",
+      "Tránh mở trùng một màn hình hai lần (launchSingleTop)"
+     ]
+    },
+    {
+     "id": "c12-l03",
+     "title": "Thanh điều hướng dưới (bottom navigation)",
+     "minutes": 40,
+     "prereq": [
+      "c12-l02"
+     ],
+     "concepts": [
+      "bottom-navigation",
+      "navigation-bar",
+      "save-restore-state",
+      "scaffold"
+     ],
+     "goals": [
+      "Dựng Scaffold với NavigationBar nhiều tab",
+      "Đánh dấu tab đang chọn theo back stack hiện tại",
+      "Chuyển tab không làm phình back stack và giữ được state mỗi tab"
+     ]
+    }
+   ],
+   "project": null
+  },
+  {
+   "id": "c13",
+   "part": "android",
+   "title": "Lưu dữ liệu",
+   "summary": "Lưu dữ liệu trên máy: Room (SQLite có kiểm tra lúc biên dịch) với Entity, DAO, Database; DAO trả Flow để giao diện tự cập nhật; DataStore cho cài đặt nhỏ; nâng phiên bản database bằng Migration mà không mất dữ liệu.",
+   "ready": true,
+   "lessons": [
+    {
+     "id": "c13-l01",
+     "title": "Room: Entity, DAO, Database",
+     "minutes": 45,
+     "prereq": [
+      "c11-l02"
+     ],
+     "concepts": [
+      "room",
+      "entity",
+      "dao",
+      "database",
+      "sql"
+     ],
+     "goals": [
+      "Khai báo bảng bằng @Entity, truy vấn bằng @Dao, gom lại bằng @Database",
+      "Viết @Insert, @Update, @Delete và @Query có tham số",
+      "Hiểu vì sao hàm DAO là suspend và không được chạy trên luồng giao diện"
+     ]
+    },
+    {
+     "id": "c13-l02",
+     "title": "Room với Flow: giao diện tự cập nhật",
+     "minutes": 40,
+     "prereq": [
+      "c13-l01"
+     ],
+     "concepts": [
+      "room-flow",
+      "repository",
+      "state-in",
+      "sharing-started"
+     ],
+     "goals": [
+      "Cho DAO trả Flow để mỗi lần dữ liệu đổi là có danh sách mới",
+      "Bọc DAO trong Repository",
+      "Biến Flow thành StateFlow trong ViewModel bằng stateIn"
+     ]
+    },
+    {
+     "id": "c13-l03",
+     "title": "DataStore cho cài đặt",
+     "minutes": 30,
+     "prereq": [
+      "c13-l02"
+     ],
+     "concepts": [
+      "datastore",
+      "preferences-keys",
+      "settings"
+     ],
+     "goals": [
+      "Biết khi nào dùng DataStore thay vì Room",
+      "Đọc cài đặt bằng Flow, ghi bằng edit { }",
+      "Gom cài đặt thành một data class"
+     ]
+    },
+    {
+     "id": "c13-l04",
+     "title": "Migration cơ bản: nâng phiên bản database không mất dữ liệu",
+     "minutes": 35,
+     "prereq": [
+      "c13-l01"
+     ],
+     "concepts": [
+      "room-migration",
+      "schema-version",
+      "alter-table"
+     ],
+     "goals": [
+      "Hiểu vì sao đổi Entity phải tăng version và viết Migration",
+      "Viết Migration thêm cột bằng ALTER TABLE, khớp đúng định nghĩa Entity",
+      "Biết rủi ro của fallbackToDestructiveMigration"
+     ]
+    }
+   ],
+   "project": null
+  },
+  {
+   "id": "c14",
+   "part": "android",
+   "title": "Gọi mạng",
+   "summary": "Gọi REST API bằng Retrofit và kotlinx.serialization, tách DTO khỏi model của app, xử lý lỗi mạng thành trạng thái Loading/Success/Error, chèn token và thử lại bằng OkHttp interceptor, và làm app offline-first với Room là nguồn sự thật.",
+   "ready": true,
+   "lessons": [
+    {
+     "id": "c14-l01",
+     "title": "Retrofit và kotlinx.serialization",
+     "minutes": 45,
+     "prereq": [
+      "c13-l02"
+     ],
+     "concepts": [
+      "retrofit",
+      "kotlinx-serialization",
+      "dto",
+      "mapper"
+     ],
+     "goals": [
+      "Khai báo API bằng interface có @GET, @Path, @Query và hàm suspend",
+      "Chuyển JSON thành data class bằng @Serializable, bỏ qua trường lạ",
+      "Tách DTO (hình dạng JSON) khỏi model của app bằng hàm ánh xạ"
+     ]
+    },
+    {
+     "id": "c14-l02",
+     "title": "Xử lý lỗi mạng và trạng thái Loading / Success / Error",
+     "minutes": 40,
+     "prereq": [
+      "c14-l01"
+     ],
+     "concepts": [
+      "error-handling",
+      "http-exception",
+      "io-exception",
+      "result-type",
+      "loading-state"
+     ],
+     "goals": [
+      "Phân loại lỗi: mất mạng (IOException), lỗi HTTP (HttpException), dữ liệu sai (SerializationException)",
+      "Gói mọi lần gọi mạng thành kết quả sealed, không để exception lọt ra giao diện",
+      "Hiện Loading, dữ liệu hoặc thông báo lỗi kèm nút Thử lại"
+     ]
+    },
+    {
+     "id": "c14-l03",
+     "title": "OkHttp interceptor: log, token, thử lại",
+     "minutes": 35,
+     "prereq": [
+      "c14-l02"
+     ],
+     "concepts": [
+      "okhttp",
+      "interceptor",
+      "auth-header",
+      "retry"
+     ],
+     "goals": [
+      "Hiểu interceptor nằm ở đâu trong một lần gọi mạng",
+      "Tự gắn header Authorization cho mọi request",
+      "Viết interceptor thử lại khi server tạm lỗi"
+     ]
+    },
+    {
+     "id": "c14-l04",
+     "title": "Offline-first: Room là nguồn sự thật",
+     "minutes": 45,
+     "prereq": [
+      "c14-l03"
+     ],
+     "concepts": [
+      "offline-first",
+      "single-source-of-truth",
+      "cache",
+      "refresh"
+     ],
+     "goals": [
+      "Hiểu mô hình offline-first: giao diện chỉ đọc từ database",
+      "Viết Repository làm mới dữ liệu: gọi mạng rồi ghi vào Room",
+      "Giữ dữ liệu cũ và báo lỗi khi mất mạng"
+     ]
+    }
+   ],
+   "project": null
+  },
+  {
+   "id": "c15",
+   "part": "android",
+   "title": "Dependency Injection và kiến trúc nhiều lớp",
+   "summary": "Vì sao lớp không nên tự tạo thứ nó cần, DI bằng tay với constructor và container, Hilt (Inject, Module, Binds, Provides, Singleton, Qualifier), tầng domain với UseCase, và chia package theo tính năng như dự án thật.",
+   "ready": true,
+   "lessons": [
+    {
+     "id": "c15-l01",
+     "title": "Vì sao cần Dependency Injection",
+     "minutes": 35,
+     "prereq": [
+      "c13-l02"
+     ],
+     "concepts": [
+      "dependency-injection",
+      "constructor-injection",
+      "fake",
+      "app-container"
+     ],
+     "goals": [
+      "Nhận ra lớp \"tự tạo phụ thuộc\" khó test và khó đổi",
+      "Chuyển sang nhận phụ thuộc qua constructor (constructor injection)",
+      "Gom việc tạo đối tượng vào một container dùng chung"
+     ]
+    },
+    {
+     "id": "c15-l02",
+     "title": "Hilt: Inject, Module, Binds, Provides, Singleton",
+     "minutes": 45,
+     "prereq": [
+      "c15-l01"
+     ],
+     "concepts": [
+      "hilt",
+      "inject",
+      "module",
+      "binds",
+      "provides",
+      "singleton",
+      "qualifier",
+      "hilt-viewmodel"
+     ],
+     "goals": [
+      "Đánh dấu lớp Hilt tự tạo được bằng @Inject constructor",
+      "Dạy Hilt cách tạo interface (@Binds) và lớp của thư viện (@Provides) trong @Module",
+      "Dùng @Singleton và @Qualifier; biết @HiltAndroidApp, @AndroidEntryPoint, @HiltViewModel"
+     ]
+    },
+    {
+     "id": "c15-l03",
+     "title": "Repository và UseCase: tầng domain",
+     "minutes": 40,
+     "prereq": [
+      "c15-l02"
+     ],
+     "concepts": [
+      "use-case",
+      "domain-layer",
+      "clean-architecture",
+      "operator-invoke"
+     ],
+     "goals": [
+      "Biết ba tầng UI, domain, data và mỗi tầng chịu trách nhiệm gì",
+      "Viết UseCase gói một nghiệp vụ, gọi như hàm bằng operator invoke",
+      "Test UseCase bằng Repository giả"
+     ]
+    },
+    {
+     "id": "c15-l04",
+     "title": "Tổ chức package theo tính năng",
+     "minutes": 30,
+     "prereq": [
+      "c15-l03"
+     ],
+     "concepts": [
+      "package-by-feature",
+      "layer-mapping",
+      "project-structure"
+     ],
+     "goals": [
+      "Chia code theo tính năng thay vì theo loại lớp",
+      "Biết model nào thuộc tầng nào (Entity, Dto, domain, UI) và ánh xạ giữa chúng",
+      "Sắp xếp lại project của bạn theo cấu trúc này"
+     ]
+    }
+   ],
+   "project": null
+  },
+  {
+   "id": "c16",
+   "part": "android",
+   "title": "View truyền thống, chạy nền và thông báo",
+   "summary": "Đọc và viết giao diện XML với ViewBinding, danh sách RecyclerView với ListAdapter và DiffUtil (vẫn rất phổ biến trong code công ty), chạy việc nền đáng tin cậy bằng WorkManager, và gửi thông báo đúng chuẩn với kênh thông báo và quyền Android 13.",
+   "ready": true,
+   "lessons": [
+    {
+     "id": "c16-l01",
+     "title": "XML layout và ViewBinding",
+     "minutes": 40,
+     "prereq": [
+      "c10-l03"
+     ],
+     "concepts": [
+      "xml-layout",
+      "view-binding",
+      "click-listener",
+      "saved-instance-state"
+     ],
+     "goals": [
+      "Đọc và viết layout XML: LinearLayout, TextView, Button, thuộc tính id",
+      "Truy cập view an toàn bằng ViewBinding thay cho findViewById",
+      "Giữ dữ liệu qua xoay màn hình bằng onSaveInstanceState"
+     ]
+    },
+    {
+     "id": "c16-l02",
+     "title": "RecyclerView, ListAdapter và DiffUtil",
+     "minutes": 45,
+     "prereq": [
+      "c16-l01"
+     ],
+     "concepts": [
+      "recyclerview",
+      "view-holder",
+      "list-adapter",
+      "diffutil"
+     ],
+     "goals": [
+      "Hiểu RecyclerView tái sử dụng ViewHolder thế nào",
+      "Viết ListAdapter với layout item dùng ViewBinding",
+      "Viết DiffUtil.ItemCallback đúng để danh sách cập nhật mượt"
+     ]
+    },
+    {
+     "id": "c16-l03",
+     "title": "WorkManager: việc nền đáng tin cậy",
+     "minutes": 40,
+     "prereq": [
+      "c13-l02"
+     ],
+     "concepts": [
+      "workmanager",
+      "coroutine-worker",
+      "constraints",
+      "periodic-work",
+      "unique-work"
+     ],
+     "goals": [
+      "Biết khi nào dùng WorkManager (việc phải chạy kể cả khi app tắt)",
+      "Viết CoroutineWorker nhận dữ liệu vào, trả kết quả success/retry/failure",
+      "Xếp lịch việc định kỳ có điều kiện, không bị trùng lặp"
+     ]
+    },
+    {
+     "id": "c16-l04",
+     "title": "Notification và kênh thông báo",
+     "minutes": 40,
+     "prereq": [
+      "c16-l03"
+     ],
+     "concepts": [
+      "notification",
+      "notification-channel",
+      "pending-intent",
+      "post-notifications"
+     ],
+     "goals": [
+      "Tạo kênh thông báo (bắt buộc từ Android 8)",
+      "Dựng thông báo bằng NotificationCompat, bấm vào thì mở app (PendingIntent)",
+      "Kiểm tra quyền POST_NOTIFICATIONS trên Android 13+ trước khi gửi"
+     ]
+    }
+   ],
+   "project": null
+  },
+  {
+   "id": "c17",
+   "part": "android",
+   "title": "Kiểm thử và chuẩn bị phỏng vấn",
+   "summary": "Tự viết unit test cho ViewModel có coroutine và Flow, viết Compose UI test, hiểu Gradle, build variant và ký app để phát hành, rồi ôn các câu hỏi phỏng vấn intern/fresher Android hay gặp kèm bài code thường được ra.",
+   "ready": true,
+   "lessons": [
+    {
+     "id": "c17-l01",
+     "title": "Tự viết unit test cho ViewModel với coroutines-test",
+     "minutes": 50,
+     "prereq": [
+      "c11-l02"
+     ],
+     "concepts": [
+      "unit-test",
+      "junit",
+      "fake",
+      "run-test",
+      "test-dispatcher",
+      "turbine",
+      "given-when-then"
+     ],
+     "goals": [
+      "Viết test theo khuôn Chuẩn bị → Hành động → Kiểm tra (Given–When–Then)",
+      "Dùng đồ giả (fake) thay cho database/mạng",
+      "Test code coroutine bằng runTest, MainDispatcherRule và thời gian ảo"
+     ]
+    },
+    {
+     "id": "c17-l02",
+     "title": "Compose UI test",
+     "minutes": 40,
+     "prereq": [
+      "c17-l01"
+     ],
+     "concepts": [
+      "compose-ui-test",
+      "semantics",
+      "finder",
+      "assertion",
+      "test-tag"
+     ],
+     "goals": [
+      "Viết Compose UI test: tìm phần tử (finder), thao tác (action), kiểm tra (assertion)",
+      "Tìm theo chữ, theo contentDescription và theo testTag",
+      "Test luồng người dùng thật: gõ, bấm, thấy kết quả"
+     ]
+    },
+    {
+     "id": "c17-l03",
+     "title": "Gradle, build variant và ký app",
+     "minutes": 35,
+     "prereq": [
+      "c17-l01"
+     ],
+     "concepts": [
+      "gradle",
+      "build-variant",
+      "build-type",
+      "signing",
+      "r8",
+      "aab",
+      "version-code"
+     ],
+     "goals": [
+      "Đọc hiểu build.gradle.kts: plugins, android { }, dependencies",
+      "Phân biệt debug và release, bật R8 thu gọn code ở release",
+      "Ký app và xuất AAB lên Play Store; quản lý versionCode"
+     ]
+    },
+    {
+     "id": "c17-l04",
+     "title": "Ôn phỏng vấn intern/fresher Android",
+     "minutes": 60,
+     "prereq": [
+      "c17-l02"
+     ],
+     "concepts": [
+      "interview",
+      "debounce",
+      "flat-map-latest",
+      "memory-leak",
+      "anr"
+     ],
+     "goals": [
+      "Trả lời gọn, đúng các câu lý thuyết hay gặp (vòng đời, ViewModel, coroutine, Compose, Room, Hilt)",
+      "Làm được hai dạng bài code thường gặp: tìm kiếm có debounce và sửa rò rỉ bộ nhớ",
+      "Kể về project của mình theo cấu trúc rõ ràng"
+     ]
+    }
+   ],
+   "project": null
+  },
+  {
+   "id": "p01",
+   "part": "project",
+   "title": "Ghi chú chi tiêu (Compose + Room + ViewModel)",
+   "summary": "App Android đầu tay để đưa vào CV: ghi khoản chi, tìm không dấu, lọc theo danh mục, nhóm theo ngày, xóa có Hoàn tác, thêm/sửa có kiểm tra, thống kê tháng và cài đặt bằng DataStore, có bộ test. Mỗi bài là một mốc: làm phần lõi trong ô chấm rồi ghép vào project thật của bạn trong Android Studio.",
+   "ready": true,
+   "lessons": [
+    {
+     "id": "p01-l01",
+     "title": "Khởi tạo project: mô hình dữ liệu và khung màn hình",
+     "minutes": 60,
+     "prereq": [
+      "c10-l05",
+      "c15-l04"
+     ],
+     "concepts": [
+      "project-setup",
+      "domain-model",
+      "scaffold",
+      "top-app-bar",
+      "package-by-feature"
+     ],
+     "goals": [
+      "Hình dung cả app trước khi code: tính năng, các tầng, thứ tự làm 7 mốc",
+      "Viết mô hình domain (enum DanhMuc, data class ChiTieu) và hàm định dạng tiền",
+      "Dựng khung màn hình bằng Scaffold, TopAppBar và nút thêm, rồi chạy trên điện thoại"
+     ],
+     "milestone": "kt1-m1"
+    },
+    {
+     "id": "p01-l02",
+     "title": "Tầng Room: bảng chi_tieu, DAO trả Flow và ánh xạ sang domain",
+     "minutes": 60,
+     "prereq": [
+      "p01-l01",
+      "c13-l02",
+      "c15-l04"
+     ],
+     "concepts": [
+      "room",
+      "room-flow",
+      "entity-mapping",
+      "schema-design",
+      "in-memory-db-test"
+     ],
+     "goals": [
+      "Thiết kế bảng chi_tieu: chọn kiểu lưu cho ngày, danh mục, tiền",
+      "Viết DAO trả Flow (sắp theo ghim, ngày, id) và truy vấn tổng theo tháng",
+      "Tách Entity của Room khỏi model domain bằng hàm ánh xạ hai chiều"
+     ],
+     "milestone": "kt1-m2"
+    },
+    {
+     "id": "p01-l03",
+     "title": "Repository và ViewModel danh sách: tìm không dấu, lọc danh mục",
+     "minutes": 60,
+     "prereq": [
+      "p01-l02",
+      "c11-l04",
+      "c07-l04"
+     ],
+     "concepts": [
+      "repository",
+      "combine",
+      "saved-state-handle",
+      "ui-state",
+      "search"
+     ],
+     "goals": [
+      "Viết hàm lọc thuần: tìm không dấu, không phân biệt hoa thường, cả trong ghi chú; lọc theo danh mục",
+      "Ghép dữ liệu Room với từ khóa và danh mục bằng combine, ra một UiState",
+      "Giữ bộ lọc trong SavedStateHandle để xoay màn hình hay process death vẫn còn"
+     ],
+     "milestone": "kt1-m3"
+    },
+    {
+     "id": "p01-l04",
+     "title": "Màn danh sách: nhóm theo ngày, thẻ tổng tháng, xóa có Hoàn tác",
+     "minutes": 70,
+     "prereq": [
+      "p01-l03",
+      "c10-l04"
+     ],
+     "concepts": [
+      "lazy-column",
+      "group-by-date",
+      "empty-state",
+      "undo-delete",
+      "snackbar"
+     ],
+     "goals": [
+      "Nhóm khoản chi theo ngày, đặt tiêu đề \"Hôm nay\", \"Hôm qua\" hoặc ngày tháng",
+      "Vẽ danh sách bằng LazyColumn có key ổn định, thẻ tổng tháng và trạng thái rỗng",
+      "Xóa có Hoàn tác: ViewModel nhớ khoản vừa xóa, Snackbar cho bấm khôi phục"
+     ],
+     "milestone": "kt1-m4"
+    },
+    {
+     "id": "p01-l05",
+     "title": "Điều hướng và màn Thêm/Sửa có kiểm tra dữ liệu",
+     "minutes": 70,
+     "prereq": [
+      "p01-l04",
+      "c12-l02",
+      "c15-l03"
+     ],
+     "concepts": [
+      "navigation-compose",
+      "form-validation",
+      "edit-screen",
+      "launch-single-top",
+      "saved-state-handle"
+     ],
+     "goals": [
+      "Một màn dùng chung cho Thêm và Sửa: route có id tùy chọn",
+      "ViewModel giữ state của form, kiểm tra dữ liệu, báo lỗi dưới từng ô",
+      "Sơ đồ điều hướng sạch: lưu xong quay về, mở Thống kê không chồng màn"
+     ],
+     "milestone": "kt1-m5"
+    },
+    {
+     "id": "p01-l06",
+     "title": "Thống kê tháng theo danh mục và Cài đặt bằng DataStore",
+     "minutes": 60,
+     "prereq": [
+      "p01-l05",
+      "c13-l03",
+      "c15-l03"
+     ],
+     "concepts": [
+      "use-case",
+      "statistics",
+      "datastore",
+      "theme-setting",
+      "budget"
+     ],
+     "goals": [
+      "Viết UseCase thống kê một tháng: tổng, từng danh mục kèm phần trăm, so với ngân sách",
+      "Lưu chế độ màu và ngân sách tháng bằng DataStore, chịu được giá trị lạ",
+      "Cho theme của app đổi theo cài đặt của người dùng"
+     ],
+     "milestone": "kt1-m6"
+    },
+    {
+     "id": "p01-l07",
+     "title": "Bộ test cho project và hoàn thiện để đưa vào CV",
+     "minutes": 75,
+     "prereq": [
+      "p01-l06",
+      "c17-l01",
+      "c17-l03"
+     ],
+     "concepts": [
+      "unit-test",
+      "mutation-testing",
+      "fake-repository",
+      "readme",
+      "release-build"
+     ],
+     "goals": [
+      "Tự viết test cho ViewModel danh sách đủ chặt để bắt được lỗi thật",
+      "Chạy toàn bộ test của project: DAO, ViewModel, UseCase",
+      "Hoàn thiện README, ảnh màn hình và bản release để đưa vào CV"
+     ],
+     "milestone": "kt1-m7"
+    }
+   ],
+   "project": null
+  },
+  {
+   "id": "p02",
+   "part": "project",
+   "title": "App đọc tin offline-first (Retrofit + Room + Hilt + test)",
+   "summary": "App Android ngang dự án thật: tìm bài trên Hacker News qua API công khai, Room là nguồn sự thật nên tắt mạng vẫn đọc được, lưu bài đọc sau, ba tab và màn chi tiết, đồng bộ nền bằng WorkManager, Hilt nối các tầng, có bộ test. Mỗi bài là một mốc: làm phần lõi trong ô chấm rồi ghép vào project thật của bạn.",
+   "ready": true,
+   "lessons": [
+    {
+     "id": "p02-l01",
+     "title": "Khung nhiều lớp và Hilt cho app đọc tin",
+     "minutes": 60,
+     "prereq": [
+      "c15-l04",
+      "c14-l04"
+     ],
+     "concepts": [
+      "multi-layer-architecture",
+      "hilt",
+      "binds",
+      "hilt-viewmodel",
+      "fake-repository"
+     ],
+     "goals": [
+      "Hình dung app và luồng dữ liệu offline-first trước khi code",
+      "Dựng khung Hilt: repository giả @Inject, module @Binds @Singleton, @HiltViewModel",
+      "Tạo project, chia package theo tầng và tính năng, chạy danh sách giả trên điện thoại"
+     ],
+     "milestone": "kt2-m1"
+    },
+    {
+     "id": "p02-l02",
+     "title": "Tầng mạng: Retrofit gọi HN Search API, DTO và mapper",
+     "minutes": 70,
+     "prereq": [
+      "p02-l01",
+      "c14-l03"
+     ],
+     "concepts": [
+      "retrofit",
+      "kotlinx-serialization",
+      "serial-name",
+      "dto-mapper",
+      "error-handling",
+      "rate-limit"
+     ],
+     "goals": [
+      "Đọc tài liệu API, viết DTO khớp JSON thật (tên trường, trường có thể null)",
+      "Khai báo interface Retrofit với tham số query và giá trị mặc định",
+      "Ánh xạ DTO sang model của app và phân loại lỗi mạng thành thông báo tiếng Việt"
+     ],
+     "milestone": "kt2-m2"
+    },
+    {
+     "id": "p02-l03",
+     "title": "Room và repository offline-first: bảng cache và bài đã lưu",
+     "minutes": 75,
+     "prereq": [
+      "p02-l02",
+      "c14-l04",
+      "c13-l02"
+     ],
+     "concepts": [
+      "offline-first",
+      "single-source-of-truth",
+      "room-transaction",
+      "bookmark",
+      "combine"
+     ],
+     "goals": [
+      "Thiết kế hai bảng: cache kết quả tìm (thay mới mỗi lần) và bài đã lưu (bản sao đầy đủ)",
+      "Thay cache trong một @Transaction, giữ thứ tự API trả về",
+      "Viết repository offline-first: đọc từ Room, làm mới từ mạng, lỗi thì giữ dữ liệu cũ"
+     ],
+     "milestone": "kt2-m3"
+    },
+    {
+     "id": "p02-l04",
+     "title": "Tìm kiếm có debounce và trạng thái Đang tải / Lỗi / Rỗng",
+     "minutes": 75,
+     "prereq": [
+      "p02-l03",
+      "c17-l04",
+      "c14-l02"
+     ],
+     "concepts": [
+      "debounce",
+      "flat-map-latest",
+      "distinct-until-changed",
+      "loading-state",
+      "retry",
+      "offline-error"
+     ],
+     "goals": [
+      "Dựng luồng tìm kiếm: debounce, trim, độ dài tối thiểu, bỏ trùng, hủy lần gọi cũ",
+      "Ghép từ khóa, dữ liệu Room và trạng thái tải thành một UiState; lỗi vẫn giữ bài cũ",
+      "Vẽ màn Khám phá đủ bốn trạng thái: đang tải, lỗi kèm Thử lại, rỗng, có dữ liệu"
+     ],
+     "milestone": "kt2-m4"
+    },
+    {
+     "id": "p02-l05",
+     "title": "Màn Chi tiết, tab Đã lưu và điều hướng ba tab",
+     "minutes": 70,
+     "prereq": [
+      "p02-l04",
+      "c12-l03",
+      "c11-l04"
+     ],
+     "concepts": [
+      "bottom-navigation",
+      "detail-screen",
+      "saved-state-handle",
+      "hide-bottom-bar",
+      "save-restore-state"
+     ],
+     "goals": [
+      "ViewModel màn Chi tiết đọc id từ SavedStateHandle, tìm bài trong cả cache lẫn bài đã lưu",
+      "Điều hướng ba tab giữ trạng thái từng tab; màn Chi tiết ẩn thanh tab",
+      "Hiểu vì sao lưu ở màn Chi tiết thì tab khác tự cập nhật mà không gọi API"
+     ],
+     "milestone": "kt2-m5"
+    },
+    {
+     "id": "p02-l06",
+     "title": "Đồng bộ nền định kỳ bằng WorkManager",
+     "minutes": 60,
+     "prereq": [
+      "p02-l05",
+      "c16-l03",
+      "c16-l04"
+     ],
+     "concepts": [
+      "workmanager",
+      "coroutine-worker",
+      "retry-backoff",
+      "periodic-work",
+      "unique-work",
+      "application-dependency"
+     ],
+     "goals": [
+      "Viết Worker làm mới dữ liệu: thành công, thử lại khi lỗi tạm thời, bỏ cuộc sau vài lần",
+      "Cho Worker lấy được phụ thuộc qua Application",
+      "Xếp lịch định kỳ có điều kiện, đổi chu kỳ không tạo lịch trùng, tắt được từ Cài đặt"
+     ],
+     "milestone": "kt2-m6"
+    },
+    {
+     "id": "p02-l07",
+     "title": "Bộ test cho project: mapper, repository, ViewModel, giao diện",
+     "minutes": 70,
+     "prereq": [
+      "p02-l06",
+      "c17-l02"
+     ],
+     "concepts": [
+      "unit-test",
+      "mutation-testing",
+      "mock-web-server",
+      "compose-ui-test",
+      "test-pyramid"
+     ],
+     "goals": [
+      "Tự viết test cho mapper đủ chặt để bắt được lỗi thật",
+      "Biết mỗi tầng của project test bằng gì và vì sao",
+      "Chạy toàn bộ test của project trong Trạm học, tất cả xanh"
+     ],
+     "milestone": "kt2-m7"
+    },
+    {
+     "id": "p02-l08",
+     "title": "Hoàn thiện: bản release, README và kể về project khi phỏng vấn",
+     "minutes": 60,
+     "prereq": [
+      "p02-l07",
+      "c17-l03",
+      "c17-l04"
+     ],
+     "concepts": [
+      "release-build",
+      "r8",
+      "security",
+      "readme",
+      "interview-storytelling"
+     ],
+     "goals": [
+      "Làm bản release có R8, không log dữ liệu nhạy cảm, chạy ổn trên điện thoại",
+      "Viết README trình bày được kiến trúc và quyết định thiết kế",
+      "Chuẩn bị kể về project trong 2 phút và trả lời câu hỏi đào sâu"
+     ],
+     "milestone": "kt2-m8"
+    }
+   ],
+   "project": null
+  }
+ ]
+}

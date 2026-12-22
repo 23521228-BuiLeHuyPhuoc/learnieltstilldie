@@ -1,0 +1,176 @@
+{
+ "id": "ts-nghe-2", "skill": "listening", "name": "Đề nghe tự soạn 2",
+ "note": "Đề do Trạm học soạn mới, theo khuôn Listening của ielts.org. Không lấy từ sách hay đề thi.",
+ "parts": [
+ {
+  "id": "ts-n2-p1", "part": 1, "title": "Swift Removals: moving house", "topic": "Nhà ở",
+  "ctx": "You will hear a woman phoning a removals company.",
+  "voices": { "A": "am_fenrir", "B": "af_heart" }, "names": { "A": "Agent", "B": "Customer" },
+  "lines": [
+   ["A", "Swift Removals, Dan speaking."],
+   ["B", "Hello. I'm moving house in March, and I'd like a price, please."],
+   ["A", "Sure. Do you have a date yet?"],
+   ["B", "We'd planned on the thirtieth, but our new place is ready a week early, so we've changed it to the twenty-third of March."],
+   ["A", "That's fine, we've got a van free that day. And where are you moving from?"],
+   ["B", "It's flat four, eighteen Penrose Road. That's P, E, N, R, O, S, E."],
+   ["A", "Thanks. Is that on the ground floor?"],
+   ["B", "I wish it were. It's on the third floor, I'm afraid, and there isn't a lift."],
+   ["A", "Not to worry, we'll send an extra man. What about parking? Can the van stop outside?"],
+   ["B", "Yes, but only if you have a permit. I can get one from the council for the day, so leave that to me."],
+   ["A", "Perfect. Now, what are the biggest things we'll have to carry?"],
+   ["B", "Well, I had a huge sofa, but I sold it last week. So the only really heavy thing is the piano."],
+   ["A", "OK, we'll bring the right equipment for that. And roughly how many boxes?"],
+   ["B", "I've packed twenty-five already, and I think I'll need another ten. So thirty-five in all."],
+   ["A", "Would you like us to do any of the packing? Some people ask us to pack their books."],
+   ["B", "The books are done. But I'd be very glad if you could do the kitchen. I always break something."],
+   ["A", "No problem. And do you need any storage?"],
+   ["B", "Yes, for a few pieces of furniture. I was thinking of four weeks, but let's make it six, to be safe."],
+   ["A", "Six weeks. Right. The price includes insurance, by the way. We cover your things up to a value of five thousand pounds. If you want more than that, up to ten thousand, for instance, there's an extra charge."],
+   ["B", "No, the basic cover's enough."],
+   ["A", "Then I'll email you a price this afternoon. Can I just ask how you heard about us? Was it our website?"],
+   ["B", "Actually, it was my neighbour. You moved her daughter last summer, and she said you were excellent."],
+   ["A", "That's good to hear. I'll be in touch later today."]
+  ],
+  "groups": [
+   { "type": "form", "from": 1, "to": 10, "title": "Customer enquiry", "ins": "Complete the form. Write ONE WORD AND/OR A NUMBER for each answer.", "words": 1,
+     "body": ["## The move", "Date: {1} March", "From: Flat 4, 18 {2} Road", "Floor: {3} (no lift)", "Parking: the van needs a {4}", "## What to move", "Heaviest item: the {5}", "Total number of boxes: {6}", "The company will pack the {7}", "Storage: {8} weeks", "## Other details", "Basic insurance covers up to: £ {9}", "Heard about the company from: a {10}"],
+     "qs": [
+      { "n": 1, "a": "23/23rd/twenty-third", "ev": [3], "pair": ["date", "we've changed it to"], "trap": { "30": "30 là ngày dự định ban đầu.", "30th": "30 là ngày dự định ban đầu." }, "why": "\"We'd planned on…, but\" báo ngày đầu tiên đã bỏ." },
+      { "n": 2, "a": "Penrose", "ev": [5], "pair": ["from", "eighteen Penrose Road"], "why": "Chữ cái dễ lẫn là E (đọc /iː/) và R (đọc /ɑː/)." },
+      { "n": 3, "a": "third/3rd/3", "ev": [7], "pair": ["floor", "It's on the third floor"], "trap": { "ground": "Ground là câu hỏi của nhân viên, khách bác ngay." }, "why": "\"I wish it were\" nghĩa là không phải." },
+      { "n": 4, "a": "permit", "ev": [9], "pair": ["needs", "only if you have"], "why": "Only if you have = cần có." },
+      { "n": 5, "a": "piano", "ev": [11], "pair": ["heaviest item", "the only really heavy thing"], "trap": { "sofa": "Ghế sofa đã bán tuần trước." }, "why": "Vật nhắc trước bị loại bằng \"but I sold it\"." },
+      { "n": 6, "a": "35/thirty-five", "ev": [13], "pair": ["total number", "in all"], "trap": { "25": "25 là số thùng đã đóng.", "10": "10 là số thùng sẽ đóng thêm." }, "why": "Total = in all. Hai số đầu chỉ là phần." },
+      { "n": 7, "a": "kitchen", "ev": [15], "pair": ["the company will pack", "if you could do"], "trap": { "books": "Sách đã đóng xong." }, "why": "\"The books are done. But…\": đáp án nằm sau but." },
+      { "n": 8, "a": "6/six", "ev": [17, 18], "pair": ["storage", "let's make it six"], "trap": { "4": "4 tuần là ý ban đầu.", "four": "4 tuần là ý ban đầu." }, "why": "\"I was thinking of… but let's make it\" là người nói đổi ý." },
+      { "n": 9, "a": "5,000/5000/five thousand", "ev": [18], "pair": ["basic insurance", "the price includes insurance"], "trap": { "10,000": "10.000 phải trả thêm tiền.", "10000": "10.000 phải trả thêm tiền." }, "why": "Basic = mức đã có sẵn trong giá." },
+      { "n": 10, "a": "neighbour/neighbor", "ev": [21], "pair": ["heard about the company from", "it was my neighbour"], "trap": { "website": "Website là câu đoán của nhân viên.", "daughter": "Con gái của người hàng xóm là khách cũ, không phải người giới thiệu." }, "why": "\"Actually\" báo điều vừa hỏi là sai." }
+     ] }
+  ]
+ },
+ {
+  "id": "ts-n2-p2", "part": 2, "title": "Marston Food Festival", "topic": "Ẩm thực",
+  "ctx": "You will hear a festival organiser speaking on local radio.",
+  "voices": { "M": "bf_isabella" }, "names": { "M": "Organiser" },
+  "lines": [
+   ["M", "Thanks for having me. Yes, the Marston Food Festival is nearly here again, and I'd like to tell your listeners what to expect."],
+   ["M", "For ten years we filled the streets of the town centre, and in the end there simply wasn't room for us. We looked at the park, but the grass turns to mud if it rains. So this year, for the first time, you'll find us down at the harbour."],
+   ["M", "Some things haven't changed. It still runs for two days, Saturday and Sunday, and entry is free, as it has always been. What we've never had before is a tent just for children, where they can bake bread with a real baker."],
+   ["M", "There'll be talks by local chefs throughout the weekend, and you don't need to book: just turn up. The one thing I would say is, don't drive. However early you set out, the car parks fill up. There's a shuttle bus from the station every fifteen minutes, and that's by far the easiest way to get here."],
+   ["M", "What do you need to bring? You can leave the cash at home, since every stall takes cards now, and there are cloth bags at the entrance if you buy a lot. But we're trying to cut down on waste, so there won't be any paper cups. If you'd like a coffee, please carry your own."],
+   ["M", "And where does the money go? Last year we helped the lifeboat crew to buy new equipment. This time the committee has chosen Marston primary school, which hopes to build a kitchen where pupils can learn to cook."],
+   ["M", "Now let me mention five stalls that you really shouldn't miss."],
+   ["M", "The Cheese Barn is by the main gate. Don't be shy here. They'll cut you a small piece of anything you like the look of, and nobody minds if you walk away without buying."],
+   ["M", "Then there's Fish Quay. They sell only what was caught that morning, so please don't leave it until the afternoon. By two o'clock they've usually packed up and gone home, hours before anybody else."],
+   ["M", "The Green Table is one of my favourites. Everything there is made from plants, and that includes the ice cream, although you would never guess."],
+   ["M", "At the Bread Oven, the people serving you will be rather young. They're all in their final year of the baking course at the town's college, and they run the whole thing by themselves."],
+   ["M", "And last, the Honey House. I'm afraid there are no special prices this year, but it's worth every penny. Last month the judges at the county show named their dark honey the best in the region."],
+   ["M", "So that's the weekend of the ninth. We hope to see you there."]
+  ],
+  "groups": [
+   { "type": "mcq", "from": 11, "to": 15, "title": "The festival", "ins": "Choose the correct letter, A, B or C.",
+     "qs": [
+      { "n": 11, "q": "Where will the festival take place this year?", "opts": ["in the town centre", "in the park", "at the harbour"], "a": "C", "ev": [1], "pair": ["take place", "you'll find us down at"], "trap": { "A": "Trung tâm thị trấn là chỗ của 10 năm trước.", "B": "Công viên có được xem xét nhưng bị loại vì bùn." }, "why": "\"So this year, for the first time\" chốt thông tin hiện tại." },
+      { "n": 12, "q": "What is new at the festival?", "opts": ["It lasts longer than before.", "There is an activity for children.", "Visitors do not have to pay to enter."], "a": "B", "ev": [2], "pair": ["new", "what we've never had before"], "trap": { "A": "Vẫn hai ngày như cũ.", "C": "Vào cửa xưa nay vẫn miễn phí." }, "why": "\"Some things haven't changed\" báo trước hai ý sau nó là cái cũ." },
+      { "n": 13, "q": "What does the speaker advise visitors to do?", "opts": ["arrive early", "reserve a place at the talks", "use public transport"], "a": "C", "ev": [3], "pair": ["public transport", "a shuttle bus from the station"], "trap": { "A": "Đi sớm mấy bãi xe cũng đầy.", "B": "Không cần đặt chỗ." }, "why": "\"The one thing I would say is\" là lời khuyên cần bắt." },
+      { "n": 14, "q": "Visitors are asked to bring their own", "opts": ["money in cash.", "cup.", "shopping bag."], "a": "B", "ev": [4], "pair": ["bring their own", "please carry your own"], "trap": { "A": "Mọi quầy đều nhận thẻ.", "C": "Túi vải có sẵn ở cổng." }, "why": "\"Your own\" thay cho cup vừa nhắc ở câu trước." },
+      { "n": 15, "q": "Money raised this year will help", "opts": ["a lifeboat crew.", "local farmers.", "a school."], "a": "C", "ev": [5], "pair": ["this year", "this time the committee has chosen"], "trap": { "A": "Đội cứu hộ là năm ngoái." }, "why": "Last year… this time…: hai mốc thời gian, chỉ lấy mốc sau." }
+     ] },
+   { "type": "matching", "from": 16, "to": 20, "title": "Five stalls", "ins": "What does the speaker say about each stall? Choose FIVE answers from the box, A–G.",
+     "box": ["It has won an award.", "It is run by students.", "Visitors can try the food before buying.", "It closes earlier than the other stalls.", "It uses no animal products.", "It has moved to a new position.", "It is offering a discount."],
+     "qs": [
+      { "n": 16, "q": "The Cheese Barn", "a": "C", "ev": [7], "pair": ["try the food before buying", "cut you a small piece of anything… walk away without buying"], "trap": { "F": "Chỉ nói quầy ở cạnh cổng chính, không nói đổi chỗ." }, "why": "A small piece = nếm thử." },
+      { "n": 17, "q": "Fish Quay", "a": "D", "ev": [8], "pair": ["closes earlier than the other stalls", "packed up and gone home, hours before anybody else"], "why": "Pack up = dọn hàng." },
+      { "n": 18, "q": "The Green Table", "a": "E", "ev": [9], "pair": ["no animal products", "everything there is made from plants"], "why": "Cùng một ý nói từ hai phía: toàn thực vật = không có gì từ động vật." },
+      { "n": 19, "q": "The Bread Oven", "a": "B", "ev": [10], "pair": ["run by students", "in their final year of the baking course… they run the whole thing"], "why": "Final year of the course = sinh viên." },
+      { "n": 20, "q": "The Honey House", "a": "A", "ev": [11], "pair": ["won an award", "the judges… named their dark honey the best in the region"], "trap": { "G": "\"No special prices\" nghĩa là không giảm giá." }, "why": "Giám khảo chọn là ngon nhất = được giải." }
+     ] }
+  ]
+ },
+ {
+  "id": "ts-n2-p3", "part": 3, "title": "Lena's placement report", "topic": "Giáo dục",
+  "ctx": "You will hear a student called Lena discussing a report on her school placement with her tutor, Doctor Marsh.",
+  "voices": { "T": "bm_fable", "L": "bf_emma" }, "names": { "T": "Dr Marsh", "L": "Lena" },
+  "lines": [
+   ["T", "Come in, Lena. I've read the draft of your placement report. But first, how do you feel about the placement itself?"],
+   ["L", "I'm glad I did it. I'd expected the teaching to be the hard part, because I'd never stood in front of a class. In fact that was fine. What I really struggled with was the paperwork. Every lesson had to be written up the same evening."],
+   ["T", "That's a common complaint. Now, you chose a small village school. Was that because it was close to home?"],
+   ["L", "No, it took me over an hour to get there. But a friend had worked there, and she told me the staff really take time to talk to students. That was what decided it."],
+   ["T", "Good. Now, your reading project. You brought in retired people to read with the children."],
+   ["L", "Yes, once a week for eight weeks. I'd hoped the children's test scores would improve, and they did, slightly, but not enough to prove anything. What really changed was that they began to pick up books in their free time, without being told to."],
+   ["T", "That deserves more attention than you give it. Is there anything you'd do differently?"],
+   ["L", "I'd tell the volunteers more about the children beforehand. They were very reliable, and nobody missed a session, but some of them didn't know that a few of the children were still learning English."],
+   ["T", "That's a useful point. Now, the draft. It's clearly organised, and I have no problem with the length. My worry is that you describe everything and explain very little. I kept wanting to ask why."],
+   ["L", "Yes, I see what you mean."],
+   ["T", "So let's go through what to change. In the introduction, you give us the whole history of the school. I'd cut that, and put your research question there instead."],
+   ["L", "OK. And the method section?"],
+   ["T", "You say that you observed the children, but not how. You showed me a very good checklist in October. Don't put it in the main text. Add it as an appendix."],
+   ["L", "Fine. Can I keep the things the children said?"],
+   ["T", "Please do, they're lovely. But you've used their first names, and we promised the parents that nobody could be identified. Give each child a number."],
+   ["L", "Oh, of course. I'll do that today."],
+   ["T", "Then the results. Three tables are too many. The two on reading are fine, but I'd turn the one on attendance into a graph. The pattern would be much easier to see."],
+   ["L", "Right. And the conclusion?"],
+   ["T", "It's modest, and I like that. Just add a sentence or two about the cost, because any school that reads this will want to know whether it can afford it."],
+   ["L", "That's easy. It was almost nothing. When do you need the final version?"],
+   ["T", "By Friday the twelfth, please."]
+  ],
+  "groups": [
+   { "type": "mcq", "from": 21, "to": 25, "title": "Lena's placement", "ins": "Choose the correct letter, A, B or C.",
+     "qs": [
+      { "n": 21, "q": "What did Lena find most difficult?", "opts": ["speaking in front of a class", "keeping written records", "planning her lessons"], "a": "B", "ev": [1], "pair": ["most difficult", "what I really struggled with"], "trap": { "A": "Đây là điều cô lo trước, thực tế lại ổn.", "C": "Cô nói viết lại bài sau giờ dạy, không phải soạn trước." }, "why": "\"I'd expected… In fact that was fine. What I really struggled with\": ba bước, đáp án ở bước cuối." },
+      { "n": 22, "q": "Why did Lena choose the school?", "opts": ["It had been recommended to her.", "It was near her home.", "It had small classes."], "a": "A", "ev": [3], "pair": ["recommended", "a friend had worked there, and she told me"], "trap": { "B": "Cô đi hơn một tiếng.", "C": "Trường nhỏ, nhưng cô không nói đó là lý do." }, "why": "\"That was what decided it\" chốt lý do vừa nói." },
+      { "n": 23, "q": "What was the main result of the reading project?", "opts": ["The pupils' test scores rose sharply.", "The volunteers wanted to continue.", "The pupils chose to read more."], "a": "C", "ev": [5], "pair": ["chose to read more", "pick up books in their free time, without being told to"], "trap": { "A": "Điểm chỉ tăng nhẹ (slightly), không đủ để kết luận." }, "why": "Without being told to = tự chọn." },
+      { "n": 24, "q": "What would Lena change about the project?", "opts": ["She would give the volunteers more information.", "She would look for more reliable volunteers.", "She would hold it more than once a week."], "a": "A", "ev": [7], "pair": ["give more information", "tell the volunteers more about the children"], "trap": { "B": "Họ rất đáng tin, không ai bỏ buổi nào.", "C": "Một tuần một lần chỉ là thông tin nền." }, "why": "Beforehand = trước khi bắt đầu." },
+      { "n": 25, "q": "What is Dr Marsh's main criticism of the draft?", "opts": ["It is too long.", "It is badly organised.", "It does not analyse enough."], "a": "C", "ev": [8], "pair": ["does not analyse enough", "you describe everything and explain very little"], "trap": { "A": "Thầy nói độ dài không có vấn đề.", "B": "Thầy khen bố cục rõ ràng." }, "why": "\"My worry is that\" dẫn vào lời chê thật." }
+     ] },
+   { "type": "sentence", "from": 26, "to": 30, "title": "Changes to the report", "ins": "Complete the sentences. Write NO MORE THAN TWO WORDS for each answer.", "words": 2,
+     "qs": [
+      { "n": 26, "q": "In the introduction, Lena should replace the history of the school with her {26}.", "a": "research question", "ev": [10], "pair": ["replace… with", "I'd cut that, and put… there instead"], "why": "Cut A and put B instead = replace A with B." },
+      { "n": 27, "q": "Her checklist should be placed in an {27}.", "a": "appendix", "ev": [12], "pair": ["placed in", "add it as"], "trap": { "main text": "Thầy dặn đừng để trong phần chính." }, "why": "\"an\" báo từ bắt đầu bằng nguyên âm." },
+      { "n": 28, "q": "Each child's name should be replaced by a {28}.", "a": "number", "ev": [14], "pair": ["replaced by", "give each child a"], "why": "Lý do là giữ kín danh tính (nobody could be identified)." },
+      { "n": 29, "q": "The table about {29} should be changed into a graph.", "a": "attendance", "ev": [16], "pair": ["changed into", "turn… into"], "trap": { "reading": "Hai bảng về đọc thì giữ nguyên." }, "why": "\"but I'd turn the one on…\": the one = the table." },
+      { "n": 30, "q": "The conclusion should say something about the {30} of the project.", "a": "cost", "ev": [18], "pair": ["say something about", "add a sentence or two about"], "why": "Câu sau giải thích: trường cần biết có đủ tiền làm không (afford)." }
+     ] }
+  ]
+ },
+ {
+  "id": "ts-n2-p4", "part": 4, "title": "The Svalbard Seed Vault", "topic": "Nông nghiệp",
+  "ctx": "You will hear part of a lecture about a store for seeds.",
+  "voices": { "L": "bm_george" }, "names": { "L": "Lecturer" },
+  "facts": [ { "label": "Crop Trust: Svalbard Global Seed Vault", "url": "https://www.croptrust.org/what-we-do/programs/svalbard-global-seed-vault/" } ],
+  "lines": [
+   ["L", "In this lecture on food security, I'd like to describe a building that very few people have ever entered: the Svalbard Global Seed Vault."],
+   ["L", "Let me begin with why it's needed. Around the world there are many gene banks, which are collections of seeds that scientists use when they breed new crops. But a gene bank can be lost, in a fire or a war, for example, or simply because the money runs out. The vault isn't meant to replace these collections. It's a kind of insurance. What it holds are duplicates, in case the originals disappear."],
+   ["L", "It was opened in 2008 on an island in the far north of Norway. Now, why there? It certainly isn't close to any farmland. One advantage is that although the place is remote, there are flights every day, so boxes can be delivered without much trouble."],
+   ["L", "A second advantage is the geology. The storage rooms are more than a hundred metres inside a mountain. The rock is sandstone, which is stable and gives off very little radiation."],
+   ["L", "And then there's the cold. The rooms are kept at minus eighteen degrees. But suppose that the electricity failed. The ground there is frozen all year round, so the seeds would stay frozen for a long time, even with no power at all."],
+   ["L", "How are the seeds kept? Each sample contains about five hundred of them. They're sealed in packets made of foil, three layers thick. The packets go into boxes, and the boxes sit on ordinary shelves, like those in any warehouse."],
+   ["L", "Now, there's one point that's often misunderstood. The vault doesn't own what it stores. It works on what's called a black box system, and it's rather like a box in a bank. Only the depositor is allowed to take the seeds out. Nobody else can use them, and that includes the government of Norway."],
+   ["L", "It hasn't been entirely free of problems. A long tunnel leads from the door into the mountain, and after water leaked into it, work had to be done to make it waterproof."],
+   ["L", "For some years, people asked whether the vault would ever really be needed. The answer came in 2015. There was an important gene bank at Aleppo, in Syria, and because of the war its scientists could no longer work there. So they asked for their seeds back."],
+   ["L", "Some of the seeds were sent to Lebanon and some to Morocco, where they were planted and the collections were built up again. And then, when there were enough new seeds, a fresh set was returned to the island."],
+   ["L", "By its tenth anniversary, the vault had received more than a million different samples. That sounds impressive, and it is. But there's plenty of space left, because the total capacity is four and a half million."],
+   ["L", "So what can we learn from this about planning for disasters in general? I'd suggest three things."]
+  ],
+  "groups": [
+   { "type": "form", "from": 31, "to": 37, "title": "The Svalbard Seed Vault", "ins": "Complete the notes. Write ONE WORD ONLY for each answer.", "words": 1,
+     "body": ["## Purpose", "It does not replace gene banks: it stores {31} of their seeds.", "## Why Svalbard was chosen", "It is remote, but there are daily {32}.", "The mountain is made of {33}, which is stable.", "The seeds would stay frozen even if there was no {34}.", "## Storage", "Seeds are sealed in packets made of {35}.", "Only the {36} can remove the seeds.", "The {37} leading into the mountain had to be protected from water."],
+     "qs": [
+      { "n": 31, "a": "duplicates", "ev": [1], "pair": ["it stores", "what it holds are"], "trap": { "originals": "Originals là bản gốc ở ngân hàng gen các nước.", "insurance": "Insurance là hình ảnh so sánh, không điền được trước \"of their seeds\"." }, "why": "\"What it holds are…\" là cấu trúc nhấn, đáp án đi ngay sau." },
+      { "n": 32, "a": "flights", "ev": [2], "pair": ["daily", "every day"], "trap": { "boxes": "Boxes là thứ được chở, không phải cái có hằng ngày." }, "why": "there are daily ___: cần danh từ số nhiều." },
+      { "n": 33, "a": "sandstone", "ev": [3], "pair": ["is made of", "the rock is"], "trap": { "rock": "Rock là từ chung, bài nói rõ loại đá." }, "why": "\"which is stable\" lặp lại y nguyên, giúp định vị." },
+      { "n": 34, "a": "power/electricity", "ev": [4], "pair": ["even if there was no", "even with no power at all"], "why": "Điều kiện giả định: suppose that the electricity failed." },
+      { "n": 35, "a": "foil", "ev": [5], "pair": ["sealed in packets", "sealed in packets made of"], "trap": { "layers": "Layers là số lớp, không phải chất liệu." }, "why": "Made of + chất liệu." },
+      { "n": 36, "a": "depositor", "ev": [6], "pair": ["remove", "take the seeds out"], "trap": { "government": "Bài nói rõ cả chính phủ Na Uy cũng không được." }, "why": "Deposit (gửi) thêm -or chỉ người. Nghe chưa quen thì viết theo âm rồi sửa chính tả." },
+      { "n": 37, "a": "tunnel", "ev": [7], "pair": ["protected from water", "make it waterproof"], "trap": { "door": "Cửa là điểm đầu của đường hầm." }, "why": "\"leads from the door into the mountain\" = leading into the mountain." }
+     ] },
+   { "type": "short", "from": 38, "to": 40, "title": "The vault in use", "ins": "Answer the questions. Write NO MORE THAN THREE WORDS AND/OR A NUMBER for each answer.", "words": 5,
+     "qs": [
+      { "n": 38, "q": "What prevented scientists from working at the gene bank in Aleppo?", "a": "war/the war/a war", "ev": [8], "pair": ["prevented scientists from working", "its scientists could no longer work there"], "why": "\"Because of\" dẫn vào nguyên nhân." },
+      { "n": 39, "q": "Apart from Lebanon, where were the seeds planted?", "a": "Morocco/in Morocco", "ev": [9], "pair": ["apart from Lebanon", "sent to Lebanon and some to Morocco"], "why": "Câu hỏi cho sẵn một nước, chỉ cần nước còn lại. Chú ý chính tả: một r, hai c." },
+      { "n": 40, "q": "How many samples is there room for altogether?", "a": "4.5 million/four and a half million/4,500,000/4500000/four point five million", "ev": [10], "pair": ["room for altogether", "the total capacity"], "trap": { "a million": "Hơn một triệu là số đã nhận được.", "1 million": "Hơn một triệu là số đã nhận được.", "one million": "Hơn một triệu là số đã nhận được." }, "why": "Room = space, altogether = total." }
+     ] }
+  ]
+ }
+ ]
+}

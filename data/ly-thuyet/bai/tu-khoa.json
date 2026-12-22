@@ -1,0 +1,156 @@
+{
+ "id": "tu-khoa",
+ "part": "core",
+ "title": "extern, volatile, inline, sizeof & struct padding",
+ "minutes": 20,
+ "hook": "Nhóm từ khóa \"ít dùng mà hay hỏi\". Người phỏng vấn thích hỏi `volatile` có dùng cho đa luồng được không, và vì sao `sizeof` của struct lớn hơn tổng các thành viên.",
+ "goals": [
+  "Dùng `extern` để chia sẻ biến toàn cục giữa nhiều file, hiểu `extern \"C\"`",
+  "Giải thích `volatile` dùng khi nào và vì sao **không** dùng nó để đồng bộ luồng",
+  "Hiểu ý nghĩa thật của `inline` hôm nay, so với macro",
+  "Tính `sizeof` của struct có padding và sắp xếp thành viên để struct nhỏ hơn"
+ ],
+ "sections": [
+  {
+   "type": "text",
+   "title": "extern: \"biến này được định nghĩa ở file khác\"",
+   "md": "`extern int g_port;` là **khai báo**: báo cho trình biên dịch biết có một biến `g_port` kiểu `int` ở đâu đó, **không cấp bộ nhớ**. **Định nghĩa** `int g_port = 5060;` phải có **đúng một lần** trong một file `.cpp`. Linker sẽ nối các chỗ dùng với định nghĩa đó.\n- Quên định nghĩa → lỗi linker **undefined reference**.\n- Viết định nghĩa trong header rồi nhiều file include → lỗi linker **multiple definition**.\n- Lưu ý: biến `const` toàn cục trong C++ mặc định là internal linkage (mỗi file một bản), muốn dùng chung phải thêm `extern` hoặc dùng `inline constexpr` (C++17).\n\n`extern \"C\"` là chuyện khác: báo cho C++ **không đổi tên (name mangling)** hàm, để code C và C++ liên kết được với nhau."
+  },
+  {
+   "type": "example",
+   "title": "Chia sẻ một biến toàn cục giữa nhiều file",
+   "run": false,
+   "code": "// config.h\n#pragma once\nextern int g_port;            // khai báo: \"biến này có ở đâu đó\"\n\n// config.cpp\n#include \"config.h\"\nint g_port = 5060;            // định nghĩa: đúng 1 lần trong cả chương trình\n\n// main.cpp\n#include \"config.h\"\n#include <iostream>\nint main() { std::cout << g_port << \"\\n\"; }   // in 5060\n\n// g++ main.cpp config.cpp -o app",
+   "note": "Ví dụ nhiều file nên không bấm Chạy được; tự thử bằng ba file trên máy."
+  },
+  {
+   "type": "text",
+   "title": "volatile: đừng tối ưu bỏ lần đọc/ghi này",
+   "md": "`volatile` báo cho trình biên dịch: giá trị biến **có thể thay đổi ngoài luồng chạy bình thường** của chương trình, nên **mỗi lần đọc/ghi phải thật sự truy cập bộ nhớ**, không được giữ trong thanh ghi hay bỏ đi.\n\nDùng khi: thanh ghi phần cứng ánh xạ bộ nhớ (lập trình nhúng), cờ `volatile std::sig_atomic_t` được sửa trong hàm xử lý tín hiệu (signal handler).\n\n**Không dùng cho đa luồng**: `volatile` không làm `x++` thành nguyên tử (atomic), không đảm bảo thứ tự giữa các thread. Biến dùng chung giữa các thread phải là `std::atomic` hoặc được bảo vệ bằng `std::mutex`. Đây là câu bẫy rất hay gặp."
+  },
+  {
+   "type": "compare",
+   "title": "Cờ dừng giữa hai thread",
+   "leftLabel": "Sai: volatile không đồng bộ luồng",
+   "rightLabel": "Đúng: std::atomic",
+   "left": "volatile bool stop = false;\nvolatile int counter = 0;\n\n// thread A: while (!stop) ++counter;\n// thread B: stop = true;\n// counter++ vẫn là đọc-sửa-ghi 3 bước,\n// hai thread cùng ++ sẽ mất cập nhật (data race = UB)",
+   "right": "#include <atomic>\nstd::atomic<bool> stop{false};\nstd::atomic<int> counter{0};\n\n// thread A: while (!stop) ++counter;   // ++ nguyên tử\n// thread B: stop = true;               // thread A chắc chắn thấy\n// Nhiều biến cần đổi cùng lúc → std::mutex"
+  },
+  {
+   "type": "text",
+   "title": "inline hôm nay nghĩa là gì",
+   "md": "Ngày xưa `inline` là **gợi ý** cho trình biên dịch \"chèn thân hàm vào chỗ gọi\" để đỡ chi phí gọi hàm. Bây giờ trình biên dịch (với `-O2`) **tự quyết** chèn hay không, gần như bỏ qua gợi ý đó.\n\nÝ nghĩa còn lại và quan trọng: **hàm (hoặc biến, từ C++17) `inline` được phép định nghĩa ở nhiều translation unit**, miễn là mọi định nghĩa giống nhau, linker giữ một bản. Nhờ vậy viết thân hàm trong **header** mà không bị lỗi multiple definition. Hàm định nghĩa ngay trong thân `class` tự động là `inline`.\n\nSo với macro: hàm `inline` **có kiểm tra kiểu**, **tính đối số đúng một lần**, debug được."
+  },
+  {
+   "type": "example",
+   "title": "Bẫy macro so với hàm inline",
+   "code": "#include <iostream>\n\n#define SQUARE(x) x * x                     // macro: thay chữ\ninline int square(int x) { return x * x; }  // hàm: có kiểu\n\nint main() {\n    std::cout << SQUARE(1 + 2) << \" vs \" << square(1 + 2) << \"\\n\";\n    // SQUARE(1 + 2) thành 1 + 2 * 1 + 2 = 5\n}",
+   "output": "5 vs 9"
+  },
+  {
+   "type": "text",
+   "title": "sizeof",
+   "md": "`sizeof` là toán tử **tính lúc biên dịch**, trả số byte (kiểu `size_t`).\n- `sizeof(char)` luôn bằng 1. Các kiểu khác **tùy nền tảng**: `long` là 8 byte trên Linux 64-bit nhưng 4 byte trên Windows. Khi kích thước quan trọng (giao thức mạng, file nhị phân) dùng `std::int32_t`, `std::uint16_t`… trong `<cstdint>`.\n- `sizeof` một mảng = tổng số byte; `sizeof` một con trỏ = 8 trên máy 64-bit; `sizeof` lớp rỗng = 1.\n- `sizeof` một struct **có thể lớn hơn** tổng các thành viên vì **padding**."
+  },
+  {
+   "type": "text",
+   "title": "Alignment và padding",
+   "md": "CPU đọc dữ liệu nhanh (và trên vài kiến trúc, mới đọc được) khi đối tượng nằm ở địa chỉ **chia hết cho alignment** của nó: `int` thường căn 4, `double` căn 8. Vì vậy trình biên dịch **chèn byte đệm (padding)**:\n- giữa các thành viên, để thành viên sau được căn đúng;\n- ở cuối struct, để kích thước struct là bội số của alignment lớn nhất (mảng các struct vẫn căn đúng).\n\nMẹo: **xếp thành viên từ lớn đến nhỏ** thì ít padding hơn."
+  },
+  {
+   "type": "diagram",
+   "title": "Cùng ba thành viên, thứ tự khác nhau",
+   "art": "struct A { char c; int i; char d; };        sizeof(A) == 12\n byte:  0    1   2   3    4  5  6  7    8    9  10  11\n       [c ][pad pad pad][ i  i  i  i ][d ][pad pad pad]\n\nstruct B { int i; char c; char d; };        sizeof(B) == 8\n byte:  0  1  2  3    4    5    6   7\n       [ i  i  i  i ][c ][d ][pad pad]"
+  },
+  {
+   "type": "example",
+   "title": "Đo sizeof và alignof",
+   "code": "#include <iostream>\n#include <cstddef>\n#include <cstdint>\n\nstruct A { char c; int i; char d; };     // nhỏ - lớn - nhỏ\nstruct B { int i; char c; char d; };     // lớn trước\nstruct Packet { std::uint8_t type; std::uint32_t length; std::uint16_t id; };\n\nint main() {\n    std::cout << \"A: \" << sizeof(A) << \" bytes, i o offset \" << offsetof(A, i) << \"\\n\";\n    std::cout << \"B: \" << sizeof(B) << \" bytes\\n\";\n    std::cout << \"Packet: \" << sizeof(Packet) << \" bytes (du lieu that chi 7)\\n\";\n    std::cout << \"alignof(int) = \" << alignof(int) << \", alignof(double) = \" << alignof(double) << \"\\n\";\n}",
+   "output": "A: 12 bytes, i o offset 4\nB: 8 bytes\nPacket: 12 bytes (du lieu that chi 7)\nalignof(int) = 4, alignof(double) = 8"
+  },
+  {
+   "type": "warn",
+   "title": "Đừng gửi struct thô qua mạng",
+   "md": "`send(sock, &pkt, sizeof pkt, 0)` gửi luôn cả **byte padding** và thứ tự byte (endianness) của máy bạn; máy bên kia có thể căn khác hoặc khác endianness. Hãy **ghi từng trường** vào buffer theo thứ tự byte mạng (`htonl`, `htons`). `#pragma pack(1)` hay `__attribute__((packed))` bỏ được padding nhưng không chuẩn, truy cập không căn có thể chậm hơn, phải dùng rất cẩn thận."
+  },
+  {
+   "type": "say",
+   "title": "Nói khi phỏng vấn",
+   "en": "extern shares a global that is defined in one other file. extern \"C\" turns off name mangling, so C and C++ can link. volatile stops the compiler from removing reads and writes, for hardware registers and signal handlers. It is not atomic, so for threads I use std::atomic or a mutex. Today inline mainly lets me define a function in a header without errors. sizeof a struct includes padding, so ordering members from large to small can save space.",
+   "vi": "extern dùng chung một biến toàn cục được định nghĩa ở một file khác. extern \"C\" tắt name mangling để C và C++ liên kết được. volatile cấm trình biên dịch bỏ các lần đọc ghi, dùng cho thanh ghi phần cứng và signal handler. Nó không nguyên tử, nên với đa luồng tôi dùng std::atomic hoặc mutex. Ngày nay inline chủ yếu cho phép định nghĩa hàm trong header mà không lỗi. sizeof của struct tính cả padding, nên xếp thành viên từ lớn đến nhỏ có thể tiết kiệm chỗ."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "`extern int g;` đặt trong header có tác dụng gì?",
+   "options": [
+    "Định nghĩa và cấp bộ nhớ cho `g`",
+    "Chỉ khai báo; định nghĩa `int g = ...;` phải có ở đúng một file `.cpp`",
+    "Làm `g` chỉ thấy trong header",
+    "Làm `g` thành hằng"
+   ],
+   "answer": 1,
+   "explain": "Khai báo không cấp bộ nhớ. Thiếu định nghĩa → undefined reference; định nghĩa nhiều nơi → multiple definition."
+  },
+  {
+   "q": "Hai thread cùng `++counter` trên `volatile int counter`. Kết quả?",
+   "options": [
+    "Luôn đúng vì volatile",
+    "Có thể mất cập nhật: volatile không làm ++ nguyên tử; dùng `std::atomic<int>` hoặc mutex",
+    "Lỗi biên dịch",
+    "Chương trình chạy chậm nhưng đúng"
+   ],
+   "answer": 1,
+   "explain": "`++` gồm đọc, cộng, ghi. `volatile` chỉ ngăn tối ưu, không ngăn hai thread xen nhau."
+  },
+  {
+   "q": "Với `#define SQUARE(x) x * x`, `SQUARE(2 + 3)` bằng bao nhiêu?",
+   "options": [
+    "25",
+    "11",
+    "10",
+    "13"
+   ],
+   "answer": 1,
+   "explain": "Thay chữ thành `2 + 3 * 2 + 3` = 11. Hàm `inline` hay `constexpr` cho 25."
+  },
+  {
+   "q": "`struct S { char a; double b; char c; };` trên máy 64-bit thường có `sizeof` bằng?",
+   "options": [
+    "10",
+    "16",
+    "24",
+    "12"
+   ],
+   "answer": 2,
+   "explain": "`a` ở 0, đệm tới 8 cho `b` (8..15), `c` ở 16, đệm cuối tới bội số 8 → 24. Xếp `double, char, char` thì còn 16."
+  },
+  {
+   "q": "Ý nghĩa chính của `inline` trong C++ hiện đại?",
+   "options": [
+    "Bắt buộc trình biên dịch chèn thân hàm",
+    "Cho phép định nghĩa hàm/biến ở nhiều file (trong header) mà không lỗi multiple definition",
+    "Làm hàm chạy trên stack",
+    "Biến hàm thành macro"
+   ],
+   "answer": 1,
+   "explain": "Việc có chèn thân hàm hay không do trình biên dịch tự quyết khi tối ưu."
+  }
+ ],
+ "cards": [
+  "cpp-core-extern",
+  "jd-c-volatile",
+  "cpp-core-inline",
+  "cpp-core-inline-macro",
+  "cpp-mem-padding",
+  "cpp-core-types"
+ ],
+ "sources": [
+  "https://en.cppreference.com/w/cpp/language/storage_duration",
+  "https://en.cppreference.com/w/cpp/language/language_linkage",
+  "https://en.cppreference.com/w/cpp/language/cv",
+  "https://en.cppreference.com/w/cpp/language/inline",
+  "https://en.cppreference.com/w/cpp/language/object",
+  "https://en.cppreference.com/w/cpp/language/sizeof"
+ ]
+}

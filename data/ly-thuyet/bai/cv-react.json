@@ -1,0 +1,216 @@
+{
+ "id": "cv-react",
+ "part": "cv-fe",
+ "title": "React cốt lõi: State/Props, Hooks (useState, useEffect, useRef), Keys, Re-render & Memo",
+ "minutes": 30,
+ "hook": "Đã chắc JS, TS và CSS rồi thì bước vào React rất nhẹ nhàng! Đọc bảng từ điển đầu bài để nắm rõ mấy chữ hay gặp (Props, State, Virtual DOM, Reconciliation, Batching, Cleanup, Controlled/Uncontrolled, Memo) trước khi vào chi tiết.",
+ "goals": [
+  "Hiểu trước hết các chữ tiếng Anh: JSX, Props, State, Lifting State Up, Batching, Immutability, Reconciliation, Virtual DOM, Cleanup, StrictMode, Controlled/Uncontrolled, Prop Drilling",
+  "Hình dung dễ hiểu cơ chế bản vẽ nháp (Virtual DOM) và vì sao không được bỏ Hook vào trong câu lệnh if",
+  "Dùng đúng useState, useEffect, useRef, key danh sách, Context API, Custom Hooks và React.memo / useMemo / useCallback"
+ ],
+ "sections": [
+  {
+   "type": "table",
+   "title": "Từ điển đầu bài: các chữ tiếng Anh sẽ gặp",
+   "head": [
+    "Thuật ngữ",
+    "Nói tiếng Việt siêu dễ hiểu",
+    "Gặp ở đâu trong dự án?"
+   ],
+   "rows": [
+    [
+     "**Component & JSX**",
+     "Khối giao diện viết bằng hàm JS, trả về thẻ giống HTML (JSX)",
+     "Mọi màn hình của CopyPro"
+    ],
+    [
+     "**Props vs State**",
+     "**Props** = đồ cha đưa xuống (chỉ đọc); **State** = trí nhớ riêng của component tự đổi theo thời gian",
+     "Truyền dữ liệu từ cha xuống con"
+    ],
+    [
+     "**Lifting State Up**",
+     "2 anh em cần xài chung dữ liệu → đưa state lên **cha chung gần nhất** rồi truyền xuống",
+     "Luồng dữ liệu 1 chiều của React"
+    ],
+    [
+     "**Virtual DOM & Reconciliation**",
+     "React vẽ **bản nháp trong RAM** rồi so sánh với bản cũ, chỉ sửa đúng chỗ khác trên màn hình thật (**Commit**)",
+     "Cách React cập nhật giao diện nhanh"
+    ],
+    [
+     "**Batching & Immutability**",
+     "React gom nhiều lệnh `setState` thành 1 lần vẽ; **Immutability** = tạo object/mảng mới thay vì sửa thẳng bản cũ",
+     "`setItems(prev => [...prev, x])`"
+    ],
+    [
+     "**useEffect & Cleanup**",
+     "Đồng bộ với bên ngoài (timer, sự kiện, API); **Cleanup** = hàm dọn dẹp chạy trước khi lặp lại hoặc rời trang",
+     "`useEffect` + `clearInterval`"
+    ],
+    [
+     "**Controlled vs Uncontrolled**",
+     "**Controlled** = React giữ chữ input bằng `useState` (gõ là re-render); **Uncontrolled** = DOM tự giữ, đọc qua `ref`",
+     "React Hook Form dùng uncontrolled"
+    ],
+    [
+     "**useRef**",
+     "Cái hộp `{ current }` giữ giá trị qua các lần render mà **đổi nó KHÔNG gây render lại**",
+     "Focus input, lưu ID timer"
+    ],
+    [
+     "**React.memo / useMemo / useCallback**",
+     "Bộ 3 \"ghi nhớ\": nhớ component con / nhớ kết quả tính nặng / nhớ tham chiếu hàm để tránh vẽ lại thừa",
+     "Tối ưu khi đo thấy màn hình lag"
+    ],
+    [
+     "**Context & Custom Hook**",
+     "**Context** truyền thẳng xuyên nhiều tầng tránh chuyền tay; **Custom Hook** (`use...`) gom logic lặp lại",
+     "`AuthContext`, `useContents`, `usePagination`"
+    ]
+   ]
+  },
+  {
+   "type": "text",
+   "title": "Hình dung đời thường: Bản vẽ nháp trước khi đập tường & Xếp hàng đánh số",
+   "md": "- **Render → Reconciliation → Commit:** Sửa nhà trực tiếp đập tường thật (DOM thật) rất chậm. Nên mỗi khi state đổi, React vẽ nhanh **bản thiết kế nháp (Virtual DOM)**, soi với bản cũ thấy *\"à chỉ đổi mỗi con số 5 thành số 6\"*, rồi ra đập sửa đúng 1 chỗ đó (**Commit**).\n- **Vì sao có Rules of Hooks (cấm đặt `useState` trong `if`)?** Tưởng tượng React quản lý state của bạn bằng **1 dãy tủ đánh số 1, 2, 3** không ghi tên: tủ 1 là `name`, tủ 2 là `email`, tủ 3 là `isLoading`. Nếu bạn bỏ tủ 2 vào câu lệnh `if`, hôm nay `if` sai thì `isLoading` tụt lên mở nhầm tủ 2 của `email` → loạn hết state!"
+  },
+  {
+   "type": "compare",
+   "title": "1. useState: Luôn tạo bản mới (Immutability) & Dùng hàm cập nhật",
+   "leftLabel": "SAI: sửa thẳng & gọi set liên tiếp bị trùng",
+   "rightLabel": "ĐÚNG: tạo bản mới & dùng updater function",
+   "left": "// 1. Sai: push trực tiếp giữ nguyên địa chỉ mảng → React không vẽ lại!\nitems.push(newItem);\nsetItems(items);\n\n// 2. Sai: React gom batch, cả 2 dòng cùng đọc count cũ!\nsetCount(count + 1);\nsetCount(count + 1); // chỉ tăng 1 thay vì 2!",
+   "right": "// 1. Đúng: tạo mảng mới để React thấy thay đổi\nsetItems(prev => [...prev, newItem]);\n\n// 2. Đúng: dùng hàm cập nhật khi giá trị mới phụ thuộc giá trị cũ\nsetCount(c => c + 1);\nsetCount(c => c + 1); // tăng đủ 2!"
+  },
+  {
+   "type": "text",
+   "title": "2. useEffect, StrictMode, useRef & Key trong danh sách",
+   "md": "- **`useEffect(fn, deps)`:** mảng `deps` quyết định khi nào chạy lại (`[]` = chạy 1 lần lúc mở; không truyền = chạy sau mọi lần render). Luôn viết hàm **cleanup** (`return () => ...`) để hủy timer hoặc `removeEventListener`. Lúc dev có **`<StrictMode>`**, React cố tình chạy *mount → cleanup → mount lần 2* để lộ ngay chỗ quên dọn cleanup!\n- **`useRef`:** giữ giá trị (ID timer) hoặc trỏ trực tiếp vào thẻ DOM (focus input) mà **không gây re-render**.\n- **`key` trong danh sách:** phải dùng **ID duy nhất ổn định** từ DB (như `item._id`). Dùng `index` làm `key` khi danh sách có xóa ở giữa hay sắp xếp sẽ làm React gán nhầm chữ đang gõ dở từ dòng này sang dòng kia!"
+  },
+  {
+   "type": "table",
+   "title": "3. Re-render & Bộ 3 tối ưu (memo / useMemo / useCallback), Context & Custom Hooks",
+   "head": [
+    "Khái niệm",
+    "Làm gì?",
+    "Khi nào dùng?"
+   ],
+   "rows": [
+    [
+     "**Re-render xảy ra khi**",
+     "State của nó đổi, **component cha render lại**, hoặc Context nó dùng đổi.",
+     "Đừng sợ mọi lần re-render — chỉ tối ưu khi đo thấy chậm thật."
+    ],
+    [
+     "**`React.memo`**",
+     "Bọc component con để bỏ qua re-render nếu `props` không đổi.",
+     "Component con nặng (bảng lớn, biểu đồ)."
+    ],
+    [
+     "**`useMemo` / `useCallback`**",
+     "`useMemo` nhớ **kết quả tính nặng**; `useCallback` nhớ **tham chiếu hàm**.",
+     "Dùng `useCallback` khi truyền hàm xuống con đã bọc `React.memo`."
+    ],
+    [
+     "**Context API**",
+     "Truyền dữ liệu xuống sâu không cần chuyền props qua từng tầng (tránh *prop drilling*).",
+     "CopyPro dùng `AuthContext` bọc Zustand để gọi `hydrate()` lúc mở app."
+    ],
+    [
+     "**Custom Hooks**",
+     "Hàm tên `use...` gom logic lặp lại để nhiều màn hình dùng chung.",
+     "CopyPro có `useContents`, `useGenerateContent`, `usePagination<T>`."
+    ]
+   ]
+  },
+  {
+   "type": "say",
+   "title": "Đi phỏng vấn: Khi nào component React re-render và bạn tránh re-render thừa thế nào?",
+   "en": "A React component re-renders when its own state changes, when its parent re-renders, or when a Context it consumes changes. To avoid unnecessary work, I keep state close to where it is used, use React Hook Form with uncontrolled inputs for large forms, and use Zustand selectors instead of subscribing to the whole store. When profiling shows an expensive child component or calculation, I apply React.memo together with useMemo or useCallback.",
+   "vi": "Component React re-render khi state của nó đổi, khi component cha re-render, hoặc khi Context nó dùng thay đổi. Để tránh render thừa, em đặt state sát nơi dùng, dùng React Hook Form (uncontrolled) cho form nhiều ô, và dùng selector của Zustand thay vì lắng nghe cả store. Khi đo thấy component con hay phép tính nào nặng thật thì mới dùng React.memo kết hợp useMemo/useCallback."
+  },
+  {
+   "type": "warn",
+   "title": "Bẫy hay bị hỏi vặn",
+   "md": "- **Bọc `useMemo` / `useCallback` bừa bãi ở mọi nơi:** Bản thân việc lưu và so `deps` cũng tốn công; chỉ dùng khi cần giữ tham chiếu cho `React.memo`/`useEffect` hoặc phép tính nặng thật.\n- **Quên giải thích Rules of Hooks:** Nhớ ví dụ **dãy tủ đánh số 1, 2, 3** — gọi hook trong `if` làm lệch thứ tự tủ giữa hai lần render."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Vì sao KHÔNG được đặt `useState` hay `useEffect` bên trong câu lệnh `if` hoặc vòng lặp `for`?",
+   "options": [
+    "Vì JavaScript cấm gọi hàm trong câu lệnh if",
+    "Vì React dựa vào thứ tự gọi hook cố định giữa các lần render để ánh xạ đúng state với từng hook",
+    "Vì làm vậy sẽ khiến React gọi API 2 lần",
+    "Vì TypeScript không biên dịch được"
+   ],
+   "answer": 1,
+   "explain": "React lưu các hook của một component theo thứ tự tuần tự; nếu số lượng hoặc thứ tự đổi giữa 2 lần render thì state bị gắn lệch."
+  },
+  {
+   "q": "Bạn có một danh sách các mục có thể xóa ở giữa và sắp xếp lại thứ tự, mỗi mục chứa một ô `<input>`. Dùng `index` làm `key` gây ra lỗi gì?",
+   "options": [
+    "Không lỗi gì cả",
+    "React nhận nhầm phần tử cũ theo vị trí index, khiến giá trị gõ dở trong input bị nhảy sang mục khác",
+    "Mảng không render được phần tử đầu tiên",
+    "Trình duyệt báo lỗi cú pháp JSX"
+   ],
+   "answer": 1,
+   "explain": "Key phải là ID ổn định gắn với dữ liệu (item.id) chứ không phải vị trí index vốn thay đổi khi thêm/xóa/sort."
+  },
+  {
+   "q": "Trong chế độ phát triển có `<React.StrictMode>`, vì sao `useEffect(..., [])` lại chạy hai lần?",
+   "options": [
+    "Do lỗi của React 18",
+    "React cố tình mount → cleanup → mount lại lần 2 để giúp lập trình viên phát hiện sớm lỗi quên viết hàm cleanup (rò rỉ timer/listener)",
+    "Vì trình duyệt tải lại trang 2 lần",
+    "Để gọi API nhanh gấp đôi"
+   ],
+   "answer": 1,
+   "explain": "Hành vi này chỉ chạy ở môi trường dev nhằm phát hiện sớm các effect thiếu cleanup sạch sẽ."
+  },
+  {
+   "q": "Muốn lưu ID của `setInterval` xuyên suốt các lần render mà KHÔNG muốn việc gán ID đó kích thích component render lại, bạn dùng hook nào?",
+   "options": [
+    "useState",
+    "useRef",
+    "useMemo",
+    "useContext"
+   ],
+   "answer": 1,
+   "explain": "Thay đổi ref.current giữ nguyên giá trị giữa các lần render và không bao giờ gây re-render."
+  },
+  {
+   "q": "Khi nào cần dùng `useCallback` kết hợp với `React.memo`?",
+   "options": [
+    "Khi truyền một hàm callback từ cha xuống con đã bọc React.memo, để hàm không bị tạo tham chiếu mới mỗi lần cha re-render",
+    "Để thay thế hoàn toàn useState",
+    "Để gọi API trong component con",
+    "Để hủy bỏ Virtual DOM"
+   ],
+   "answer": 0,
+   "explain": "Mỗi lần cha render lại sẽ tạo hàm mới (khác tham chiếu); nếu không bọc useCallback thì React.memo luôn thấy props đổi."
+  }
+ ],
+ "cards": [
+  "cvt-react-components-jsx",
+  "cvt-react-state-props",
+  "cvt-react-usestate",
+  "cvt-react-useeffect",
+  "cvt-react-keys",
+  "cvt-react-rerender-memo",
+  "cvt-react-controlled-forms",
+  "cvt-react-context",
+  "cvt-react-useref",
+  "cvt-react-custom-hooks",
+  "cvt-react-rules-of-hooks",
+  "cvt-react-render-commit"
+ ],
+ "sources": [
+  "https://react.dev/learn/render-and-commit",
+  "https://react.dev/learn/synchronizing-with-effects",
+  "https://react.dev/reference/rules/rules-of-hooks"
+ ]
+}

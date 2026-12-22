@@ -1,0 +1,327 @@
+{
+  "module": 6,
+  "title": "Navigation trong React Native",
+  "lessons": [
+    {
+      "lesson": 30,
+      "title": "Xử lý Params trong React Navigation",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Params là dữ liệu gửi kèm khi chuyển màn hình, ví dụ id sản phẩm từ danh sách sang trang chi tiết. Bài này học cách gửi, đọc, cập nhật params, đặt params mặc định và khai báo kiểu params bằng TypeScript.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Nhớ thuộc đoạn này là đủ dùng params trong React Navigation 7:\n\n```tsx\n// 1. Gửi params khi chuyển sang màn hình Details\nnavigation.navigate('Details', { productId: 42 });\n\n// 2. Đọc params trong component màn hình (có prop route)\nfunction DetailsScreen({ route }: Props) {\n  const { productId } = route.params;\n}\n\n// 3. Đọc params ở component con (không có prop route)\nconst route = useRoute();\n\n// 4. Sửa params của chính màn hình hiện tại (gộp key)\nnavigation.setParams({ filter: 'sale' });\n\n// 5. Params mặc định khi mở màn hình mà không truyền gì\n<Stack.Screen name=\"Details\" component={DetailsScreen} initialParams={{ productId: 1 }} />\n\n// 6. Khai báo kiểu params cho TypeScript\ntype Props = NativeStackScreenProps<RootStackParamList, 'Details'>;\n```\n\n- Chỉ gửi **id hay dữ liệu nhỏ** qua params, không gửi cả object hay hàm."
+          },
+          {
+            "id": "s1",
+            "title": "Gửi params khi chuyển màn hình",
+            "md": "Truyền params bằng tham số thứ hai của `navigation.navigate`. Params là một object, màn hình đích nhận nguyên object đó.\n\n```tsx\nnavigation.navigate('Details', { productId: 42 });\n```\n\n- Tham số thứ nhất là tên màn hình, đúng tên đã khai báo ở `<Stack.Screen name=\"Details\" />`.\n- Tham số thứ hai là object params. Không truyền thì màn hình đích không có params.\n- `navigation.push('Details', { productId: 43 })` cũng nhận params như vậy, nhưng luôn thêm một màn hình mới lên stack."
+          },
+          {
+            "id": "s2",
+            "title": "Đọc params ở màn hình đích",
+            "md": "Component được khai báo làm màn hình trong navigator nhận prop `route`. Params nằm ở `route.params`.\n\n```tsx\nfunction DetailsScreen({ route }: Props) {\n  const { productId } = route.params;\n  return <Text>Sản phẩm #{productId}</Text>;\n}\n```\n\nComponent con nằm sâu bên trong màn hình thì không nhận prop `route`. Khi đó dùng hook `useRoute()` của `@react-navigation/native` để lấy `route` của màn hình đang chứa nó:\n\n```tsx\nconst route = useRoute();\nconsole.log(route.params);\n```\n\n- `route.params` dùng ngay trong component màn hình.\n- `useRoute()` dùng ở component con, khỏi phải truyền props qua nhiều tầng."
+          },
+          {
+            "id": "s3",
+            "title": "Cập nhật params và params mặc định",
+            "md": "`navigation.setParams` sửa params của **chính màn hình hiện tại**. Key mới được gộp vào params cũ (giống `setState` của class component), màn hình render lại với params mới.\n\n```tsx\nnavigation.setParams({ filter: 'sale' });\n```\n\n`initialParams` là prop của `<Stack.Screen>`, đặt params mặc định cho màn hình. Nếu lúc `navigate` có truyền params thì hai object được gộp nông, key truyền vào thắng.\n\n```tsx\n<Stack.Screen\n  name=\"Details\"\n  component={DetailsScreen}\n  initialParams={{ productId: 1, tab: 'info' }}\n/>\n// navigate('Details', { productId: 7 })\n// → route.params = { productId: 7, tab: 'info' }\n```"
+          },
+          {
+            "id": "s4",
+            "title": "Params nên chứa gì",
+            "md": "Params giống tham số trên URL: chỉ chứa dữ liệu **tối thiểu** để màn hình đích biết cần hiển thị gì, ví dụ `productId`, không phải cả object sản phẩm. Màn hình đích tự lấy dữ liệu đầy đủ theo id (từ store hay API).\n\n- Params phải tuần tự hóa được (dạng JSON). Truyền hàm hay class instance làm hỏng deep link và việc lưu trạng thái navigation, React Navigation còn in cảnh báo \"Non-serializable values were found in the navigation state\".\n- Truyền cả object dễ bị dữ liệu cũ: sản phẩm được sửa ở nơi khác nhưng trang chi tiết vẫn giữ bản sao cũ trong params."
+          },
+          {
+            "id": "s5",
+            "title": "Khai báo kiểu params bằng TypeScript",
+            "md": "Khai báo một type liệt kê params của từng màn hình, rồi dùng `NativeStackScreenProps` (gói `@react-navigation/native-stack`) để có kiểu cho `route` và `navigation` của màn hình.\n\n```tsx\ntype RootStackParamList = {\n  Home: undefined;\n  Details: { productId: number };\n};\ntype Props = NativeStackScreenProps<RootStackParamList, 'Details'>;\n```\n\n- `undefined` nghĩa là màn hình không nhận params.\n- Khi đã khai báo, gọi `navigation.navigate('Details')` mà thiếu `productId` sẽ báo lỗi TypeScript ngay lúc viết code."
+          }
+        ],
+        "recap_vi": [
+          "Gửi: navigation.navigate('Tên', { ...params }).",
+          "Đọc trong màn hình: route.params; trong component con: useRoute().",
+          "Sửa params của màn hình hiện tại: navigation.setParams() (gộp key).",
+          "Params mặc định: prop initialParams của <Stack.Screen>, gộp nông với params truyền vào.",
+          "Chỉ truyền id hay dữ liệu nhỏ dạng JSON; không truyền hàm.",
+          "Kiểu params: RootStackParamList + NativeStackScreenProps."
+        ],
+        "sources": [
+          "https://reactnavigation.org/docs/params",
+          "https://reactnavigation.org/docs/typescript"
+        ]
+      },
+      "items": [
+        {
+          "id": "m06-l30-navigate-params",
+          "section": "s1",
+          "name": "navigate",
+          "kind": "function",
+          "pkg": "@react-navigation/native",
+          "purpose_vi": "Chuyển sang màn hình khác; tham số thứ hai là object params gửi kèm.",
+          "source": "docs:https://reactnavigation.org/docs/params"
+        },
+        {
+          "id": "m06-l30-route-params",
+          "section": "s2",
+          "name": "route.params",
+          "kind": "prop",
+          "pkg": "@react-navigation/native",
+          "purpose_vi": "Nơi component màn hình đọc params được gửi tới.",
+          "source": "docs:https://reactnavigation.org/docs/params"
+        },
+        {
+          "id": "m06-l30-use-route",
+          "section": "s2",
+          "name": "useRoute",
+          "kind": "hook",
+          "pkg": "@react-navigation/native",
+          "purpose_vi": "Lấy route (và params) của màn hình đang chứa component con, không cần truyền props.",
+          "source": "docs:https://reactnavigation.org/docs/use-route"
+        },
+        {
+          "id": "m06-l30-set-params",
+          "section": "s3",
+          "name": "setParams",
+          "kind": "function",
+          "pkg": "@react-navigation/native",
+          "purpose_vi": "Cập nhật params của chính màn hình hiện tại, gộp key mới vào params cũ.",
+          "source": "docs:https://reactnavigation.org/docs/params"
+        },
+        {
+          "id": "m06-l30-initial-params",
+          "section": "s3",
+          "name": "initialParams",
+          "kind": "prop",
+          "pkg": "@react-navigation/native",
+          "purpose_vi": "Đặt params mặc định cho màn hình; gộp nông với params truyền lúc navigate.",
+          "source": "docs:https://reactnavigation.org/docs/params"
+        },
+        {
+          "id": "m06-l30-params-toi-thieu",
+          "section": "s4",
+          "name": "Params tối thiểu, tuần tự hóa được",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Chỉ gửi id hay dữ liệu nhỏ dạng JSON qua params; màn hình đích tự lấy dữ liệu đầy đủ.",
+          "source": "docs:https://reactnavigation.org/docs/params"
+        },
+        {
+          "id": "m06-l30-native-stack-screen-props",
+          "section": "s5",
+          "name": "NativeStackScreenProps",
+          "kind": "type",
+          "pkg": "@react-navigation/native-stack",
+          "purpose_vi": "Kiểu cho props của màn hình, giúp TypeScript biết route.params và navigation đúng theo RootStackParamList.",
+          "source": "docs:https://reactnavigation.org/docs/typescript"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m06-l30-q01",
+          "item": "m06-l30-navigate-params",
+          "type": "code-lam-gi",
+          "q": "Dòng code này làm gì?",
+          "code": "navigation.navigate('Details', { productId: 42 });",
+          "options": [
+            "Tạo màn hình Details mới có key là productId 42",
+            "Mở màn hình Details và gửi kèm params productId = 42",
+            "Lưu productId = 42 vào params của chính màn hình hiện tại",
+            "Quay lại màn hình Details rồi xóa hết params cũ đi"
+          ],
+          "answer": 1,
+          "explain_vi": "Tham số thứ hai của navigate là object params gửi sang màn hình đích. Lưu vào params của màn hình hiện tại là việc của setParams; navigate không xóa params."
+        },
+        {
+          "id": "m06-l30-q02",
+          "item": "m06-l30-navigate-params",
+          "type": "code-dien-cho-trong",
+          "q": "Điền vào chỗ trống để mở màn hình Details kèm productId.",
+          "code": "navigation.____('Details', { productId: 42 });",
+          "options": [
+            "setParams",
+            "goBack",
+            "navigate",
+            "getState"
+          ],
+          "answer": 2,
+          "explain_vi": "navigate(tên, params) chuyển sang màn hình khác kèm params. setParams chỉ sửa params của màn hình hiện tại, goBack quay về màn hình trước, getState đọc trạng thái navigator."
+        },
+        {
+          "id": "m06-l30-q03",
+          "item": "m06-l30-route-params",
+          "type": "ten-ra-cong-dung",
+          "q": "Trong component màn hình, route.params dùng để làm gì?",
+          "options": [
+            "Khai báo danh sách màn hình của stack",
+            "Đổi tiêu đề trên thanh header của màn hình",
+            "Đọc params mà màn hình trước gửi tới",
+            "Lưu params xuống bộ nhớ của điện thoại"
+          ],
+          "answer": 2,
+          "explain_vi": "Màn hình nhận prop route; params gửi kèm khi navigate nằm ở route.params. Tiêu đề header đổi bằng options/setOptions, danh sách màn hình khai báo bằng <Stack.Screen>."
+        },
+        {
+          "id": "m06-l30-q04",
+          "item": "m06-l30-route-params",
+          "type": "code-dien-cho-trong",
+          "q": "Điền vào chỗ trống để lấy productId được gửi tới màn hình.",
+          "code": "function DetailsScreen({ route }: Props) {\n  const { productId } = ____;\n  return <Text>#{productId}</Text>;\n}",
+          "options": [
+            "route.params",
+            "route.name",
+            "navigation.params",
+            "route.state.params"
+          ],
+          "answer": 0,
+          "explain_vi": "Params nằm ở route.params. route.name là tên màn hình; navigation không có thuộc tính params; route.state là trạng thái navigator con lồng bên trong, không chứa params của màn hình này."
+        },
+        {
+          "id": "m06-l30-q05",
+          "item": "m06-l30-use-route",
+          "type": "cong-dung-ra-ten",
+          "q": "Một component con nằm sâu trong màn hình cần đọc params nhưng không nhận prop route. Dùng gì?",
+          "options": [
+            "useNavigation()",
+            "useParams()",
+            "useFocusEffect()",
+            "useRoute()"
+          ],
+          "answer": 3,
+          "explain_vi": "useRoute() trả về route của màn hình đang chứa component, nên đọc được route.params. useNavigation() trả về navigation chứ không phải route; useFocusEffect chạy effect khi màn hình được focus; React Navigation không có useParams."
+        },
+        {
+          "id": "m06-l30-q06",
+          "item": "m06-l30-use-route",
+          "type": "phan-biet",
+          "q": "Khác nhau giữa route.params (lấy từ props) và useRoute() là gì?",
+          "options": [
+            "Cùng lấy params; useRoute() dùng được ở component con",
+            "useRoute() trả params của màn hình đứng trước trong stack",
+            "route.params chỉ đọc được khi app chạy trên Android",
+            "useRoute() chỉ dùng được trong class component cũ"
+          ],
+          "answer": 0,
+          "explain_vi": "Cả hai cho cùng một route của màn hình hiện tại. Khác ở chỗ prop route chỉ có ở component màn hình, còn useRoute() gọi được ở bất kỳ component con nào bên trong. Hook không dùng được trong class component."
+        },
+        {
+          "id": "m06-l30-q07",
+          "item": "m06-l30-set-params",
+          "type": "ten-ra-cong-dung",
+          "q": "navigation.setParams({ filter: 'sale' }) làm gì?",
+          "options": [
+            "Gửi filter sang màn hình kế tiếp trong stack",
+            "Đặt filter làm params mặc định cho mọi màn hình",
+            "Thay toàn bộ params cũ bằng object { filter }",
+            "Gộp filter vào params của màn hình hiện tại"
+          ],
+          "answer": 3,
+          "explain_vi": "setParams sửa params của chính màn hình đang hiển thị và gộp key mới vào params cũ, không xóa các key khác. Params mặc định là việc của initialParams, gửi sang màn hình khác là việc của navigate."
+        },
+        {
+          "id": "m06-l30-q08",
+          "item": "m06-l30-set-params",
+          "type": "code-dien-cho-trong",
+          "q": "Bấm nút thì màn hình hiện tại lọc lại theo params mới. Điền gì vào chỗ trống?",
+          "code": "<Button\n  title=\"Chỉ hàng giảm giá\"\n  onPress={() => navigation.____({ filter: 'sale' })}\n/>",
+          "options": [
+            "setParams",
+            "navigate",
+            "initialParams",
+            "setOptions"
+          ],
+          "answer": 0,
+          "explain_vi": "setParams cập nhật params của màn hình hiện tại và làm màn hình render lại. setOptions đổi tùy chọn header, initialParams là prop của <Stack.Screen> chứ không phải hàm, navigate cần tên màn hình."
+        },
+        {
+          "id": "m06-l30-q09",
+          "item": "m06-l30-initial-params",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn màn hình Details luôn có productId: 1 khi được mở mà không truyền params. Dùng prop nào của <Stack.Screen>?",
+          "options": [
+            "defaultParams",
+            "routeParams",
+            "initialRouteName",
+            "initialParams"
+          ],
+          "answer": 3,
+          "explain_vi": "initialParams đặt params mặc định cho màn hình. initialRouteName là prop của Navigator để chọn màn hình mở đầu tiên; <Stack.Screen> không có prop defaultParams hay routeParams."
+        },
+        {
+          "id": "m06-l30-q10",
+          "item": "m06-l30-initial-params",
+          "type": "code-lam-gi",
+          "q": "Màn hình được mở bằng navigate('Details', { productId: 7 }). route.params lúc này là gì?",
+          "code": "<Stack.Screen\n  name=\"Details\"\n  component={DetailsScreen}\n  initialParams={{ productId: 1, tab: 'info' }}\n/>",
+          "options": [
+            "{ productId: 7 }",
+            "{ productId: 1, tab: 'info' }",
+            "{ productId: 7, tab: 'info' }",
+            "{ productId: [1, 7], tab: 'info' }"
+          ],
+          "answer": 2,
+          "explain_vi": "initialParams được gộp nông với params truyền lúc navigate, key truyền vào thắng: productId thành 7, tab giữ 'info'."
+        },
+        {
+          "id": "m06-l30-q11",
+          "item": "m06-l30-params-toi-thieu",
+          "type": "phan-biet",
+          "q": "Từ danh sách sản phẩm sang trang chi tiết, nên gửi gì qua params?",
+          "options": [
+            "Cả object sản phẩm để khỏi phải tải lại",
+            "Cả danh sách sản phẩm để vuốt qua lại cho nhanh",
+            "Hàm onUpdate để trang chi tiết gọi ngược về",
+            "Chỉ productId, trang chi tiết tự lấy dữ liệu"
+          ],
+          "answer": 3,
+          "explain_vi": "Params nên tối thiểu như tham số URL. Gửi cả object dễ giữ dữ liệu cũ; gửi hàm làm params không tuần tự hóa được."
+        },
+        {
+          "id": "m06-l30-q12",
+          "item": "m06-l30-params-toi-thieu",
+          "type": "ten-ra-cong-dung",
+          "q": "Vì sao không nên truyền hàm (callback) qua params?",
+          "options": [
+            "Params phải tuần tự hóa được; hàm làm hỏng deep link",
+            "Hàm trong params chỉ chạy được trên iOS, Android bỏ qua",
+            "React Navigation tự xóa mọi params sau lần render đầu",
+            "Truyền hàm làm app chạy chậm gấp đôi trên giả lập"
+          ],
+          "answer": 0,
+          "explain_vi": "Params cần ở dạng JSON để deep link và việc lưu trạng thái navigation hoạt động. Hàm không tuần tự hóa được nên React Navigation in cảnh báo Non-serializable values."
+        },
+        {
+          "id": "m06-l30-q13",
+          "item": "m06-l30-native-stack-screen-props",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn TypeScript biết route.params của màn hình Details có productId: number, khai báo props của màn hình bằng kiểu nào?",
+          "options": [
+            "React.FC<{ productId: number }>",
+            "NativeStackNavigationOptions<RootStackParamList, 'Details'>",
+            "NativeStackScreenProps<RootStackParamList, 'Details'>",
+            "StackParams<'Details', number>"
+          ],
+          "answer": 2,
+          "explain_vi": "NativeStackScreenProps<ParamList, 'TênMàn'> cho kiểu của cả route và navigation. NativeStackNavigationOptions là kiểu của options header; React.FC với props tự đặt không gắn với route."
+        },
+        {
+          "id": "m06-l30-q14",
+          "item": "m06-l30-native-stack-screen-props",
+          "type": "code-lam-gi",
+          "q": "Với khai báo kiểu này, dòng nào báo lỗi TypeScript?",
+          "code": "type RootStackParamList = {\n  Home: undefined;\n  Details: { productId: number };\n};",
+          "options": [
+            "navigation.navigate('Home')",
+            "navigation.navigate('Details')",
+            "navigation.navigate('Details', { productId: 3 })",
+            "navigation.navigate('Home', undefined)"
+          ],
+          "answer": 1,
+          "explain_vi": "Details bắt buộc có productId nên gọi navigate('Details') mà không truyền params sẽ báo lỗi. Home khai báo undefined nên không cần params."
+        }
+      ]
+    }
+  ]
+}

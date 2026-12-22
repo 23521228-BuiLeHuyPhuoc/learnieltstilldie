@@ -1,0 +1,129 @@
+{
+ "id": "build-debug",
+ "part": "sys",
+ "title": "Build & Debug C++: g++, Make/CMake, GDB, Core Dump & ASan/Valgrind",
+ "minutes": 30,
+ "hook": "Code C++ bị Segmentation Fault trên máy test hoặc chạy lâu ngày nghi rò RAM: đây là bộ công cụ sinh tồn mà bất kỳ ứng viên C++ nào cũng phải bấm được trên terminal.",
+ "goals": [
+  "Thuộc nhóm cờ `g++` tiêu chuẩn khi dev: `-std=c++17 -Wall -Wextra -g -O2`",
+  "Biết vai trò của `Makefile` (chỉ build lại file đổi theo timestamp, thụt lệnh bằng TAB) và `CMakeLists.txt` (bộ sinh)",
+  "Dùng các lệnh GDB cốt lõi (`break`, `run`, `next`, `step`, `continue`, `print`, `bt`) + mở core dump (`ulimit -c unlimited`)",
+  "So sánh **AddressSanitizer** (`-fsanitize=address -g`, nhanh gấp ~2× chậm) với **Valgrind** (`--leak-check=full`, không cần build lại, chậm 20–30×)"
+ ],
+ "sections": [
+  {
+   "type": "cmd",
+   "title": "g++, Makefile và CMake cơ bản",
+   "code": "# Biên dịch khi phát triển (đủ cảnh báo + thông tin gỡ lỗi):\ng++ -std=c++17 -Wall -Wextra -g main.cpp parser.cpp -o app\n# Biên dịch khi phát hành: thêm -O2 để tối ưu tốc độ\n\n# Makefile (LƯU Ý: dòng lệnh bên dưới BẮT BUỘC thụt vào bằng phím TAB!)\napp: main.o parser.o\n\tg++ main.o parser.o -o app\n\n# CMake (CMake KHÔNG tự dịch code; nó sinh file cho Make/Ninja/Visual Studio):\ncmake -S . -B build\ncmake --build build"
+  },
+  {
+   "type": "cmd",
+   "title": "GDB từng bước & phân tích Core Dump",
+   "code": "# Phải biên dịch kèm -g thì GDB mới hiện tên file, số dòng và biến cục bộ!\ngdb ./app\n(gdb) break parser.cpp:42   # đặt breakpoint (viết tắt: b)\n(gdb) run arg1              # chạy chương trình (r)\n(gdb) next                  # qua dòng kế, không vào trong hàm (n)\n(gdb) step                  # bước vào bên trong hàm đang gọi (s)\n(gdb) print buf             # in giá trị biến (p buf)\n(gdb) bt                    # xem call stack (backtrace) khi dừng hay crash\n(gdb) continue              # chạy tiếp tới breakpoint sau (c)\n\n# Core dump khi crash khó tái hiện trên server:\nulimit -c unlimited         # bật sinh file core cho shell hiện tại\n./app                       # Segmentation fault (core dumped)\ngdb ./app core              # mở đúng file chạy khớp bản + file core -> gõ bt, frame N, print!",
+   "note": "Nhớ kiểm tra 2 điều khi xem core dump: (1) dùng đúng file nhị phân khớp phiên bản lúc crash, và (2) build có cờ `-g`."
+  },
+  {
+   "type": "table",
+   "title": "AddressSanitizer (ASan) vs Valgrind",
+   "head": [
+    "Công cụ",
+    "Cách chạy",
+    "Tốc độ",
+    "Điểm mạnh / Bẫy hay gặp"
+   ],
+   "rows": [
+    [
+     "**AddressSanitizer (ASan)**",
+     "Dịch với `-fsanitize=address -g` rồi chạy `./app`",
+     "Chậm ~2× (rất nhanh)",
+     "Bắt use-after-free, buffer overflow (cả stack & heap), rò bộ nhớ lúc thoát (Linux)."
+    ],
+    [
+     "**Valgrind Memcheck**",
+     "`valgrind --leak-check=full ./app`",
+     "Chậm ~20–30×",
+     "Không cần biên dịch lại; chạy trên CPU giả lập báo `definitely lost` & đọc/ghi lố."
+    ]
+   ],
+   "note": "Không bật ASan đồng thời khi chạy dưới Valgrind; và luôn đọc lỗi **đầu tiên** từ trên xuống (các lỗi sau thường chỉ là hệ quả)."
+  },
+  {
+   "type": "say",
+   "title": "Nói khi phỏng vấn",
+   "en": "During development I compile with g++ -std=c++17 -Wall -Wextra -g, so warnings catch bugs early and GDB sees lines and variables. Make rebuilds only changed files; CMake creates Makefiles or Ninja files from CMakeLists.txt. For a segmentation fault, I run with AddressSanitizer, or open the core dump in GDB and type bt to see the call stack. For leaks, I use AddressSanitizer or valgrind --leak-check=full and read the first error.",
+   "vi": "Lúc phát triển tôi dịch với g++ -std=c++17 -Wall -Wextra -g, để cảnh báo bắt lỗi sớm và GDB thấy số dòng và biến. Make chỉ build lại file đã sửa; CMake sinh Makefile hoặc file Ninja từ CMakeLists.txt. Với segmentation fault, tôi chạy kèm AddressSanitizer, hoặc mở core dump trong GDB và gõ bt để xem call stack. Với rò bộ nhớ, tôi dùng AddressSanitizer hoặc valgrind --leak-check=full và đọc lỗi đầu tiên."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Để GDB hiển thị được số dòng code và tên biến cục bộ, lúc biên dịch bằng `g++` phải nhớ gắn cờ nào?",
+   "options": [
+    "`-O3`",
+    "`-g`",
+    "`-c`",
+    "`-shared`"
+   ],
+   "answer": 1,
+   "explain": "Cờ `-g` nhúng thông tin debug (DWARF) vào file thực thi để GDB và Valgrind ánh xạ địa chỉ ra file/dòng."
+  },
+  {
+   "q": "Trong GDB, khi chương trình đang dừng ở breakpoint, lệnh nào đi **vào trong** thân hàm đang được gọi ở dòng đó?",
+   "options": [
+    "`next`",
+    "`step`",
+    "`continue`",
+    "`finish`"
+   ],
+   "answer": 1,
+   "explain": "`next` (step over) đi sang dòng kế tiếp của hàm hiện tại; `step` (step into) nhảy vào bên trong hàm được gọi."
+  },
+  {
+   "q": "Lỗi phổ biến khiến Make báo \"missing separator\" khi chạy `Makefile` là?",
+   "options": [
+    "Quên đặt `-std=c++17`",
+    "Thụt đầu dòng trước lệnh build bằng dấu cách (Space) thay vì phím **TAB**",
+    "Thiếu file CMakeLists.txt",
+    "Đặt tên file là main.cpp"
+   ],
+   "answer": 1,
+   "explain": "Cú pháp Makefile bắt buộc dòng công thức dưới target phải mở đầu bằng ký tự TAB thực sự."
+  },
+  {
+   "q": "So với Valgrind, ưu điểm nổi bật nhất của AddressSanitizer (`-fsanitize=address`) là?",
+   "options": [
+    "Không cần biên dịch lại code",
+    "Chậm chỉ khoảng ~2 lần (nhanh hơn nhiều so với 20–30× của Valgrind) và bắt cả stack buffer overflow",
+    "Chạy mà không cần quyền đọc bộ nhớ",
+    "Tự động sửa lỗi cho bạn"
+   ],
+   "answer": 1,
+   "explain": "ASan rất nhanh nên dễ đưa vào chạy kiểm thử hằng ngày lẫn CI, bắt tốt cả stack/global out-of-bounds."
+  },
+  {
+   "q": "Nếu ứng dụng crash đột ngột trên server nhưng không thấy sinh file core dump, nguyên nhân thường gặp nhất là?",
+   "options": [
+    "C++ không hỗ trợ core dump",
+    "Giới hạn kích thước file core mặc định là 0 (cần bật `ulimit -c unlimited` hoặc tra qua `coredumpctl`)",
+    "Tại chưa chạy `chmod +x`",
+    "Tại chưa bật `-O2`"
+   ],
+   "answer": 1,
+   "explain": "Các bản phân phối Linux thường đặt core size limit mặc định = 0 để đỡ đầy đĩa."
+  }
+ ],
+ "cards": [
+  "cpp-tools-gcc-flags",
+  "cpp-tools-make-cmake",
+  "cpp-tools-gdb",
+  "cpp-tools-segfault",
+  "cpp-tools-core-dump",
+  "cpp-tools-leak-check"
+ ],
+ "sources": [
+  "https://gcc.gnu.org/onlinedocs/gcc/Debugging-Options.html",
+  "https://sourceware.org/gdb/current/onlinedocs/gdb.html/",
+  "https://cmake.org/cmake/help/latest/guide/tutorial/index.html",
+  "https://clang.llvm.org/docs/AddressSanitizer.html",
+  "https://valgrind.org/docs/manual/quick-start.html"
+ ]
+}

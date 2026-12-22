@@ -1,0 +1,3034 @@
+{
+  "module": 7,
+  "title": "Expo Router trong React Native",
+  "lessons": [
+    {
+      "lesson": 36,
+      "title": "Expo Router - Làm quen với Expo Router",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Expo Router là thư viện điều hướng theo cấu trúc thư mục (file-based routing) xây dựng trên React Navigation. Bài này giúp bạn nắm quy tắc tạo màn hình bằng file trong thư mục app/, cách cấu hình khởi chạy, chuyển trang bằng Link hoặc router, và xử lý trang không tồn tại.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Nhớ thuộc đoạn này là dùng được điều hướng cơ bản trong Expo Router (file trong `app/` tự thành route: `app/index.tsx` → `/`, `app/about.tsx` → `/about`):\n\n```tsx\n// app/index.tsx (mỗi file route phải export default 1 component)\nimport { Link, useRouter } from 'expo-router';\nimport { Button, Pressable, Text, View } from 'react-native';\n\nexport default function HomeScreen() {\n  const router = useRouter(); // lấy đối tượng router để chuyển trang bằng code\n\n  return (\n    <View>\n      {/* Chuyển trang khai báo bằng chữ (mặc định bọc trong Text) */}\n      <Link href=\"/products\">Xem sản phẩm</Link>\n\n      {/* Thêm asChild khi bọc Pressable để không bị bọc thêm Text */}\n      <Link href=\"/about\" asChild>\n        <Pressable><Text>Giới thiệu</Text></Pressable>\n      </Link>\n\n      {/* push: đẩy màn mới lên stack (bấm Back quay lại được) */}\n      <Button title=\"Chi tiết\" onPress={() => router.push('/products')} />\n      {/* replace: thay màn hiện tại (dùng sau login để không Back về login) */}\n      <Button title=\"Đăng nhập xong\" onPress={() => router.replace('/home')} />\n      {/* back: quay lại màn trước (nên kiểm canGoBack nếu mở từ deep link) */}\n      <Button title=\"Quay lại\" onPress={() => router.back()} />\n    </View>\n  );\n}\n```\n\n- File `index.tsx` khớp đường dẫn gốc của thư mục (`app/products/index.tsx` → `/products`), không có chữ `index` trên URL.\n- Dùng `asChild` thì phần tử con đầu tiên bên trong `<Link>` phải nhận được `onPress` (như `Pressable`).\n- Sau đăng nhập hay splash screen dùng `router.replace`, tránh dùng `router.push` để bấm Back không quay lại trang login."
+          },
+          {
+            "id": "s1",
+            "title": "File-based routing trong thư mục app/",
+            "md": "Thay vì khai báo thủ công từng `<Stack.Screen>` rồi gắn component như React Navigation thuần, **Expo Router** tự biến mỗi file trong thư mục `app/` (hoặc `src/app/`) thành một màn hình (route) có đường dẫn URL tương ứng.\n\n- Mỗi file route bắt buộc có `export default` là một React component.\n- File `index.tsx` đại diện cho đường dẫn gốc của thư mục chứa nó: `app/index.tsx` khớp `/`, `app/products/index.tsx` khớp `/products`.\n- File thường ánh xạ trực tiếp theo tên: `app/about.tsx` khớp `/about`, `app/profile/settings.tsx` khớp `/profile/settings`.\n- Mỗi màn hình đều có URL riêng nên deep link trên Android, iOS và đường dẫn trình duyệt trên Web hoạt động thống nhất."
+          },
+          {
+            "id": "s2",
+            "title": "Cấu hình khởi chạy Expo Router",
+            "md": "Để Expo khởi động bằng Expo Router thay vì `App.tsx`, dự án cần ba cấu hình cơ bản (khi tạo bằng template mới của Expo đã có sẵn):\n\n1. Trong `package.json`, đặt trường `main` là `expo-router/entry`.\n2. Trong `app.json`, khai báo `scheme` (ví dụ `\"scheme\": \"myapp\"`) để deep link hoạt động trên Android và iOS.\n3. Trong `app.json`, thêm `\"expo-router\"` vào mảng `plugins`.\n\n```json\n{\n  \"main\": \"expo-router/entry\"\n}\n```\n\nKhi đặt `main` là `expo-router/entry`, Expo tự quét toàn bộ thư mục `app/` (hoặc `src/app/`) và dựng cây điều hướng ngay lúc khởi động app."
+          },
+          {
+            "id": "s3",
+            "title": "Điều hướng khai báo với component Link",
+            "md": "Component `Link` (nhập từ `expo-router`) dùng để chuyển trang theo kiểu khai báo giống thẻ `<a>` trên web. Đường dẫn đích truyền vào prop `href`.\n\n```tsx\nimport { Link } from 'expo-router';\nimport { Pressable, Text } from 'react-native';\n\n<Link href=\"/products\">Xem sản phẩm</Link>\n\n<Link href=\"/about\" asChild>\n  <Pressable>\n    <Text>Giới thiệu</Text>\n  </Pressable>\n</Link>\n```\n\n- Mặc định `Link` bọc nội dung bên trong bằng một component `Text`. Khi muốn bọc nút bấm tùy chỉnh như `Pressable` hoặc `TouchableOpacity`, thêm prop `asChild`: `Link` sẽ chuyển tiếp `onPress` và các props điều hướng xuống đúng phần tử con đầu tiên thay vì bọc thêm `Text`.\n- Phần tử con trực tiếp của `<Link asChild>` phải nhận được prop `onPress` (hoặc `onClick` trên web).\n- Ngoài prop `href`, `Link` còn hỗ trợ cờ boolean như `push` (luôn đẩy màn hình mới lên stack) và `replace` (thay thế màn hình hiện tại)."
+          },
+          {
+            "id": "s4",
+            "title": "Điều hướng bằng code với useRouter và router",
+            "md": "Khi cần chuyển trang sau một thao tác logic (ví dụ bấm nút gửi form, xử lý xong API), dùng hook `useRouter` trong component hoặc object `router` nhập trực tiếp từ `expo-router`. Cả hai cung cấp cùng một bộ phương thức:\n\n```tsx\nimport { useRouter } from 'expo-router';\nimport { Button } from 'react-native';\n\nexport default function HomeScreen() {\n  const router = useRouter();\n  return (\n    <Button title=\"Xem chi tiết\" onPress={() => router.push('/products')} />\n  );\n}\n```\n\n- `router.push('/products')`: đẩy màn hình mới lên đỉnh stack.\n- `router.back()`: quay lại màn hình trước đó trong lịch sử điều hướng.\n- `router.canGoBack()`: trả về `true` nếu có thể quay lại, tránh gọi `router.back()` khi không còn lịch sử.\n- `router.dismissAll()`: đóng toàn bộ màn hình trên stack gần nhất để về màn hình đầu tiên của stack đó.\n- `useRouter()` gọi bên trong component React; còn `router` nhập thẳng từ `expo-router` gọi được cả ở hàm tiện ích ngoài component."
+          },
+          {
+            "id": "s5",
+            "title": "Phân biệt push, navigate, replace và dismissTo",
+            "md": "Các phương thức chuyển trang có hành vi khác nhau trên stack:\n\n- `router.push`: luôn thêm một màn hình mới lên đỉnh stack, kể cả khi bạn đang ở chính route đó. Bấm Back sẽ lùi từng bước.\n- `router.navigate`: nếu route đích **chính là màn hình đang hiển thị** thì chỉ cập nhật màn hình đó (ví dụ đổi params), không chồng thêm. Các trường hợp còn lại, kể cả khi route đích đã nằm **bên dưới** trong stack, nó vẫn đẩy thêm một màn hình mới. `navigate` không tự quay về màn hình cũ.\n- `router.replace`: thay màn hình hiện tại bằng màn hình mới mà **không** ghi thêm vào lịch sử. Bấm Back sẽ không quay lại màn hình cũ.\n- `router.dismissTo`: quay về màn hình đã có bên dưới trong stack, đóng các màn hình phía trên nó. Đây mới là cách \"về lại trang đã mở\".\n\n```tsx\n// Stack: /home → /products → /cart\nrouter.navigate('/home');  // → /home → /products → /cart → /home (thêm bản mới)\nrouter.dismissTo('/home'); // → /home (đóng /products và /cart)\n\n// Sau khi đăng nhập: bấm Back không quay lại trang login\nrouter.replace('/home');\n```\n\nGhi nhớ nhanh: đăng nhập hay splash screen dùng `router.replace`; mở thêm trang chi tiết dùng `router.push`; quay về trang đã có bên dưới dùng `router.dismissTo`."
+          },
+          {
+            "id": "s6",
+            "title": "Xử lý đường dẫn không tồn tại với +not-found.tsx",
+            "md": "Khi người dùng mở một URL hay deep link không khớp với bất kỳ file nào trong `app/`, Expo Router hiển thị màn hình không tìm thấy. Bạn tùy biến trang này bằng cách tạo file `+not-found.tsx` ngay tại gốc thư mục `app/`.\n\n```tsx\nimport { Link, Stack } from 'expo-router';\nimport { View, Text } from 'react-native';\n\nexport default function NotFoundScreen() {\n  return (\n    <View>\n      <Stack.Screen options={{ title: 'Không tìm thấy' }} />\n      <Text>Trang này không tồn tại.</Text>\n      <Link href=\"/\">Về trang chủ</Link>\n    </View>\n  );\n}\n```\n\nDấu `+` ở đầu tên file báo cho Expo Router biết đây là route đặc biệt của hệ thống, không tạo ra đường dẫn thường kiểu `/not-found`."
+          }
+        ],
+        "recap_vi": [
+          "Mỗi file export default trong app/ tự thành một route; index.tsx khớp đường dẫn gốc của thư mục.",
+          "Link dùng prop href để chuyển trang khai báo, mặc định bọc nội dung bằng Text.",
+          "Thêm asChild trên Link khi bọc nút tùy chỉnh như Pressable để chuyển tiếp onPress.",
+          "useRouter() trả về router để chuyển trang bằng code bên trong component.",
+          "router.push đẩy màn hình mới lên stack; router.replace thay màn hiện tại để không Back về được.",
+          "router.back() quay về màn hình trước đó; nên kiểm router.canGoBack() khi mở từ deep link."
+        ],
+        "sources": [
+          "https://docs.expo.dev/router/introduction/",
+          "https://docs.expo.dev/router/create-pages/",
+          "https://docs.expo.dev/router/navigate-pages/",
+          "https://docs.expo.dev/router/error-handling/",
+          "E:\\ReactNative\\Project-01\\package.json",
+          "E:\\ReactNative\\Project-01\\src\\app\\index.tsx"
+        ]
+      },
+      "items": [
+        {
+          "id": "m07-l36-file-based-routing",
+          "section": "cot-loi",
+          "name": "File-based routing trong app/",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Mỗi file export default trong app/ tự thành một màn hình có URL tương ứng.",
+          "source": "docs:https://docs.expo.dev/router/create-pages/"
+        },
+        {
+          "id": "m07-l36-link",
+          "section": "cot-loi",
+          "name": "Link",
+          "kind": "component",
+          "pkg": "expo-router",
+          "purpose_vi": "Component chuyển trang khai báo bằng prop href, giống thẻ <a> trên web.",
+          "source": "docs:https://docs.expo.dev/router/navigate-pages/"
+        },
+        {
+          "id": "m07-l36-as-child",
+          "section": "cot-loi",
+          "name": "asChild",
+          "kind": "prop",
+          "pkg": "expo-router",
+          "purpose_vi": "Truyền onPress của Link xuống Pressable con thay vì tự bọc thêm thẻ Text.",
+          "source": "docs:https://docs.expo.dev/router/navigate-pages/"
+        },
+        {
+          "id": "m07-l36-use-router",
+          "section": "cot-loi",
+          "name": "useRouter",
+          "kind": "hook",
+          "pkg": "expo-router",
+          "purpose_vi": "Hook lấy đối tượng router để chuyển trang bằng code trong component.",
+          "source": "docs:https://docs.expo.dev/router/reference/hooks/"
+        },
+        {
+          "id": "m07-l36-router-push",
+          "section": "cot-loi",
+          "name": "router.push",
+          "kind": "function",
+          "pkg": "expo-router",
+          "purpose_vi": "Đẩy màn hình mới lên đỉnh stack và thêm vào lịch sử để bấm Back quay lại.",
+          "source": "docs:https://docs.expo.dev/router/navigate-pages/"
+        },
+        {
+          "id": "m07-l36-router-replace",
+          "section": "cot-loi",
+          "name": "router.replace",
+          "kind": "function",
+          "pkg": "expo-router",
+          "purpose_vi": "Thay màn hình hiện tại bằng trang mới mà không thêm vào lịch sử stack.",
+          "source": "docs:https://docs.expo.dev/router/navigate-pages/"
+        },
+        {
+          "id": "m07-l36-router-back",
+          "section": "cot-loi",
+          "name": "router.back",
+          "kind": "function",
+          "pkg": "expo-router",
+          "purpose_vi": "Quay lại màn hình liền trước đó trong lịch sử điều hướng.",
+          "source": "docs:https://docs.expo.dev/router/navigate-pages/"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m07-l36-q01",
+          "item": "m07-l36-file-based-routing",
+          "type": "cong-dung-ra-ten",
+          "q": "Trong Expo Router, file app/products/index.tsx tương ứng với đường dẫn URL nào?",
+          "options": [
+            "/products",
+            "/products/index",
+            "/app/products",
+            "/index/products"
+          ],
+          "answer": 0,
+          "explain_vi": "File index.tsx đại diện cho đường dẫn gốc của thư mục chứa nó, nên app/products/index.tsx khớp /products. Thư mục app/ và tên index không xuất hiện trong URL."
+        },
+        {
+          "id": "m07-l36-q02",
+          "item": "m07-l36-file-based-routing",
+          "type": "code-lam-gi",
+          "q": "Tạo file dưới đây trong Expo Router thì người dùng mở URL nào để xem màn hình này?",
+          "code": "// app/profile/settings.tsx\nimport { Text } from 'react-native';\n\nexport default function SettingsScreen() {\n  return <Text>Cài đặt</Text>;\n}",
+          "options": [
+            "/settings",
+            "/profile/settings",
+            "/app/profile/settings",
+            "/profile/settings.tsx"
+          ],
+          "answer": 1,
+          "explain_vi": "Expo Router bỏ thư mục gốc app/ và đuôi .tsx, giữ cấu trúc bên trong thành /profile/settings. Mỗi file route bắt buộc có export default."
+        },
+        {
+          "id": "m07-l36-q03",
+          "item": "m07-l36-link",
+          "type": "code-dien-cho-trong",
+          "q": "Điền prop đúng của Link để chuyển sang đường dẫn /about.",
+          "code": "import { Link } from 'expo-router';\n\nexport default function Home() {\n  return <Link ____=\"/about\">Giới thiệu</Link>;\n}",
+          "options": [
+            "url",
+            "route",
+            "href",
+            "target"
+          ],
+          "answer": 2,
+          "explain_vi": "Link của expo-router dùng prop href để chỉ định đường dẫn đích, giống thẻ <a> trên web. target là thuộc tính mở tab trên web, không dùng trỏ route."
+        },
+        {
+          "id": "m07-l36-q04",
+          "item": "m07-l36-link",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn tạo chữ bấm vào sẽ mở màn hình /products theo kiểu khai báo, viết dòng nào?",
+          "options": [
+            "<Link to=\"/products\">Xem</Link>",
+            "<Route href=\"/products\">Xem</Route>",
+            "<Link url=\"/products\">Xem</Link>",
+            "<Link href=\"/products\">Xem</Link>"
+          ],
+          "answer": 3,
+          "explain_vi": "Dùng component <Link href=\"/products\"> từ expo-router. Expo Router không dùng prop to, url hay thẻ <Route>."
+        },
+        {
+          "id": "m07-l36-q05",
+          "item": "m07-l36-as-child",
+          "type": "code-dien-cho-trong",
+          "q": "Điền prop để Link truyền onPress trực tiếp xuống Pressable thay vì bọc thêm Text.",
+          "code": "<Link href=\"/about\" ____>\n  <Pressable style={styles.btn}>\n    <Text>Giới thiệu</Text>\n  </Pressable>\n</Link>",
+          "options": [
+            "asChild",
+            "push",
+            "replace",
+            "dismissTo"
+          ],
+          "answer": 0,
+          "explain_vi": "asChild chuyển tiếp onPress xuống phần tử con đầu tiên (Pressable) và bỏ lớp bọc Text mặc định. push, replace và dismissTo chỉ chỉnh lịch sử stack."
+        },
+        {
+          "id": "m07-l36-q06",
+          "item": "m07-l36-as-child",
+          "type": "code-lam-gi",
+          "q": "Prop asChild trong đoạn code này giúp làm gì?",
+          "code": "<Link href=\"/products\" asChild>\n  <Pressable style={styles.btn}>\n    <Text>Xem sản phẩm</Text>\n  </Pressable>\n</Link>",
+          "options": [
+            "Mở /products lồng trong nút Pressable",
+            "Truyền onPress xuống Pressable, bỏ bọc Text",
+            "Tự thêm nút Back bên cạnh chữ trong Pressable",
+            "Chặn chuyển trang nếu Pressable chưa có sự kiện"
+          ],
+          "answer": 1,
+          "explain_vi": "Mặc định Link bọc con trong Text; thêm asChild để truyền trực tiếp onPress xuống Pressable tùy chỉnh mà không bọc thêm Text."
+        },
+        {
+          "id": "m07-l36-q07",
+          "item": "m07-l36-use-router",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hook của expo-router để lấy đối tượng điều hướng trong component.",
+          "code": "import { useRouter } from 'expo-router';\n\nexport default function HomeScreen() {\n  const router = ____();\n  return <Button title=\"Mở\" onPress={() => router.push('/about')} />;\n}",
+          "options": [
+            "useRoute",
+            "usePathname",
+            "useRouter",
+            "useSegments"
+          ],
+          "answer": 2,
+          "explain_vi": "useRouter() trả về đối tượng router có các hàm push, replace, back. useRoute là hook bên React Navigation để đọc params, còn usePathname chỉ đọc URL."
+        },
+        {
+          "id": "m07-l36-q08",
+          "item": "m07-l36-use-router",
+          "type": "cong-dung-ra-ten",
+          "q": "Cần chuyển trang sau khi gọi API xong bên trong một component React, dùng hook nào của expo-router?",
+          "options": [
+            "useSegments()",
+            "usePathname()",
+            "useLocalSearchParams()",
+            "useRouter()"
+          ],
+          "answer": 3,
+          "explain_vi": "useRouter() cung cấp router.push, router.replace, router.back để chuyển trang bằng code. usePathname và useLocalSearchParams chỉ đọc thông tin URL."
+        },
+        {
+          "id": "m07-l36-q09",
+          "item": "m07-l36-router-push",
+          "type": "code-lam-gi",
+          "q": "Khi người dùng bấm nút này, điều gì xảy ra trên stack?",
+          "code": "const router = useRouter();\n<Button title=\"Xem\" onPress={() => router.push('/products')} />",
+          "options": [
+            "Đẩy màn /products mới lên đỉnh stack",
+            "Thay màn hiện tại bằng /products, xóa lịch sử",
+            "Quay lùi về màn /products đã mở bên dưới",
+            "Tải trước /products, chưa đổi màn"
+          ],
+          "answer": 0,
+          "explain_vi": "router.push luôn đẩy một màn hình mới lên đỉnh stack để bấm Back lùi lại được. Thay màn hình hiện tại là việc của router.replace."
+        },
+        {
+          "id": "m07-l36-q10",
+          "item": "m07-l36-router-push",
+          "type": "cong-dung-ra-ten",
+          "q": "Đang xem sản phẩm A, muốn mở sản phẩm B sao cho bấm Back quay lại được sản phẩm A. Gọi lệnh nào?",
+          "options": [
+            "router.back()",
+            "router.push('/products/b')",
+            "router.replace('/products/b')",
+            "router.dismissAll()"
+          ],
+          "answer": 1,
+          "explain_vi": "router.push thêm màn hình mới lên trên lịch sử stack nên bấm Back sẽ quay về sản phẩm A. router.replace thay màn hiện tại nên không Back lại được."
+        },
+        {
+          "id": "m07-l36-q11",
+          "item": "m07-l36-router-replace",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm để sau khi đăng nhập xong thì chuyển sang /home và bấm Back không quay lại /login.",
+          "code": "async function onLogin() {\n  await loginApi();\n  router.____('/home');\n}",
+          "options": [
+            "push",
+            "back",
+            "replace",
+            "dismissTo"
+          ],
+          "answer": 2,
+          "explain_vi": "router.replace thay thế màn hình /login hiện tại bằng /home mà không ghi vào lịch sử stack. Nếu dùng push, bấm Back vẫn quay về /login."
+        },
+        {
+          "id": "m07-l36-q12",
+          "item": "m07-l36-router-replace",
+          "type": "phan-biet",
+          "q": "Khác nhau chính giữa router.push('/home') và router.replace('/home') là gì?",
+          "options": [
+            "push dùng trên iOS, replace dùng trên Android",
+            "replace mở màn mới dạng modal phủ lên trên",
+            "push xóa toàn bộ lịch sử stack trước khi mở",
+            "push thêm lịch sử, replace thay màn hiện tại"
+          ],
+          "answer": 3,
+          "explain_vi": "router.push chồng thêm màn mới lên lịch sử nên bấm Back quay lại được; router.replace thay màn hiện tại nên không quay lại màn cũ."
+        },
+        {
+          "id": "m07-l36-q13",
+          "item": "m07-l36-router-back",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tên hàm để quay lại màn hình trước đó khi còn lịch sử.",
+          "code": "if (router.canGoBack()) {\n  router.____();\n}",
+          "options": [
+            "back",
+            "goBack",
+            "popToTop",
+            "dismiss"
+          ],
+          "answer": 0,
+          "explain_vi": "Expo Router dùng router.back() để lùi một bước (khác với navigation.goBack() bên React Navigation). canGoBack() giúp kiểm tra trước khi gọi."
+        },
+        {
+          "id": "m07-l36-q14",
+          "item": "m07-l36-router-back",
+          "type": "cong-dung-ra-ten",
+          "q": "Người dùng bấm nút 'Quay lại' tự vẽ trên màn hình, gọi lệnh nào của router để lùi về màn trước?",
+          "options": [
+            "router.goBack()",
+            "router.back()",
+            "router.dismissAll()",
+            "router.replace('..')"
+          ],
+          "answer": 1,
+          "explain_vi": "router.back() lùi đúng 1 bước về màn hình liền trước. router.dismissAll() đóng hết về đầu stack, còn Expo Router không có hàm router.goBack()."
+        }
+      ]
+    },
+    {
+      "lesson": 37,
+      "title": "Expo Router - Dynamic routes",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Dynamic route cho phép dùng một file màn hình duy nhất để khớp nhiều đường dẫn thay đổi theo dữ liệu, chẳng hạn chi tiết sản phẩm /products/42 hay hồ sơ /users/an. Bài này hướng dẫn cách đặt tên file động, truyền tham số qua URL, đọc tham số bằng useLocalSearchParams / useGlobalSearchParams và cập nhật query params.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Nhớ thuộc cách tạo file động, truyền params và đọc params trong Expo Router:\n\n```tsx\n// 1. Truyền tham số động + query bằng object href (hoặc router.push)\n<Link href={{ pathname: '/products/[id]', params: { id: '42', sort: 'price' } }}>\n  Xem sản phẩm 42\n</Link>\n\n// 2. File app/products/[id].tsx: đọc [id] và query ?sort=price\nimport { useLocalSearchParams, usePathname, useRouter } from 'expo-router';\nimport { Button, Text, View } from 'react-native';\n\nexport default function ProductDetail() {\n  const { id, sort } = useLocalSearchParams<{ id: string; sort?: string }>(); // đọc params màn hiện tại\n  const pathname = usePathname(); // trả '/products/42' (bỏ query string)\n  const router = useRouter();\n\n  return (\n    <View>\n      <Text>SP #{id} - Sắp xếp: {sort} ({pathname})</Text>\n      {/* Đổi query của chính màn hiện tại, không đẩy thêm lên stack */}\n      <Button title=\"Giá tăng\" onPress={() => router.setParams({ sort: 'asc' })} />\n    </View>\n  );\n}\n\n// 3. File app/shop/[...slug].tsx (catch-all): /shop/ao/he → slug = ['ao', 'he']\n```\n\n- Tham số đọc từ `useLocalSearchParams` lúc chạy **luôn là chuỗi (`string`) hoặc `string[]`**; cần số thì tự ép `Number(id)`.\n- Route tĩnh luôn ưu tiên hơn route động: `/products/new` mở `products/new.tsx` trước `products/[id].tsx`.\n- Dùng `useLocalSearchParams` cho màn hình thường thay vì `useGlobalSearchParams` để tránh re-render thừa khi ẩn dưới stack."
+          },
+          {
+            "id": "s1",
+            "title": "Tạo dynamic route với dấu ngoặc vuông [id].tsx",
+            "md": "Đặt tên file hoặc thư mục trong cặp dấu ngoặc vuông `[]` để đánh dấu đoạn đường dẫn động:\n\n- `app/products/[id].tsx` khớp `/products/1`, `/products/42`, `/products/ao-thun`.\n- Có thể lồng nhiều tham số động trong cùng đường dẫn: `app/users/[userId]/posts/[postId].tsx` khớp `/users/5/posts/12`.\n- **Thứ tự ưu tiên**: route tĩnh luôn ưu tiên cao hơn route động. Nếu cùng tồn tại `app/products/new.tsx` và `app/products/[id].tsx`, đường dẫn `/products/new` sẽ mở file tĩnh `new.tsx` thay vì khớp `[id]`."
+          },
+          {
+            "id": "s2",
+            "title": "Catch-all route với [...slug].tsx",
+            "md": "Khi cần một file khớp **nhiều đoạn đường dẫn lồng nhau** có độ sâu không cố định (như danh mục lồng nhiều cấp hoặc đường dẫn tài liệu), dùng cú pháp rest parameters với ba dấu chấm `[...slug].tsx`.\n\n- `app/shop/[...slug].tsx` khớp `/shop/clothes`, `/shop/clothes/shirts`, lẫn `/shop/clothes/shirts/summer`.\n- Khi đọc tham số `slug`, Expo Router trả về **mảng chuỗi** chứa từng đoạn đường dẫn đã khớp, ví dụ `['clothes', 'shirts', 'summer']`.\n\n```tsx\n// app/shop/[...slug].tsx\nimport { useLocalSearchParams } from 'expo-router';\nimport { Text } from 'react-native';\n\nexport default function ShopScreen() {\n  const { slug } = useLocalSearchParams<{ slug: string[] }>();\n  return <Text>{Array.isArray(slug) ? slug.join(' / ') : slug}</Text>;\n}\n```"
+          },
+          {
+            "id": "s3",
+            "title": "Truyền tham số động và query params qua href",
+            "md": "Có hai cách truyền tham số khi điều hướng bằng `Link` (prop `href`) hoặc `router.push` / `router.navigate`:\n\n1. **Chuỗi URL trực tiếp**: `href=\"/products/42?sort=price\"`.\n2. **Object gồm `pathname` và `params`**: `pathname` khớp mẫu file route (ví dụ `'/products/[id]'`), còn `params` chứa cả tham số động lẫn query params.\n\n```tsx\n<Link\n  href={{\n    pathname: '/products/[id]',\n    params: { id: '42', sort: 'price' },\n  }}\n>\n  Xem sản phẩm 42\n</Link>\n```\n\nExpo Router tự thay `[id]` thành `42` trong đường dẫn, còn các khóa dư như `sort` được gắn thành query string: `/products/42?sort=price`. Cách truyền object giúp tránh nối chuỗi thủ công và kiểm tra lỗi chính tả tốt hơn khi bật `typedRoutes`."
+          },
+          {
+            "id": "s4",
+            "title": "Đọc tham số bằng useLocalSearchParams",
+            "md": "Hook `useLocalSearchParams` (nhập từ `expo-router`) đọc cả **tham số động trong đường dẫn** (`[id]`) lẫn **query params** (`?color=red`) của màn hình hiện tại.\n\n```tsx\nimport { useLocalSearchParams } from 'expo-router';\nimport { Text } from 'react-native';\n\nexport default function ProductDetail() {\n  const { id, color } = useLocalSearchParams<{ id: string; color?: string }>();\n  return <Text>Sản phẩm #{id} - Màu: {color ?? 'Mặc định'}</Text>;\n}\n```\n\n- Giá trị đọc từ URL lúc chạy **luôn là chuỗi (`string`) hoặc mảng chuỗi (`string[]`)**, không tự ép sang `number` hay `boolean`. Muốn tính toán với số cần tự chuyển bằng `Number(id)`.\n- Truyền generic TypeScript như `useLocalSearchParams<{ id: string }>()` giúp gợi ý tên biến khi viết code."
+          },
+          {
+            "id": "s5",
+            "title": "Phân biệt useLocalSearchParams và useGlobalSearchParams",
+            "md": "Trong một Stack, màn hình bên dưới vẫn còn được giữ trong bộ nhớ khi bạn đẩy màn hình mới lên trên. Expo Router tách hai hook đọc tham số để kiểm soát việc render lại:\n\n- `useLocalSearchParams`: chỉ trả về tham số của **màn hình đang chứa component đó** và chỉ cập nhật khi màn hình đó đang được focus. Đây là lựa chọn mặc định cho hầu hết màn hình.\n- `useGlobalSearchParams`: luôn trả về tham số của **URL toàn cục hiện đang mở**, và **cập nhật mỗi khi URL toàn app thay đổi**, kể cả lúc màn hình này đang nằm ẩn dưới stack.\n\nNếu màn hình thường trong stack dùng `useGlobalSearchParams`, nó sẽ bị re-render thừa mỗi khi bạn đẩy màn hình mới lên trên. Chỉ dùng `useGlobalSearchParams` cho tác vụ nền cần theo dõi mọi đổi URL (như ghi nhận analytics)."
+          },
+          {
+            "id": "s6",
+            "title": "Cập nhật params với router.setParams và đọc URL với usePathname, useSegments",
+            "md": "Khi cần đổi bộ lọc hoặc query params của **chính màn hình đang mở** mà không đẩy màn hình mới lên stack, dùng `router.setParams`:\n\n```tsx\nconst router = useRouter();\nrouter.setParams({ sort: 'asc' });\n```\n\nNgoài ra, Expo Router có hai hook đọc vị trí route hiện tại, rất dễ nhầm nhau:\n\n- `usePathname`: trả về chuỗi đường dẫn URL hiện tại **đã điền giá trị thực** và bỏ query string. Ví dụ `/profile/an?tab=posts` trả về `'/profile/an'`.\n- `useSegments`: trả về **mảng các đoạn theo đúng tên file/thư mục** chưa thay giá trị, giữ nguyên cả ngoặc vuông và tên nhóm. Với file `app/profile/[user].tsx` mở `/profile/an`, `useSegments()` trả về `['profile', '[user]']`."
+          }
+        ],
+        "recap_vi": [
+          "Đặt tên file [id].tsx tạo dynamic route; route tĩnh (new.tsx) luôn ưu tiên hơn route động.",
+          "File [...slug].tsx là catch-all route khớp nhiều đoạn đường dẫn và trả về mảng chuỗi.",
+          "Truyền tham số bằng chuỗi URL hoặc object href={{ pathname: '/products/[id]', params: { id: '42', sort: 'price' } }}.",
+          "useLocalSearchParams đọc cả [id] lẫn query params; giá trị luôn là string hoặc string[].",
+          "router.setParams cập nhật query của chính màn hiện tại mà không đẩy thêm lên stack.",
+          "usePathname() trả chuỗi URL hiện tại đã điền giá trị thực (ví dụ '/products/42'), bỏ query string."
+        ],
+        "sources": [
+          "https://docs.expo.dev/router/create-pages/",
+          "https://docs.expo.dev/router/reference/url-parameters/",
+          "https://docs.expo.dev/router/reference/hooks/",
+          "E:\\ReactNative\\Project-01\\src\\app\\(custom-layout)\\products\\[id].tsx"
+        ]
+      },
+      "items": [
+        {
+          "id": "m07-l37-dynamic-route-file",
+          "section": "cot-loi",
+          "name": "Cú pháp file [id].tsx",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Đặt tên file trong ngoặc vuông để một màn hình khớp nhiều giá trị URL động.",
+          "source": "docs:https://docs.expo.dev/router/create-pages/"
+        },
+        {
+          "id": "m07-l37-catch-all-route",
+          "section": "cot-loi",
+          "name": "Catch-all route [...slug].tsx",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Khớp nhiều đoạn đường dẫn lồng nhau và trả về mảng chuỗi các đoạn.",
+          "source": "docs:https://docs.expo.dev/router/create-pages/"
+        },
+        {
+          "id": "m07-l37-href-object",
+          "section": "cot-loi",
+          "name": "href",
+          "kind": "prop",
+          "pkg": "expo-router",
+          "purpose_vi": "Truyền chuỗi URL hoặc object { pathname, params } cho Link để điền route động và query.",
+          "source": "docs:https://docs.expo.dev/router/navigate-pages/"
+        },
+        {
+          "id": "m07-l37-use-local-search-params",
+          "section": "cot-loi",
+          "name": "useLocalSearchParams",
+          "kind": "hook",
+          "pkg": "expo-router",
+          "purpose_vi": "Hook đọc cả tham số đường dẫn [id] lẫn query string của màn hình hiện tại.",
+          "source": "docs:https://docs.expo.dev/router/reference/url-parameters/"
+        },
+        {
+          "id": "m07-l37-router-set-params",
+          "section": "cot-loi",
+          "name": "router.setParams",
+          "kind": "function",
+          "pkg": "expo-router",
+          "purpose_vi": "Cập nhật query params của chính màn hình đang mở mà không thêm vào stack.",
+          "source": "docs:https://docs.expo.dev/router/reference/url-parameters/"
+        },
+        {
+          "id": "m07-l37-use-pathname",
+          "section": "cot-loi",
+          "name": "usePathname",
+          "kind": "hook",
+          "pkg": "expo-router",
+          "purpose_vi": "Hook trả về chuỗi đường dẫn URL hiện tại đã điền giá trị thực, bỏ query string.",
+          "source": "docs:https://docs.expo.dev/router/reference/hooks/"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m07-l37-q01",
+          "item": "m07-l37-dynamic-route-file",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn một màn hình xử lý mọi đường dẫn /products/1, /products/42, đặt tên file nào trong app/?",
+          "options": [
+            "app/products/[id].tsx",
+            "app/products/id.tsx",
+            "app/products/(id).tsx",
+            "app/products/{id}/index.tsx"
+          ],
+          "answer": 0,
+          "explain_vi": "Expo Router dùng ngoặc vuông [id].tsx cho đoạn động. Ngoặc tròn (id) là Route Group, còn id.tsx chỉ khớp tĩnh /products/id."
+        },
+        {
+          "id": "m07-l37-q02",
+          "item": "m07-l37-dynamic-route-file",
+          "type": "phan-biet",
+          "q": "Thư mục app/products/ có cả new.tsx và [id].tsx. Mở /products/new thì Expo Router chọn file nào?",
+          "options": [
+            "app/products/[id].tsx",
+            "app/products/new.tsx",
+            "app/products/index.tsx",
+            "app/+not-found.tsx"
+          ],
+          "answer": 1,
+          "explain_vi": "Route tĩnh luôn được ưu tiên cao hơn route động, nên /products/new mở new.tsx, còn /products/42 mới mở [id].tsx."
+        },
+        {
+          "id": "m07-l37-q03",
+          "item": "m07-l37-catch-all-route",
+          "type": "code-lam-gi",
+          "q": "Khi mở /shop/ao/so-mi/he, biến slug trong đoạn code này nhận giá trị gì?",
+          "code": "// app/shop/[...slug].tsx\nconst { slug } = useLocalSearchParams<{ slug: string[] }>();",
+          "options": [
+            "'ao/so-mi/he'",
+            "'he' (đoạn cuối)",
+            "['ao', 'so-mi', 'he']",
+            "{ slug: 'ao/so-mi/he' }"
+          ],
+          "answer": 2,
+          "explain_vi": "Catch-all route [...slug].tsx khớp nhiều đoạn đường dẫn và trả về mảng chuỗi ['ao', 'so-mi', 'he'], không gộp thành một chuỗi."
+        },
+        {
+          "id": "m07-l37-q04",
+          "item": "m07-l37-catch-all-route",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn một file khớp cả /shop/ao, /shop/ao/he lẫn /shop/ao/he/2026, đặt tên file nào?",
+          "options": [
+            "app/shop/[slug].tsx",
+            "app/shop/(slug).tsx",
+            "app/shop/[slug*]/index.tsx",
+            "app/shop/[...slug].tsx"
+          ],
+          "answer": 3,
+          "explain_vi": "Ba dấu chấm [...slug].tsx là catch-all route khớp nhiều đoạn liên tiếp. [slug].tsx chỉ khớp đúng một đoạn."
+        },
+        {
+          "id": "m07-l37-q05",
+          "item": "m07-l37-href-object",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tên khóa còn thiếu trong object truyền cho prop href.",
+          "code": "<Link\n  href={{\n    ____: '/products/[id]',\n    params: { id: '42', sort: 'price' },\n  }}\n>\n  Xem sản phẩm\n</Link>",
+          "options": [
+            "pathname",
+            "route",
+            "screenName",
+            "pathUrl"
+          ],
+          "answer": 0,
+          "explain_vi": "Object href gồm pathname (mẫu đường dẫn) và params (tham số động và query). Expo Router không dùng route hay screenName ở đây."
+        },
+        {
+          "id": "m07-l37-q06",
+          "item": "m07-l37-href-object",
+          "type": "code-lam-gi",
+          "q": "Đoạn code này sẽ mở đường dẫn URL nào?",
+          "code": "router.push({\n  pathname: '/products/[id]',\n  params: { id: '42', sort: 'price' },\n});",
+          "options": [
+            "/products/42/price",
+            "/products/42?sort=price",
+            "/products/[id]?id=42&sort=price",
+            "/products?id=42&sort=price"
+          ],
+          "answer": 1,
+          "explain_vi": "Khóa id khớp [id] nên thay vào path thành /products/42; khóa dư sort tự gắn thành query ?sort=price."
+        },
+        {
+          "id": "m07-l37-q07",
+          "item": "m07-l37-use-local-search-params",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hook chuẩn để đọc tham số id của chính màn hình chi tiết này.",
+          "code": "export default function ProductDetail() {\n  const { id } = ____<{ id: string }>();\n  return <Text>Sản phẩm #{id}</Text>;\n}",
+          "options": [
+            "useRouter",
+            "useSegments",
+            "useLocalSearchParams",
+            "useGlobalSearchParams"
+          ],
+          "answer": 2,
+          "explain_vi": "useLocalSearchParams đọc params của màn hiện tại và chỉ cập nhật khi đang focus. useGlobalSearchParams làm màn ẩn dưới stack re-render thừa."
+        },
+        {
+          "id": "m07-l37-q08",
+          "item": "m07-l37-use-local-search-params",
+          "type": "code-lam-gi",
+          "q": "Khi mở /products/42?sort=asc, biến id và sort nhận giá trị nào?",
+          "code": "// app/products/[id].tsx\nconst { id, sort } = useLocalSearchParams();",
+          "options": [
+            "id là số 42, sort là 'asc'",
+            "id là '42', sort là undefined",
+            "id là ['42'], sort là ['asc']",
+            "id là '42', sort là 'asc'"
+          ],
+          "answer": 3,
+          "explain_vi": "useLocalSearchParams đọc cả [id] và query ?sort=asc, và giá trị lúc chạy luôn là chuỗi '42' chứ không tự ép sang number."
+        },
+        {
+          "id": "m07-l37-q09",
+          "item": "m07-l37-use-local-search-params",
+          "type": "ten-ra-cong-dung",
+          "q": "Khi mở /products/42, muốn cộng thêm 1 vào id đọc từ useLocalSearchParams(), cần lưu ý gì?",
+          "options": [
+            "Phải ép Number(id) vì URL luôn là chuỗi",
+            "Cộng trực tiếp vì hook tự chuyển sang kiểu số",
+            "Phải gọi id[0] vì mọi tham số đều là mảng chuỗi",
+            "Phải dùng JSON.parse(id) mới đọc được giá trị số"
+          ],
+          "answer": 0,
+          "explain_vi": "Tham số URL đọc từ useLocalSearchParams() luôn có kiểu string (hoặc string[] với catch-all), nên muốn tính toán số học phải ép bằng Number(id)."
+        },
+        {
+          "id": "m07-l37-q10",
+          "item": "m07-l37-router-set-params",
+          "type": "code-dien-cho-trong",
+          "q": "Điền phương thức để cập nhật query sort của chính trang hiện tại mà không thêm vào stack.",
+          "code": "const router = useRouter();\n<Button\n  title=\"Giá tăng\"\n  onPress={() => router.____({ sort: 'asc' })}\n/>",
+          "options": [
+            "navigate",
+            "setParams",
+            "dismissAll",
+            "replace"
+          ],
+          "answer": 1,
+          "explain_vi": "router.setParams sửa query params của ngay màn hình hiện tại. navigate và replace cần đường dẫn href chứ không nhận mỗi object params."
+        },
+        {
+          "id": "m07-l37-q11",
+          "item": "m07-l37-router-set-params",
+          "type": "code-lam-gi",
+          "q": "Gọi lệnh này khi đang ở /products/42 sẽ làm gì?",
+          "code": "router.setParams({ sort: 'desc' });",
+          "options": [
+            "Đẩy thêm một màn mới lên đỉnh stack",
+            "Quay về màn /products rồi gắn query sort",
+            "Đổi query của chính màn đang mở",
+            "Xóa tham số id và thay bằng query sort"
+          ],
+          "answer": 2,
+          "explain_vi": "router.setParams cập nhật query params của chính route đang mở mà không thêm mục mới vào lịch sử stack."
+        },
+        {
+          "id": "m07-l37-q12",
+          "item": "m07-l37-use-pathname",
+          "type": "code-lam-gi",
+          "q": "Khi app đang mở /products/42?sort=asc, biến pathname có giá trị nào?",
+          "code": "const pathname = usePathname();",
+          "options": [
+            "'/products/[id]'",
+            "'/products/42?sort=asc'",
+            "['products', '42']",
+            "'/products/42'"
+          ],
+          "answer": 3,
+          "explain_vi": "usePathname() trả chuỗi URL hiện tại đã điền giá trị thực (42) và lược bỏ phần query string (?sort=asc)."
+        },
+        {
+          "id": "m07-l37-q13",
+          "item": "m07-l37-use-pathname",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn lấy chuỗi đường dẫn URL hiện tại đã điền giá trị thực (như '/products/42') mà không có query string, gọi hook nào?",
+          "options": [
+            "usePathname()",
+            "useRouter()",
+            "useSegments()",
+            "useLocalSearchParams()"
+          ],
+          "answer": 0,
+          "explain_vi": "usePathname() trả về chuỗi đường dẫn đã điền giá trị thực. useSegments() trả mảng tên file còn giữ ngoặc vuông như ['products', '[id]']."
+        }
+      ]
+    },
+    {
+      "lesson": 38,
+      "title": "Expo Router - Layout File và Group Route",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Trong Expo Router, file _layout.tsx quyết định cấu trúc điều hướng và phần giao diện dùng chung cho cả một thư mục, còn Route Group giúp gom các màn hình dùng chung layout mà không làm thay đổi URL. Bài này giúp bạn làm chủ _layout.tsx, Slot, Stack, screenOptions, Route Group và cấu hình anchor.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Nhớ thuộc cách viết file `_layout.tsx`, `Stack`, `Slot` và Route Group `(ten-nhom)` trong Expo Router:\n\n```tsx\n// 1. app/_layout.tsx (Root Layout): bọc Provider và khai báo Stack chung\nimport { Stack } from 'expo-router';\n\nexport default function RootLayout() {\n  return (\n    <Stack screenOptions={{ headerTintColor: '#fff', headerStyle: { backgroundColor: '#1e293b' } }}>\n      {/* screenOptions áp dụng chung; options trên từng Stack.Screen sẽ ghi đè */}\n      <Stack.Screen name=\"index\" options={{ title: 'Trang chủ' }} />\n      <Stack.Screen name=\"(tabs)\" options={{ headerShown: false }} />\n    </Stack>\n  );\n}\n\n// 2. app/(auth)/_layout.tsx (Route Group: app/(auth)/login.tsx → URL /login)\nimport { Slot } from 'expo-router';\nimport { View } from 'react-native';\n\nexport default function AuthLayout() {\n  return (\n    <View style={{ flex: 1 }}>\n      {/* Slot chỉ vẽ màn hình con đang khớp, không thêm header hay lịch sử Stack */}\n      <Slot />\n    </View>\n  );\n}\n```\n\n- Tên thư mục trong ngoặc tròn như `(auth)` hay `(tabs)` **không xuất hiện trong URL**, nên tránh tạo hai Route Group cùng cấp có cùng file `index.tsx` (sẽ xung đột đường dẫn `/`).\n- Có thể đặt `<Stack.Screen options={{ title: ... }} />` ngay trong file màn hình để cập nhật tiêu đề header động theo state/params.\n- Mọi file trong thư mục tự thành màn hình của `<Stack />`, chỉ cần khai báo `<Stack.Screen>` khi muốn chỉnh `options` riêng."
+          },
+          {
+            "id": "s1",
+            "title": "File _layout.tsx (Root Layout và Nested Layout)",
+            "md": "Mỗi thư mục bên trong `app/` có thể có một file `_layout.tsx`. File này không tạo ra đoạn URL riêng mà đóng vai trò **khung bọc** cho tất cả route con trong thư mục đó.\n\n- **Root Layout** (`app/_layout.tsx`): luôn chạy đầu tiên khi app mở. Thường dùng để bọc các Provider dùng chung toàn app (`SafeAreaProvider`, `StoreProvider`, `ThemeProvider`), nạp font hoặc ẩn splash screen, rồi trả về navigator gốc như `<Stack />` hay `<Slot />`.\n- **Nested Layout** (ví dụ `app/(tabs)/_layout.tsx`): lồng bên trong Root Layout để áp dụng kiểu điều hướng riêng cho một nhánh con. Khi mở `app/(tabs)/profile/index.tsx`, cây component bọc từ ngoài vào trong là `app/_layout.tsx` → `app/(tabs)/_layout.tsx` → `profile/index.tsx`."
+          },
+          {
+            "id": "s2",
+            "title": "Render route con trực tiếp với Slot",
+            "md": "Component `Slot` (nhập từ `expo-router`) là layout tối giản nhất: nó chỉ render màn hình con đang khớp ở đúng vị trí đặt `<Slot />`, **không thêm thanh header, thanh tab hay hiệu ứng chuyển cảnh**.\n\n```tsx\nimport { Slot } from 'expo-router';\nimport { View } from 'react-native';\n\nexport default function MarketingLayout() {\n  return (\n    <View style={{ flex: 1 }}>\n      <HeaderBanner />\n      <Slot />\n      <Footer />\n    </View>\n  );\n}\n```\n\n- Dùng `Slot` khi bạn muốn tự vẽ phần đầu/chân trang cố định hoặc khi Root Layout chỉ bọc Provider rồi giao hẳn điều hướng cho các layout con.\n- Khác với `Stack`: `Stack` quản lý lịch sử ngăn xếp, hiệu ứng trượt và thanh header mặc định; còn `Slot` chỉ đơn giản hiển thị nội dung route con."
+          },
+          {
+            "id": "s3",
+            "title": "Navigator Stack và cấu hình màn hình với Stack.Screen",
+            "md": "Component `Stack` bọc Native Stack Navigator của React Navigation theo cách file-based. Mọi file đặt cùng thư mục với `_layout.tsx` tự động trở thành màn hình trong `Stack` mà không cần liệt kê hết.\n\nKhi cần tùy chỉnh một màn hình cụ thể (như tiêu đề, ẩn header, params mặc định hoặc thứ tự hiển thị), khai báo thẻ `Stack.Screen` bên trong `Stack`:\n\n```tsx\nimport { Stack } from 'expo-router';\n\nexport default function RootLayout() {\n  return (\n    <Stack>\n      <Stack.Screen name=\"index\" options={{ title: 'Trang chủ' }} />\n      <Stack.Screen name=\"(tabs)\" options={{ headerShown: false }} />\n    </Stack>\n  );\n}\n```\n\nNgoài ra, bạn có thể đặt `<Stack.Screen options={{ ... }} />` **ngay bên trong JSX của chính file màn hình** để cập nhật `title` hoặc nút trên header theo state hay `useLocalSearchParams`:\n\n```tsx\nexport default function ProductDetail() {\n  const { id } = useLocalSearchParams<{ id: string }>();\n  return (\n    <View>\n      <Stack.Screen options={{ title: `Sản phẩm #${id}` }} />\n      <Text>Chi tiết sản phẩm</Text>\n    </View>\n  );\n}\n```"
+          },
+          {
+            "id": "s4",
+            "title": "Áp dụng tùy chọn chung với screenOptions",
+            "md": "Thay vì lặp lại cùng một cấu hình màu header hay ẩn header ở từng `<Stack.Screen>`, truyền prop `screenOptions` trực tiếp lên thẻ `<Stack>` để áp dụng mặc định cho mọi màn hình thuộc Stack đó.\n\n```tsx\n<Stack\n  screenOptions={{\n    headerStyle: { backgroundColor: '#1e293b' },\n    headerTintColor: '#fff',\n    headerShown: false,\n  }}\n>\n  <Stack.Screen name=\"details\" options={{ headerShown: true, title: 'Chi tiết' }} />\n</Stack>\n```\n\nNếu một `<Stack.Screen>` khai báo `options` trùng khóa với `screenOptions`, giá trị trong `options` của màn hình đó sẽ **ghi đè** `screenOptions`."
+          },
+          {
+            "id": "s5",
+            "title": "Route Group (ten-nhom) và lưu ý xung đột URL",
+            "md": "Đặt tên thư mục trong cặp dấu ngoặc tròn, chẳng hạn `app/(auth)` hoặc `app/(tabs)`, tạo ra một **Route Group**. Tên trong ngoặc tròn **không xuất hiện trong URL**:\n\n- `app/(auth)/login.tsx` → URL là `/login` (không phải `/(auth)/login`).\n- `app/(auth)/register.tsx` → URL là `/register`.\n- Cả hai file dùng chung `app/(auth)/_layout.tsx` (ví dụ ẩn thanh tab, dùng nền sáng riêng) mà không làm đường dẫn dài thêm.\n\n**Chỗ rất dễ nhầm — xung đột URL:** vì tên nhóm bị bỏ khỏi URL, hai Route Group nằm cùng cấp **không được** tạo ra đường dẫn trùng nhau. Chẳng hạn nếu có cả `app/(shop)/index.tsx` và `app/(blog)/index.tsx`, cả hai đều ánh xạ tới `/` gây xung đột route. Tương tự, `app/(user)/profile.tsx` và `app/(admin)/profile.tsx` cùng ánh xạ tới `/profile`."
+          },
+          {
+            "id": "s6",
+            "title": "Đặt màn hình neo với unstable_settings",
+            "md": "Khi người dùng mở thẳng một màn hình sâu bằng deep link (ví dụ `/products/42`) mà chưa từng mở trang chủ, ngăn xếp có thể không có màn hình bên dưới để bấm Back. Để giải quyết, xuất đối tượng `unstable_settings` có thuộc tính `anchor` trong file `_layout.tsx`:\n\n```tsx\n// app/(home)/_layout.tsx\nexport const unstable_settings = {\n  anchor: 'index',\n};\n\nexport default function HomeLayout() {\n  return <Stack />;\n}\n```\n\nVới `anchor: 'index'`, Expo Router bảo đảm màn hình `index` luôn nằm làm gốc ở đáy stack khi deep link đi thẳng vào một màn hình con, nên nút Back luôn quay về đúng trang gốc."
+          }
+        ],
+        "recap_vi": [
+          "File _layout.tsx không tạo URL mà bọc các route con để đặt Provider và navigator.",
+          "Slot chỉ render màn hình con đang khớp, không thêm header hay hiệu ứng trượt.",
+          "Stack tự nhận mọi file cùng thư mục; Stack.Screen dùng cấu hình options riêng ở _layout.tsx hoặc ngay trong màn hình.",
+          "screenOptions trên Stack đặt cấu hình chung; options ở từng Stack.Screen ghi đè khi trùng khóa.",
+          "Route Group đặt tên trong ngoặc tròn như (auth) để chia sẻ layout mà bỏ tên nhóm khỏi URL.",
+          "Không tạo hai file trùng URL trong hai Route Group cùng cấp (ví dụ hai index.tsx đều khớp /)."
+        ],
+        "sources": [
+          "https://docs.expo.dev/router/layouts/",
+          "https://docs.expo.dev/router/advanced/stack/",
+          "https://docs.expo.dev/router/basics/notation/",
+          "https://docs.expo.dev/router/basics/common-navigation-patterns/",
+          "E:\\ReactNative\\Project-01\\src\\app\\_layout.tsx"
+        ]
+      },
+      "items": [
+        {
+          "id": "m07-l38-layout-file",
+          "section": "cot-loi",
+          "name": "_layout.tsx",
+          "kind": "config",
+          "pkg": "",
+          "purpose_vi": "File bọc khung chung, đặt Provider và khai báo navigator cho thư mục.",
+          "source": "docs:https://docs.expo.dev/router/layouts/"
+        },
+        {
+          "id": "m07-l38-slot",
+          "section": "cot-loi",
+          "name": "Slot",
+          "kind": "component",
+          "pkg": "expo-router",
+          "purpose_vi": "Render trực tiếp màn hình con đang khớp mà không thêm thanh header.",
+          "source": "docs:https://docs.expo.dev/router/layouts/"
+        },
+        {
+          "id": "m07-l38-stack",
+          "section": "cot-loi",
+          "name": "Stack",
+          "kind": "component",
+          "pkg": "expo-router",
+          "purpose_vi": "Navigator ngăn xếp của Expo Router, tự quản lý lịch sử và header native.",
+          "source": "docs:https://docs.expo.dev/router/advanced/stack/"
+        },
+        {
+          "id": "m07-l38-stack-screen",
+          "section": "cot-loi",
+          "name": "Stack.Screen",
+          "kind": "component",
+          "pkg": "expo-router",
+          "purpose_vi": "Cấu hình options cho từng màn trong Stack ở _layout.tsx hoặc ngay trong màn hình.",
+          "source": "docs:https://docs.expo.dev/router/advanced/stack/"
+        },
+        {
+          "id": "m07-l38-screen-options",
+          "section": "cot-loi",
+          "name": "screenOptions",
+          "kind": "prop",
+          "pkg": "expo-router",
+          "purpose_vi": "Prop trên Stack để đặt cấu hình mặc định chung cho mọi màn hình con.",
+          "source": "docs:https://docs.expo.dev/router/advanced/stack/"
+        },
+        {
+          "id": "m07-l38-route-group",
+          "section": "cot-loi",
+          "name": "Route Group (ten-nhom)",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Thư mục tên trong ngoặc tròn để dùng chung layout mà không thêm vào URL.",
+          "source": "docs:https://docs.expo.dev/router/basics/notation/"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m07-l38-q01",
+          "item": "m07-l38-layout-file",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn bọc toàn bộ app trong SafeAreaProvider và khai báo <Stack /> gốc của Expo Router, viết ở file nào?",
+          "options": [
+            "app/_layout.tsx",
+            "app/index.tsx",
+            "app/+not-found.tsx",
+            "app/providers.tsx"
+          ],
+          "answer": 0,
+          "explain_vi": "app/_layout.tsx là Root Layout chạy ngoài cùng cho mọi route nên là nơi đặt Provider và navigator gốc. app/index.tsx chỉ là màn hình trang chủ."
+        },
+        {
+          "id": "m07-l38-q02",
+          "item": "m07-l38-layout-file",
+          "type": "luong-thu-tu",
+          "q": "Mở app/(tabs)/profile.tsx khi có (a) app/_layout.tsx, (b) app/(tabs)/_layout.tsx, (c) profile.tsx. Thứ tự bọc ngoài → trong?",
+          "options": [
+            "c → b → a (màn hình bọc ngoài layout gốc)",
+            "a → b → c (gốc → con → màn hình)",
+            "b → a → c (layout con bọc ngoài gốc)",
+            "a → c → b (layout con nằm trong màn hình)"
+          ],
+          "answer": 1,
+          "explain_vi": "Layout ở cấp thư mục ngoài luôn bọc layout bên trong và màn hình nằm trong cùng: app/_layout.tsx (a) → app/(tabs)/_layout.tsx (b) → profile.tsx (c)."
+        },
+        {
+          "id": "m07-l38-q03",
+          "item": "m07-l38-slot",
+          "type": "code-dien-cho-trong",
+          "q": "Điền component của expo-router để render route con giữa Header và Footer mà không tạo thanh header mặc định.",
+          "code": "import { Slot } from 'expo-router';\n\nexport default function CustomLayout() {\n  return (\n    <View style={{ flex: 1 }}>\n      <Header />\n      <____ />\n      <Footer />\n    </View>\n  );\n}",
+          "options": [
+            "Tabs",
+            "Stack",
+            "Slot",
+            "Outlet"
+          ],
+          "answer": 2,
+          "explain_vi": "Slot vẽ trực tiếp màn hình con đang khớp ở đúng vị trí đặt nó mà không thêm header hay lịch sử Stack. Outlet là tên bên React Router web."
+        },
+        {
+          "id": "m07-l38-q04",
+          "item": "m07-l38-slot",
+          "type": "phan-biet",
+          "q": "Khác biệt chính giữa <Slot /> và <Stack /> trong file _layout.tsx là gì?",
+          "options": [
+            "Slot chỉ chạy ở gốc, Stack chỉ chạy ở nhánh con",
+            "Slot có sẵn header, còn Stack phải tự vẽ nút quay lại",
+            "Stack bắt buộc khai báo đủ từng file bằng Stack.Screen",
+            "Stack có lịch sử và header; Slot chỉ vẽ route con"
+          ],
+          "answer": 3,
+          "explain_vi": "Stack quản lý ngăn xếp, hiệu ứng trượt và header native; còn Slot tối giản chỉ render nội dung route con ở nơi đặt nó."
+        },
+        {
+          "id": "m07-l38-q05",
+          "item": "m07-l38-stack",
+          "type": "code-lam-gi",
+          "q": "Đoạn code trong app/_layout.tsx dưới đây cấu hình điều gì?",
+          "code": "export default function RootLayout() {\n  return (\n    <Stack>\n      <Stack.Screen name=\"index\" options={{ title: 'Trang chủ' }} />\n      <Stack.Screen name=\"(tabs)\" options={{ headerShown: false }} />\n    </Stack>\n  );\n}",
+          "options": [
+            "Đặt title cho index, ẩn header Stack ở (tabs)",
+            "Tắt header của toàn bộ mọi màn hình kể cả index",
+            "Chỉ cho phép mở đúng 2 màn index và (tabs)",
+            "Đổi URL của nhánh (tabs) thành đường dẫn /(tabs)"
+          ],
+          "answer": 0,
+          "explain_vi": "Hai thẻ Stack.Screen đặt tiêu đề cho index và ẩn header Stack ở nhánh (tabs) để khỏi trùng với header bên trong Tabs. Mọi file khác trong app/ vẫn tự hoạt động."
+        },
+        {
+          "id": "m07-l38-q06",
+          "item": "m07-l38-stack",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn các file trong app/ tự có thanh header native, hiệu ứng trượt và nút Back, trả về component nào trong _layout.tsx?",
+          "options": [
+            "<Slot />",
+            "<Stack />",
+            "<Stack.Screen />",
+            "<Redirect />"
+          ],
+          "answer": 1,
+          "explain_vi": "<Stack /> dựng Native Stack Navigator có lịch sử, hiệu ứng trượt và header native. <Slot /> không thêm header hay ngăn xếp."
+        },
+        {
+          "id": "m07-l38-q07",
+          "item": "m07-l38-stack-screen",
+          "type": "code-lam-gi",
+          "q": "Đặt <Stack.Screen> ngay trong file màn hình chi tiết này dùng để làm gì?",
+          "code": "// app/products/[id].tsx\nexport default function ProductDetail() {\n  const { id } = useLocalSearchParams<{ id: string }>();\n  return (\n    <View>\n      <Stack.Screen options={{ title: `SP #${id}` }} />\n      <Text>Chi tiết</Text>\n    </View>\n  );\n}",
+          "options": [
+            "Tạo một Stack con bên trong màn",
+            "Đăng ký thêm một URL động mới cho trang này",
+            "Đổi tiêu đề header động theo biến id",
+            "Ẩn thanh header mặc định để tự vẽ bằng Text"
+          ],
+          "answer": 2,
+          "explain_vi": "Đặt <Stack.Screen options={...} /> ngay trong file màn hình giúp cập nhật động title hoặc nút header theo state/params hiện tại."
+        },
+        {
+          "id": "m07-l38-q08",
+          "item": "m07-l38-stack-screen",
+          "type": "code-dien-cho-trong",
+          "q": "Điền component để cấu hình tiêu đề riêng cho màn details trong app/_layout.tsx.",
+          "code": "<Stack>\n  <____ name=\"details\" options={{ title: 'Chi tiết' }} />\n</Stack>",
+          "options": [
+            "Stack.Route",
+            "Stack.Header",
+            "Stack.Options",
+            "Stack.Screen"
+          ],
+          "answer": 3,
+          "explain_vi": "<Stack.Screen name=\"details\" options={{ ... }} /> khai báo tùy chọn riêng cho một màn hình trong <Stack>. Không có Stack.Route hay Stack.Options."
+        },
+        {
+          "id": "m07-l38-q09",
+          "item": "m07-l38-screen-options",
+          "type": "code-dien-cho-trong",
+          "q": "Điền prop của <Stack> để áp dụng màu nền và màu chữ header chung cho mọi màn hình con.",
+          "code": "<Stack\n  ____={{\n    headerStyle: { backgroundColor: '#1e293b' },\n    headerTintColor: '#fff',\n  }}\n/>",
+          "options": [
+            "screenOptions",
+            "options",
+            "defaultOptions",
+            "screenListeners"
+          ],
+          "answer": 0,
+          "explain_vi": "screenOptions trên <Stack> áp dụng mặc định cho mọi màn hình con. options dùng cho từng <Stack.Screen>, còn screenListeners nghe sự kiện."
+        },
+        {
+          "id": "m07-l38-q10",
+          "item": "m07-l38-screen-options",
+          "type": "code-lam-gi",
+          "q": "Với cấu hình dưới đây, màn hình details có hiển thị thanh header không?",
+          "code": "<Stack screenOptions={{ headerShown: false }}>\n  <Stack.Screen name=\"details\" options={{ headerShown: true }} />\n</Stack>",
+          "options": [
+            "Không, screenOptions luôn thắng options riêng",
+            "Có, options trên Stack.Screen ghi đè",
+            "Không, chỉ hiện nút Back trên iOS",
+            "Báo lỗi vì trùng khóa headerShown hai nơi"
+          ],
+          "answer": 1,
+          "explain_vi": "screenOptions chỉ là giá trị mặc định cho cả Stack; options của từng <Stack.Screen> luôn ưu tiên ghi đè khi trùng khóa."
+        },
+        {
+          "id": "m07-l38-q11",
+          "item": "m07-l38-route-group",
+          "type": "cong-dung-ra-ten",
+          "q": "File app/(auth)/login.tsx trong Expo Router ánh xạ tới đường dẫn URL nào?",
+          "options": [
+            "/(auth)/login",
+            "/auth/login",
+            "/login",
+            "/login/auth"
+          ],
+          "answer": 2,
+          "explain_vi": "Tên thư mục trong ngoặc tròn (auth) là Route Group nên bị bỏ khỏi URL; app/(auth)/login.tsx khớp /login."
+        },
+        {
+          "id": "m07-l38-q12",
+          "item": "m07-l38-route-group",
+          "type": "code-lam-gi",
+          "q": "Cấu trúc thư mục sau trong Expo Router sẽ gây ra vấn đề gì?",
+          "code": "app/\n  (shop)/index.tsx\n  (blog)/index.tsx",
+          "options": [
+            "Tự tạo hai URL /shop và /blog",
+            "Hai file tự gộp thành một trang duy nhất",
+            "File (blog)/index.tsx tự chuyển thành modal",
+            "Xung đột route vì cả hai đều khớp URL /"
+          ],
+          "answer": 3,
+          "explain_vi": "Vì tên Route Group trong ngoặc tròn bị lược khỏi URL, cả (shop)/index.tsx và (blog)/index.tsx cùng khớp / nên xung đột route."
+        }
+      ]
+    },
+    {
+      "lesson": 39,
+      "title": "Expo Router - Protected Routes",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Protected Routes dùng để kiểm soát quyền truy cập vào các màn hình theo trạng thái đăng nhập hoặc vai trò người dùng, ví dụ chặn người chưa đăng nhập vào trang tài khoản. Bài này hướng dẫn cách dùng Stack.Protected với prop guard trong Expo Router SDK 57, phân biệt với Redirect và những lưu ý quan trọng về điều hướng lẫn bảo mật.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Nhớ thuộc cách bảo vệ màn hình đăng nhập bằng `Stack.Protected` (SDK 57) và `Redirect`:\n\n```tsx\n// 1. app/_layout.tsx: chia nhánh công khai và riêng tư bằng Stack.Protected\nimport { Stack } from 'expo-router';\n\nexport default function RootLayout() {\n  const { isLoggedIn } = useAuth(); // trạng thái đăng nhập (boolean)\n\n  return (\n    <Stack>\n      {/* guard={true} cho vào, guard={false} chặn cả Link, push lẫn deep link */}\n      <Stack.Protected guard={!isLoggedIn}>\n        <Stack.Screen name=\"login\" />\n      </Stack.Protected>\n\n      <Stack.Protected guard={isLoggedIn}>\n        <Stack.Screen name=\"private\" options={{ title: 'Tài khoản' }} />\n      </Stack.Protected>\n    </Stack>\n  );\n}\n\n// 2. Cách chuyển hướng ngay khi mount màn hình bằng Redirect\nimport { Redirect } from 'expo-router';\nif (!user) return <Redirect href=\"/login\" />; // tự chuyển sang /login, khác Link cần bấm\n```\n\n- Khi `guard` đổi từ `true` sang `false` (như lúc Đăng xuất), Expo Router **tự xóa các route bị khóa khỏi lịch sử stack** và đưa về màn khả dụng, nên bấm Back không quay lại được.\n- Ngoài `Stack.Protected`, còn có `Tabs.Protected` và `Drawer.Protected` dùng cùng prop `guard`.\n- `Stack.Protected` và `Redirect` chỉ bảo vệ giao diện phía client; backend API vẫn **bắt buộc** xác thực token."
+          },
+          {
+            "id": "s1",
+            "title": "Bài toán Protected Routes trong app mobile",
+            "md": "Hầu hết ứng dụng có ít nhất hai vùng màn hình: vùng công khai (đăng nhập, đăng ký, giới thiệu) và vùng riêng tư (hồ sơ cá nhân, đơn hàng, cài đặt). **Protected Routes** (bảo vệ route) giúp kiểm soát quyền truy cập ngay ở tầng điều hướng theo trạng thái runtime như `isLoggedIn` hoặc `role`.\n\n- Khi chưa đăng nhập, người dùng không thể vào màn hình riêng tư kể cả khi bấm deep link trực tiếp.\n- Khi đã đăng nhập, người dùng có thể bị chặn quay ngược lại màn hình login hay onboarding."
+          },
+          {
+            "id": "s2",
+            "title": "Bảo vệ route khai báo với Stack.Protected và prop guard",
+            "md": "Từ Expo SDK 53 trở đi (áp dụng trong SDK 57 của khóa học), Expo Router hỗ trợ bảo vệ route trực tiếp ngay trong navigator bằng `Stack.Protected` (và tương tự có `Tabs.Protected`, `Drawer.Protected`). Bạn truyền biểu thức boolean vào prop `guard`:\n\n```tsx\nimport { Stack } from 'expo-router';\n\nexport default function RootLayout() {\n  const { isLoggedIn } = useAuth();\n\n  return (\n    <Stack>\n      <Stack.Protected guard={!isLoggedIn}>\n        <Stack.Screen name=\"login\" />\n        <Stack.Screen name=\"register\" />\n      </Stack.Protected>\n\n      <Stack.Protected guard={isLoggedIn}>\n        <Stack.Screen name=\"private\" options={{ title: 'Tài khoản' }} />\n      </Stack.Protected>\n    </Stack>\n  );\n}\n```\n\n- `guard={true}`: các màn hình bên trong được phép truy cập bình thường.\n- `guard={false}`: toàn bộ màn hình bọc bên trong bị khóa, người dùng không thể điều hướng tới dù dùng `Link`, `router.push` hay deep link."
+          },
+          {
+            "id": "s3",
+            "title": "Hành vi tự động khi guard đổi từ true sang false",
+            "md": "Điểm mạnh lớn nhất của `Stack.Protected` là tự quản lý lịch sử stack khi trạng thái xác thực thay đổi (như lúc người dùng bấm Đăng xuất):\n\n1. State xác thực (`isLoggedIn`) đổi thành `false`.\n2. Prop `guard` của `<Stack.Protected>` nhận giá trị `false`.\n3. Expo Router **tự động xóa mọi màn hình bị khóa khỏi lịch sử stack**.\n4. Người dùng được tự chuyển về màn hình neo hoặc màn hình công khai khả dụng (như `login`).\n\nNhờ bước xóa sạch lịch sử, sau khi đăng xuất người dùng bấm nút Back cũng **không thể quay lại** màn hình riêng tư trước đó."
+          },
+          {
+            "id": "s4",
+            "title": "Chuyển hướng khai báo với component Redirect",
+            "md": "Ngoài `Stack.Protected`, Expo Router có component `Redirect` dùng để chuyển hướng ngay khi component được mount:\n\n```tsx\nimport { Redirect } from 'expo-router';\nimport { Text } from 'react-native';\n\nexport default function PrivatePage() {\n  const { user } = useAuth();\n  if (!user) {\n    return <Redirect href=\"/login\" />;\n  }\n  return <Text>Xin chào {user.name}</Text>;\n}\n```\n\n- Khác với `Link` (chỉ chuyển trang khi người dùng bấm vào), `Redirect` tự động điều hướng sang `href` ngay lúc render.\n- `Redirect` hữu ích khi cần tự chỉ định chính xác URL chuyển hướng cho từng trường hợp hoặc trên các phiên bản SDK cũ chưa có `Stack.Protected`. Tuy nhiên với bảo vệ toàn bộ nhánh auth trong SDK 57, `Stack.Protected` gọn hơn và tự dọn lịch sử sạch hơn."
+          },
+          {
+            "id": "s5",
+            "title": "Vì sao Stack.Protected tốt hơn useEffect + router.replace",
+            "md": "Một cách cũ thường thấy là kiểm tra `!isLoggedIn` trong `useEffect` rồi gọi `router.replace('/login')`. Cách này dễ gặp hai trục trặc:\n\n- Nếu chạy quá sớm trước khi Root Navigator mount xong, app có thể báo lỗi điều hướng.\n- Màn hình riêng tư có thể kịp render thoáng qua (nháy màn hình) rồi `useEffect` mới chạy để chuyển sang `/login`.\n\nVới `Stack.Protected`, quyền truy cập được khai báo ngay trong cấu trúc `<Stack>`, nên Expo Router chặn từ đầu, không bị nháy giao diện và không gặp lỗi gọi điều hướng quá sớm."
+          },
+          {
+            "id": "s6",
+            "title": "Protected Routes chỉ bảo vệ phía client",
+            "md": "Cần phân biệt rõ giữa **bảo vệ luồng giao diện** và **bảo mật dữ liệu**:\n\n- `Stack.Protected` và `Redirect` chỉ kiểm soát màn hình nào được hiển thị trên thiết bị người dùng (client-side).\n- Mọi API trả về dữ liệu riêng tư ở phía server vẫn **bắt buộc** xác thực token và kiểm tra quyền truy cập. Không bao giờ coi việc ẩn màn hình trên app là đủ để bảo mật dữ liệu backend."
+          }
+        ],
+        "recap_vi": [
+          "Dùng Stack.Protected (cũng có Tabs.Protected, Drawer.Protected) bọc các màn hình cần kiểm soát quyền.",
+          "Prop guard nhận boolean: true cho phép truy cập, false chặn cả điều hướng trong app lẫn deep link.",
+          "Khi guard đổi từ true sang false (đăng xuất), Expo Router tự xóa route bị khóa khỏi lịch sử và chuyển về màn khả dụng.",
+          "Component Redirect tự chuyển hướng sang href ngay khi mount, khác với Link phải chờ người dùng bấm.",
+          "Protected Routes chỉ bảo vệ giao diện phía client; API ở server vẫn bắt buộc xác thực token."
+        ],
+        "sources": [
+          "https://docs.expo.dev/router/advanced/protected/",
+          "https://docs.expo.dev/router/reference/redirects/",
+          "E:\\ReactNative\\Project-01\\src\\app\\_layout.tsx"
+        ]
+      },
+      "items": [
+        {
+          "id": "m07-l39-stack-protected",
+          "section": "cot-loi",
+          "name": "Stack.Protected",
+          "kind": "component",
+          "pkg": "expo-router",
+          "purpose_vi": "Bọc các Stack.Screen để mở hoặc khóa quyền truy cập theo prop guard.",
+          "source": "docs:https://docs.expo.dev/router/advanced/protected/"
+        },
+        {
+          "id": "m07-l39-guard-prop",
+          "section": "cot-loi",
+          "name": "guard",
+          "kind": "prop",
+          "pkg": "expo-router",
+          "purpose_vi": "Prop boolean của Stack.Protected: true cho vào route bên trong, false thì chặn.",
+          "source": "docs:https://docs.expo.dev/router/advanced/protected/"
+        },
+        {
+          "id": "m07-l39-guard-false-flow",
+          "section": "cot-loi",
+          "name": "Luồng khi guard chuyển sang false",
+          "kind": "flow",
+          "pkg": "",
+          "purpose_vi": "Khi guard thành false, Expo Router xóa route bị khóa khỏi lịch sử và về màn khả dụng.",
+          "source": "docs:https://docs.expo.dev/router/advanced/protected/"
+        },
+        {
+          "id": "m07-l39-redirect",
+          "section": "cot-loi",
+          "name": "Redirect",
+          "kind": "component",
+          "pkg": "expo-router",
+          "purpose_vi": "Component tự chuyển hướng ngay sang href khi mount, không cần người dùng bấm.",
+          "source": "docs:https://docs.expo.dev/router/reference/redirects/"
+        },
+        {
+          "id": "m07-l39-client-side-guard",
+          "section": "cot-loi",
+          "name": "Bảo vệ phía client và xác thực ở backend",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Protected Routes chỉ chặn màn hình phía client; API backend vẫn phải kiểm tra token.",
+          "source": "docs:https://docs.expo.dev/router/advanced/protected/"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m07-l39-q01",
+          "item": "m07-l39-stack-protected",
+          "type": "cong-dung-ra-ten",
+          "q": "Trong <Stack>, muốn bọc nhóm <Stack.Screen> riêng tư để chỉ cho truy cập khi đã đăng nhập, dùng component nào?",
+          "options": [
+            "Stack.Protected",
+            "Stack.Screen",
+            "Stack.Header",
+            "Stack.PrivateGuard"
+          ],
+          "answer": 0,
+          "explain_vi": "Stack.Protected bọc các Stack.Screen và nhận prop guard boolean để bật/khóa quyền truy cập. Expo Router không có Stack.PrivateGuard."
+        },
+        {
+          "id": "m07-l39-q02",
+          "item": "m07-l39-stack-protected",
+          "type": "code-lam-gi",
+          "q": "Đoạn cấu hình trong app/_layout.tsx dưới đây hoạt động ra sao?",
+          "code": "<Stack>\n  <Stack.Protected guard={!isLoggedIn}>\n    <Stack.Screen name=\"login\" />\n  </Stack.Protected>\n  <Stack.Protected guard={isLoggedIn}>\n    <Stack.Screen name=\"private\" />\n  </Stack.Protected>\n</Stack>",
+          "options": [
+            "Cho phép mở cả login và private mọi lúc",
+            "Chưa đăng nhập mở login, xong rồi mở private",
+            "Luôn mở private trước rồi tự quay về trang login",
+            "Khóa cả hai màn cho tới khi người dùng tải lại app"
+          ],
+          "answer": 1,
+          "explain_vi": "Hai điều kiện đối nghịch !isLoggedIn và isLoggedIn đảm bảo chưa đăng nhập chỉ vào được login, đăng nhập rồi chỉ vào được private."
+        },
+        {
+          "id": "m07-l39-q03",
+          "item": "m07-l39-stack-protected",
+          "type": "cong-dung-ra-ten",
+          "q": "Ngoài Stack.Protected, Expo Router SDK 57 hỗ trợ cú pháp .Protected trên navigator nào khác?",
+          "options": [
+            "Slot.Protected, Link.Protected",
+            "View.Protected, Modal.Protected",
+            "Tabs.Protected, Drawer.Protected",
+            "Router.Protected, Screen.Protected"
+          ],
+          "answer": 2,
+          "explain_vi": "Cơ chế .Protected hỗ trợ trên ba navigator là Stack.Protected, Tabs.Protected và Drawer.Protected, không có trên Slot hay Link."
+        },
+        {
+          "id": "m07-l39-q04",
+          "item": "m07-l39-guard-prop",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tên prop đúng để mở khóa màn private khi isLoggedIn là true.",
+          "code": "<Stack>\n  <Stack.Screen name=\"login\" />\n  <Stack.Protected ____={isLoggedIn}>\n    <Stack.Screen name=\"private\" />\n  </Stack.Protected>\n</Stack>",
+          "options": [
+            "auth",
+            "enabled",
+            "canAccess",
+            "guard"
+          ],
+          "answer": 3,
+          "explain_vi": "Stack.Protected dùng prop guard kiểu boolean: true cho phép vào, false chặn cả điều hướng lẫn deep link."
+        },
+        {
+          "id": "m07-l39-q05",
+          "item": "m07-l39-guard-prop",
+          "type": "code-lam-gi",
+          "q": "Với đoạn code dưới đây, điều gì xảy ra nếu người dùng bấm deep link mở /admin khi role là 'user'?",
+          "code": "<Stack.Protected guard={role === 'admin'}>\n  <Stack.Screen name=\"admin\" />\n</Stack.Protected>",
+          "options": [
+            "Bị chặn, không vào được màn /admin",
+            "Vẫn mở /admin vì deep link bỏ qua guard",
+            "Mở /admin thoáng qua rồi mới đẩy ra ngoài",
+            "Báo lỗi đỏ vì guard không nhận phép so sánh"
+          ],
+          "answer": 0,
+          "explain_vi": "Khi guard bằng false, toàn bộ route bên trong bị khóa ngay ở tầng navigator, chặn cả Link, router.push lẫn deep link."
+        },
+        {
+          "id": "m07-l39-q06",
+          "item": "m07-l39-guard-false-flow",
+          "type": "code-lam-gi",
+          "q": "Người dùng đang ở /private rồi bấm Đăng xuất làm isLoggedIn đổi sang false. Chuyện gì xảy ra với lịch sử stack?",
+          "code": "<Stack.Protected guard={isLoggedIn}>\n  <Stack.Screen name=\"private\" />\n</Stack.Protected>",
+          "options": [
+            "Giữ nguyên /private tới khi khởi động lại app",
+            "Xóa /private khỏi lịch sử, về màn khả dụng",
+            "Chuyển về login nhưng bấm Back vẫn vào lại được",
+            "Báo lỗi màn hiện tại không còn tồn tại trong stack"
+          ],
+          "answer": 1,
+          "explain_vi": "Khi guard chuyển sang false, Expo Router tự xóa các route bị khóa khỏi lịch sử stack và đưa về màn khả dụng, nên bấm Back không quay lại được."
+        },
+        {
+          "id": "m07-l39-q07",
+          "item": "m07-l39-guard-false-flow",
+          "type": "luong-thu-tu",
+          "q": "Đăng xuất khi đang ở /private: (a) xóa route bị khóa khỏi stack, (b) isLoggedIn thành false, (c) về màn khả dụng, (d) guard nhận false. Đúng thứ tự?",
+          "options": [
+            "a → b → c → d (xóa lịch sử trước khi đổi state)",
+            "d → b → c → a (guard khóa trước khi đổi state)",
+            "b → d → a → c (đổi state, tắt guard, xóa, về)",
+            "b → c → d → a (chuyển màn rồi mới đánh giá guard)"
+          ],
+          "answer": 2,
+          "explain_vi": "State isLoggedIn thành false (b) → guard nhận false (d) → Expo Router xóa các route bị khóa khỏi stack (a) → tự chuyển về màn khả dụng (c)."
+        },
+        {
+          "id": "m07-l39-q08",
+          "item": "m07-l39-redirect",
+          "type": "code-dien-cho-trong",
+          "q": "Điền component của expo-router để tự động chuyển sang /login ngay khi component mount.",
+          "code": "if (!user) {\n  return <____ href=\"/login\" />;\n}",
+          "options": [
+            "Link",
+            "Navigate",
+            "Protected",
+            "Redirect"
+          ],
+          "answer": 3,
+          "explain_vi": "Redirect chuyển hướng ngay lúc render tới href. Link cần người dùng bấm, còn Navigate là tên bên React Router web."
+        },
+        {
+          "id": "m07-l39-q09",
+          "item": "m07-l39-redirect",
+          "type": "code-lam-gi",
+          "q": "Khi user là null, đoạn code dưới đây làm gì?",
+          "code": "export default function PrivatePage() {\n  const { user } = useAuth();\n  if (!user) return <Redirect href=\"/login\" />;\n  return <Text>Xin chào {user.name}</Text>;\n}",
+          "options": [
+            "Tự chuyển hướng sang /login ngay khi mount",
+            "Hiện chữ bấm để người dùng tự mở /login",
+            "Xóa toàn bộ token trong máy rồi mở trang /login",
+            "Hiện lời chào trước rồi chờ bấm nút mới đổi trang"
+          ],
+          "answer": 0,
+          "explain_vi": "<Redirect href=\"/login\" /> không hiện nút bấm mà tự điều hướng sang /login ngay khi component được mount."
+        },
+        {
+          "id": "m07-l39-q10",
+          "item": "m07-l39-redirect",
+          "type": "phan-biet",
+          "q": "Khác nhau chính giữa <Link href=\"/login\"> và <Redirect href=\"/login\" /> là gì?",
+          "options": [
+            "Redirect chỉ dùng cho trang web ngoài app",
+            "Link cần người dùng bấm, Redirect tự chuyển",
+            "Link tự chuyển ngay, Redirect cần bấm vào mới đi",
+            "Redirect cần prop asChild, còn Link thì không có"
+          ],
+          "answer": 1,
+          "explain_vi": "Link tạo liên kết chờ người dùng nhấn vào, còn Redirect tự động điều hướng tới href ngay khi component được mount."
+        },
+        {
+          "id": "m07-l39-q11",
+          "item": "m07-l39-client-side-guard",
+          "type": "code-lam-gi",
+          "q": "App đã bảo vệ màn /private bằng đoạn code sau. Backend API trả dữ liệu riêng tư có cần kiểm tra token nữa không?",
+          "code": "<Stack.Protected guard={isLoggedIn}>\n  <Stack.Screen name=\"private\" />\n</Stack.Protected>",
+          "options": [
+            "Không, Expo Router đã chặn ở tầng mạng",
+            "Chỉ cần kiểm tra khi chạy bản trình duyệt web",
+            "Vẫn bắt buộc, vì chỉ bảo vệ UI phía client",
+            "Không cần nếu màn private có thêm thẻ Redirect"
+          ],
+          "answer": 2,
+          "explain_vi": "Stack.Protected chỉ ẩn và chặn màn hình ở phía client. Người lạ vẫn có thể gọi thẳng API nên server bắt buộc xác thực token."
+        },
+        {
+          "id": "m07-l39-q12",
+          "item": "m07-l39-client-side-guard",
+          "type": "phan-biet",
+          "q": "Phát biểu nào đúng về phạm vi bảo vệ của Stack.Protected và Redirect?",
+          "options": [
+            "Tự mã hóa gói tin HTTP gửi lên server",
+            "Tự chặn mọi yêu cầu gọi API thiếu token",
+            "Thay thế hoàn toàn việc kiểm tra JWT ở backend",
+            "Chỉ kiểm soát luồng màn hình phía client"
+          ],
+          "answer": 3,
+          "explain_vi": "Protected Routes chỉ quản lý điều hướng giao diện trên app (client-side), không mã hóa mạng hay thay thế kiểm tra xác thực ở backend."
+        }
+      ]
+    },
+    {
+      "lesson": 40,
+      "title": "Expo Router - Tabs Navigator",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Tabs Navigator tạo thanh điều hướng ở đáy màn hình để người dùng chuyển nhanh giữa các khu vực chính như Trang chủ, Tìm kiếm và Tài khoản. Bài này hướng dẫn khai báo Tabs trong _layout.tsx, cấu hình icon, màu sắc, badge, ẩn một route khỏi thanh tab bằng href: null và lồng Stack bên trong Tab.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Nhớ thuộc mẫu file `app/(tabs)/_layout.tsx` để tạo thanh tab ở đáy màn hình:\n\n```tsx\n// app/(tabs)/_layout.tsx (đặt trong (tabs) để không thêm /tabs vào URL)\nimport { Tabs } from 'expo-router'; // SDK 57 cũng hỗ trợ expo-router/js-tabs\nimport { Ionicons } from '@expo/vector-icons';\n\nexport default function TabLayout() {\n  return (\n    <Tabs\n      screenOptions={{\n        tabBarActiveTintColor: '#0a7ea4',   // màu icon + nhãn tab đang chọn\n        tabBarInactiveTintColor: '#64748b', // màu các tab chưa chọn\n        tabBarStyle: { height: 64 },        // style khung thanh tab\n      }}\n    >\n      <Tabs.Screen\n        name=\"index\"\n        options={{\n          title: 'Trang chủ', // tiêu đề header (và nhãn tab nếu không đặt tabBarLabel)\n          tabBarBadge: 3,     // số thông báo góc icon (truyền undefined để ẩn)\n          tabBarIcon: ({ color, size, focused }) => (\n            <Ionicons name={focused ? 'home' : 'home-outline'} size={size} color={color} />\n          ),\n        }}\n      />\n      {/* href: null ẩn nút khỏi thanh tab, vẫn mở được bằng router.push('/details') */}\n      <Tabs.Screen name=\"details\" options={{ href: null }} />\n    </Tabs>\n  );\n}\n```\n\n- Khi bọc `(tabs)` trong Root `<Stack>` (hoặc lồng `<Stack>` trong một tab), nhớ đặt `headerShown: false` ở navigator ngoài để tránh hiện **hai thanh header chồng nhau**.\n- `href: null` chỉ ẩn nút khỏi thanh tab (route vẫn mở được), khác với `<Tabs.Protected guard={false}>` là khóa hẳn quyền vào route.\n- Đặt cả `title` và `tabBarLabel` thì `title` hiện trên header còn `tabBarLabel` hiện dưới icon thanh tab."
+          },
+          {
+            "id": "s1",
+            "title": "Tạo Tabs Navigator trong file _layout.tsx",
+            "md": "Trong Expo Router, bạn tạo điều hướng dạng tab bằng cách trả về component `Tabs` trong file `_layout.tsx`. Thực tế hay đặt trong một Route Group như `app/(tabs)/_layout.tsx` để gom các màn hình tab lại mà không thêm `/tabs` vào đường dẫn URL.\n\n```tsx\nimport { Tabs } from 'expo-router';\n\nexport default function TabLayout() {\n  return (\n    <Tabs>\n      <Tabs.Screen name=\"index\" options={{ title: 'Trang chủ' }} />\n      <Tabs.Screen name=\"profile\" options={{ title: 'Tài khoản' }} />\n    </Tabs>\n  );\n}\n```\n\n- Mọi file hoặc thư mục con trực tiếp trong `(tabs)/` tự động trở thành một mục trên thanh tab.\n- Trong Expo SDK 57, bạn vẫn dùng `import { Tabs } from 'expo-router'` như trong bài học; đồng thời Expo Router đã mở thêm đường nhập mới `import { Tabs } from 'expo-router/js-tabs'` với API tương đương (export ở root đang được đánh dấu `@deprecated`)."
+          },
+          {
+            "id": "s2",
+            "title": "Cấu hình từng tab với Tabs.Screen, tabBarIcon và tabBarBadge",
+            "md": "Thẻ `Tabs.Screen` cấu hình hiển thị riêng cho từng tab qua prop `options`:\n\n- `title`: đặt tiêu đề cho thanh header; nếu không khai báo `tabBarLabel` thì `title` cũng được dùng luôn làm chữ nhãn trên thanh tab.\n- `tabBarLabel`: ghi đè riêng chữ hiển thị dưới icon của thanh tab (khác với `title` trên header).\n- `tabBarIcon`: hàm nhận `{ focused, color, size }` và trả về phần tử icon (thường dùng `@expo/vector-icons`). Nhờ `focused`, bạn có thể đổi giữa icon đặc và icon rỗng.\n- `tabBarBadge`: hiển thị số hoặc chữ ngắn (như số thông báo chưa đọc) ở góc trên icon; truyền `undefined` để ẩn badge.\n\n```tsx\n<Tabs.Screen\n  name=\"index\"\n  options={{\n    title: 'Trang chủ',\n    tabBarLabel: 'Home',\n    tabBarBadge: unreadCount > 0 ? unreadCount : undefined,\n    tabBarIcon: ({ color, size, focused }) => (\n      <Ionicons name={focused ? 'home' : 'home-outline'} size={size} color={color} />\n    ),\n  }}\n/>\n```"
+          },
+          {
+            "id": "s3",
+            "title": "Định kiểu chung thanh tab qua screenOptions",
+            "md": "Các tùy chọn màu sắc và giao diện chung cho toàn bộ thanh tab nên đặt trong `screenOptions` của `<Tabs>`:\n\n- `tabBarActiveTintColor`: màu icon và nhãn của tab đang được chọn.\n- `tabBarInactiveTintColor`: màu icon và nhãn của các tab chưa được chọn.\n- `tabBarStyle`: style cho khung chứa thanh tab (chiều cao, màu nền, viền trên, padding).\n- `tabBarHideOnKeyboard`: ẩn thanh tab khi bàn phím ảo mở lên.\n- `lazy`: mặc định là `true`, nghĩa là màn hình của một tab chỉ được render vào lần đầu tiên người dùng mở tới nó để tiết kiệm tài nguyên lúc khởi động.\n\n```tsx\n<Tabs\n  screenOptions={{\n    tabBarActiveTintColor: '#0a7ea4',\n    tabBarInactiveTintColor: '#64748b',\n    tabBarStyle: { backgroundColor: '#fff', height: 64 },\n  }}\n/>\n```"
+          },
+          {
+            "id": "s4",
+            "title": "Ẩn một route khỏi thanh tab bằng href: null",
+            "md": "Vì Expo Router tự biến mọi file trong `(tabs)/` thành một nút tab, đôi khi có màn hình phụ (như `details.tsx`) bạn muốn giữ trong cùng layout `(tabs)` và vẫn điều hướng tới được bằng `router.push('/details')`, nhưng **không muốn hiện nút trên thanh tab**.\n\nKhi đó, đặt `href: null` trong `options` của `Tabs.Screen`:\n\n```tsx\n<Tabs>\n  <Tabs.Screen name=\"index\" options={{ title: 'Home' }} />\n  <Tabs.Screen name=\"details\" options={{ href: null }} />\n</Tabs>\n```\n\nPhân biệt với `<Tabs.Protected guard={false}>`: `href: null` chỉ **ẩn nút trên thanh tab**, route vẫn truy cập bình thường bằng code hay `Link`; còn `guard={false}` khóa hẳn quyền truy cập vào route đó."
+          },
+          {
+            "id": "s5",
+            "title": "Lồng Stack trong Tabs và tránh trùng thanh header",
+            "md": "Khi một tab cần luồng điều hướng nhiều tầng (ví dụ từ danh sách sản phẩm đi vào chi tiết sản phẩm mà vẫn giữ thanh tab ở đáy), bạn tạo một thư mục con bên trong `(tabs)/` kèm file `_layout.tsx` trả về `<Stack />` (ví dụ `app/(tabs)/(home)/_layout.tsx`).\n\nMột lỗi giao diện rất hay gặp khi lồng navigator là **hai thanh header chồng lên nhau**:\n\n- Ở Root Layout (`app/_layout.tsx`), phải đặt `options={{ headerShown: false }}` cho `<Stack.Screen name=\"(tabs)\" />`.\n- Ở `app/(tabs)/_layout.tsx`, nếu một tab đã có `<Stack />` con bên trong tự quản lý header thì cũng đặt `headerShown: false` cho tab đó để tránh hiện đồng thời header của Tabs và header của Stack con."
+          }
+        ],
+        "recap_vi": [
+          "Tạo thanh tab ở đáy bằng Tabs trong app/(tabs)/_layout.tsx để gom màn tab mà không thêm /tabs vào URL.",
+          "Tabs.Screen cấu hình từng tab qua title, tabBarLabel, tabBarIcon({ focused, color, size }) và tabBarBadge.",
+          "Đặt màu và khung chung trong screenOptions: tabBarActiveTintColor, tabBarInactiveTintColor, tabBarStyle.",
+          "Truyền undefined cho tabBarBadge khi muốn ẩn chấm thông báo (ví dụ unreadCount === 0).",
+          "options={{ href: null }} ẩn nút khỏi thanh tab nhưng vẫn điều hướng tới màn đó được.",
+          "Đặt headerShown: false ở Stack ngoài khi bọc (tabs) để tránh hiện hai thanh header chồng nhau."
+        ],
+        "sources": [
+          "https://docs.expo.dev/router/advanced/tabs/",
+          "https://docs.expo.dev/router/basics/common-navigation-patterns/",
+          "E:\\ReactNative\\Project-01\\src\\app\\(tab)\\_layout.tsx"
+        ]
+      },
+      "items": [
+        {
+          "id": "m07-l40-tabs",
+          "section": "cot-loi",
+          "name": "Tabs",
+          "kind": "component",
+          "pkg": "expo-router",
+          "purpose_vi": "Navigator tạo thanh tab ở đáy màn hình cho các route trong thư mục.",
+          "source": "docs:https://docs.expo.dev/router/advanced/tabs/",
+          "note_vi": "Ở Expo SDK 57, export Tabs từ root expo-router đánh dấu @deprecated; có thể nhập từ expo-router/js-tabs với API tương đương."
+        },
+        {
+          "id": "m07-l40-tabs-screen",
+          "section": "cot-loi",
+          "name": "Tabs.Screen",
+          "kind": "component",
+          "pkg": "expo-router",
+          "purpose_vi": "Khai báo tiêu đề, nhãn, icon, badge hoặc ẩn nút cho từng tab.",
+          "source": "docs:https://docs.expo.dev/router/advanced/tabs/"
+        },
+        {
+          "id": "m07-l40-tab-bar-icon",
+          "section": "cot-loi",
+          "name": "tabBarIcon",
+          "kind": "prop",
+          "pkg": "expo-router",
+          "purpose_vi": "Hàm trong options nhận { focused, color, size } trả về icon cho nút tab.",
+          "source": "docs:https://docs.expo.dev/router/advanced/tabs/"
+        },
+        {
+          "id": "m07-l40-tab-bar-badge",
+          "section": "cot-loi",
+          "name": "tabBarBadge",
+          "kind": "prop",
+          "pkg": "expo-router",
+          "purpose_vi": "Hiện số hoặc chữ thông báo nhỏ ở góc icon tab; truyền undefined để ẩn.",
+          "source": "docs:https://docs.expo.dev/router/advanced/tabs/"
+        },
+        {
+          "id": "m07-l40-tab-bar-active-tint-color",
+          "section": "cot-loi",
+          "name": "tabBarActiveTintColor",
+          "kind": "prop",
+          "pkg": "expo-router",
+          "purpose_vi": "Đặt màu cho icon và nhãn chữ của tab đang được chọn.",
+          "source": "docs:https://docs.expo.dev/router/advanced/tabs/"
+        },
+        {
+          "id": "m07-l40-href-null",
+          "section": "cot-loi",
+          "name": "href",
+          "kind": "prop",
+          "pkg": "expo-router",
+          "purpose_vi": "Đặt href: null trong options của Tabs.Screen để ẩn nút tab nhưng vẫn mở được route.",
+          "source": "docs:https://docs.expo.dev/router/advanced/tabs/"
+        },
+        {
+          "id": "m07-l40-nested-stack-header",
+          "section": "cot-loi",
+          "name": "Lồng Stack trong Tabs và tránh trùng header",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Tắt headerShown: false ở navigator ngoài khi bọc (tabs) trong Stack để tránh hai header.",
+          "source": "docs:https://docs.expo.dev/router/advanced/tabs/"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m07-l40-q01",
+          "item": "m07-l40-tabs",
+          "type": "code-dien-cho-trong",
+          "q": "Điền navigator của expo-router để tạo thanh điều hướng tab ở đáy màn hình.",
+          "code": "// app/(tabs)/_layout.tsx\nexport default function TabLayout() {\n  return <____ screenOptions={{ tabBarActiveTintColor: '#0a7ea4' }} />;\n}",
+          "options": [
+            "Tabs",
+            "Stack",
+            "Drawer",
+            "Slot"
+          ],
+          "answer": 0,
+          "explain_vi": "<Tabs /> tạo thanh Bottom Tabs ở đáy màn hình cho các file trong thư mục. Stack là ngăn xếp trượt, Drawer là ngăn kéo cạnh, còn Slot không có thanh điều hướng."
+        },
+        {
+          "id": "m07-l40-q02",
+          "item": "m07-l40-tabs",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn tạo layout Tabs cho các trang chính mà URL vẫn là / và /profile (không dính /tabs), đặt file layout ở đâu?",
+          "options": [
+            "app/tabs/_layout.tsx",
+            "app/(tabs)/_layout.tsx",
+            "app/[tabs]/_layout.tsx",
+            "app/tabs/bottom-layout.tsx"
+          ],
+          "answer": 1,
+          "explain_vi": "Đặt trong Route Group (tabs) giúp gom các màn tab dùng chung _layout.tsx mà bỏ (tabs) khỏi URL. Thư mục tabs/ thường sẽ thêm /tabs vào URL."
+        },
+        {
+          "id": "m07-l40-q03",
+          "item": "m07-l40-tabs-screen",
+          "type": "code-lam-gi",
+          "q": "Cấu hình dưới đây hiển thị chữ trên thanh header và dưới icon thanh tab ra sao?",
+          "code": "<Tabs.Screen\n  name=\"index\"\n  options={{ title: 'Trang chủ', tabBarLabel: 'Home' }}\n/>",
+          "options": [
+            "Ẩn nhãn chữ dưới icon, chỉ hiện trên header",
+            "Đổi đường dẫn URL của index.tsx thành /home",
+            "Header hiện 'Trang chủ', thanh tab hiện 'Home'",
+            "Hiện cả 'Trang chủ' và 'Home' cạnh nhau trên tab"
+          ],
+          "answer": 2,
+          "explain_vi": "title đặt tiêu đề header, còn tabBarLabel đặt riêng nhãn chữ trên thanh tab. Nếu bỏ tabBarLabel, thanh tab sẽ lấy luôn title."
+        },
+        {
+          "id": "m07-l40-q04",
+          "item": "m07-l40-tabs-screen",
+          "type": "code-dien-cho-trong",
+          "q": "Điền khóa trong options để đổi riêng chữ nhãn dưới icon tab khác với title trên header.",
+          "code": "<Tabs.Screen\n  name=\"profile\"\n  options={{ title: 'Tài khoản của tôi', ____: 'Tôi' }}\n/>",
+          "options": [
+            "tabTitle",
+            "tabBarIcon",
+            "tabBarShowLabel",
+            "tabBarLabel"
+          ],
+          "answer": 3,
+          "explain_vi": "tabBarLabel đặt riêng chữ hiển thị dưới icon tab. tabBarShowLabel chỉ là boolean ẩn/hiện nhãn, còn tabBarIcon dùng để vẽ icon."
+        },
+        {
+          "id": "m07-l40-q05",
+          "item": "m07-l40-tab-bar-icon",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tên tùy chọn trong options để gắn icon cho nút tab Trang chủ.",
+          "code": "<Tabs.Screen\n  name=\"index\"\n  options={{\n    title: 'Trang chủ',\n    ____: ({ color, size }) => <Ionicons name=\"home\" size={size} color={color} />,\n  }}\n/>",
+          "options": [
+            "tabBarIcon",
+            "tabIcon",
+            "tabBarLabel",
+            "tabBarButton"
+          ],
+          "answer": 0,
+          "explain_vi": "tabBarIcon nhận hàm ({ focused, color, size }) trả về icon cho tab. tabBarLabel đổi nhãn chữ, còn tabBarButton thay cả nút bấm."
+        },
+        {
+          "id": "m07-l40-q06",
+          "item": "m07-l40-tab-bar-icon",
+          "type": "code-lam-gi",
+          "q": "Tham số focused trong đoạn code tabBarIcon này dùng để làm gì?",
+          "code": "tabBarIcon: ({ color, size, focused }) => (\n  <Ionicons name={focused ? 'home' : 'home-outline'} size={size} color={color} />\n)",
+          "options": [
+            "Chỉ hiện icon khi tab đang được bấm chọn",
+            "Đổi giữa icon đặc khi chọn và viền rỗng khi chưa",
+            "Tự phóng to kích thước icon gấp đôi khi bấm vào tab",
+            "Khóa màu icon lại, bỏ qua tabBarActiveTintColor"
+          ],
+          "answer": 1,
+          "explain_vi": "focused là boolean cho biết tab có đang chọn hay không, giúp đổi giữa icon 'home' (đặc) và 'home-outline' (viền rỗng) trong khi vẫn nhận color từ Tabs."
+        },
+        {
+          "id": "m07-l40-q07",
+          "item": "m07-l40-tab-bar-badge",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tùy chọn để hiện số thông báo chưa đọc ở góc icon tab và ẩn khi bằng 0.",
+          "code": "<Tabs.Screen\n  name=\"notifications\"\n  options={{\n    title: 'Thông báo',\n    ____: unreadCount > 0 ? unreadCount : undefined,\n  }}\n/>",
+          "options": [
+            "badgeCount",
+            "tabBarStyle",
+            "tabBarBadge",
+            "tabBarBadgeStyle"
+          ],
+          "answer": 2,
+          "explain_vi": "tabBarBadge nhận số hoặc chuỗi để vẽ chấm thông báo trên icon; truyền undefined để ẩn. tabBarBadgeStyle chỉ chỉnh màu sắc và cỡ chữ của badge."
+        },
+        {
+          "id": "m07-l40-q08",
+          "item": "m07-l40-tab-bar-badge",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn hiện số 5 trên góc icon của tab Thông báo, viết tùy chọn nào trong options?",
+          "options": [
+            "tabBarIcon: 5",
+            "badgeCount: 5",
+            "tabBarBadgeStyle: 5",
+            "tabBarBadge: 5"
+          ],
+          "answer": 3,
+          "explain_vi": "tabBarBadge: 5 hiện số 5 ở góc icon tab (truyền undefined khi muốn ẩn). tabBarBadgeStyle chỉ nhận style, còn Tabs.Screen không có badgeCount."
+        },
+        {
+          "id": "m07-l40-q09",
+          "item": "m07-l40-tab-bar-active-tint-color",
+          "type": "code-dien-cho-trong",
+          "q": "Điền thuộc tính trong screenOptions để đổi màu icon và chữ của tab đang được chọn sang xanh #0a7ea4.",
+          "code": "<Tabs\n  screenOptions={{\n    ____: '#0a7ea4',\n    tabBarInactiveTintColor: '#64748b',\n  }}\n/>",
+          "options": [
+            "tabBarActiveTintColor",
+            "headerTintColor",
+            "tabBarActiveBackgroundColor",
+            "tabBarTintColor"
+          ],
+          "answer": 0,
+          "explain_vi": "tabBarActiveTintColor đặt màu icon và nhãn cho tab đang chọn. tabBarActiveBackgroundColor đổi màu nền ô tab, còn headerTintColor đổi màu header."
+        },
+        {
+          "id": "m07-l40-q10",
+          "item": "m07-l40-tab-bar-active-tint-color",
+          "type": "phan-biet",
+          "q": "Khác nhau giữa tabBarActiveTintColor và tabBarInactiveTintColor là gì?",
+          "options": [
+            "Active đổi màu icon, Inactive đổi màu nhãn chữ",
+            "Active cho tab đang chọn, Inactive cho tab chưa",
+            "Active đổi màu nền tab bar, Inactive đổi viền trên",
+            "Active chạy trên iOS, Inactive chạy trên Android"
+          ],
+          "answer": 1,
+          "explain_vi": "Cả hai đều đổi màu icon và nhãn chữ trên mọi nền tảng: Active áp dụng cho tab đang mở, Inactive cho các tab còn lại."
+        },
+        {
+          "id": "m07-l40-q11",
+          "item": "m07-l40-href-null",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tùy chọn để ẩn nút details khỏi thanh tab nhưng vẫn mở được bằng router.push('/details').",
+          "code": "<Tabs>\n  <Tabs.Screen name=\"index\" options={{ title: 'Home' }} />\n  <Tabs.Screen name=\"details\" options={{ ____ }} />\n</Tabs>",
+          "options": [
+            "headerShown: false",
+            "tabBarVisible: false",
+            "href: null",
+            "tabBarShow: false"
+          ],
+          "answer": 2,
+          "explain_vi": "Trong Expo Router, options={{ href: null }} bỏ nút tab khỏi thanh tab mà vẫn cho mở route bình thường. headerShown: false chỉ ẩn thanh header phía trên."
+        },
+        {
+          "id": "m07-l40-q12",
+          "item": "m07-l40-href-null",
+          "type": "phan-biet",
+          "q": "Khác nhau giữa <Tabs.Screen name=\"details\" options={{ href: null }} /> và <Tabs.Protected guard={false}> là gì?",
+          "options": [
+            "Cả hai đều khóa hoàn toàn không cho mở route details",
+            "href: null chỉ dùng trên web, Protected chỉ chạy mobile",
+            "Protected vẫn hiện nút trên thanh tab nhưng bấm không chạy",
+            "href: null chỉ ẩn nút tab; guard={false} chặn vào route"
+          ],
+          "answer": 3,
+          "explain_vi": "href: null chỉ ẩn nút khỏi thanh tab (vẫn vào được bằng router.push), còn Tabs.Protected với guard={false} khóa hẳn quyền vào route."
+        },
+        {
+          "id": "m07-l40-q13",
+          "item": "m07-l40-nested-stack-header",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tùy chọn trong app/_layout.tsx để tránh bị hai thanh header chồng nhau khi bọc (tabs) trong <Stack>.",
+          "code": "// app/_layout.tsx\n<Stack>\n  <Stack.Screen name=\"(tabs)\" options={{ ____ }} />\n</Stack>",
+          "options": [
+            "headerShown: false",
+            "tabBarShown: false",
+            "presentation: 'modal'",
+            "headerBackVisible: false"
+          ],
+          "answer": 0,
+          "explain_vi": "Cả Stack ngoài lẫn Tabs trong đều bật header mặc định, nên cần đặt headerShown: false cho nhánh (tabs) ở Stack gốc để chỉ còn một thanh header."
+        },
+        {
+          "id": "m07-l40-q14",
+          "item": "m07-l40-nested-stack-header",
+          "type": "code-lam-gi",
+          "q": "Nếu viết app/_layout.tsx như sau (quên headerShown: false), màn hình bên trong (tabs) sẽ bị lỗi giao diện nào?",
+          "code": "// app/_layout.tsx\n<Stack>\n  <Stack.Screen name=\"(tabs)\" />\n</Stack>",
+          "options": [
+            "Thanh tab ở đáy màn hình biến mất hẳn",
+            "Xuất hiện hai thanh header chồng nhau",
+            "Các icon trong tabBarIcon không đổi màu được",
+            "Không thể bấm chuyển qua lại giữa các tab con"
+          ],
+          "answer": 1,
+          "explain_vi": "Stack ngoài vẽ một thanh header cho (tabs) và Tabs bên trong lại vẽ thêm một thanh header nữa, gây trùng hai thanh header ở đỉnh màn hình."
+        }
+      ]
+    },
+    {
+      "lesson": 41,
+      "title": "Expo Router - Custom Tab Layout",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Khi thanh tab mặc định không đáp ứng được thiết kế riêng (như thanh tab nổi bo tròn, nút chính nhô cao hoặc đặt thanh điều hướng ở trên/bên cạnh), Expo Router cung cấp hai cách tùy biến: bộ component không style sẵn trong expo-router/ui và prop tabBar trên Tabs chuẩn. Bài này giúp bạn nắm vững từng component và biết chọn cách nào cho phù hợp.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Nhớ thuộc hai cách tự thiết kế thanh tab: bộ headless `expo-router/ui` và prop `tabBar` trên `Tabs` chuẩn:\n\n```tsx\n// Cách 1: Headless hoàn toàn với expo-router/ui (tự style, đặt trên/dưới đều được)\nimport { Tabs, TabSlot, TabList, TabTrigger, TabTriggerSlotProps } from 'expo-router/ui';\nimport { Pressable, Text } from 'react-native';\n\nfunction TabBtn({ isFocused, children, ...props }: TabTriggerSlotProps) {\n  return ( // asChild chuyển tiếp onPress và isFocused xuống nút tự viết\n    <Pressable {...props}>\n      <Text style={{ color: isFocused ? '#2563eb' : '#64748b' }}>{children}</Text>\n    </Pressable>\n  );\n}\n\nexport default function CustomTabLayout() {\n  return (\n    <Tabs style={{ flex: 1 }}>\n      <TabSlot /> {/* Hiển thị màn hình của tab đang chọn (đặt trước TabList → tab ở đáy) */}\n      <TabList style={{ flexDirection: 'row', height: 64 }}>\n        {/* TabTrigger trong TabList bắt buộc có cả name và href */}\n        <TabTrigger name=\"posts\" href=\"/posts\" asChild><TabBtn>Bài viết</TabBtn></TabTrigger>\n        <TabTrigger name=\"products\" href=\"/products\" asChild><TabBtn>Sản phẩm</TabBtn></TabTrigger>\n      </TabList>\n    </Tabs>\n  );\n}\n\n// Cách 2: Giữ Tabs chuẩn (từ expo-router), chỉ thay thanh tab đáy bằng prop tabBar\n// <Tabs tabBar={(props) => <MyTabBar {...props} />} />\n```\n\n- Thứ tự JSX trong `expo-router/ui` quyết định vị trí thanh tab: `TabSlot` trước `TabList` là tab ở đáy; đảo lại là tab ở trên.\n- `TabTrigger` đặt **trong `TabList`** bắt buộc có cả `name` và `href`; đặt ngoài `TabList` chỉ cần `name`.\n- Dùng prop `tabBar` khi muốn giữ sẵn header và `tabBarHideOnKeyboard` của Bottom Tabs; dùng `expo-router/ui` khi muốn tự dựng bố cục từ đầu."
+          },
+          {
+            "id": "s1",
+            "title": "Hai cách làm Custom Tab Layout trong Expo Router",
+            "md": "Expo Router cho phép bạn tùy biến thanh tab theo hai hướng:\n\n1. **Dùng bộ component headless từ `expo-router/ui`**: không có giao diện hay style mặc định nào, bạn toàn quyền dựng bố cục bằng `View`, `Pressable`, `StyleSheet` (hoặc NativeWind) và đặt thanh tab ở bất kỳ vị trí nào (dưới, trên, bên trái).\n2. **Dùng prop `tabBar` của `<Tabs>` chuẩn**: giữ nguyên toàn bộ cơ chế Bottom Tabs của React Navigation (header tích hợp, hiệu ứng, `tabBarHideOnKeyboard`) nhưng thay phần thanh tab phía dưới bằng component tự vẽ."
+          },
+          {
+            "id": "s2",
+            "title": "Bốn component cốt lõi của expo-router/ui",
+            "md": "Mô-đun `expo-router/ui` xuất bốn component không style sẵn ghép với nhau để tạo một Custom Tab Layout hoàn chỉnh:\n\n- `Tabs`: component gốc bọc toàn bộ layout và giữ context điều hướng tab.\n- `TabSlot`: vùng hiển thị nội dung màn hình của tab đang được chọn.\n- `TabList`: khung chứa danh sách các nút tab (bản chất là một `<View>` trống để bạn tự gắn `flexDirection: 'row'`, màu nền, viền, bóng đổ).\n- `TabTrigger`: nút bấm chuyển sang một tab cụ thể.\n\n```tsx\nimport { Tabs, TabSlot, TabList, TabTrigger } from 'expo-router/ui';\nimport { Text } from 'react-native';\n\nexport default function CustomTabLayout() {\n  return (\n    <Tabs style={{ flex: 1 }}>\n      <TabSlot />\n      <TabList style={{ flexDirection: 'row', height: 64 }}>\n        <TabTrigger name=\"posts\" href=\"/posts\">\n          <Text>Bài viết</Text>\n        </TabTrigger>\n        <TabTrigger name=\"products\" href=\"/products\">\n          <Text>Sản phẩm</Text>\n        </TabTrigger>\n      </TabList>\n    </Tabs>\n  );\n}\n```\n\nVị trí hiển thị thanh tab phụ thuộc hoàn toàn vào thứ tự JSX: đặt `TabSlot` trước `TabList` thì thanh tab ở dưới; đặt `TabList` trước `TabSlot` thì thanh tab nằm ở trên."
+          },
+          {
+            "id": "s3",
+            "title": "Quy tắc của TabTrigger: name, href và resetOnFocus",
+            "md": "Component `TabTrigger` có hai cách dùng tùy theo vị trí đặt:\n\n- **Nằm bên trong `TabList`**: bắt buộc có cả `name` lẫn `href`. Chính các thẻ `TabTrigger` đặt trong `TabList` định nghĩa những route nào thuộc bộ custom tabs đó.\n- **Nằm bên ngoài `TabList`** (ví dụ một nút phụ trên màn hình muốn chuyển sang tab khác): chỉ cần truyền `name` khớp với tab đã khai báo, không bắt buộc `href`.\n\nNgoài ra, `TabTrigger` hỗ trợ prop `resetOnFocus` (kiểu boolean): khi bật `resetOnFocus`, mỗi lần người dùng chọn tab này thì route bên trong tab sẽ được reset về trạng thái gốc thay vì giữ lịch sử màn con cũ."
+          },
+          {
+            "id": "s4",
+            "title": "Tự vẽ nút tab với asChild và trạng thái isFocused",
+            "md": "Mặc định `TabTrigger` tự render một `Pressable`. Khi muốn tách nút tab thành component riêng để đổi màu icon/chữ lúc đang chọn, truyền prop `asChild` lên `TabTrigger`.\n\nKhi có `asChild`, `TabTrigger` không bọc thêm `Pressable` thừa mà chuyển tiếp trực tiếp `onPress`, `onLongPress` và cờ `isFocused` (kiểu `TabTriggerSlotProps`) xuống component con đầu tiên:\n\n```tsx\nfunction CustomTabBtn({ isFocused, children, ...props }: TabTriggerSlotProps) {\n  return (\n    <Pressable {...props}>\n      <Text style={{ color: isFocused ? '#2563eb' : '#64748b' }}>\n        {children}\n      </Text>\n    </Pressable>\n  );\n}\n\n<TabTrigger name=\"posts\" href=\"/posts\" asChild>\n  <CustomTabBtn>Bài viết</CustomTabBtn>\n</TabTrigger>\n```\n\nNgoài `isFocused`, bạn cũng có thể dùng `useSegments()` hoặc `usePathname()` trong layout để biết đường dẫn hiện tại đang ở tab nào."
+          },
+          {
+            "id": "s5",
+            "title": "Tùy biến thanh tab bằng prop tabBar trên Tabs chuẩn",
+            "md": "Nếu bạn đang dùng `<Tabs>` chuẩn từ `expo-router` (hoặc `expo-router/js-tabs`) và chỉ muốn vẽ lại thanh tab phía dưới, truyền một hàm vào prop `tabBar`:\n\n```tsx\n<Tabs tabBar={(props) => <MyTabBar {...props} />}>\n  <Tabs.Screen name=\"index\" options={{ title: 'Home' }} />\n  <Tabs.Screen name=\"profile\" options={{ title: 'Tôi' }} />\n</Tabs>\n```\n\nComponent `MyTabBar` nhận `BottomTabBarProps` gồm bốn thuộc tính chính: `state` (chứa `routes` và chỉ số `index` đang chọn), `descriptors` (chứa `options` của từng màn hình), `navigation` (gọi `navigate` hoặc `emit`), và `insets` (vùng an toàn ở đáy máy)."
+          },
+          {
+            "id": "s6",
+            "title": "Chọn expo-router/ui hay prop tabBar",
+            "md": "- **Chọn `expo-router/ui`** khi bạn muốn xây thanh tab hoàn toàn từ con số 0 (headless), đặt linh hoạt ở đỉnh, đáy hoặc thanh bên (sidebar trên web/tablet), hoặc phối hợp tự nhiên với Tailwind/NativeWind mà không bị ràng buộc style mặc định.\n- **Chọn prop `tabBar` trên `<Tabs>` chuẩn** khi bạn vẫn muốn giữ nguyên header tích hợp sẵn của Bottom Tabs, hiệu ứng chuyển cảnh giữa các tab hay các tùy chọn như `tabBarHideOnKeyboard`, và chỉ thay đổi phần vẽ giao diện thanh tab ở đáy."
+          }
+        ],
+        "recap_vi": [
+          "expo-router/ui gồm 4 component không style sẵn: Tabs, TabSlot, TabList và TabTrigger.",
+          "TabSlot vẽ màn hình tab đang chọn; TabList bọc các nút tab để tự style Flexbox.",
+          "Thứ tự JSX quyết định vị trí: TabSlot trước TabList đặt thanh tab ở đáy; TabList trước đặt ở trên.",
+          "TabTrigger nằm trong TabList bắt buộc có cả name và href; ngoài TabList chỉ cần name.",
+          "Thêm asChild cho TabTrigger để nhận onPress và cờ isFocused trong nút tab tự viết.",
+          "Nếu dùng Tabs chuẩn và chỉ muốn vẽ lại thanh tab ở đáy, truyền component vào prop tabBar."
+        ],
+        "sources": [
+          "https://docs.expo.dev/router/advanced/custom-tabs/",
+          "https://docs.expo.dev/router/advanced/tabs/",
+          "E:\\ReactNative\\Project-01\\src\\app\\(custom-layout)\\_layout.tsx"
+        ]
+      },
+      "items": [
+        {
+          "id": "m07-l41-ui-tabs",
+          "section": "cot-loi",
+          "name": "Tabs",
+          "kind": "component",
+          "pkg": "expo-router",
+          "purpose_vi": "Component gốc không style sẵn từ expo-router/ui để bọc custom tab layout.",
+          "source": "docs:https://docs.expo.dev/router/advanced/custom-tabs/"
+        },
+        {
+          "id": "m07-l41-tab-slot",
+          "section": "cot-loi",
+          "name": "TabSlot",
+          "kind": "component",
+          "pkg": "expo-router",
+          "purpose_vi": "Hiển thị nội dung màn hình của tab đang được chọn trong expo-router/ui.",
+          "source": "docs:https://docs.expo.dev/router/advanced/custom-tabs/"
+        },
+        {
+          "id": "m07-l41-tab-list",
+          "section": "cot-loi",
+          "name": "TabList",
+          "kind": "component",
+          "pkg": "expo-router",
+          "purpose_vi": "Khung bọc các TabTrigger trong expo-router/ui để tự style thanh tab.",
+          "source": "docs:https://docs.expo.dev/router/advanced/custom-tabs/"
+        },
+        {
+          "id": "m07-l41-tab-trigger",
+          "section": "cot-loi",
+          "name": "TabTrigger",
+          "kind": "component",
+          "pkg": "expo-router",
+          "purpose_vi": "Nút bấm chuyển tab; đặt trong TabList bắt buộc có cả name và href.",
+          "source": "docs:https://docs.expo.dev/router/advanced/custom-tabs/"
+        },
+        {
+          "id": "m07-l41-as-child-focused",
+          "section": "cot-loi",
+          "name": "isFocused",
+          "kind": "prop",
+          "pkg": "expo-router",
+          "purpose_vi": "Cờ boolean truyền xuống nút con qua asChild cho biết tab có đang chọn hay không.",
+          "source": "docs:https://docs.expo.dev/router/advanced/custom-tabs/"
+        },
+        {
+          "id": "m07-l41-tab-bar-prop",
+          "section": "cot-loi",
+          "name": "tabBar",
+          "kind": "prop",
+          "pkg": "expo-router",
+          "purpose_vi": "Prop trên Tabs chuẩn nhận hàm vẽ lại thanh tab ở đáy nhưng vẫn giữ tính năng sẵn có.",
+          "source": "docs:https://docs.expo.dev/router/advanced/tabs/"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m07-l41-q01",
+          "item": "m07-l41-ui-tabs",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn nhập bộ component headless (Tabs, TabSlot, TabList, TabTrigger) để tự dựng Custom Tab từ đầu, nhập từ đâu?",
+          "options": [
+            "expo-router/ui",
+            "expo-router",
+            "expo-router/drawer",
+            "expo-router/js-tabs"
+          ],
+          "answer": 0,
+          "explain_vi": "Bộ component headless không style sẵn nằm ở expo-router/ui. Còn expo-router/js-tabs là Bottom Tabs có sẵn giao diện mặc định."
+        },
+        {
+          "id": "m07-l41-q02",
+          "item": "m07-l41-ui-tabs",
+          "type": "code-lam-gi",
+          "q": "Bộ component nhập từ expo-router/ui dưới đây có đặc điểm gì về giao diện mặc định?",
+          "code": "import { Tabs, TabSlot, TabList, TabTrigger } from 'expo-router/ui';",
+          "options": [
+            "Tự tạo thanh tab theo chuẩn Material 3 sẵn",
+            "Không style sẵn (headless), tự dựng giao diện",
+            "Tự vẽ thêm thanh header và nút Back ở đỉnh màn",
+            "Chỉ hiển thị trên Web, tự ẩn trên Android và iOS"
+          ],
+          "answer": 1,
+          "explain_vi": "expo-router/ui là bộ component headless chạy cả mobile lẫn web, không kèm style hay header mặc định để bạn tự thiết kế thanh tab."
+        },
+        {
+          "id": "m07-l41-q03",
+          "item": "m07-l41-tab-slot",
+          "type": "code-dien-cho-trong",
+          "q": "Điền component của expo-router/ui để hiển thị nội dung màn hình của tab đang được chọn.",
+          "code": "// dùng expo-router/ui\nexport default function CustomTabs() {\n  return (\n    <Tabs style={{ flex: 1 }}>\n      <____ />\n      <TabList style={styles.bar}>\n        <TabTrigger name=\"home\" href=\"/\"><Text>Home</Text></TabTrigger>\n      </TabList>\n    </Tabs>\n  );\n}",
+          "options": [
+            "Stack",
+            "TabList",
+            "TabSlot",
+            "TabTrigger"
+          ],
+          "answer": 2,
+          "explain_vi": "TabSlot hiển thị nội dung màn hình của tab đang chọn bên trong <Tabs> của expo-router/ui. TabList bọc các nút tab."
+        },
+        {
+          "id": "m07-l41-q04",
+          "item": "m07-l41-tab-slot",
+          "type": "code-lam-gi",
+          "q": "Đặt <TabList> trước <TabSlot /> như đoạn code sau tạo ra bố cục thế nào?",
+          "code": "<Tabs style={{ flex: 1 }}>\n  <TabList style={styles.bar}>\n    <TabTrigger name=\"posts\" href=\"/posts\"><Text>Posts</Text></TabTrigger>\n  </TabList>\n  <TabSlot />\n</Tabs>",
+          "options": [
+            "Thanh tab nằm ở đáy màn hình như mặc định",
+            "Báo lỗi vì TabList bắt buộc viết sau TabSlot",
+            "Ẩn hẳn thanh tab, chỉ hiện màn hình bài viết",
+            "Thanh tab nằm trên, nội dung màn nằm dưới"
+          ],
+          "answer": 3,
+          "explain_vi": "expo-router/ui bố trí theo Flexbox thông thường: đặt TabList trước TabSlot thì thanh tab nằm ở trên, còn TabSlot trước thì thanh tab ở dưới."
+        },
+        {
+          "id": "m07-l41-q05",
+          "item": "m07-l41-tab-list",
+          "type": "cong-dung-ra-ten",
+          "q": "Trong expo-router/ui, muốn xếp các <TabTrigger> thành hàng ngang có màu nền và viền, bọc chúng trong component nào?",
+          "options": [
+            "TabList",
+            "Stack",
+            "TabSlot",
+            "TabTrigger"
+          ],
+          "answer": 0,
+          "explain_vi": "TabList là khung bọc danh sách các TabTrigger để gắn flexDirection: 'row', chiều cao và màu nền. TabSlot là vùng nội dung màn hình."
+        },
+        {
+          "id": "m07-l41-q06",
+          "item": "m07-l41-tab-list",
+          "type": "code-lam-gi",
+          "q": "Thẻ <TabList> trong đoạn code này đóng vai trò gì?",
+          "code": "<Tabs style={{ flex: 1 }}>\n  <TabSlot />\n  <TabList style={{ flexDirection: 'row', height: 64 }}>\n    <TabTrigger name=\"posts\" href=\"/posts\"><Text>Posts</Text></TabTrigger>\n  </TabList>\n</Tabs>",
+          "options": [
+            "Vẽ nội dung trang bài viết đang được chọn",
+            "Khung chứa và đăng ký các nút tab hàng ngang",
+            "Tạo danh sách cuộn dọc dài giống như FlatList",
+            "Tự tạo thanh header có tiêu đề ở đỉnh màn hình"
+          ],
+          "answer": 1,
+          "explain_vi": "TabList đóng vai trò khung chứa các TabTrigger để style thanh tab (hàng ngang, chiều cao) và khai báo danh sách tab của layout."
+        },
+        {
+          "id": "m07-l41-q07",
+          "item": "m07-l41-tab-trigger",
+          "type": "code-dien-cho-trong",
+          "q": "Điền prop bắt buộc cùng với name khi đặt <TabTrigger> bên trong <TabList>.",
+          "code": "<TabList style={styles.bar}>\n  <TabTrigger name=\"products\" ____=\"/products\">\n    <Text>Sản phẩm</Text>\n  </TabTrigger>\n</TabList>",
+          "options": [
+            "src",
+            "route",
+            "href",
+            "target"
+          ],
+          "answer": 2,
+          "explain_vi": "Khi nằm trong TabList, TabTrigger bắt buộc có cả name lẫn href để định nghĩa route của tab. Nếu đặt ngoài TabList thì chỉ cần name."
+        },
+        {
+          "id": "m07-l41-q08",
+          "item": "m07-l41-tab-trigger",
+          "type": "phan-biet",
+          "q": "Đặt <TabTrigger> bên trong <TabList> khác gì với đặt bên ngoài <TabList>?",
+          "options": [
+            "Ngoài TabList thì nút không thể chuyển tab",
+            "Trong TabList không cần prop name, chỉ cần đường dẫn",
+            "Ngoài TabList bắt buộc có cả href và screenOptions",
+            "Trong TabList cần cả href; ngoài chỉ cần name"
+          ],
+          "answer": 3,
+          "explain_vi": "TabTrigger trong TabList định nghĩa tab nên cần cả name và href. Ngoài TabList, nó chỉ tham chiếu lại tab đã khai báo qua name."
+        },
+        {
+          "id": "m07-l41-q09",
+          "item": "m07-l41-as-child-focused",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tên prop nhận từ <TabTrigger asChild> cho biết tab có đang được chọn hay không.",
+          "code": "function TabBtn(props: TabTriggerSlotProps) {\n  return (\n    <Pressable onPress={props.onPress}>\n      <Text style={{ color: props.____ ? '#2563eb' : '#64748b' }}>\n        Bài viết\n      </Text>\n    </Pressable>\n  );\n}",
+          "options": [
+            "isFocused",
+            "active",
+            "isSelected",
+            "currentTab"
+          ],
+          "answer": 0,
+          "explain_vi": "TabTrigger với asChild truyền cờ boolean isFocused (và onPress) xuống nút con để đổi màu chữ/icon khi tab đang chọn."
+        },
+        {
+          "id": "m07-l41-q10",
+          "item": "m07-l41-as-child-focused",
+          "type": "code-lam-gi",
+          "q": "Đoạn code dưới đây dùng prop asChild và isFocused để tạo hiệu ứng gì?",
+          "code": "<TabTrigger name=\"posts\" href=\"/posts\" asChild>\n  <TabBtn>Bài viết</TabBtn>\n</TabTrigger>\n// Trong TabBtn: color: isFocused ? '#2563eb' : '#64748b'",
+          "options": [
+            "Ẩn nút Bài viết mỗi khi tab khác đang được mở",
+            "Đổi màu chữ xanh khi chọn, xám khi chưa chọn",
+            "Mở trang /posts trong trình duyệt web ngoài app",
+            "Khóa nút không cho bấm lại khi đang ở trang này"
+          ],
+          "answer": 1,
+          "explain_vi": "asChild chuyển tiếp onPress và isFocused xuống TabBtn giúp tô xanh #2563eb lúc tab đang chọn và xám #64748b lúc chưa chọn."
+        },
+        {
+          "id": "m07-l41-q11",
+          "item": "m07-l41-tab-bar-prop",
+          "type": "code-dien-cho-trong",
+          "q": "Điền prop trên <Tabs> chuẩn để thay thanh tab mặc định ở đáy bằng component MyTabBar tự viết.",
+          "code": "<Tabs ____={(props) => <MyTabBar {...props} />}>\n  <Tabs.Screen name=\"index\" options={{ title: 'Home' }} />\n</Tabs>",
+          "options": [
+            "tabList",
+            "tabBarStyle",
+            "tabBar",
+            "tabBarButton"
+          ],
+          "answer": 2,
+          "explain_vi": "Prop tabBar nhận hàm render thanh tab tùy chỉnh thay cho thanh mặc định nhưng vẫn giữ các tính năng của Bottom Tabs. tabBarStyle chỉ đổi style thanh cũ."
+        },
+        {
+          "id": "m07-l41-q12",
+          "item": "m07-l41-tab-bar-prop",
+          "type": "code-lam-gi",
+          "q": "Đoạn code dưới đây thay đổi điều gì ở Tabs Navigator?",
+          "code": "<Tabs tabBar={(props) => <MyTabBar {...props} />}>\n  <Tabs.Screen name=\"index\" options={{ title: 'Home' }} />\n  <Tabs.Screen name=\"profile\" options={{ title: 'Tôi' }} />\n</Tabs>",
+          "options": [
+            "Hiện đồng thời hai thanh tab ở đáy",
+            "Thay nội dung màn Home bằng MyTabBar",
+            "Đưa thanh header trên cùng xuống đáy màn hình",
+            "Thay thanh tab mặc định bằng MyTabBar"
+          ],
+          "answer": 3,
+          "explain_vi": "Prop tabBar thay thanh tab mặc định ở đáy bằng MyTabBar và truyền state, descriptors, navigation, insets xuống để tự vẽ."
+        }
+      ]
+    },
+    {
+      "lesson": 42,
+      "title": "Expo Router - Drawer và Custom Drawer",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Drawer Navigator tạo ngăn kéo menu trượt từ cạnh màn hình, rất phổ biến cho khu vực quản lý tài khoản hoặc ứng dụng có nhiều mục điều hướng. Bài này hướng dẫn thiết lập Drawer với GestureHandlerRootView trong Expo Router SDK 57, cấu hình từng mục trong ngăn kéo và xây dựng Custom Drawer với DrawerContentScrollView, DrawerItemList và DrawerItem.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Nhớ thuộc cách khai báo `Drawer` cùng `GestureHandlerRootView` và bộ 3 component dựng Custom Drawer từ `expo-router/drawer` (SDK 57):\n\n```tsx\n// app/private/_layout.tsx: bọc GestureHandlerRootView + khai báo Drawer\nimport { GestureHandlerRootView } from 'react-native-gesture-handler';\nimport {\n  Drawer, DrawerContentScrollView, DrawerItemList, DrawerItem, DrawerContentComponentProps,\n} from 'expo-router/drawer';\nimport { useRouter } from 'expo-router';\nimport { Text } from 'react-native';\n\nfunction CustomDrawer(props: DrawerContentComponentProps) {\n  const router = useRouter();\n  return (\n    <DrawerContentScrollView {...props}> {/* Khung cuộn dọc xử lý sẵn safe area */}\n      <Text style={{ padding: 16 }}>Xin chào!</Text>\n      <DrawerItemList {...props} />       {/* Tự vẽ toàn bộ các Drawer.Screen */}\n      {/* Thêm nút hành động riêng (không cần file màn hình) */}\n      <DrawerItem label=\"Đăng xuất\" onPress={() => router.replace('/login')} />\n    </DrawerContentScrollView>\n  );\n}\n\nexport default function PrivateLayout() {\n  return (\n    <GestureHandlerRootView style={{ flex: 1 }}> {/* Bắt buộc để vuốt mở Drawer ổn định */}\n      <Drawer drawerContent={(props) => <CustomDrawer {...props} />}>\n        <Drawer.Screen name=\"account/index\" options={{ title: 'Tài khoản', drawerLabel: 'Hồ sơ' }} />\n      </Drawer>\n    </GestureHandlerRootView>\n  );\n}\n```\n\n- Ở Expo Router SDK 57, cả `Drawer` lẫn `DrawerContentScrollView`, `DrawerItemList`, `DrawerItem` đều nhập trực tiếp từ `expo-router/drawer`.\n- Muốn ẩn một màn hình khỏi ngăn kéo mà vẫn mở được bằng code, đặt `drawerItemStyle: { display: 'none' }` trong `options` của `Drawer.Screen`.\n- Trong `CustomDrawer`, nhớ giữ `<DrawerItemList {...props} />` nếu không muốn mất danh sách route tự động của `Drawer`."
+          },
+          {
+            "id": "s1",
+            "title": "Thiết lập GestureHandlerRootView và Drawer trong _layout.tsx",
+            "md": "Drawer sử dụng cử chỉ vuốt từ cạnh màn hình nên bạn cần bọc gốc điều hướng bằng `GestureHandlerRootView` (nhập từ `react-native-gesture-handler`) với `style={{ flex: 1 }}`, và dùng component `Drawer` nhập từ `expo-router/drawer` trong file `_layout.tsx`.\n\n```tsx\nimport { GestureHandlerRootView } from 'react-native-gesture-handler';\nimport { Drawer } from 'expo-router/drawer';\n\nexport default function PrivateLayout() {\n  return (\n    <GestureHandlerRootView style={{ flex: 1 }}>\n      <Drawer />\n    </GestureHandlerRootView>\n  );\n}\n```\n\nMỗi file hoặc thư mục con trực tiếp nằm cùng cấp với `_layout.tsx` sẽ tự động trở thành một mục trong ngăn kéo menu. Ở Expo Router SDK 57, đường dẫn `expo-router/drawer` tích hợp sẵn các thành phần của Drawer (gồm cả `DrawerContentScrollView`, `DrawerItemList`, `DrawerItem` và kiểu `DrawerContentComponentProps`)."
+          },
+          {
+            "id": "s2",
+            "title": "Cấu hình mục điều hướng với Drawer.Screen, drawerLabel và drawerIcon",
+            "md": "Dùng `Drawer.Screen` để đặt tiêu đề header, nhãn hiển thị trong ngăn kéo và icon cho từng màn hình:\n\n- `title`: tiêu đề trên thanh header (đồng thời làm nhãn mặc định trong drawer nếu không đặt `drawerLabel`).\n- `drawerLabel`: chuỗi hoặc hàm tùy biến riêng chữ hiển thị bên trong ngăn kéo.\n- `drawerIcon`: hàm nhận `{ color, size, focused }` trả về phần tử icon.\n\n```tsx\n<Drawer.Screen\n  name=\"account/index\"\n  options={{\n    title: 'Tài khoản',\n    drawerLabel: 'Hồ sơ của tôi',\n    drawerIcon: ({ color, size }) => (\n      <AntDesign name=\"user\" size={size} color={color} />\n    ),\n  }}\n/>\n```\n\nNếu có một route nằm cùng thư mục nhưng không muốn hiện thành mục bấm trong ngăn kéo (ví dụ màn chi tiết phụ), bạn ẩn nó bằng `drawerItemStyle: { display: 'none' }` trong `options`."
+          },
+          {
+            "id": "s3",
+            "title": "Tùy chỉnh vị trí và hiệu ứng trượt với drawerPosition và drawerType",
+            "md": "Trong `screenOptions` của `<Drawer>`, hai tùy chọn điều khiển hành vi trượt đáng nhớ nhất là:\n\n- `drawerPosition`: `'left'` (mặc định) hoặc `'right'` để chọn ngăn kéo trượt ra từ cạnh trái hay cạnh phải.\n- `drawerType`: kiểu hiển thị và chuyển động của ngăn kéo:\n  - `'front'`: ngăn kéo trượt phủ đè lên trên màn hình kèm lớp nền mờ (mặc định trên Android).\n  - `'slide'`: cả ngăn kéo lẫn màn hình nội dung trượt sang cùng lúc (mặc định trên iOS).\n  - `'back'`: màn hình trượt đi để lộ ngăn kéo phía sau.\n  - `'permanent'`: ngăn kéo luôn hiển thị cố định như một thanh sidebar (phù hợp máy tính bảng hoặc web).\n- Ngoài ra còn có `drawerActiveTintColor`, `drawerInactiveTintColor`, `drawerStyle` để chỉnh màu và chiều rộng ngăn kéo."
+          },
+          {
+            "id": "s4",
+            "title": "Tùy biến ngăn kéo bằng prop drawerContent",
+            "md": "Ngăn kéo mặc định chỉ liệt kê danh sách các màn hình. Khi muốn chèn thêm phần đầu hiển thị ảnh đại diện, tên người dùng, đường kẻ ngăn cách hoặc nút hành động ở cuối (như Đăng xuất), truyền một hàm render vào prop `drawerContent` của `<Drawer>`:\n\n```tsx\n<Drawer\n  drawerContent={(props) => <CustomDrawer {...props} />}\n  screenOptions={{ headerShown: true }}\n>\n  <Drawer.Screen name=\"account/index\" options={{ title: 'Tài khoản' }} />\n</Drawer>\n```\n\nComponent `CustomDrawer` nhận tham số `props` có kiểu `DrawerContentComponentProps` (nhập từ `expo-router/drawer`), gồm `state`, `navigation` và `descriptors` để chuyển tiếp cho các thành phần con bên trong."
+          },
+          {
+            "id": "s5",
+            "title": "Xây dựng Custom Drawer với DrawerContentScrollView, DrawerItemList và DrawerItem",
+            "md": "Bộ ba component nhập từ `expo-router/drawer` giúp dựng Custom Drawer sạch sẽ mà không mất danh sách route tự động:\n\n- `DrawerContentScrollView`: khung cuộn dọc đã tính sẵn vùng an toàn (safe area), bọc toàn bộ nội dung bên trong Custom Drawer.\n- `DrawerItemList`: nhận `{...props}` để render tự động toàn bộ các mục tương ứng với các `<Drawer.Screen>` đã khai báo.\n- `DrawerItem`: vẽ thêm một mục bấm độc lập theo ý bạn (không cần gắn với một file màn hình riêng), dùng cho hành động như Đăng xuất, Về trang chủ hoặc mở liên kết trợ giúp.\n\n```tsx\nimport {\n  DrawerContentScrollView,\n  DrawerItemList,\n  DrawerItem,\n  DrawerContentComponentProps,\n} from 'expo-router/drawer';\nimport { useRouter } from 'expo-router';\n\nexport default function CustomDrawer(props: DrawerContentComponentProps) {\n  const router = useRouter();\n  return (\n    <DrawerContentScrollView {...props}>\n      <View style={styles.header}><Text>Menu Quản Lý</Text></View>\n      <DrawerItemList {...props} />\n      <DrawerItem label=\"Đăng xuất\" onPress={() => router.replace('/login')} />\n    </DrawerContentScrollView>\n  );\n}\n```"
+          }
+        ],
+        "recap_vi": [
+          "Bọc Drawer bằng GestureHandlerRootView có style={{ flex: 1 }} để cử chỉ vuốt hoạt động ổn định.",
+          "Nhập Drawer, DrawerContentScrollView, DrawerItemList và DrawerItem trực tiếp từ expo-router/drawer.",
+          "Drawer.Screen tùy chỉnh title, drawerLabel, drawerIcon; ẩn mục bằng drawerItemStyle: { display: 'none' }.",
+          "Prop drawerContent trên Drawer nhận hàm (props) => <CustomDrawer {...props} />.",
+          "DrawerContentScrollView tạo vùng cuộn an toàn; DrawerItemList vẽ tự động các route của Drawer.",
+          "DrawerItem thêm nút hành động độc lập (như Đăng xuất) với callback onPress riêng."
+        ],
+        "sources": [
+          "https://docs.expo.dev/router/advanced/drawer/",
+          "https://reactnavigation.org/docs/drawer-navigator/",
+          "E:\\ReactNative\\Project-01\\src\\app\\private\\_layout.tsx",
+          "E:\\ReactNative\\Project-01\\src\\app\\@components\\CustomDrawer.tsx"
+        ]
+      },
+      "items": [
+        {
+          "id": "m07-l42-gesture-handler-root-view",
+          "section": "cot-loi",
+          "name": "GestureHandlerRootView",
+          "kind": "component",
+          "pkg": "react-native-gesture-handler",
+          "purpose_vi": "Component bọc ngoài cùng với flex: 1 để cử chỉ vuốt mở/đóng Drawer chạy ổn định.",
+          "source": "docs:https://docs.expo.dev/router/advanced/drawer/"
+        },
+        {
+          "id": "m07-l42-drawer",
+          "section": "cot-loi",
+          "name": "Drawer",
+          "kind": "component",
+          "pkg": "expo-router",
+          "purpose_vi": "Navigator tạo ngăn kéo trượt từ cạnh màn hình, nhập từ expo-router/drawer.",
+          "source": "docs:https://docs.expo.dev/router/advanced/drawer/"
+        },
+        {
+          "id": "m07-l42-drawer-screen",
+          "section": "cot-loi",
+          "name": "Drawer.Screen",
+          "kind": "component",
+          "pkg": "expo-router",
+          "purpose_vi": "Cấu hình title, drawerLabel, drawerIcon hoặc ẩn mục cho từng màn trong Drawer.",
+          "source": "docs:https://docs.expo.dev/router/advanced/drawer/"
+        },
+        {
+          "id": "m07-l42-drawer-content",
+          "section": "cot-loi",
+          "name": "drawerContent",
+          "kind": "prop",
+          "pkg": "expo-router",
+          "purpose_vi": "Prop trên Drawer nhận hàm trả về component giao diện ngăn kéo tùy chỉnh.",
+          "source": "docs:https://docs.expo.dev/router/advanced/drawer/"
+        },
+        {
+          "id": "m07-l42-drawer-content-scroll-view",
+          "section": "cot-loi",
+          "name": "DrawerContentScrollView",
+          "kind": "component",
+          "pkg": "expo-router",
+          "purpose_vi": "Khung cuộn dọc có sẵn safe area dùng để bọc nội dung Custom Drawer.",
+          "source": "docs:https://reactnavigation.org/docs/drawer-navigator/"
+        },
+        {
+          "id": "m07-l42-drawer-item-list",
+          "section": "cot-loi",
+          "name": "DrawerItemList",
+          "kind": "component",
+          "pkg": "expo-router",
+          "purpose_vi": "Render tự động toàn bộ danh sách route của Drawer bên trong Custom Drawer.",
+          "source": "docs:https://reactnavigation.org/docs/drawer-navigator/"
+        },
+        {
+          "id": "m07-l42-drawer-item",
+          "section": "cot-loi",
+          "name": "DrawerItem",
+          "kind": "component",
+          "pkg": "expo-router",
+          "purpose_vi": "Thêm một nút hành động lẻ trong Custom Drawer (như Đăng xuất) với onPress riêng.",
+          "source": "docs:https://reactnavigation.org/docs/drawer-navigator/"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m07-l42-q01",
+          "item": "m07-l42-gesture-handler-root-view",
+          "type": "cong-dung-ra-ten",
+          "q": "Khi dùng <Drawer /> trong Expo Router, cần bọc ngoài cùng bằng component nào (với style={{ flex: 1 }}) để cử chỉ vuốt hoạt động ổn định?",
+          "options": [
+            "GestureHandlerRootView",
+            "SafeAreaProvider",
+            "DrawerContentScrollView",
+            "KeyboardAvoidingView"
+          ],
+          "answer": 0,
+          "explain_vi": "GestureHandlerRootView (từ react-native-gesture-handler) kích hoạt hệ thống cử chỉ vuốt cho Drawer. DrawerContentScrollView dùng bên trong drawerContent."
+        },
+        {
+          "id": "m07-l42-q02",
+          "item": "m07-l42-gesture-handler-root-view",
+          "type": "code-lam-gi",
+          "q": "Trong đoạn code thiết lập Drawer dưới đây, thẻ <GestureHandlerRootView style={{ flex: 1 }}> dùng để làm gì?",
+          "code": "export default function PrivateLayout() {\n  return (\n    <GestureHandlerRootView style={{ flex: 1 }}>\n      <Drawer />\n    </GestureHandlerRootView>\n  );\n}",
+          "options": [
+            "Tự tạo nút ba gạch trên thanh header",
+            "Giúp cử chỉ vuốt mở/đóng Drawer chạy ổn định",
+            "Tự thêm thanh cuộn dọc cho mọi màn con trong Drawer",
+            "Bắt buộc để Expo Router tìm thấy file trong thư mục"
+          ],
+          "answer": 1,
+          "explain_vi": "Drawer dùng cử chỉ kéo từ cạnh màn hình của react-native-gesture-handler, nên cần GestureHandlerRootView với flex: 1 bọc bên ngoài."
+        },
+        {
+          "id": "m07-l42-q03",
+          "item": "m07-l42-drawer",
+          "type": "cong-dung-ra-ten",
+          "q": "Trong Expo Router SDK 57, component Drawer (và DrawerItemList, DrawerItem) được nhập từ đường dẫn nào?",
+          "options": [
+            "expo-router",
+            "expo-router/ui",
+            "expo-router/drawer",
+            "expo-router/navigation"
+          ],
+          "answer": 2,
+          "explain_vi": "Trong SDK 57, expo-router/drawer xuất sẵn Drawer, DrawerContentScrollView, DrawerItemList, DrawerItem và DrawerContentComponentProps."
+        },
+        {
+          "id": "m07-l42-q04",
+          "item": "m07-l42-drawer",
+          "type": "code-dien-cho-trong",
+          "q": "Điền navigator để biến các file trong app/private/ thành các mục trong ngăn kéo trượt từ cạnh màn hình.",
+          "code": "// app/private/_layout.tsx\nexport default function PrivateLayout() {\n  return (\n    <GestureHandlerRootView style={{ flex: 1 }}>\n      <____ />\n    </GestureHandlerRootView>\n  );\n}",
+          "options": [
+            "Tabs",
+            "Stack",
+            "DrawerBar",
+            "Drawer"
+          ],
+          "answer": 3,
+          "explain_vi": "<Drawer /> tạo ngăn kéo trượt từ cạnh màn hình cho các route cùng thư mục. Tabs tạo thanh tab đáy, còn Stack tạo ngăn xếp trượt."
+        },
+        {
+          "id": "m07-l42-q05",
+          "item": "m07-l42-drawer-screen",
+          "type": "code-lam-gi",
+          "q": "Cấu hình Drawer.Screen dưới đây hiển thị chữ trên thanh header và bên trong ngăn kéo thế nào?",
+          "code": "<Drawer>\n  <Drawer.Screen\n    name=\"account/index\"\n    options={{ title: 'Tài khoản', drawerLabel: 'Hồ sơ' }}\n  />\n</Drawer>",
+          "options": [
+            "Header hiện 'Tài khoản', ngăn kéo hiện 'Hồ sơ'",
+            "Ẩn mục account khỏi ngăn kéo trượt cạnh",
+            "Đổi URL của file account/index.tsx thành /ho-so",
+            "Tạo hai mục 'Tài khoản' và 'Hồ sơ' trong ngăn kéo"
+          ],
+          "answer": 0,
+          "explain_vi": "title đặt chữ trên thanh header, còn drawerLabel đặt riêng nhãn hiển thị bên trong ngăn kéo menu."
+        },
+        {
+          "id": "m07-l42-q06",
+          "item": "m07-l42-drawer-screen",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tùy chọn trong options của Drawer.Screen để ẩn một route phụ khỏi ngăn kéo nhưng vẫn mở được bằng code.",
+          "code": "<Drawer.Screen\n  name=\"detail\"\n  options={{ ____ }}\n/>",
+          "options": [
+            "drawerHideOnOpen: true",
+            "drawerItemStyle: { display: 'none' }",
+            "drawerContentStyle: { display: 'none' }",
+            "drawerLabelStyle: { opacity: 0 }"
+          ],
+          "answer": 1,
+          "explain_vi": "drawerItemStyle: { display: 'none' } ẩn đúng dòng đó khỏi danh sách ngăn kéo trong khi route vẫn truy cập được bằng router.push. drawerContentStyle tác động cả ngăn kéo."
+        },
+        {
+          "id": "m07-l42-q07",
+          "item": "m07-l42-drawer-content",
+          "type": "code-dien-cho-trong",
+          "q": "Điền prop của <Drawer> để gắn giao diện ngăn kéo tùy chỉnh CustomDrawer.",
+          "code": "<Drawer\n  ____={(props) => <CustomDrawer {...props} />}\n>\n  <Drawer.Screen name=\"index\" options={{ title: 'Trang chủ' }} />\n</Drawer>",
+          "options": [
+            "content",
+            "renderDrawer",
+            "drawerContent",
+            "drawerComponent"
+          ],
+          "answer": 2,
+          "explain_vi": "Prop drawerContent nhận hàm (props) => <CustomDrawer {...props} /> để thay phần ruột ngăn kéo. Drawer không có renderDrawer hay drawerComponent."
+        },
+        {
+          "id": "m07-l42-q08",
+          "item": "m07-l42-drawer-content",
+          "type": "cong-dung-ra-ten",
+          "q": "Khi viết CustomDrawer bằng TypeScript trong Expo Router SDK 57, tham số props truyền từ drawerContent có kiểu là gì?",
+          "options": [
+            "DrawerHeaderProps",
+            "DrawerScreenOptionsProps",
+            "DrawerNavigationEventMapProps",
+            "DrawerContentComponentProps"
+          ],
+          "answer": 3,
+          "explain_vi": "DrawerContentComponentProps (từ expo-router/drawer) là kiểu chuẩn cho props gồm state, navigation và descriptors truyền vào drawerContent."
+        },
+        {
+          "id": "m07-l42-q09",
+          "item": "m07-l42-drawer-content-scroll-view",
+          "type": "code-lam-gi",
+          "q": "Component <DrawerContentScrollView {...props}> trong CustomDrawer dưới đây làm nhiệm vụ gì?",
+          "code": "export default function CustomDrawer(props: DrawerContentComponentProps) {\n  return (\n    <DrawerContentScrollView {...props}>\n      <Text style={{ padding: 16 }}>Xin chào!</Text>\n      <DrawerItemList {...props} />\n    </DrawerContentScrollView>\n  );\n}",
+          "options": [
+            "Tạo khung cuộn dọc an toàn vùng tai thỏ",
+            "Tự liệt kê toàn bộ danh sách màn hình của Drawer",
+            "Tạo một nút bấm Đăng xuất ghim ở đáy ngăn kéo",
+            "Thay thế cho thẻ GestureHandlerRootView ở ngoài"
+          ],
+          "answer": 0,
+          "explain_vi": "DrawerContentScrollView là ScrollView chuyên dụng đã tính sẵn safe area để bọc nội dung ngăn kéo. Việc vẽ danh sách route là của DrawerItemList."
+        },
+        {
+          "id": "m07-l42-q10",
+          "item": "m07-l42-drawer-content-scroll-view",
+          "type": "cong-dung-ra-ten",
+          "q": "Trong CustomDrawer, muốn bọc toàn bộ nội dung ngăn kéo trong vùng cuộn dọc đã xử lý sẵn safe area, dùng component nào từ expo-router/drawer?",
+          "options": [
+            "DrawerItemList",
+            "DrawerContentScrollView",
+            "GestureHandlerRootView",
+            "DrawerNavigationContainer"
+          ],
+          "answer": 1,
+          "explain_vi": "DrawerContentScrollView tạo khung cuộn dọc xử lý sẵn vùng tai thỏ/safe area cho CustomDrawer. DrawerItemList dùng để render danh sách route bên trong nó."
+        },
+        {
+          "id": "m07-l42-q11",
+          "item": "m07-l42-drawer-item-list",
+          "type": "code-dien-cho-trong",
+          "q": "Điền component để tự động vẽ toàn bộ danh sách các Drawer.Screen ngay dưới lời chào trong CustomDrawer.",
+          "code": "<DrawerContentScrollView {...props}>\n  <Text style={{ padding: 16 }}>Xin chào!</Text>\n  <____ {...props} />\n</DrawerContentScrollView>",
+          "options": [
+            "DrawerItem",
+            "DrawerScreen",
+            "DrawerItemList",
+            "DrawerRouteList"
+          ],
+          "answer": 2,
+          "explain_vi": "<DrawerItemList {...props} /> đọc props để tự vẽ danh sách route của Drawer. DrawerItem chỉ vẽ một nút lẻ tùy chỉnh."
+        },
+        {
+          "id": "m07-l42-q12",
+          "item": "m07-l42-drawer-item-list",
+          "type": "phan-biet",
+          "q": "Phân biệt <DrawerItemList {...props} /> và <DrawerItem /> trong CustomDrawer.",
+          "options": [
+            "DrawerItem vẽ cả danh sách route, DrawerItemList vẽ header",
+            "DrawerItemList chỉ dùng cho Android, DrawerItem cho iOS",
+            "DrawerItemList không có icon, còn DrawerItem bắt buộc icon",
+            "DrawerItemList vẽ các route; DrawerItem vẽ một nút lẻ"
+          ],
+          "answer": 3,
+          "explain_vi": "DrawerItemList tự render toàn bộ các Drawer.Screen đã khai báo, còn DrawerItem thêm từng nút hành động độc lập như Đăng xuất."
+        },
+        {
+          "id": "m07-l42-q13",
+          "item": "m07-l42-drawer-item",
+          "type": "code-dien-cho-trong",
+          "q": "Điền component của expo-router/drawer để thêm nút 'Đăng xuất' không gắn với file màn hình nào trong CustomDrawer.",
+          "code": "<DrawerContentScrollView {...props}>\n  <DrawerItemList {...props} />\n  <____ label=\"Đăng xuất\" onPress={() => router.replace('/login')} />\n</DrawerContentScrollView>",
+          "options": [
+            "DrawerItem",
+            "DrawerLink",
+            "DrawerScreen",
+            "DrawerItemList"
+          ],
+          "answer": 0,
+          "explain_vi": "DrawerItem nhận label, icon và onPress để tạo nút hành động độc lập (như Đăng xuất) mà không cần tạo một file route riêng."
+        },
+        {
+          "id": "m07-l42-q14",
+          "item": "m07-l42-drawer-item",
+          "type": "code-lam-gi",
+          "q": "Dòng <DrawerItem> bên dưới trong CustomDrawer thực hiện điều gì?",
+          "code": "<DrawerItem\n  label=\"Đăng xuất\"\n  onPress={() => router.replace('/login')}\n/>",
+          "options": [
+            "Đăng ký thêm một file màn hình mới tên login",
+            "Thêm nút bấm lẻ, nhấn vào chuyển sang /login",
+            "Xóa hết danh sách route bên trong DrawerItemList",
+            "Ẩn nút Đăng xuất cho tới khi người dùng cuộn xuống"
+          ],
+          "answer": 1,
+          "explain_vi": "DrawerItem vẽ một dòng mục có chữ 'Đăng xuất' trong ngăn kéo và chạy router.replace('/login') khi nhấn, không cần file route tương ứng."
+        }
+      ]
+    },
+    {
+      "lesson": 43,
+      "title": "Expo Router - Modal",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Trong Expo Router, Modal là một màn hình route thật nằm trong Stack được trình bày nổi lên trên màn hình trước, chẳng hạn hộp lọc sản phẩm, form tạo mới hoặc trang xem nhanh. Bài này hướng dẫn cách cấu hình presentation: 'modal', các biến thể như transparentModal và formSheet, khác biệt trên iOS/Android/Web và các cách đóng modal an toàn.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Nhớ thuộc cách khai báo Modal trong `_layout.tsx` và các lệnh đóng modal an toàn trong Expo Router:\n\n```tsx\n// 1. app/_layout.tsx: khai báo màn hình mở kiểu modal (hoặc transparentModal / formSheet)\n<Stack>\n  <Stack.Screen name=\"index\" />\n  <Stack.Screen name=\"modal\" options={{ presentation: 'modal', title: 'Bộ lọc' }} />\n  {/* transparentModal giữ màn phía sau nhìn xuyên qua khi dùng nền rgba(0,0,0,0.5) */}\n  <Stack.Screen name=\"popup\" options={{ presentation: 'transparentModal', headerShown: false }} />\n</Stack>\n\n// 2. app/modal.tsx: kiểm tra lịch sử và các cách đóng modal\nimport { Link, router } from 'expo-router';\nimport { Button, View } from 'react-native';\n\nexport default function ModalScreen() {\n  const isPresented = router.canGoBack(); // kiểm tra có màn trước không (tránh lỗi khi mở từ deep link)\n\n  return (\n    <View>\n      {isPresented && <Link href=\"../\">Đóng (lùi 1 bước)</Link>}\n      <Button title=\"Đóng 2 màn\" onPress={() => router.dismiss(2)} />     {/* đóng count màn trên đỉnh stack */}\n      <Button title=\"Về đầu stack\" onPress={() => router.dismissAll()} /> {/* đóng hết về màn đầu stack */}\n      <Link dismissTo href=\"/feed\">Về bảng tin</Link>                      {/* đóng dần tới /feed */}\n    </View>\n  );\n}\n```\n\n- Modal trong Expo Router là một **route thật** (có file `app/modal.tsx` và URL `/modal`), mở từ mọi nơi bằng `Link` hay `router.push`, không cần state `visible`.\n- Trên iOS, modal vuốt từ trên xuống để đóng được; trên Web, `presentation: 'modal'` mặc định mở như trang thường (muốn popup mờ thì dùng `transparentModal`).\n- Nếu `href` trong `dismissTo` không có sẵn trong stack, Expo Router sẽ thay màn hình hiện tại bằng `href` đó."
+          },
+          {
+            "id": "s1",
+            "title": "Modal dạng route khác gì với component Modal của react-native",
+            "md": "Component `<Modal>` sẵn có của `react-native` là một hộp thoại cục bộ nằm bên trong một màn hình, bật tắt bằng biến state `visible`.\n\nNgược lại, **Modal trong Expo Router** là một **route thật** có file riêng (ví dụ `app/modal.tsx`) và URL riêng (`/modal`):\n\n- Mở được từ bất kỳ màn hình nào bằng `<Link href=\"/modal\">`, `router.push('/modal')` hoặc thậm chí deep link mà không cần truyền state `visible` qua nhiều component.\n- Tự hòa nhập vào lịch sử điều hướng của Stack, hỗ trợ nút Back trên Android và cử chỉ vuốt đóng tự nhiên trên iOS."
+          },
+          {
+            "id": "s2",
+            "title": "Cấu hình presentation: 'modal' và các biến thể",
+            "md": "Để một file màn hình trong Stack hiển thị theo kiểu modal, khai báo `presentation` trong `options` của `<Stack.Screen>` ở file `_layout.tsx`:\n\n```tsx\n// app/_layout.tsx\n<Stack>\n  <Stack.Screen name=\"index\" />\n  <Stack.Screen\n    name=\"modal\"\n    options={{ presentation: 'modal', title: 'Bộ lọc' }}\n  />\n</Stack>\n```\n\nCác giá trị `presentation` hay gặp:\n\n- `'modal'`: trình bày kiểu modal mặc định của hệ điều hành.\n- `'transparentModal'`: giữ nguyên màn hình phía sau hiển thị xuyên qua khi màn hình modal dùng màu nền bán trong suốt (ví dụ `rgba(0, 0, 0, 0.5)`), rất hợp làm hộp thoại popup hoặc overlay.\n- `'formSheet'`: hiển thị kiểu bảng trượt lên một phần chiều cao màn hình (có thể phối hợp `sheetAllowedDetents`).\n- `'fullScreenModal'`: modal phủ kín toàn màn hình."
+          },
+          {
+            "id": "s3",
+            "title": "Khác biệt hiển thị Modal giữa iOS, Android và Web",
+            "md": "Cùng một cấu hình `presentation: 'modal'`, mỗi nền tảng cư xử theo thói quen riêng:\n\n- **iOS**: trượt từ cạnh dưới lên như một thẻ xếp chồng, có thể **vuốt từ trên xuống dưới** để đóng.\n- **Android**: trượt phủ lên màn hình trước, đóng bằng nút Back hệ thống hoặc nút đóng trên màn hình.\n- **Web**: mặc định mở ra như một **route thông thường** thay vì hộp thoại nổi đè lên trang trước (muốn làm hộp thoại có nền mờ trên web, dùng `presentation: 'transparentModal'` kết hợp khung overlay riêng). Ngoài ra trên web người dùng có thể gõ thẳng URL `/modal` mà không có trang trước đó."
+          },
+          {
+            "id": "s4",
+            "title": "Kiểm tra lịch sử với router.canGoBack và đóng modal an toàn",
+            "md": "Vì modal có thể bị mở trực tiếp qua URL hoặc deep link (không có màn hình nào nằm dưới nó trong lịch sử), bạn nên kiểm tra `router.canGoBack()` trước khi hiện nút đóng:\n\n```tsx\n// app/modal.tsx\nimport { Link, router } from 'expo-router';\nimport { View, Text } from 'react-native';\n\nexport default function ModalScreen() {\n  const isPresented = router.canGoBack();\n  return (\n    <View>\n      {isPresented && <Link href=\"../\">Đóng modal</Link>}\n      <Text>Nội dung modal</Text>\n    </View>\n  );\n}\n```\n\n- `<Link href=\"../\">` hoặc `router.back()` đóng modal để lùi về màn hình ngay phía sau.\n- Khi mở trực tiếp qua deep link không có lịch sử, `router.canGoBack()` trả về `false` nên nút đóng không bị hiện ra vô ích."
+          },
+          {
+            "id": "s5",
+            "title": "Đóng nhiều màn hình với router.dismiss, router.dismissAll và dismissTo",
+            "md": "Khi modal chứa một luồng gồm nhiều màn hình con liên tiếp (ví dụ Bước 1 → Bước 2 → Xác nhận), Expo Router cung cấp bộ hàm đóng stack rất tiện:\n\n- `router.dismiss(count?)`: đóng `count` màn hình trên đỉnh stack (mặc định `1`). Nếu đang ở màn hình duy nhất của một modal stack, `router.dismiss()` đóng luôn cả modal stack đó về màn bên dưới.\n- `router.dismissAll()`: đóng toàn bộ các màn hình đã đẩy thêm để quay thẳng về màn hình đầu tiên của stack gần nhất (tương đương `navigation.popToTop` bên React Navigation).\n- `router.dismissTo(href)` hoặc prop `dismissTo` trên `Link` (`<Link dismissTo href=\"/feed\">`): đóng dần các màn hình phía trên cho tới khi gặp đúng `/feed` trong stack; nếu `/feed` không có trong stack thì thay thế màn hình hiện tại bằng `/feed`.\n\nSo với `router.back()` vốn chỉ lùi từng bước một theo lịch sử, `router.dismiss(count)` cho phép đóng liền nhiều bước trong cùng một lệnh gọi."
+          }
+        ],
+        "recap_vi": [
+          "Modal trong Expo Router là route thật có file riêng, khai báo bằng options={{ presentation: 'modal' }} trên Stack.Screen.",
+          "presentation: 'transparentModal' giữ màn hình phía sau hiện xuyên qua; 'formSheet' mở kiểu bảng trượt một phần màn hình.",
+          "Kiểm tra router.canGoBack() trước khi hiện nút đóng (<Link href=\"../\">) phòng trường hợp mở trực tiếp từ deep link.",
+          "router.dismiss(count) đóng nhiều màn hình cùng lúc trên đỉnh stack (mặc định count = 1).",
+          "router.dismissAll() đóng hết màn đẩy thêm để về màn đầu stack (tương đương popToTop).",
+          "<Link dismissTo href=\"/feed\"> (hoặc router.dismissTo) đóng dần các màn phía trên cho tới đúng /feed."
+        ],
+        "sources": [
+          "https://docs.expo.dev/router/advanced/modals/",
+          "https://docs.expo.dev/router/advanced/stack/",
+          "https://docs.expo.dev/router/reference/hooks/",
+          "E:\\ReactNative\\Project-01\\src\\app\\modal.tsx",
+          "E:\\ReactNative\\Project-01\\src\\app\\_layout.tsx"
+        ]
+      },
+      "items": [
+        {
+          "id": "m07-l43-presentation",
+          "section": "cot-loi",
+          "name": "presentation",
+          "kind": "prop",
+          "pkg": "expo-router",
+          "purpose_vi": "Tùy chọn trên Stack.Screen để mở màn kiểu 'modal', 'transparentModal' hay 'formSheet'.",
+          "source": "docs:https://docs.expo.dev/router/advanced/modals/"
+        },
+        {
+          "id": "m07-l43-transparent-modal",
+          "section": "cot-loi",
+          "name": "presentation: 'transparentModal'",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Trình bày modal giữ nguyên màn hình phía sau nhìn xuyên qua được với nền bán trong suốt.",
+          "source": "docs:https://docs.expo.dev/router/advanced/modals/"
+        },
+        {
+          "id": "m07-l43-router-can-go-back",
+          "section": "cot-loi",
+          "name": "router.canGoBack",
+          "kind": "function",
+          "pkg": "expo-router",
+          "purpose_vi": "Kiểm tra còn màn trước trong lịch sử không trước khi hiện nút đóng modal.",
+          "source": "docs:https://docs.expo.dev/router/advanced/modals/"
+        },
+        {
+          "id": "m07-l43-router-dismiss",
+          "section": "cot-loi",
+          "name": "router.dismiss",
+          "kind": "function",
+          "pkg": "expo-router",
+          "purpose_vi": "Đóng 1 hoặc nhiều màn trên đỉnh stack (nhận count), hoặc đóng cả modal stack.",
+          "source": "docs:https://docs.expo.dev/router/navigate-pages/"
+        },
+        {
+          "id": "m07-l43-router-dismiss-all",
+          "section": "cot-loi",
+          "name": "router.dismissAll",
+          "kind": "function",
+          "pkg": "expo-router",
+          "purpose_vi": "Đóng hết các màn đẩy thêm để quay thẳng về màn hình đầu tiên của stack gần nhất.",
+          "source": "docs:https://docs.expo.dev/router/navigate-pages/"
+        },
+        {
+          "id": "m07-l43-dismiss-to",
+          "section": "cot-loi",
+          "name": "dismissTo",
+          "kind": "prop",
+          "pkg": "expo-router",
+          "purpose_vi": "Prop trên Link (hoặc router.dismissTo) đóng các màn phía trên tới đúng href đích.",
+          "source": "docs:https://docs.expo.dev/router/navigate-pages/"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m07-l43-q01",
+          "item": "m07-l43-presentation",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tùy chọn trong options của Stack.Screen để màn hình modal mở ra theo kiểu modal.",
+          "code": "<Stack>\n  <Stack.Screen name=\"index\" />\n  <Stack.Screen name=\"modal\" options={{ ____: 'modal' }} />\n</Stack>",
+          "options": [
+            "presentation",
+            "layout",
+            "animation",
+            "screenDisplay"
+          ],
+          "answer": 0,
+          "explain_vi": "presentation quy định kiểu hiển thị màn hình ('modal', 'transparentModal', 'formSheet'). animation chỉ đổi hiệu ứng chuyển cảnh."
+        },
+        {
+          "id": "m07-l43-q02",
+          "item": "m07-l43-presentation",
+          "type": "code-lam-gi",
+          "q": "Tùy chọn presentation: 'formSheet' trong đoạn code này mở màn hình theo kiểu nào?",
+          "code": "<Stack.Screen\n  name=\"filter\"\n  options={{ presentation: 'formSheet', title: 'Bộ lọc' }}\n/>",
+          "options": [
+            "Nền trong suốt nhìn xuyên màn phía sau",
+            "Bảng trượt lên chiếm một phần chiều cao",
+            "Thẻ ngang mặc định không có hiệu ứng trượt",
+            "Hộp thoại cảnh báo hệ thống giống Alert.alert"
+          ],
+          "answer": 1,
+          "explain_vi": "formSheet mở màn hình dạng bảng trượt lên một phần chiều cao màn hình. Giữ màn sau nhìn xuyên qua là 'transparentModal'."
+        },
+        {
+          "id": "m07-l43-q03",
+          "item": "m07-l43-transparent-modal",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn làm popup giữa màn hình có lớp nền đen mờ rgba(0,0,0,0.5) mà vẫn thấy màn hình bên dưới xuyên qua, dùng giá trị presentation nào?",
+          "options": [
+            "'formSheet'",
+            "'fullScreenModal'",
+            "'transparentModal'",
+            "'overlayBackground'"
+          ],
+          "answer": 2,
+          "explain_vi": "'transparentModal' giữ nguyên màn hình phía sau hiển thị để nền bán trong suốt nhìn xuyên qua được. Expo Router không có 'overlayBackground'."
+        },
+        {
+          "id": "m07-l43-q04",
+          "item": "m07-l43-transparent-modal",
+          "type": "phan-biet",
+          "q": "Khác biệt chính giữa presentation: 'modal' và presentation: 'transparentModal' là gì?",
+          "options": [
+            "'modal' chỉ chạy Android, 'transparentModal' chỉ chạy iOS",
+            "'transparentModal' tự khóa nút Back để không thể đóng",
+            "'modal' không đóng được bằng router.back hay router.dismiss",
+            "'transparentModal' giữ màn sau hiện qua nền bán trong suốt"
+          ],
+          "answer": 3,
+          "explain_vi": "Cả hai đều chạy đa nền tảng và đóng bằng router.back/dismiss bình thường, nhưng 'transparentModal' giữ màn hình phía sau hiển thị qua nền mờ."
+        },
+        {
+          "id": "m07-l43-q05",
+          "item": "m07-l43-router-can-go-back",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tên hàm kiểm tra xem modal có màn hình phía sau trong lịch sử hay không trước khi hiện nút đóng.",
+          "code": "const isPresented = router.____();\nreturn (\n  <View>\n    {isPresented && <Link href=\"../\">Đóng</Link>}\n  </View>\n);",
+          "options": [
+            "canGoBack",
+            "dismiss",
+            "dismissAll",
+            "replace"
+          ],
+          "answer": 0,
+          "explain_vi": "router.canGoBack() trả về true/false để tránh hiện nút Đóng vô ích khi modal bị mở trực tiếp bằng deep link không có lịch sử."
+        },
+        {
+          "id": "m07-l43-q06",
+          "item": "m07-l43-router-can-go-back",
+          "type": "code-lam-gi",
+          "q": "Điều kiện isPresented trong đoạn code ModalScreen này giúp xử lý tình huống nào?",
+          "code": "export default function ModalScreen() {\n  const isPresented = router.canGoBack();\n  return (\n    <View>\n      {isPresented && <Link href=\"../\">Đóng modal</Link>}\n    </View>\n  );\n}",
+          "options": [
+            "Luôn hiện nút Đóng ở mọi màn hình con",
+            "Chỉ hiện nút Đóng khi có màn trước đó",
+            "Tự động đóng modal ngay khi màn vừa mở xong",
+            "Chặn vào modal nếu người dùng chưa đăng nhập"
+          ],
+          "answer": 1,
+          "explain_vi": "router.canGoBack() trả về true chỉ khi còn màn phía sau trong stack, nên nút Đóng sẽ ẩn đi nếu người dùng mở thẳng /modal qua deep link."
+        },
+        {
+          "id": "m07-l43-q07",
+          "item": "m07-l43-router-dismiss",
+          "type": "code-lam-gi",
+          "q": "Gọi dòng code dưới đây sẽ làm gì trên stack hiện tại?",
+          "code": "<Button title=\"Hủy\" onPress={() => router.dismiss(2)} />",
+          "options": [
+            "Mở thêm 2 bản sao của màn hình hiện tại",
+            "Chờ 2 giây rồi tự động đóng modal đang mở",
+            "Đóng cùng lúc 2 màn trên đỉnh stack",
+            "Đóng toàn bộ app và thoát ra màn hình chính"
+          ],
+          "answer": 2,
+          "explain_vi": "router.dismiss(count) đóng cùng lúc count màn hình trên đỉnh stack (mặc định là 1), tiện hơn router.back() vốn chỉ lùi 1 bước."
+        },
+        {
+          "id": "m07-l43-q08",
+          "item": "m07-l43-router-dismiss",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn đóng liền 3 bước màn hình con trên đỉnh stack chỉ trong một lần gọi hàm, viết lệnh nào?",
+          "options": [
+            "router.back(3)",
+            "router.dismissAll(3)",
+            "router.replace(3)",
+            "router.dismiss(3)"
+          ],
+          "answer": 3,
+          "explain_vi": "router.dismiss(3) đóng 3 màn hình trên đỉnh stack. router.back() không nhận số bước, còn router.dismissAll() đóng hết về màn đầu stack."
+        },
+        {
+          "id": "m07-l43-q09",
+          "item": "m07-l43-router-dismiss-all",
+          "type": "cong-dung-ra-ten",
+          "q": "Đi qua nhiều bước con trong một stack rồi bấm 'Xong', muốn đóng hết để quay thẳng về màn hình đầu tiên của stack đó mà không cần đếm bước. Gọi hàm nào?",
+          "options": [
+            "router.dismissAll()",
+            "router.back()",
+            "router.dismiss(1)",
+            "router.dismissTo('/reset')"
+          ],
+          "answer": 0,
+          "explain_vi": "router.dismissAll() đóng mọi màn hình đẩy thêm để về thẳng màn hình đầu tiên của stack gần nhất (tương đương popToTop)."
+        },
+        {
+          "id": "m07-l43-q10",
+          "item": "m07-l43-router-dismiss-all",
+          "type": "code-dien-cho-trong",
+          "q": "Điền phương thức để bấm nút 'Về đầu stack' sẽ đóng toàn bộ màn hình con phía trên.",
+          "code": "<Button title=\"Về đầu stack\" onPress={() => router.____()} />",
+          "options": [
+            "canGoBack",
+            "dismissAll",
+            "popToTopNow",
+            "goBack"
+          ],
+          "answer": 1,
+          "explain_vi": "router.dismissAll() đóng toàn bộ các màn phía trên để về màn đầu stack gần nhất. canGoBack() chỉ trả boolean kiểm tra lịch sử."
+        },
+        {
+          "id": "m07-l43-q11",
+          "item": "m07-l43-dismiss-to",
+          "type": "code-dien-cho-trong",
+          "q": "Điền prop boolean trên Link để đóng dần các màn hình phía trên cho tới khi về đúng /feed.",
+          "code": "<Link ____ href=\"/feed\">\n  Về bảng tin\n</Link>",
+          "options": [
+            "asChild",
+            "replace",
+            "dismissTo",
+            "withAnchor"
+          ],
+          "answer": 2,
+          "explain_vi": "Prop dismissTo đóng các màn phía trên cho tới đúng route /feed trong stack. replace chỉ thay màn hiện tại, còn asChild truyền onPress xuống nút con."
+        },
+        {
+          "id": "m07-l43-q12",
+          "item": "m07-l43-dismiss-to",
+          "type": "code-lam-gi",
+          "q": "Thẻ Link có prop dismissTo dưới đây hoạt động thế nào khi /feed đang nằm bên dưới trong stack?",
+          "code": "<Link dismissTo href=\"/feed\">\n  Quay về bảng tin\n</Link>",
+          "options": [
+            "Đẩy thêm một bản /feed mới lên đỉnh stack",
+            "Chỉ lùi 1 bước, bỏ qua đường dẫn /feed",
+            "Xóa màn /feed khỏi lịch sử để không về được",
+            "Đóng các màn trên cho tới khi gặp /feed"
+          ],
+          "answer": 3,
+          "explain_vi": "dismissTo đóng dần các màn hình phía trên để quay về đúng /feed đang có trong stack (nếu /feed không có trong stack thì sẽ thay thế màn hiện tại)."
+        },
+        {
+          "id": "m07-l43-q13",
+          "item": "m07-l43-dismiss-to",
+          "type": "ten-ra-cong-dung",
+          "q": "Khi gọi router.dismissTo('/home'), điều gì xảy ra nếu /home KHÔNG tồn tại trong stack hiện tại?",
+          "options": [
+            "Thay màn hình hiện tại bằng /home",
+            "Giữ nguyên màn hiện tại và không đổi gì",
+            "Ném lỗi runtime làm văng ứng dụng ngay lập tức",
+            "Tự chuyển hướng sang màn +not-found.tsx ở gốc"
+          ],
+          "answer": 0,
+          "explain_vi": "Nếu đường dẫn đích chưa có trong stack hiện tại, dismissTo sẽ thay thế màn hình hiện tại bằng /home thay vì báo lỗi."
+        }
+      ]
+    },
+    {
+      "lesson": 44,
+      "title": "Expo Router - Shared Routes",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Trong ứng dụng có nhiều tab (như Trang chủ và Tìm kiếm), người dùng thường có thể mở cùng một màn hình hồ sơ [user] hay chi tiết bài viết từ bất kỳ tab nào mà vẫn giữ nguyên tab hiện tại. Bài này hướng dẫn kỹ thuật Shared Routes bằng cú pháp mảng (a,b), prop segment trong layout dùng chung và cấu hình anchor trong unstable_settings.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Nhớ thuộc cấu trúc thư mục `(home,search)` và 3 đoạn code để dùng chung màn hình `[user].tsx` cho nhiều tab:\n\n```tsx\n// 1. Cấu trúc thư mục: app/(tabs)/(home,search)/ gồm _layout.tsx, home.tsx, search.tsx, [user].tsx\n// 2. app/(tabs)/_layout.tsx: vẫn khai báo tách riêng từng Tabs.Screen\n<Tabs>\n  <Tabs.Screen name=\"(home)\" options={{ title: 'Trang chủ' }} />\n  <Tabs.Screen name=\"(search)\" options={{ title: 'Tìm kiếm' }} />\n</Tabs>\n\n// 3. app/(tabs)/(home,search)/_layout.tsx: anchor cho cold link + phân biệt nhánh bằng prop segment\nimport { Stack } from 'expo-router';\n\nexport const unstable_settings = {\n  anchor: 'home',              // màn gốc cho nhóm đầu tiên (home)\n  search: { anchor: 'search' } // khóa tên nhóm (không ngoặc tròn) cho (search)\n};\n\nexport default function SharedLayout({ segment }: { segment: string }) {\n  // segment giữ nguyên dấu ngoặc tròn: '(home)' hoặc '(search)'\n  const bg = segment === '(search)' ? '#eee' : '#fff';\n  return <Stack screenOptions={{ headerStyle: { backgroundColor: bg } }} />;\n}\n\n// 4. Điều hướng: bỏ tên nhóm để giữ tab hiện tại; ghi rõ tên nhóm để ép nhảy tab\nrouter.push('/john');                                            // đang ở (search) → mở trong (search)\nrouter.push({ pathname: '/(tabs)/(home)/[user]', params: { user: 'john' } }); // ép chuyển sang (home)\n```\n\n- Expo Router tự nhân bản route trong `(home,search)` thành hai nhánh độc lập `(home)` và `(search)` trong bộ nhớ mà không cần sao chép file.\n- Chú ý ngoặc tròn: prop `segment` **có** ngoặc tròn (`'(search)'`), còn tên khóa trong `unstable_settings` **không có** ngoặc tròn (`search: { anchor: 'search' }`).\n- Nhờ có `anchor` trong `unstable_settings`, khi mở thẳng deep link `/john` (cold link) nút Back vẫn quay về đúng màn gốc."
+          },
+          {
+            "id": "s1",
+            "title": "Bài toán Shared Routes trong ứng dụng nhiều Tab",
+            "md": "Giả sử app có hai tab `(home)` và `(search)` bên trong `app/(tabs)/`, và từ cả hai tab người dùng đều có thể bấm xem trang hồ sơ `[user].tsx`.\n\n- Nếu chỉ đặt `[user].tsx` bên trong `(home)/`, khi đang đứng ở tab `(search)` mà bấm mở `/john`, thanh tab sẽ bị **nhảy sang tab `(home)`** thay vì ở lại tab `(search)`.\n- Nếu đặt `[user].tsx` ở ngoài `(tabs)/`, khi mở hồ sơ thì thanh tab ở đáy bị che mất.\n- Nếu chép nguyên file `[user].tsx` vào cả hai thư mục, mã nguồn bị trùng lặp khó bảo trì.\n\n**Shared Routes** giải quyết triệt để: viết **một file duy nhất** nhưng dùng chung cho nhiều nhóm/tab mà vẫn giữ đúng ngữ cảnh tab hiện tại."
+          },
+          {
+            "id": "s2",
+            "title": "Cú pháp mảng (a,b) và khai báo Tabs.Screen",
+            "md": "Để chia sẻ route giữa nhiều nhóm, gom tên các nhóm vào cùng một cặp ngoặc tròn ngăn cách bằng dấu phẩy, gọi là **cú pháp mảng (array syntax)**:\n\n```text\napp/\n  (tabs)/\n    _layout.tsx\n    (home,search)/\n      _layout.tsx\n      home.tsx\n      search.tsx\n      [user].tsx\n```\n\n- Expo Router tự nhân bản các route bên trong `(home,search)` trong bộ nhớ thành hai nhánh độc lập là `(home)` và `(search)` (ví dụ `(home)/[user].tsx` và `(search)/[user].tsx`).\n- Ở file `app/(tabs)/_layout.tsx`, bạn vẫn khai báo **riêng từng `<Tabs.Screen>`** cho từng nhóm đã tách:\n\n```tsx\n<Tabs>\n  <Tabs.Screen name=\"(home)\" options={{ title: 'Trang chủ' }} />\n  <Tabs.Screen name=\"(search)\" options={{ title: 'Tìm kiếm' }} />\n</Tabs>\n```"
+          },
+          {
+            "id": "s3",
+            "title": "Phân biệt nhóm đang hoạt động bằng prop segment",
+            "md": "Vì cả hai nhóm `(home)` và `(search)` dùng chung một file `app/(tabs)/(home,search)/_layout.tsx`, Expo Router truyền thêm prop `segment` vào component layout để bạn biết nhánh nào đang được render:\n\n```tsx\n// app/(tabs)/(home,search)/_layout.tsx\nimport { Stack } from 'expo-router';\n\nexport default function SharedLayout({ segment }: { segment: string }) {\n  if (segment === '(search)') {\n    return <Stack screenOptions={{ headerStyle: { backgroundColor: '#eee' } }} />;\n  }\n  return <Stack />;\n}\n```\n\nGiá trị của `segment` giữ nguyên cặp ngoặc tròn của nhóm, tức là `'(home)'` hoặc `'(search)'`."
+          },
+          {
+            "id": "s4",
+            "title": "Cấu hình unstable_settings và anchor cho cold link",
+            "md": "Khi người dùng bấm điều hướng **trong app**, Expo Router biết rõ họ đang đứng ở tab nào để đẩy `[user].tsx` vào đúng Stack của tab đó. Nhưng với **cold link** (tải lại trang web, mở bookmark hoặc mở thẳng deep link `/john` khi chưa có lịch sử trước đó), Expo Router cần biết màn hình neo mặc định cho từng nhóm.\n\nBạn khai báo `unstable_settings` ngay trong layout dùng chung `(home,search)/_layout.tsx`:\n\n```tsx\n// app/(tabs)/(home,search)/_layout.tsx\nexport const unstable_settings = {\n  // Màn hình neo mặc định cho nhóm đầu tiên (home)\n  anchor: 'home',\n  // Cấu hình riêng cho nhóm (search)\n  search: {\n    anchor: 'search',\n  },\n};\n```\n\nTên khóa con (`search`) khớp với tên nhóm trong cú pháp mảng (không gồm ngoặc tròn), giúp mỗi nhóm giữ đúng màn hình gốc ở đáy stack khi deep link."
+          },
+          {
+            "id": "s5",
+            "title": "Điều hướng giữ ngữ cảnh nhóm hay chỉ định rõ nhóm",
+            "md": "Cách bạn truyền đường dẫn quyết định việc ở lại tab hiện tại hay chuyển sang tab khác:\n\n- **Không ghi tên nhóm** (như `router.push('/john')` hoặc `<Link href=\"/john\">`): Expo Router **giữ nguyên nhóm hiện tại**. Nếu đang ở tab `(search)`, nó đẩy `[user].tsx` ngay lên Stack của `(search)`, đọc `user = 'john'` bằng `useLocalSearchParams`, và bấm Back sẽ quay về đúng màn hình trước trong `(search)`.\n- **Chỉ định rõ tên nhóm** (ví dụ `router.push({ pathname: '/(tabs)/(feed)/[user]', params: { user: 'John' } })`): ép chuyển sang nhóm `(feed)` bất kể trước đó người dùng đang đứng ở tab nào."
+          }
+        ],
+        "recap_vi": [
+          "Đặt tên thư mục dạng mảng (home,search) để nhiều tab dùng chung màn hình như [user].tsx mà không sao chép file.",
+          "Trong app/(tabs)/_layout.tsx, vẫn khai báo riêng <Tabs.Screen name=\"(home)\" /> và <Tabs.Screen name=\"(search)\" />.",
+          "Layout dùng chung (home,search)/_layout.tsx nhận prop segment ('(home)' hoặc '(search)') để tùy biến theo từng tab.",
+          "Khai báo export const unstable_settings với anchor mặc định và khóa theo tên nhóm không ngoặc (search: { anchor: 'search' }).",
+          "Điều hướng không ghi tên nhóm (router.push('/john')) sẽ giữ nguyên tab hiện tại; ghi rõ tên nhóm sẽ chuyển sang nhóm đó."
+        ],
+        "sources": [
+          "https://docs.expo.dev/router/advanced/shared-routes/",
+          "https://docs.expo.dev/router/advanced/router-settings/",
+          "E:\\ReactNative\\Project-01\\src\\app\\(tab)\\(home)\\index.tsx"
+        ]
+      },
+      "items": [
+        {
+          "id": "m07-l44-array-syntax",
+          "section": "cot-loi",
+          "name": "Cú pháp mảng (a,b)",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Đặt tên thư mục (home,search) để nhiều tab dùng chung file route mà vẫn giữ đúng tab.",
+          "source": "docs:https://docs.expo.dev/router/advanced/shared-routes/"
+        },
+        {
+          "id": "m07-l44-shared-tabs-screen",
+          "section": "cot-loi",
+          "name": "Khai báo Tabs.Screen cho nhóm dùng chung",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Trong (tabs)/_layout.tsx vẫn tách riêng từng <Tabs.Screen name=\"(home)\" /> và name=\"(search)\".",
+          "source": "docs:https://docs.expo.dev/router/advanced/shared-routes/"
+        },
+        {
+          "id": "m07-l44-segment-prop",
+          "section": "cot-loi",
+          "name": "Prop segment trong layout dùng chung",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Prop truyền vào (home,search)/_layout.tsx mang giá trị '(home)' hay '(search)' để tùy biến riêng.",
+          "source": "docs:https://docs.expo.dev/router/advanced/shared-routes/"
+        },
+        {
+          "id": "m07-l44-unstable-settings-shared",
+          "section": "cot-loi",
+          "name": "unstable_settings",
+          "kind": "config",
+          "pkg": "",
+          "purpose_vi": "Đặt anchor mặc định và anchor riêng từng nhóm để deep link dựng đúng màn gốc.",
+          "source": "docs:https://docs.expo.dev/router/advanced/shared-routes/"
+        },
+        {
+          "id": "m07-l44-navigate-shared-route",
+          "section": "cot-loi",
+          "name": "Điều hướng giữ ngữ cảnh nhóm hay chỉ định nhóm",
+          "kind": "flow",
+          "pkg": "",
+          "purpose_vi": "Bỏ tên nhóm (router.push('/john')) để giữ tab hiện tại; ghi rõ nhóm để chuyển sang nhóm đó.",
+          "source": "docs:https://docs.expo.dev/router/advanced/shared-routes/"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m07-l44-q01",
+          "item": "m07-l44-array-syntax",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn dùng chung [user].tsx cho cả tab (home) và tab (search) trong app/(tabs)/ mà không chép 2 file, đặt tên thư mục thế nào?",
+          "options": [
+            "app/(tabs)/(home,search)",
+            "app/(tabs)/home-search",
+            "app/(tabs)/[home,search]",
+            "app/(tabs)/(home)/(search)"
+          ],
+          "answer": 0,
+          "explain_vi": "Cú pháp mảng nhóm (home,search) gộp các tên nhóm bằng dấu phẩy trong ngoặc tròn để Expo Router tự nhân bản route cho cả hai nhánh."
+        },
+        {
+          "id": "m07-l44-q02",
+          "item": "m07-l44-array-syntax",
+          "type": "code-lam-gi",
+          "q": "Với cấu trúc thư mục dưới đây, Expo Router xử lý [user].tsx như thế nào?",
+          "code": "app/\n  (tabs)/\n    (home,search)/\n      home.tsx\n      search.tsx\n      [user].tsx",
+          "options": [
+            "Tạo URL duy nhất /home,search/[user]",
+            "Nhân bản thành (home)/[user] và (search)/[user]",
+            "Gộp hai tab Home và Search thành một nút tab duy nhất",
+            "Chỉ tạo màn [user] cho (home) và bỏ qua nhánh (search)"
+          ],
+          "answer": 1,
+          "explain_vi": "Expo Router tự nhân bản route trong bộ nhớ cho từng nhóm trong (home,search), nên mở [user] ở tab nào thì giữ nguyên tab đó."
+        },
+        {
+          "id": "m07-l44-q03",
+          "item": "m07-l44-shared-tabs-screen",
+          "type": "code-dien-cho-trong",
+          "q": "Bên trong app/(tabs)/ có thư mục dùng chung (home,search). Điền name cho tab thứ hai trong app/(tabs)/_layout.tsx.",
+          "code": "// app/(tabs)/_layout.tsx\n<Tabs>\n  <Tabs.Screen name=\"(home)\" options={{ title: 'Trang chủ' }} />\n  <Tabs.Screen name=\"____\" options={{ title: 'Tìm kiếm' }} />\n</Tabs>",
+          "options": [
+            "search",
+            "(home,search)",
+            "(search)",
+            "search/index"
+          ],
+          "answer": 2,
+          "explain_vi": "Expo Router tách (home,search) thành hai nhánh (home) và (search), nên trong Tabs layout phải khai báo riêng hai thẻ name=\"(home)\" và name=\"(search)\"."
+        },
+        {
+          "id": "m07-l44-q04",
+          "item": "m07-l44-shared-tabs-screen",
+          "type": "code-lam-gi",
+          "q": "Với thư mục app/(tabs)/(home,search)/, đoạn cấu hình Tabs dưới đây có chạy đúng không?",
+          "code": "// app/(tabs)/_layout.tsx\n<Tabs>\n  <Tabs.Screen name=\"(home)\" options={{ title: 'Trang chủ' }} />\n  <Tabs.Screen name=\"(search)\" options={{ title: 'Tìm kiếm' }} />\n</Tabs>",
+          "options": [
+            "Lỗi vì phải viết name=\"(home,search)\"",
+            "Chỉ hiện tab Trang chủ, ẩn tab Tìm kiếm",
+            "Tạo ra 4 tab trùng lặp nhau trên thanh tab đáy",
+            "Đúng chuẩn, tạo hai tab (home) và (search)"
+          ],
+          "answer": 3,
+          "explain_vi": "Vì (home,search) đã tách thành hai nhóm độc lập (home) và (search), khai báo riêng từng <Tabs.Screen> cho mỗi nhóm là đúng chuẩn."
+        },
+        {
+          "id": "m07-l44-q05",
+          "item": "m07-l44-segment-prop",
+          "type": "code-dien-cho-trong",
+          "q": "Điền chuỗi đúng cho nhánh tìm kiếm khi kiểm tra prop segment trong app/(tabs)/(home,search)/_layout.tsx.",
+          "code": "// app/(tabs)/(home,search)/_layout.tsx\nexport default function SharedLayout({ segment }: { segment: string }) {\n  const bg = segment === ____ ? '#eee' : '#fff';\n  return <Stack screenOptions={{ headerStyle: { backgroundColor: bg } }} />;\n}",
+          "options": [
+            "'(search)'",
+            "'search'",
+            "'/(search)'",
+            "'(home,search)'"
+          ],
+          "answer": 0,
+          "explain_vi": "Prop segment giữ nguyên cặp ngoặc tròn của nhóm ('(search)' hoặc '(home)'), không bỏ ngoặc và không có dấu / ở đầu."
+        },
+        {
+          "id": "m07-l44-q06",
+          "item": "m07-l44-segment-prop",
+          "type": "cong-dung-ra-ten",
+          "q": "Trong app/(tabs)/(home,search)/_layout.tsx, Expo Router truyền prop tên gì vào component layout để phân biệt đang render cho nhóm nào?",
+          "options": [
+            "routeName",
+            "segment",
+            "pathname",
+            "activeGroup"
+          ],
+          "answer": 1,
+          "explain_vi": "Layout của nhóm mảng nhận prop segment (ví dụ '(home)' hoặc '(search)') để tùy biến cấu hình Stack riêng theo từng tab."
+        },
+        {
+          "id": "m07-l44-q07",
+          "item": "m07-l44-unstable-settings-shared",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tên khóa đúng trong unstable_settings để đặt màn hình neo anchor riêng cho nhóm (search).",
+          "code": "// app/(tabs)/(home,search)/_layout.tsx\nexport const unstable_settings = {\n  anchor: 'home',\n  ____: { anchor: 'search' },\n};",
+          "options": [
+            "tab2",
+            "(search)",
+            "search",
+            "searchTab"
+          ],
+          "answer": 2,
+          "explain_vi": "Trong unstable_settings, khóa cấu hình riêng cho từng nhóm viết tên nhóm không có dấu ngoặc tròn (search), khác với prop segment có ngoặc tròn."
+        },
+        {
+          "id": "m07-l44-q08",
+          "item": "m07-l44-unstable-settings-shared",
+          "type": "code-lam-gi",
+          "q": "Đoạn export const unstable_settings trong (home,search)/_layout.tsx này có tác dụng gì?",
+          "code": "export const unstable_settings = {\n  anchor: 'home',\n  search: { anchor: 'search' },\n};",
+          "options": [
+            "Ép cả hai tab luôn mở màn home đầu tiên",
+            "Ẩn nút tab search khỏi thanh tab ở đáy màn",
+            "Đổi vị trí tab search đứng lên trước tab home",
+            "Đặt màn gốc riêng cho (home) và (search)"
+          ],
+          "answer": 3,
+          "explain_vi": "anchor: 'home' đặt màn neo mặc định cho nhóm đầu (home), còn search: { anchor: 'search' } đặt màn neo cho nhóm (search) khi mở bằng deep link/cold link."
+        },
+        {
+          "id": "m07-l44-q09",
+          "item": "m07-l44-unstable-settings-shared",
+          "type": "ten-ra-cong-dung",
+          "q": "Vì sao Shared Routes cần khai báo anchor trong unstable_settings khi người dùng mở thẳng URL /john (cold link)?",
+          "options": [
+            "Chưa có lịch sử để biết dựng stack gốc nào",
+            "Nếu thiếu anchor thì không thể dùng Link trong app",
+            "Để tự động gộp màn home và search thành một trang",
+            "Vì cold link luôn bị chuyển sang +not-found.tsx"
+          ],
+          "answer": 0,
+          "explain_vi": "Khi mở thẳng deep link hoặc tải lại trang web (cold link), chưa có tab trước đó nên Expo Router dựa vào anchor để đặt đúng màn gốc dưới stack."
+        },
+        {
+          "id": "m07-l44-q10",
+          "item": "m07-l44-navigate-shared-route",
+          "type": "cong-dung-ra-ten",
+          "q": "Đang đứng ở tab (search), muốn mở shared route [user].tsx của john mà vẫn ở lại tab (search) không nhảy sang (home). Gọi lệnh nào?",
+          "options": [
+            "router.push('/(home)/john')",
+            "router.push('/john')",
+            "router.replace('/(tabs)/(home)/john')",
+            "router.dismissTo('/(home)/john')"
+          ],
+          "answer": 1,
+          "explain_vi": "Không ghi tên nhóm (router.push('/john')) giúp Expo Router giữ nguyên nhóm hiện tại (search) và đẩy [user] lên Stack của tab đó."
+        },
+        {
+          "id": "m07-l44-q11",
+          "item": "m07-l44-navigate-shared-route",
+          "type": "code-lam-gi",
+          "q": "Đang đứng ở tab (search), app chạy lệnh dưới đây thì điều gì xảy ra?",
+          "code": "router.push({\n  pathname: '/(tabs)/(home)/[user]',\n  params: { user: 'john' },\n});",
+          "options": [
+            "Giữ nguyên tab (search) và mở hồ sơ john",
+            "Báo lỗi vì cấm ghi tên nhóm (home) vào pathname",
+            "Chuyển sang tab (home) rồi mở [user] của john",
+            "Mở đồng thời trang của john trên cả hai tab"
+          ],
+          "answer": 2,
+          "explain_vi": "Ghi rõ tên nhóm (home) trong pathname sẽ ép Expo Router chuyển sang tab (home) rồi mới đẩy [user].tsx lên Stack của tab đó."
+        },
+        {
+          "id": "m07-l44-q12",
+          "item": "m07-l44-navigate-shared-route",
+          "type": "phan-biet",
+          "q": "Trong Shared Routes (home,search), router.push('/john') khác router.push('/(tabs)/(home)/john') ở điểm nào?",
+          "options": [
+            "Bỏ tên nhóm luôn nhảy về tab đầu tiên (home)",
+            "Ghi tên nhóm chỉ dùng được cho web, không chạy mobile",
+            "Cả hai giống hệt nhau vì tên nhóm bị bỏ khỏi URL",
+            "Bỏ nhóm giữ tab hiện tại; ghi rõ nhóm sẽ chuyển tab"
+          ],
+          "answer": 3,
+          "explain_vi": "Bỏ tên nhóm giúp giữ đúng ngữ cảnh tab hiện tại; còn ghi rõ tên nhóm như (home) sẽ buộc chuyển sang nhóm đó bất kể đang ở tab nào."
+        }
+      ]
+    },
+    {
+      "lesson": 45,
+      "title": "Expo Router - Platform specific",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Ứng dụng Expo Router thường chạy chung mã nguồn cho Android, iOS và Web, nhưng nhiều màn hình hay bố cục cần tùy biến riêng theo từng hệ điều hành. Bài này hướng dẫn cách tách file theo đuôi nền tảng (.ios, .android, .native, .web), quy tắc bắt buộc trong thư mục app/, cùng cách dùng Platform.OS và Platform.select.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Nhớ thuộc cách rẽ nhánh trong code bằng `Platform.OS`, `Platform.select` và quy tắc tách file `.ios` / `.android` / `.native` / `.web`:\n\n```tsx\n// 1. Trong app/: bắt buộc có file nền không đuôi (about.tsx) nếu tạo about.web.tsx\n// 2. Ngoài app/ (components/): tạo AboutView.native.tsx + AboutView.web.tsx rồi import KHÔNG ghi đuôi\nimport { Platform, View } from 'react-native';\nimport AboutView from '../components/AboutView'; // Metro tự chọn .ios/.android → .native → .tsx\n\nexport default function AboutScreen() {\n  // Platform.OS trả chuỗi viết thường: 'ios' | 'android' | 'web'\n  const paddingTop = Platform.OS === 'ios' ? 48 : 24;\n\n  // Platform.select chọn theo ios / android / native / web / default\n  const headerHeight = Platform.select({\n    ios: 44,\n    android: 56,\n    native: 50, // dùng chung cho iOS/Android nếu không khai báo khóa riêng\n    default: 60,\n  });\n\n  return (\n    <View style={{ paddingTop, minHeight: headerHeight }}>\n      <AboutView />\n    </View>\n  );\n}\n```\n\n- **Thứ tự ưu tiên của Metro** trên mobile: `.ios.tsx` (hoặc `.android.tsx`) → `.native.tsx` → `.tsx` gốc; trên Web: `.web.tsx` → `.tsx`.\n- Trong thư mục `app/` của Expo Router, file có đuôi nền tảng (như `about.web.tsx`) **bắt buộc có file nền `about.tsx`** đi kèm để route tồn tại trên mọi nền tảng; còn ngoài `app/` (như `components/`) thì không bắt buộc.\n- Khác vài dòng nhỏ (padding, modal presentation) dùng `Platform.OS` / `Platform.select`; khác hẳn giao diện hoặc thư viện chỉ chạy 1 nền tảng thì tách file."
+          },
+          {
+            "id": "s1",
+            "title": "Đuôi file theo nền tảng và thứ tự ưu tiên của Metro",
+            "md": "Trình đóng gói Metro của React Native và Expo tự động chọn đúng file theo nền tảng đích dựa vào phần mở rộng trước đuôi `.tsx` / `.ts`:\n\n- `.ios.tsx`: chỉ nạp trên iOS.\n- `.android.tsx`: chỉ nạp trên Android.\n- `.native.tsx`: dùng chung cho cả **Android và iOS** (trừ khi có file `.ios.tsx` hoặc `.android.tsx` cụ thể hơn).\n- `.web.tsx`: chỉ nạp trên trình duyệt Web.\n\n**Thứ tự ưu tiên phân giải** (từ cao xuống thấp):\n\n1. Trên iOS: `.ios.tsx` → `.native.tsx` → `.tsx` (file gốc không đuôi).\n2. Trên Android: `.android.tsx` → `.native.tsx` → `.tsx`.\n3. Trên Web: `.web.tsx` → `.tsx`.\n\nKhi đóng gói cho một nền tảng, Metro chỉ đưa đúng file được chọn vào bundle của nền tảng đó, không mang theo mã thừa của nền tảng khác."
+          },
+          {
+            "id": "s2",
+            "title": "Quy tắc bắt buộc trong thư mục app/ của Expo Router",
+            "md": "Cách hoạt động của đuôi file nền tảng khác nhau rõ rệt giữa **trong `app/`** và **ngoài `app/`**:\n\n- **Bên trong `app/` (hoặc `src/app/`)**: Expo Router chỉ hỗ trợ file mang đuôi nền tảng (như `about.web.tsx` hay `_layout.web.tsx`) **khi có kèm một file nền không mang đuôi nền tảng** (`about.tsx` hay `_layout.tsx`).\n- **Lý do**: Expo Router quét cây thư mục `app/` để ánh xạ URL và deep link đồng nhất trên mọi nền tảng. Nếu chỉ có `about.web.tsx` mà thiếu `about.tsx`, bản native sẽ không tồn tại route `/about`.\n\n```text\nsrc/app/\n  _layout.tsx        // bắt buộc có làm file nền\n  _layout.web.tsx    // ghi đè layout trên Web\n  about.tsx          // bắt buộc có làm file nền\n  about.web.tsx      // ghi đè trang /about trên Web\n```"
+          },
+          {
+            "id": "s3",
+            "title": "Mẫu tách component theo nền tảng ở ngoài thư mục app/",
+            "md": "Với component hoặc tiện ích đặt **ngoài `app/`** (như trong thư mục `components/`), Metro tự phân giải theo nền tảng và **không bắt buộc** phải có file gốc không đuôi nếu bạn đã tạo đủ cho các nền tảng mục tiêu (ví dụ `AppTabs.native.tsx` và `AppTabs.web.tsx`).\n\nMẫu kiến trúc gọn gàng nhất trong Expo Router là giữ file trong `app/` thật mỏng làm điểm vào chung, rồi nhập component theo nền tảng từ `components/` mà **không ghi đuôi nền tảng** trong câu lệnh `import`:\n\n```tsx\n// src/app/about.tsx\nimport AboutView from '../components/AboutView';\n\nexport default function AboutPage() {\n  return <AboutView />;\n}\n```\n\nMetro sẽ tự lấy `AboutView.native.tsx` khi build mobile và `AboutView.web.tsx` khi build web."
+          },
+          {
+            "id": "s4",
+            "title": "Kiểm tra hệ điều hành trong code bằng Platform.OS",
+            "md": "Khi sự khác biệt giữa các hệ điều hành chỉ là vài dòng nhỏ (như khoảng đệm, tên icon hay một hành vi nhỏ), bạn không cần tách file mà kiểm tra trực tiếp bằng `Platform.OS` (nhập `Platform` từ `react-native`).\n\n```tsx\nimport { Platform } from 'react-native';\n\nconst isIOS = Platform.OS === 'ios';\nconst paddingTop = Platform.OS === 'ios' ? 48 : 24;\n```\n\nGiá trị chuỗi của `Platform.OS` luôn viết thường: `'ios'`, `'android'`, `'web'` (và `'macos'`, `'windows'` nếu chạy desktop)."
+          },
+          {
+            "id": "s5",
+            "title": "Chọn giá trị gọn theo nền tảng với Platform.select",
+            "md": "Hàm `Platform.select` (cũng từ `react-native`) nhận một object có các khóa `ios`, `android`, `native`, `web` và khóa dự phòng `default`, rồi trả về giá trị khớp với nền tảng đang chạy:\n\n```tsx\nimport { Platform } from 'react-native';\n\nconst headerHeight = Platform.select({\n  ios: 44,\n  android: 56,\n  default: 50,\n});\n```\n\n- Nếu không có khóa cụ thể cho nền tảng đang chạy (ví dụ không ghi `android`), trên mobile `Platform.select` sẽ tìm tiếp khóa `native`, rồi cuối cùng mới rơi về `default`.\n- Rất tiện khi cấu hình `options` của Expo Router, ví dụ đặt `presentation: Platform.select({ web: 'transparentModal', default: 'modal' })`."
+          },
+          {
+            "id": "s6",
+            "title": "Khi nào tách file, khi nào dùng Platform.OS / Platform.select",
+            "md": "- **Tách file theo đuôi nền tảng** (`.ios.tsx`, `.android.tsx`, `.native.tsx`, `.web.tsx`) khi giao diện/luồng xử lý khác nhau nhiều, hoặc khi một nền tảng phải import thư viện không chạy được trên nền tảng kia (tách file giúp bundler loại bỏ hoàn toàn mã không tương thích khỏi bundle).\n- **Dùng `Platform.OS` hoặc `Platform.select`** khi phần lớn component giống hệt nhau và chỉ khác vài thuộc tính nhỏ như `paddingTop`, kiểu `presentation` hay `behavior` của bàn phím."
+          }
+        ],
+        "recap_vi": [
+          "Metro tự nạp đúng file theo đuôi .ios.tsx, .android.tsx, .native.tsx (cho cả Android/iOS) và .web.tsx.",
+          "Thứ tự ưu tiên trên mobile: .ios / .android → .native → file gốc .tsx không đuôi.",
+          "Trong thư mục app/, file có đuôi nền tảng bắt buộc phải có file gốc không đuôi đi kèm.",
+          "Ngoài app/ (như components/), không bắt buộc file gốc nếu đã có đủ .native.tsx và .web.tsx; khi import bỏ đuôi nền tảng.",
+          "Platform.OS trả chuỗi viết thường ('ios', 'android', 'web') để rẽ nhánh nhỏ ngay trong code.",
+          "Platform.select chọn giá trị gọn theo các khóa ios, android, native, web và default."
+        ],
+        "sources": [
+          "https://docs.expo.dev/router/advanced/platform-specific-modules/",
+          "https://reactnative.dev/docs/platform-specific-code"
+        ]
+      },
+      "items": [
+        {
+          "id": "m07-l45-platform-extensions",
+          "section": "cot-loi",
+          "name": "Đuôi file .ios, .android, .native, .web",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Hậu tố file giúp Metro tự chọn và chỉ đóng gói mã nguồn đúng nền tảng.",
+          "source": "docs:https://docs.expo.dev/router/advanced/platform-specific-modules/"
+        },
+        {
+          "id": "m07-l45-resolution-order",
+          "section": "cot-loi",
+          "name": "Thứ tự ưu tiên phân giải file của Metro",
+          "kind": "flow",
+          "pkg": "",
+          "purpose_vi": "Trên mobile ưu tiên .ios/.android, kế đến .native, cuối cùng mới tới file gốc .tsx.",
+          "source": "docs:https://docs.expo.dev/router/advanced/platform-specific-modules/"
+        },
+        {
+          "id": "m07-l45-app-dir-base-file",
+          "section": "cot-loi",
+          "name": "Quy tắc file nền không đuôi trong app/",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Trong app/, mọi route mang đuôi nền tảng bắt buộc có file gốc không đuôi đi kèm.",
+          "source": "docs:https://docs.expo.dev/router/advanced/platform-specific-modules/"
+        },
+        {
+          "id": "m07-l45-outside-app-pattern",
+          "section": "cot-loi",
+          "name": "Tách component theo nền tảng ngoài app/",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Đặt component .native.tsx/.web.tsx ngoài app/ và import không ghi đuôi nền tảng.",
+          "source": "docs:https://docs.expo.dev/router/advanced/platform-specific-modules/"
+        },
+        {
+          "id": "m07-l45-platform-os",
+          "section": "cot-loi",
+          "name": "Platform.OS",
+          "kind": "prop",
+          "pkg": "react-native",
+          "purpose_vi": "Chuỗi viết thường ('ios', 'android', 'web') cho biết nền tảng đang chạy.",
+          "source": "docs:https://reactnative.dev/docs/platform-specific-code"
+        },
+        {
+          "id": "m07-l45-platform-select",
+          "section": "cot-loi",
+          "name": "Platform.select",
+          "kind": "function",
+          "pkg": "react-native",
+          "purpose_vi": "Hàm chọn giá trị hoặc style theo các khóa ios, android, native, web và default.",
+          "source": "docs:https://reactnative.dev/docs/platform-specific-code"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m07-l45-q01",
+          "item": "m07-l45-platform-extensions",
+          "type": "cong-dung-ra-ten",
+          "q": "Có Header.tsx dùng chung cho mobile, muốn tách riêng bản cho trình duyệt Web mà không đổi câu lệnh import. Đặt tên file Web là gì?",
+          "options": [
+            "Header.web.tsx",
+            "Header.js",
+            "Header-web.tsx",
+            "Header.desktop.tsx"
+          ],
+          "answer": 0,
+          "explain_vi": "Metro nhận hậu tố .web.tsx ngay trước .tsx để nạp riêng cho trình duyệt Web. Tên có gạch nối Header-web.tsx không được Metro phân giải tự động."
+        },
+        {
+          "id": "m07-l45-q02",
+          "item": "m07-l45-platform-extensions",
+          "type": "ten-ra-cong-dung",
+          "q": "File mang đuôi .native.tsx (như MapBox.native.tsx) được Metro nạp cho những nền tảng nào?",
+          "options": [
+            "Chỉ chạy trên Android, bỏ qua cả iOS lẫn Web",
+            "Cả Android và iOS khi không có .ios/.android",
+            "Chỉ chạy trên Web khi có cài react-native-web",
+            "Chạy giống nhau cho cả Android, iOS lẫn trình duyệt"
+          ],
+          "answer": 1,
+          "explain_vi": ".native.tsx dùng chung cho hai nền tảng mobile là Android và iOS (khi không có bản .android.tsx hay .ios.tsx cụ thể hơn), không áp dụng cho Web."
+        },
+        {
+          "id": "m07-l45-q03",
+          "item": "m07-l45-resolution-order",
+          "type": "code-lam-gi",
+          "q": "Thư mục components/ có ba file dưới đây. Khi build app cho Android, Metro chọn file nào?",
+          "code": "components/\n  Tabs.ios.tsx\n  Tabs.native.tsx\n  Tabs.tsx",
+          "options": [
+            "components/Tabs.tsx",
+            "components/Tabs.ios.tsx",
+            "components/Tabs.native.tsx",
+            "components/Tabs.android.tsx"
+          ],
+          "answer": 2,
+          "explain_vi": "Thứ tự ưu tiên trên Android là .android.tsx → .native.tsx → .tsx. Vì chưa có Tabs.android.tsx, Metro chọn Tabs.native.tsx trước khi rơi về Tabs.tsx."
+        },
+        {
+          "id": "m07-l45-q04",
+          "item": "m07-l45-resolution-order",
+          "type": "luong-thu-tu",
+          "q": "Khi chạy trên iOS với (a) Btn.tsx, (b) Btn.ios.tsx, (c) Btn.native.tsx, Metro ưu tiên theo thứ tự nào từ cao xuống thấp?",
+          "options": [
+            "a → c → b (file gốc .tsx luôn ưu tiên nhất)",
+            "c → b → a (.native ưu tiên trước .ios riêng)",
+            "b → a → c (.ios rồi file gốc, sau mới .native)",
+            "b → c → a (.ios → .native → .tsx gốc)"
+          ],
+          "answer": 3,
+          "explain_vi": "Metro luôn chọn bản cụ thể nhất trước: trên iOS là .ios.tsx (b) → .native.tsx dùng chung cho mobile (c) → file gốc .tsx (a)."
+        },
+        {
+          "id": "m07-l45-q05",
+          "item": "m07-l45-app-dir-base-file",
+          "type": "cong-dung-ra-ten",
+          "q": "Trong thư mục app/ của Expo Router, nếu bạn tạo app/about.web.tsx, file nào bắt buộc phải có đi kèm để route /about tồn tại trên mọi nền tảng?",
+          "options": [
+            "app/about.tsx",
+            "app/about.ios.tsx",
+            "app/about.native.tsx",
+            "app/about.android.tsx"
+          ],
+          "answer": 0,
+          "explain_vi": "Trong app/, Expo Router bắt buộc phải có file nền không đuôi (app/about.tsx) đi kèm mọi route có đuôi nền tảng để bảng URL và deep link đồng nhất."
+        },
+        {
+          "id": "m07-l45-q06",
+          "item": "m07-l45-app-dir-base-file",
+          "type": "code-lam-gi",
+          "q": "Cấu trúc trong app/ dưới đây sẽ gặp vấn đề gì khi build bản Android/iOS?",
+          "code": "app/\n  _layout.tsx\n  about.web.tsx   // không có file app/about.tsx",
+          "options": [
+            "Metro tự đổi tên about.web.tsx thành about.tsx",
+            "Thiếu file nền about.tsx nên native mất route /about",
+            "Expo Router báo lỗi vì trong app/ cấm dùng đuôi .web.tsx",
+            "App Android vẫn mở được /about nhưng màn hình trống trắng"
+          ],
+          "answer": 1,
+          "explain_vi": "Bên trong app/, file đuôi nền tảng chỉ được Expo Router hỗ trợ khi có file gốc không đuôi (about.tsx) đi kèm; thiếu nó thì bản native không có route /about."
+        },
+        {
+          "id": "m07-l45-q07",
+          "item": "m07-l45-outside-app-pattern",
+          "type": "code-dien-cho-trong",
+          "q": "Trong components/ có AboutView.native.tsx và AboutView.web.tsx. Điền đường dẫn import đúng trong app/about.tsx để Metro tự chọn theo nền tảng.",
+          "code": "// app/about.tsx\nimport AboutView from '____';\n\nexport default function AboutPage() {\n  return <AboutView />;\n}",
+          "options": [
+            "./AboutView.native",
+            "../components/AboutView.native",
+            "../components/AboutView",
+            "../components/AboutView.web.tsx"
+          ],
+          "answer": 2,
+          "explain_vi": "Khi import component tách theo nền tảng từ thư mục components/, luôn bỏ hậu tố .native/.web để Metro tự nạp đúng file theo nền tảng đang build."
+        },
+        {
+          "id": "m07-l45-q08",
+          "item": "m07-l45-outside-app-pattern",
+          "type": "code-lam-gi",
+          "q": "Thư mục components/ chỉ có AboutView.native.tsx và AboutView.web.tsx (không có AboutView.tsx). Đoạn code sau chạy thế nào?",
+          "code": "// app/about.tsx\nimport AboutView from '../components/AboutView';\n\nexport default function AboutPage() {\n  return <AboutView />;\n}",
+          "options": [
+            "Báo lỗi vì thiếu file AboutView.tsx gốc",
+            "Đóng gói cả bản web lẫn bản native vào cùng 1 app",
+            "Chỉ chạy trên web vì thiếu lệnh kiểm Platform.OS",
+            "Metro tự chọn .native trên mobile, .web trên web"
+          ],
+          "answer": 3,
+          "explain_vi": "Ngoài app/, Metro không bắt buộc file gốc .tsx khi đã đủ .native.tsx và .web.tsx; mỗi nền tảng chỉ đóng gói đúng file của mình."
+        },
+        {
+          "id": "m07-l45-q09",
+          "item": "m07-l45-platform-os",
+          "type": "code-dien-cho-trong",
+          "q": "Điền thuộc tính của Platform để kiểm tra app có đang chạy trên iOS hay không.",
+          "code": "import { Platform } from 'react-native';\n\nconst paddingTop = ____ === 'ios' ? 48 : 24;",
+          "options": [
+            "Platform.OS",
+            "Device.os",
+            "Platform.select",
+            "Platform.Version"
+          ],
+          "answer": 0,
+          "explain_vi": "Platform.OS trả chuỗi viết thường ('ios', 'android', 'web'). Platform.Version trả số phiên bản hệ điều hành, còn Platform.select là hàm."
+        },
+        {
+          "id": "m07-l45-q10",
+          "item": "m07-l45-platform-os",
+          "type": "cong-dung-ra-ten",
+          "q": "Viết biểu thức kiểm tra ứng dụng đang chạy trên Android bằng Platform.OS của react-native.",
+          "options": [
+            "Platform.OS === 1",
+            "Platform.OS === 'android'",
+            "Platform.select('android')",
+            "Platform.Version === 'android'"
+          ],
+          "answer": 1,
+          "explain_vi": "Platform.OS trả chuỗi viết thường ('android', 'ios', 'web'). Platform.select nhận object cấu hình, còn Platform.Version trả phiên bản hệ điều hành."
+        },
+        {
+          "id": "m07-l45-q11",
+          "item": "m07-l45-platform-select",
+          "type": "code-dien-cho-trong",
+          "q": "Điền phương thức của Platform để chọn chiều cao header khác nhau theo từng hệ điều hành.",
+          "code": "import { Platform } from 'react-native';\n\nconst headerHeight = Platform.____({\n  ios: 44,\n  android: 56,\n  default: 50,\n});",
+          "options": [
+            "pick",
+            "match",
+            "select",
+            "resolve"
+          ],
+          "answer": 2,
+          "explain_vi": "Platform.select nhận object theo các khóa ios, android, native, web, default và trả về giá trị khớp với nền tảng đang chạy."
+        },
+        {
+          "id": "m07-l45-q12",
+          "item": "m07-l45-platform-select",
+          "type": "code-lam-gi",
+          "q": "Đoạn code dưới đây trả về giá trị nào khi ứng dụng chạy trên Android?",
+          "code": "const gap = Platform.select({\n  ios: 10,\n  native: 16,\n  default: 20,\n});",
+          "options": [
+            "10 (lấy giá trị đầu tiên)",
+            "20 (rơi ngay về default)",
+            "undefined (thiếu khóa android)",
+            "16 (khớp khóa native mobile)"
+          ],
+          "answer": 3,
+          "explain_vi": "Trên Android, Platform.select tìm khóa android trước; không có thì lấy khóa native (16) dùng chung cho mobile, sau đó mới rơi về default."
+        }
+      ]
+    }
+  ]
+}

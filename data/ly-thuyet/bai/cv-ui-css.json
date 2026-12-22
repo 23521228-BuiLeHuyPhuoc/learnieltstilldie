@@ -1,0 +1,238 @@
+{
+ "id": "cv-ui-css",
+ "part": "cv-fe",
+ "title": "HTML/CSS, Tailwind v4, shadcn/Radix, daisyUI & Thư viện UI trong 2 dự án",
+ "minutes": 25,
+ "hook": "Trước khi vào React và Next.js, chốt gọn toàn bộ nền tảng giao diện mà cả Travel Booking (Tailwind v4 + daisyUI trên Pug) và CopyPro (Tailwind v4 + shadcn/Radix + cva + cn) đều dùng. Đọc bảng từ điển đầu bài trước cho dễ nhớ!",
+ "goals": [
+  "Hiểu trước hết các thuật ngữ: Semantic HTML, Box Model (border-box), Flexbox vs Grid, Stacking Context (z-index), Mobile-first, Specificity, rem vs em, Utility-first, Radix UI, cva, cn()",
+  "Hình dung đơn giản về Hộp quà (Box Model), Xếp 1 hàng (Flex) vs Kệ ô vuông (Grid) và cách cn() gỡ xung đột class Tailwind",
+  "Phân biệt vì sao Travel Booking chọn daisyUI còn CopyPro chọn shadcn/ui + Radix UI, và kể được công dụng TinyMCE, Chart.js, react-markdown, xlsx"
+ ],
+ "sections": [
+  {
+   "type": "table",
+   "title": "Từ điển đầu bài: các chữ tiếng Anh sẽ gặp",
+   "head": [
+    "Thuật ngữ",
+    "Nói tiếng Việt siêu dễ hiểu",
+    "Gặp ở đâu trong dự án?"
+   ],
+   "rows": [
+    [
+     "**Semantic HTML & A11y**",
+     "Dùng thẻ đúng nghĩa (`header, nav, main, button, label`) giúp Google (SEO) và người dùng bàn phím/trình đọc màn hình hiểu đúng",
+     "Mọi trang web chuẩn"
+    ],
+    [
+     "**Box Model (border-box)**",
+     "Mỗi phần tử là 1 chiếc hộp gồm `ruột + đệm (padding) + viền (border) + lề ngoài (margin)`; `border-box` giữ đúng `width` tổng",
+     "Tailwind bật sẵn `border-box`"
+    ],
+    [
+     "**Flexbox vs Grid**",
+     "**Flexbox** xếp theo **1 chiều** (1 hàng hoặc 1 cột); **Grid** xếp **2 chiều** (nhiều hàng × nhiều cột)",
+     "Lưới thẻ tour / thanh điều hướng"
+    ],
+    [
+     "**Stacking Context (z-index)**",
+     "Lớp chồng trước/sau: `z-index` chỉ so kè với nhau **trong cùng 1 nhóm cha**, không nhảy xuyên nhóm khác được",
+     "Modal, dropdown hay bị che khuất"
+    ],
+    [
+     "**Specificity**",
+     "Độ mạnh của luật CSS khi nhiều luật đánh nhau: `!important` > `#id` > `.class` > thẻ `div`",
+     "Giải quyết bằng `tailwind-merge`"
+    ],
+    [
+     "**rem vs em**",
+     "`rem` tính theo cỡ chữ gốc `html` (ổn định); `em` tính theo thẻ cha (lồng nhiều cấp dễ phình to)",
+     "Cỡ chữ & khoảng cách responsive"
+    ],
+    [
+     "**Utility-first (Tailwind)**",
+     "Ghép các class nhỏ sẵn có (`flex p-4 text-sm`) ngay trên thẻ thay vì viết file CSS rời",
+     "Tailwind v4 ở cả 2 dự án"
+    ],
+    [
+     "**Radix UI / shadcn / cva / cn()**",
+     "Radix lo sẵn tương tác bàn phím/ARIA; shadcn copy source component vào dự án; `cva` khai báo biến thể; `cn()` ghép & lọc trùng class",
+     "Thư mục `components/ui` CopyPro"
+    ],
+    [
+     "**daisyUI**",
+     "Plugin thêm các class CSS có sẵn (`btn`, `card`, `badge`) không cần React JS",
+     "Giao diện Pug Travel Booking"
+    ]
+   ]
+  },
+  {
+   "type": "text",
+   "title": "Hình dung đời thường: Chiếc hộp quà & Cách xếp kệ hàng",
+   "md": "- **Box Model (`border-box`):** Tưởng tượng bạn mua **chiếc hộp quà rộng 20 cm**. Mặc định (`content-box`), thêm lớp mút đệm (`padding`) và vỏ gỗ (`border`) thì hộp phình ra thành 25 cm — dễ bị tràn hàng! Bật **`box-sizing: border-box`** giống như ép mút đệm lùi vào trong để **bề ngoài hộp luôn giữ đúng 20 cm**.\n- **Flexbox vs Grid:** Xếp mấy cái nút thẳng **1 hàng ngang** → dùng **Flexbox**. Xếp danh sách tour thành **cái tủ 3 cột × 4 hàng đều tăm tắp** → dùng **Grid**.\n- **Hàm `cn()` = `twMerge(clsx(...))`:** Nếu nút mặc định có `p-2` (đệm nhỏ), lúc xài bạn truyền thêm `p-4` (đệm lớn). Ghép chuỗi bình thường sẽ ra `\"p-2 p-4\"` (2 luật đánh nhau!). `tailwind-merge` thông minh tự xóa `p-2`, chỉ giữ lại `p-4`!"
+  },
+  {
+   "type": "table",
+   "title": "1. Nền tảng HTML & CSS hay bị hỏi",
+   "head": [
+    "Chủ đề",
+    "Ý cốt lõi cần nhớ"
+   ],
+   "rows": [
+    [
+     "**Position**",
+     "`static` mặc định · `relative` làm mốc cho con · `absolute` bám theo cha gần nhất có position · `fixed` dính khung màn hình · `sticky` dính khi cuộn tới ngưỡng."
+    ],
+    [
+     "**Responsive (Mobile-first)**",
+     "Viết giao diện cho **điện thoại trước**, rồi thêm `sm:`, `md:`, `lg:` (`min-width`) mở rộng lên máy tính. Nhớ có thẻ `meta viewport`."
+    ],
+    [
+     "**Đơn vị**",
+     "`px` cố định · `rem` theo gốc `html` (nên dùng cho font/padding để tôn trọng cỡ chữ người dùng) · `%` theo cha · `vh/vw` theo khung nhìn."
+    ],
+    [
+     "**Semantic HTML**",
+     "Nút bấm phải dùng `<button>` (không dùng `<div onClick>` để bấm Enter/Tab vẫn chạy), ảnh phải có `alt`, ô nhập phải có `<label>`."
+    ]
+   ]
+  },
+  {
+   "type": "text",
+   "title": "2. Tailwind CSS v4 & Variants trong 2 dự án",
+   "md": "- **Variants (tiền tố):** màn hình (`md:grid-cols-3`), trạng thái (`hover:shadow-lg`, `focus:`, `disabled:`), chế độ tối (`dark:`).\n- **Điểm mới của Tailwind v4:** cấu hình thẳng trong file CSS bằng `@import \"tailwindcss\";` và `@theme { ... }` thay cho `tailwind.config.js` cũ.\n  - **CopyPro:** chạy qua plugin `@tailwindcss/postcss` trong `postcss.config.mjs` cùng Next.js.\n  - **Travel Booking:** build CSS cho view Pug bằng `@tailwindcss/cli` kèm plugin **daisyUI 5**."
+  },
+  {
+   "type": "compare",
+   "title": "3. daisyUI (Travel Booking) vs shadcn/Radix + cn() (CopyPro)",
+   "leftLabel": "Travel Booking · daisyUI 5 (Pug SSR)",
+   "rightLabel": "CopyPro · shadcn/ui + Radix + cva + cn()",
+   "left": "// Class CSS thuần, dựng UI siêu nhanh\n// trên trang Pug không có React:\nbutton.btn.btn-primary Đặt tour\ndiv.card.shadow-md\n  span.badge.badge-success Còn chỗ",
+   "right": "// Radix lo sẵn keyboard/ARIA; cva tạo biến thể;\n// cn() ghép class và tự gỡ xung đột Tailwind:\nexport function cn(...inputs: ClassValue[]) {\n  return twMerge(clsx(inputs)); // cn('p-2', 'p-4') → 'p-4'\n}"
+  },
+  {
+   "type": "table",
+   "title": "4. Thư viện UI phụ trong CopyPro (lỡ bị nhìn package.json hỏi tới)",
+   "head": [
+    "Thư viện",
+    "Dùng làm gì trong CopyPro?"
+   ],
+   "rows": [
+    [
+     "**`@tinymce/tinymce-react`**",
+     "Trình soạn thảo văn bản giàu định dạng để người dùng chỉnh bài viết AI sinh ra"
+    ],
+    [
+     "**`chart.js` + `react-chartjs-2`**",
+     "Vẽ biểu đồ thống kê doanh thu và lượt dùng token ở Dashboard Admin"
+    ],
+    [
+     "**`react-markdown`**",
+     "Hiển thị bài viết Markdown AI trả về an toàn (không dùng `dangerouslySetInnerHTML`)"
+    ],
+    [
+     "**`react-hot-toast`**",
+     "Hiện thông báo nổi góc màn hình (toast) khi lưu bài, hết quota, đăng nhập"
+    ],
+    [
+     "**`xlsx`**",
+     "Đọc file Excel (`.xlsx`) nhập tập ví dụ huấn luyện ở trang Fine-tuning Studio"
+    ],
+    [
+     "**`lucide-react`**",
+     "Bộ icon SVG gọn nhẹ"
+    ]
+   ]
+  },
+  {
+   "type": "say",
+   "title": "Đi phỏng vấn: Hàm cn() dùng làm gì? Sao CopyPro dùng shadcn còn Travel Booking dùng daisyUI?",
+   "en": "In CopyPro, cn() combines clsx for conditional classes with tailwind-merge to resolve conflicting Tailwind utilities—so passing p-4 cleanly overrides a default p-2. I chose shadcn/ui on top of Radix UI for CopyPro because it gives accessible React components like dialogs and dropdowns with full control over the source code. For Travel Booking, since pages are server-rendered with Pug, daisyUI gives ready-made CSS component classes without needing a React runtime.",
+   "vi": "Trong CopyPro, hàm cn() kết hợp clsx để ghép class có điều kiện với tailwind-merge để xử lý xung đột class Tailwind—truyền p-4 vào sẽ ghi đè gọn p-2 mặc định. Em chọn shadcn/ui trên nền Radix UI cho CopyPro vì có sẵn dialog, dropdown chuẩn accessibility cho React và toàn quyền sửa code component. Còn Travel Booking render bằng Pug nên daisyUI cho sẵn class CSS mà không cần chạy React."
+  },
+  {
+   "type": "warn",
+   "title": "Bẫy hay bị hỏi vặn",
+   "md": "- **Đặt `z-index: 9999` nhưng vẫn bị che:** Nhớ giải thích **stacking context** (thẻ cha có `transform` hay `opacity < 1` tạo lớp riêng giam con bên trong).\n- **Nói \"shadcn/ui là gói npm cài vào `node_modules`\":** Thực ra shadcn copy thẳng mã nguồn component vào `components/ui` của mình (dựa trên các gói Radix UI trong `node_modules`)."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Hàm `cn(\"px-2 py-1\", isLarge && \"px-6\")` dùng `twMerge(clsx(...))` giải quyết vấn đề gì?",
+   "options": [
+    "Tự động dịch chữ tiếng Anh sang tiếng Việt",
+    "Ghép class có điều kiện (clsx) và tự loại bỏ class Tailwind bị xung đột (px-6 ghi đè px-2 nhờ tailwind-merge)",
+    "Nén ảnh trước khi upload lên Cloudinary",
+    "Tạo biến thể dark mode tự động"
+   ],
+   "answer": 1,
+   "explain": "Nếu không có tailwind-merge, chuỗi \"px-2 px-6\" giữ cả 2 class nên dễ bị ghi đè sai thứ tự."
+  },
+  {
+   "q": "Đặt `box-sizing: border-box` cho một phần tử có `width: 200px`, `padding: 20px`, `border: 5px`. Tổng bề rộng hiển thị thực tế của hộp là bao nhiêu?",
+   "options": [
+    "200px",
+    "240px",
+    "250px",
+    "150px"
+   ],
+   "answer": 0,
+   "explain": "Với border-box, width đã bao gồm cả content, padding và border nên tổng bề rộng giữ đúng 200px."
+  },
+  {
+   "q": "Vì sao dùng đơn vị `rem` cho cỡ chữ thường tốt hơn `em`?",
+   "options": [
+    "Vì rem luôn cố định bằng 16px không đổi được",
+    "Vì rem luôn tính theo cỡ chữ của thẻ gốc `html` nên nhất quán, không bị cộng dồn nhân lên khi lồng nhiều thẻ như `em`",
+    "Vì trình duyệt cũ không hiểu px",
+    "Vì Flexbox bắt buộc dùng rem"
+   ],
+   "answer": 1,
+   "explain": "em tính theo phần tử cha trực tiếp nên lồng nhiều cấp dễ phình/teo chữ; rem luôn bám thẻ gốc html."
+  },
+  {
+   "q": "Tại sao CopyPro dùng `react-markdown` để hiển thị văn bản AI sinh ra thay vì gán thẳng HTML bằng `dangerouslySetInnerHTML`?",
+   "options": [
+    "Vì react-markdown render an toàn hơn, tránh nguy cơ XSS từ nội dung AI trả về",
+    "Vì React không hỗ trợ dangerouslySetInnerHTML",
+    "Vì AI chỉ trả về file PDF",
+    "Để chạy được trên Travel Booking Pug"
+   ],
+   "answer": 0,
+   "explain": "Đầu ra AI luôn là dữ liệu chưa tin cậy; react-markdown chuyển Markdown thành phần tử React an toàn không chạy script."
+  },
+  {
+   "q": "Sự khác biệt chính giữa Flexbox và CSS Grid là gì?",
+   "options": [
+    "Flexbox chỉ chạy trên điện thoại, Grid chỉ chạy trên máy tính",
+    "Flexbox bố trí theo 1 chiều (hàng hoặc cột); Grid bố trí đồng thời theo 2 chiều (cả hàng và cột)",
+    "Grid không hỗ trợ thuộc tính gap",
+    "Flexbox không căn giữa theo chiều dọc được"
+   ],
+   "answer": 1,
+   "explain": "Grid mạnh cho bố cục lưới 2 chiều, Flexbox lý tưởng cho thanh ngang/cột dọc 1 chiều."
+  }
+ ],
+ "cards": [
+  "cvt-web-semantic",
+  "cvt-web-box-model",
+  "cvt-web-flex-grid",
+  "cvt-web-position",
+  "cvt-web-responsive",
+  "cvt-web-specificity",
+  "cvt-web-units",
+  "cvt-tw-utility-first",
+  "cvt-tw-variants",
+  "cvt-tw-v4-setup",
+  "cvt-tw-daisyui",
+  "cvt-tw-shadcn-cn",
+  "cvt-tw-other-libs"
+ ],
+ "sources": [
+  "https://developer.mozilla.org/en-US/docs/Learn/CSS/CSS_layout",
+  "https://tailwindcss.com/docs/styling-with-utility-classes",
+  "https://ui.shadcn.com/docs",
+  "https://www.radix-ui.com/primitives",
+  "https://daisyui.com/docs/intro/"
+ ]
+}

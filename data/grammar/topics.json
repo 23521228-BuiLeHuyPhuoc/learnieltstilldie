@@ -1,0 +1,1501 @@
+{
+  "groups": [
+    "Cấu trúc câu",
+    "Thì",
+    "Hòa hợp chủ vị",
+    "Động từ khuyết thiếu",
+    "To V / V-ing",
+    "Bị động",
+    "Điều kiện",
+    "Wish / giả định",
+    "Tường thuật",
+    "Mệnh đề",
+    "Liên từ",
+    "Đảo ngữ / nhấn mạnh",
+    "Phân biệt từ",
+    "Lỗi thường gặp",
+    "IELTS Academic"
+  ],
+  "topics": [
+    {
+      "id": "inversion-dao-ngu",
+      "group": "Đảo ngữ / nhấn mạnh",
+      "title": "Inversion (Đảo ngữ)",
+      "rule": "Not only + Aux + S + V, but S also + V...",
+      "example": "Not only is she smart, but she is also hard-working.",
+      "note": "Nhấn mạnh hai vế tương đương; đảo trợ động từ lên trước chủ ngữ ở vế đầu.",
+      "level": 50,
+      "source": "sheet"
+    },
+    {
+      "id": "cleft-sentence-cau-nhan-manh",
+      "group": "Đảo ngữ / nhấn mạnh",
+      "title": "Cleft Sentence (Câu nhấn mạnh)",
+      "rule": "It is/was + [focus] + that + S + V...",
+      "example": "It was her dedication that led to her success.",
+      "note": "Tập trung điểm nhấn vào chủ ngữ, tân ngữ hoặc trạng từ được đưa vào giữa 'It is/was... that'.",
+      "level": 50,
+      "source": "sheet"
+    },
+    {
+      "id": "cau-don-simple-sentence",
+      "group": "Cấu trúc câu",
+      "title": "Câu đơn (Simple Sentence)",
+      "rule": "S + V (1 mệnh đề độc lập hoàn chỉnh)",
+      "example": "The application works smoothly.",
+      "note": "Diễn đạt một ý trọn vẹn, có ít nhất một chủ ngữ và một động từ vị ngữ hữu hạn.",
+      "level": 100,
+      "source": "sheet"
+    },
+    {
+      "id": "cau-ghep-compound-sentence",
+      "group": "Cấu trúc câu",
+      "title": "Câu ghép (Compound Sentence)",
+      "rule": "Independent clause, + FANBOYS + Independent clause",
+      "example": "The app works, but it is slow.",
+      "note": "Nối các mệnh đề độc lập bằng liên từ kết hợp (for, and, nor, but, or, yet, so) hoặc dấu chấm phẩy (;).",
+      "level": 100,
+      "source": "sheet"
+    },
+    {
+      "id": "cau-phuc-complex-sentence",
+      "group": "Cấu trúc câu",
+      "title": "Câu phức (Complex Sentence)",
+      "rule": "Independent clause + Subordinating clause (hoặc ngược lại)",
+      "example": "The app works when the network is stable.",
+      "note": "Gồm một mệnh đề độc lập và ít nhất một mệnh đề phụ thuộc (bắt đầu bằng because, when, although,...).",
+      "level": 100,
+      "source": "sheet"
+    },
+    {
+      "id": "mau-cau-1-s-v-noi-dong-tu",
+      "group": "Cấu trúc câu",
+      "title": "Mẫu câu 1: S + V (Nội động từ)",
+      "rule": "S + V (Intransitive Verb)",
+      "example": "Birds fly. / The meeting ended.",
+      "note": "Nội động từ hoàn chỉnh nghĩa tự thân, không nhận tân ngữ trực tiếp theo sau.",
+      "level": 100,
+      "source": "sheet"
+    },
+    {
+      "id": "mau-cau-2-s-v-c-bo-ngu",
+      "group": "Cấu trúc câu",
+      "title": "Mẫu câu 2: S + V + C (Bổ ngữ)",
+      "rule": "S + Linking Verb + Complement (Adj / N)",
+      "example": "The room is quiet. / He is calm.",
+      "note": "Bổ ngữ (C) mô tả đặc điểm hoặc định danh cho chủ ngữ qua động từ nối (be, seem, feel,...).",
+      "level": 100,
+      "source": "sheet"
+    },
+    {
+      "id": "mau-cau-3-s-v-a-trang-ngu",
+      "group": "Cấu trúc câu",
+      "title": "Mẫu câu 3: S + V + A (Trạng ngữ)",
+      "rule": "S + V + Adverbial (bắt buộc)",
+      "example": "She lives in Da Nang.",
+      "note": "Trạng ngữ là thành phần bắt buộc để hoàn chỉnh trọn vẹn ý nghĩa về nơi chốn hoặc phương hướng.",
+      "level": 100,
+      "source": "sheet"
+    },
+    {
+      "id": "mau-cau-4-s-v-o-ngoai-dong-tu",
+      "group": "Cấu trúc câu",
+      "title": "Mẫu câu 4: S + V + O (Ngoại động từ)",
+      "rule": "S + Transitive Verb + Object",
+      "example": "I read the detailed report.",
+      "note": "Ngoại động từ bắt buộc phải có tân ngữ trực tiếp (O) chịu tác động để tạo thành câu hoàn chỉnh.",
+      "level": 100,
+      "source": "sheet"
+    },
+    {
+      "id": "mau-cau-5-s-v-o-o-hai-tan-ngu",
+      "group": "Cấu trúc câu",
+      "title": "Mẫu câu 5: S + V + O + O (Hai tân ngữ)",
+      "rule": "S + V + Indirect Object + Direct Object",
+      "example": "He gave me a key. / Lan sent him an email.",
+      "note": "Có thể chuyển đổi: S + V + Direct Object + to/for + Indirect Object (He gave a key to me).",
+      "level": 100,
+      "source": "sheet"
+    },
+    {
+      "id": "mau-cau-6-s-v-o-c-bo-ngu-tan-ngu",
+      "group": "Cấu trúc câu",
+      "title": "Mẫu câu 6: S + V + O + C (Bổ ngữ tân ngữ)",
+      "rule": "S + V + Object + Object Complement (Adj / N)",
+      "example": "They found the task difficult. / We elected her chair.",
+      "note": "Bổ ngữ tân ngữ mô tả tính chất hoặc định danh chức danh cho tân ngữ đứng trước nó.",
+      "level": 100,
+      "source": "sheet"
+    },
+    {
+      "id": "mau-cau-7-s-v-o-a-trang-ngu-tan-ngu",
+      "group": "Cấu trúc câu",
+      "title": "Mẫu câu 7: S + V + O + A (Trạng ngữ tân ngữ)",
+      "rule": "S + V + Object + Adverbial (bắt buộc)",
+      "example": "Put the file on the desk.",
+      "note": "Trạng ngữ nơi chốn/hướng là thành phần bắt buộc đi kèm sau tân ngữ của động từ (put, place,...).",
+      "level": 100,
+      "source": "sheet"
+    },
+    {
+      "id": "chu-ngu-gia-there-existential-there",
+      "group": "Cấu trúc câu",
+      "title": "Chủ ngữ giả 'There' (Existential There)",
+      "rule": "There + be + Real Subject + (Adverbial)",
+      "example": "There are two problems in this file.",
+      "note": "Động từ 'be' chia hòa hợp theo danh từ thật phía sau; tuyệt đối không dùng 'There have'.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "chu-ngu-gia-it-dummy-it",
+      "group": "Cấu trúc câu",
+      "title": "Chủ ngữ giả 'It' (Dummy It)",
+      "rule": "It + be + Adj/N + to V / that clause",
+      "example": "It is important to back up your data regularly.",
+      "note": "Dùng 'It' làm chủ ngữ hình thức để đẩy mệnh đề dài hoặc động từ nguyên mẫu ra phía sau (nguyên tắc End-weight).",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "trat-tu-tu-trung-hoa-trong-cau",
+      "group": "Cấu trúc câu",
+      "title": "Trật tự từ trung hòa trong câu",
+      "rule": "S + V + O/C + Manner + Place + Time",
+      "example": "She completed the task carefully at the office yesterday.",
+      "note": "Trật tự mặc định: Cách thức -> Nơi chốn -> Thời gian. Trạng ngữ thời gian có thể đứng đầu câu để nhấn mạnh bối cảnh.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "vi-tri-trang-tu-tan-suat",
+      "group": "Cấu trúc câu",
+      "title": "Vị trí trạng từ tần suất",
+      "rule": "Trước V thường, sau 'to be', sau trợ động từ đầu tiên",
+      "example": "I usually walk to work. / She is often busy.",
+      "note": "Các từ always, usually, often, never,... đứng trước động từ thường, nhưng đứng sau to be và trợ động từ đầu tiên.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "trat-tu-nhieu-tinh-tu-truoc-danh-tu-osascomp",
+      "group": "Cấu trúc câu",
+      "title": "Trật tự nhiều tính từ trước danh từ (OSASCOMP)",
+      "rule": "Opinion - Size - Age - Shape - Color - Origin - Material - Purpose + N",
+      "example": "A beautiful small old round brown Italian wooden coffee table",
+      "note": "Trong thực tế hiếm khi dùng quá 3 tính từ liên tiếp; dùng dấu phẩy hoặc 'and' giữa các tính từ cùng cấp.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "cau-phu-dinh-tranh-phu-dinh-kep",
+      "group": "Cấu trúc câu",
+      "title": "Câu phủ định & Tránh phủ định kép",
+      "rule": "S + Aux/Modal + not + V1 / S + Negative word",
+      "example": "I do not know anything. / I know nothing.",
+      "note": "Không dùng phủ định kép trong tiếng Anh chuẩn (Tránh: I don't know nothing). Các từ hardly, seldom đã mang nghĩa phủ định.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "cau-hoi-gian-tiep-indirect-questions",
+      "group": "Cấu trúc câu",
+      "title": "Câu hỏi gián tiếp (Indirect Questions)",
+      "rule": "Lead-in clause + Wh-word / if / whether + S + V",
+      "example": "Could you tell me where the station is?",
+      "note": "Sau từ để hỏi trong câu hỏi gián tiếp luôn dùng trật tự câu kể (S + V), không đảo trợ động từ.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "cau-cam-than-exclamations",
+      "group": "Cấu trúc câu",
+      "title": "Câu cảm thán (Exclamations)",
+      "rule": "What + a/an + Adj + N (đếm được số ít)! / How + Adj/Adv + S + V!",
+      "example": "What a useful book this is! / How quickly time passes!",
+      "note": "Dùng 'What a/an' cho danh từ đếm được số ít; dùng 'What' cho danh từ số nhiều/không đếm được; 'How' đi với tính/trạng từ.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "danh-tu-khong-dem-duoc-luong-tu",
+      "group": "Cấu trúc câu",
+      "title": "Danh từ không đếm được & Lượng từ",
+      "rule": "Uncountable Nouns (không dùng a/an, không thêm số nhiều)",
+      "example": "Can you give me a piece of advice?",
+      "note": "Information, advice, furniture, luggage không đếm được; khi đếm cần dùng cụm 'a piece of / an item of'.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "hien-tai-don-present-simple",
+      "group": "Thì",
+      "title": "Hiện tại đơn (Present Simple)",
+      "rule": "S + V(s/es) | Phủ định: S + do/does not + V1 | Nghi vấn: Do/Does + S + V1?",
+      "example": "Water boils at 100 degrees Celsius. / The train leaves at 6:30 tomorrow.",
+      "note": "Diễn tả sự thật khách quan, quy luật tự nhiên, thói quen thường nhật, lịch trình cố định hoặc mệnh đề thời gian tương lai.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "hien-tai-tiep-dien-present-continuous",
+      "group": "Thì",
+      "title": "Hiện tại tiếp diễn (Present Continuous)",
+      "rule": "S + am/is/are + V-ing | Phủ định: S + am/is/are not + V-ing | Nghi vấn: Am/Is/Are + S + V-ing?",
+      "example": "I am working from home this week. / The climate is getting warmer.",
+      "note": "Hành động đang diễn ra, tình huống tạm thời, xu hướng đang thay đổi, hoặc kế hoạch đã chốt. Không dùng cho động từ chỉ trạng thái (stative verbs).",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "hien-tai-hoan-thanh-present-perfect",
+      "group": "Thì",
+      "title": "Hiện tại hoàn thành (Present Perfect)",
+      "rule": "S + have/has + V3/ed | Phủ định: have/has not + V3 | Nghi vấn: Have/Has + S + V3?",
+      "example": "I have visited Singapore twice. / She has lost her key, so she cannot get in.",
+      "note": "Nhấn mạnh kinh nghiệm sống, kết quả của hành động quá khứ còn ảnh hưởng đến hiện tại, hoặc hành động kéo dài từ quá khứ tới nay. Không đi với mốc thời gian quá khứ xác định.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "hien-tai-hoan-thanh-tiep-dien-present-perfect-continuous",
+      "group": "Thì",
+      "title": "Hiện tại hoàn thành tiếp diễn (Present Perfect Continuous)",
+      "rule": "S + have/has been + V-ing | Phủ định: have/has not been + V-ing | Nghi vấn: Have/Has + S + been + V-ing?",
+      "example": "I have been studying for two hours. / It has been raining, so the roads are wet.",
+      "note": "Nhấn mạnh tính liên tục, quá trình và thời lượng của hành động bắt đầu trong quá khứ, kéo dài liên tục đến hiện tại hoặc vừa dừng để lại dấu vết.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "qua-khu-don-past-simple",
+      "group": "Thì",
+      "title": "Quá khứ đơn (Past Simple)",
+      "rule": "S + V2/ed | Phủ định: S + did not + V1 | Nghi vấn: Did + S + V1? (với be: was/were)",
+      "example": "I graduated in 2025. / She opened the file, checked the figures, and sent the report.",
+      "note": "Sự kiện đã hoàn tất tại mốc thời gian quá khứ xác định (yesterday, in 2020), hoặc chuỗi hành động kể chuyện nối tiếp nhau. Sau 'did' luôn về V1 nguyên mẫu.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "qua-khu-tiep-dien-past-continuous",
+      "group": "Thì",
+      "title": "Quá khứ tiếp diễn (Past Continuous)",
+      "rule": "S + was/were + V-ing | Phủ định: was/were not + V-ing | Nghi vấn: Was/Were + S + V-ing?",
+      "example": "At 8 last night, I was studying. / I was studying when the lights went out.",
+      "note": "Hành động đang diễn ra tại một thời điểm cụ thể trong quá khứ, hành động dài đang diễn ra thì hành động ngắn xen vào (when), hoặc hai hành động song song (while).",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "qua-khu-hoan-thanh-past-perfect",
+      "group": "Thì",
+      "title": "Quá khứ hoàn thành (Past Perfect)",
+      "rule": "S + had + V3/ed | Phủ định: S + had not + V3 | Nghi vấn: Had + S + V3?",
+      "example": "The train had left before we reached the station. / She was tired because she had slept badly.",
+      "note": "Hành động xảy ra và hoàn tất trước một hành động khác hoặc trước một mốc thời gian trong quá khứ. Dùng để làm rõ thứ tự thời gian trước sau.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "qua-khu-hoan-thanh-tiep-dien-past-perfect-continuous",
+      "group": "Thì",
+      "title": "Quá khứ hoàn thành tiếp diễn (Past Perfect Continuous)",
+      "rule": "S + had been + V-ing | Phủ định: had not been + V-ing | Nghi vấn: Had + S + been + V-ing?",
+      "example": "They had been waiting for an hour when the bus arrived.",
+      "note": "Nhấn mạnh quá trình hoặc thời lượng kéo dài liên tục của hành động trước một sự kiện hoặc mốc thời gian khác trong quá khứ.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "tuong-lai-don-future-simple",
+      "group": "Thì",
+      "title": "Tương lai đơn (Future Simple)",
+      "rule": "S + will + V1 | Phủ định: S + will not (won't) + V1 | Nghi vấn: Will + S + V1?",
+      "example": "I will answer the phone. / I think prices will rise next month.",
+      "note": "Quyết định đưa ra ngay tại thời điểm nói, dự đoán mang tính chủ quan/ý kiến, lời hứa hẹn, lời đề nghị, yêu cầu hoặc sự sẵn lòng.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "tuong-lai-tiep-dien-future-continuous",
+      "group": "Thì",
+      "title": "Tương lai tiếp diễn (Future Continuous)",
+      "rule": "S + will be + V-ing | Phủ định: will not be + V-ing | Nghi vấn: Will + S + be + V-ing?",
+      "example": "This time tomorrow, I will be flying to Hanoi. / Will you be using the meeting room?",
+      "note": "Hành động đang diễn ra tại một thời điểm cụ thể trong tương lai, sự việc diễn ra theo tiến trình bình thường, hoặc hỏi kế hoạch một cách lịch sự, nhã nhặn.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "tuong-lai-hoan-thanh-future-perfect",
+      "group": "Thì",
+      "title": "Tương lai hoàn thành (Future Perfect)",
+      "rule": "S + will have + V3/ed | Phủ định: will not have + V3 | Nghi vấn: Will + S + have + V3?",
+      "example": "By Friday, we will have finished the report. / By next year, she will have worked here for a decade.",
+      "note": "Hành động sẽ hoàn tất trước một thời điểm hoặc trước một sự kiện khác trong tương lai (thường có dấu hiệu 'by / by the time / before').",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "tuong-lai-hoan-thanh-tiep-dien-future-perfect-continuous",
+      "group": "Thì",
+      "title": "Tương lai hoàn thành tiếp diễn (Future Perfect Continuous)",
+      "rule": "S + will have been + V-ing | Phủ định: will not have been + V-ing | Nghi vấn: Will + S + have been + V-ing?",
+      "example": "In June, I will have been working here for five years.",
+      "note": "Nhấn mạnh thời lượng của một quá trình hành động kéo dài liên tục cho tới một mốc thời gian cụ thể trong tương lai.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "tuong-lai-gan-be-going-to",
+      "group": "Thì",
+      "title": "Tương lai gần 'Be going to'",
+      "rule": "S + am/is/are going to + V1",
+      "example": "I have bought the paint; I am going to repaint the room. / Look at the dark clouds, it is going to rain.",
+      "note": "Diễn tả ý định, kế hoạch đã chuẩn bị hoặc dự định từ trước; hoặc dự đoán tương lai dựa trên bằng chứng nhìn thấy trực tiếp ở hiện tại.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "hien-tai-tiep-dien-mang-nghia-tuong-lai",
+      "group": "Thì",
+      "title": "Hiện tại tiếp diễn mang nghĩa tương lai",
+      "rule": "S + am/is/are + V-ing + (Future Time)",
+      "example": "We are meeting the client at 9:00 AM tomorrow.",
+      "note": "Kế hoạch cá nhân đã được thu xếp và chốt lịch cụ thể (thời gian, địa điểm) với người khác.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "hien-tai-don-mang-nghia-tuong-lai-lich-trinh",
+      "group": "Thì",
+      "title": "Hiện tại đơn mang nghĩa tương lai (Lịch trình)",
+      "rule": "S + V(s/es) + (Future Time)",
+      "example": "The conference starts at 8:00 AM on Monday.",
+      "note": "Lịch trình, thời khóa biểu công cộng hoặc chương trình làm việc cố định, không phụ thuộc vào cá nhân.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "cau-truc-be-about-to-v1-sap-sua",
+      "group": "Thì",
+      "title": "Cấu trúc 'Be about to V1' (Sắp sửa)",
+      "rule": "S + be about to + V1",
+      "example": "The presentation is about to begin. / Don't leave, we are about to start.",
+      "note": "Diễn tả sự việc sắp sửa xảy ra ngay lập tức trong khoảnh khắc kế tiếp (imminent future).",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "cau-truc-be-due-to-v1-theo-han-dinh",
+      "group": "Thì",
+      "title": "Cấu trúc 'Be due to V1' (Theo hạn định)",
+      "rule": "S + be due to + V1",
+      "example": "The flight is due to land at noon. / The report is due to be published tomorrow.",
+      "note": "Diễn tả sự việc dự kiến sẽ diễn ra theo lịch trình cam kết, hợp đồng hoặc thời hạn đã ấn định.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "cau-truc-be-to-v1-ke-hoach-chinh-thuc-menh-lenh",
+      "group": "Thì",
+      "title": "Cấu trúc 'Be to V1' (Kế hoạch chính thức / Mệnh lệnh)",
+      "rule": "S + be to + V1",
+      "example": "The Prime Minister is to visit France next month. / You are to report here at once.",
+      "note": "Kế hoạch ngoại giao, chính thức hoặc mệnh lệnh, chỉ thị trang trọng từ cấp có thẩm quyền.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "tuong-lai-trong-qua-khu-future-in-the-past",
+      "group": "Thì",
+      "title": "Tương lai trong quá khứ (Future in the Past)",
+      "rule": "S + was/were going to + V1 / S + would + V1",
+      "example": "I knew she would call. / We were going to leave, but the rain trapped us.",
+      "note": "Diễn tả một ý định, dự đoán hoặc sự việc được nhìn nhận là tương lai tính từ một thời điểm trong quá khứ.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "quy-tac-thi-trong-menh-de-thoi-gian-tuong-lai",
+      "group": "Thì",
+      "title": "Quy tắc thì trong mệnh đề thời gian tương lai",
+      "rule": "Time Word (when, as soon as, until, before, after) + Present Simple, Main Clause (will + V1)",
+      "example": "I will call you when I arrive at the airport.",
+      "note": "Trong mệnh đề trạng ngữ chỉ thời gian bắt đầu bằng when, until, as soon as, sau đó dùng hiện tại đơn để chỉ tương lai, không dùng will.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "hoa-hop-chu-vi-cum-gioi-tu-chen-giua",
+      "group": "Hòa hợp chủ vị",
+      "title": "Hòa hợp Chủ - Vị: Cụm giới từ chen giữa",
+      "rule": "S + (of / along with / as well as / together with + N) + V (chia theo S chính)",
+      "example": "The list of unresolved issues is growing. / The manager, along with assistants, is attending.",
+      "note": "Động từ hòa hợp với danh từ hạt nhân (head noun), không chia theo danh từ nằm trong cụm giới từ chen giữa.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "hoa-hop-chu-vi-either-or-neither-nor",
+      "group": "Hòa hợp chủ vị",
+      "title": "Hòa hợp Chủ - Vị: Either/Or & Neither/Nor",
+      "rule": "Either A or B + V (theo B) | Neither A nor B + V (theo B)",
+      "example": "Either the teacher or the students are presenting. / Neither Lan nor Minh is here.",
+      "note": "Quy tắc khoảng cách (proximity rule): Động từ hòa hợp với chủ ngữ đứng gần nhất kề ngay trước nó.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "hoa-hop-chu-vi-dai-tu-bat-dinh",
+      "group": "Hòa hợp chủ vị",
+      "title": "Hòa hợp Chủ - Vị: Đại từ bất định",
+      "rule": "Each / Every / Everyone / Someone / Nobody / Anything + Singular V",
+      "example": "Each student has a card. / Everyone is ready for the presentation.",
+      "note": "Các đại từ bất định chỉ từng cá thể luôn được quy ước chia động từ ở ngôi thứ 3 số ít trong tiếng Anh chuẩn.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "hoa-hop-chu-vi-a-number-of-vs-the-number-of",
+      "group": "Hòa hợp chủ vị",
+      "title": "Hòa hợp Chủ - Vị: 'A number of' vs 'The number of'",
+      "rule": "A number of + N(số nhiều) + V(số nhiều) | The number of + N(số nhiều) + V(số ít)",
+      "example": "A number of users are waiting. / The number of users is rising rapidly.",
+      "note": "A number of' có nghĩa là 'nhiều' (chia số nhiều); 'The number of' mang nghĩa 'con số/số lượng' (chia số ít).",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "hoa-hop-chu-vi-dai-luong-do-luong-tien-bac-thoi-gian",
+      "group": "Hòa hợp chủ vị",
+      "title": "Hòa hợp Chủ - Vị: Đại lượng đo lường, tiền bạc, thời gian",
+      "rule": "Khoảng cách / Thời gian / Tiền bạc / Trọng lượng + Singular V",
+      "example": "Ten kilometers is a long walk. / Fifty dollars is too much for this meal.",
+      "note": "Khi xem một khoản tiền, quãng đường hoặc thời gian như một tổng thể thống nhất, động từ luôn chia số ít.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "modal-verbs-can-vs-could-vs-be-able-to",
+      "group": "Động từ khuyết thiếu",
+      "title": "Modal verbs: Can vs Could vs Be able to",
+      "rule": "S + can/could + V1 | S + be able to + V1",
+      "example": "I could swim at five. / She was able to pass the difficult exam.",
+      "note": "Could' chỉ khả năng chung trong quá khứ; 'was/were able to' diễn tả sự xoay xở thành công trong tình huống cụ thể.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "modal-verbs-must-vs-have-to",
+      "group": "Động từ khuyết thiếu",
+      "title": "Modal verbs: Must vs Have to",
+      "rule": "S + must + V1 (bắt buộc chủ quan) | S + have to + V1 (bắt buộc khách quan)",
+      "example": "I must study harder. / I have to wear an ID card at the company.",
+      "note": "Must' thể hiện ý chí, quyết tâm từ phía người nói; 'Have to' do quy định, hoàn cảnh hoặc ngoại cảnh áp đặt.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "modal-verbs-must-not-vs-do-not-have-to",
+      "group": "Động từ khuyết thiếu",
+      "title": "Modal verbs: Must not vs Do not have to",
+      "rule": "S + must not + V1 (Cấm chỉ) | S + do/does not have to + V1 (Không cần thiết)",
+      "example": "You must not share this password. / You do not have to print the report.",
+      "note": "Phân biệt quan trọng: 'Must not' = tuyệt đối cấm làm; 'Do not have to / Need not' = không bắt buộc, tùy chọn.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "modal-verbs-had-better-should-ought-to",
+      "group": "Động từ khuyết thiếu",
+      "title": "Modal verbs: Had better & Should / Ought to",
+      "rule": "S + had better + V1 (phủ định: had better not V1) | S + should/ought to + V1",
+      "example": "You had better back up your data. / You should take a short rest.",
+      "note": "Had better' đưa ra lời khuyên mạnh mẽ kèm cảnh báo hậu quả nếu không làm; theo sau luôn là V1 không 'to'.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "modal-perfect-must-have-v3-cannot-have-v3",
+      "group": "Động từ khuyết thiếu",
+      "title": "Modal Perfect: Must have V3 & Cannot have V3",
+      "rule": "S + must have + V3 (chắc hẳn đã) | S + cannot have + V3 (không thể nào đã)",
+      "example": "She must have forgotten the keys. / He cannot have seen us in the pitch dark.",
+      "note": "Đưa ra suy đoán logic gần như chắc chắn về một sự việc xảy ra trong quá khứ dựa trên bằng chứng hiện tại.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "modal-perfect-should-have-v3-could-have-v3",
+      "group": "Động từ khuyết thiếu",
+      "title": "Modal Perfect: Should have V3 & Could have V3",
+      "rule": "S + should have + V3 (đáng lẽ nên) | S + could have + V3 (đã có thể nhưng không làm)",
+      "example": "You should have called me earlier. / We could have won the championship.",
+      "note": "Should have V3' diễn tả sự hối tiếc hoặc trách móc; 'Could have V3' chỉ cơ hội/khả năng trong quá khứ bị bỏ lỡ.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "modal-perfect-need-not-have-v3",
+      "group": "Động từ khuyết thiếu",
+      "title": "Modal Perfect: Need not have V3",
+      "rule": "S + need not have + V3/ed",
+      "example": "You need not have bought food; there is plenty left.",
+      "note": "Đã thực hiện một việc trong quá khứ nhưng thực tế hóa ra không cần thiết (khác didn't need to: không cần và không làm).",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "dong-tu-nhan-to-infinitive-v-to-v",
+      "group": "To V / V-ing",
+      "title": "Động từ nhận To-Infinitive (V + to V)",
+      "rule": "decide, plan, hope, agree, refuse, manage, promise, afford + to V",
+      "example": "We decided to postpone the launch. / They agreed to help us.",
+      "note": "Nhóm động từ thể hiện dự định, quyết định, hướng đến tương lai thường theo sau bởi to-infinitive.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "dong-tu-nhan-gerund-v-v-ing",
+      "group": "To V / V-ing",
+      "title": "Động từ nhận Gerund (V + V-ing)",
+      "rule": "avoid, admit, consider, delay, deny, enjoy, finish, postpone, suggest + V-ing",
+      "example": "She suggested taking a break. / He avoided answering the question.",
+      "note": "Lưu ý trọng tâm: Tuyệt đối không dùng 'suggest to V' (chuẩn: suggest V-ing hoặc suggest that S + (should) + V1).",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "dong-tu-object-to-infinitive-v-o-to-v",
+      "group": "To V / V-ing",
+      "title": "Động từ + Object + To-Infinitive (V + O + to V)",
+      "rule": "advise, allow, ask, encourage, force, remind, tell, warn + O + to V",
+      "example": "The manager reminded us to submit the form. / She advised me to wait.",
+      "note": "Tác động lên đối tượng khác thực hiện hành động. Phủ định đặt 'not' trước to: warn someone not to V.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "gioi-tu-di-cung-v-ing-preposition-v-ing",
+      "group": "To V / V-ing",
+      "title": "Giới từ đi cùng V-ing (Preposition + V-ing)",
+      "rule": "Preposition (in, on, at, about, for, without, by, of,...) + V-ing",
+      "example": "She left without saying goodbye. / Thank you for supporting the team.",
+      "note": "Sau bất kỳ giới từ nào, động từ bắt buộc phải chuyển sang dạng danh động từ (V-ing), không dùng to V.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "cum-tu-co-to-la-gioi-tu-v-ing",
+      "group": "To V / V-ing",
+      "title": "Cụm từ có 'To' là giới từ + V-ing",
+      "rule": "look forward to / be used to / get used to / object to + V-ing / Noun",
+      "example": "I look forward to hearing from you. / I am used to getting up early.",
+      "note": "Dễ nhầm 'to' ở đây là to-infinitive; thực tế 'to' là giới từ đi kèm cụm nên bắt buộc theo sau bởi V-ing hoặc danh từ.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "dong-tu-doi-nghia-remember-forget",
+      "group": "To V / V-ing",
+      "title": "Động từ đổi nghĩa: Remember & Forget",
+      "rule": "remember/forget + to V (nhớ/quên việc cần làm) | + V-ing (nhớ/quên việc đã làm)",
+      "example": "Remember to lock the door! / I remember meeting her last year.",
+      "note": "To V' hướng về tương lai hoặc bổn phận phải thực hiện; 'V-ing' hướng về ký ức hoặc trải nghiệm trong quá khứ.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "dong-tu-doi-nghia-stop-regret",
+      "group": "To V / V-ing",
+      "title": "Động từ đổi nghĩa: Stop & Regret",
+      "rule": "stop + to V (dừng lại để làm gì) | stop + V-ing (dừng hẳn hành động)",
+      "example": "I stopped to smoke. / I stopped smoking two years ago.",
+      "note": "Stop to V' tạm dừng việc này để bắt đầu việc khác; 'Stop V-ing' từ bỏ hẳn một thói quen hoặc hành động.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "dong-tu-doi-nghia-try-mean",
+      "group": "To V / V-ing",
+      "title": "Động từ đổi nghĩa: Try & Mean",
+      "rule": "try + to V (cố gắng làm) | try + V-ing (thử nghiệm phương pháp)",
+      "example": "Try to finish before noon. / Try restarting the device to fix it.",
+      "note": "Try to V' là nỗ lực vượt qua trở ngại; 'Try V-ing' là thử áp dụng một giải pháp để xem kết quả thế nào.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "dong-tu-nguyen-mau-khong-to-bare-infinitive",
+      "group": "To V / V-ing",
+      "title": "Động từ nguyên mẫu không 'To' (Bare Infinitive)",
+      "rule": "Modal verbs, let, make (chủ động), had better, would rather + V1",
+      "example": "Let me explain the situation. / They made us wait outside.",
+      "note": "Không thêm 'to' sau let, make ở câu chủ động. Lưu ý dạng bị động của make: 'be made to V' (We were made to wait).",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "cau-truc-sai-khien-chu-dong-causative-active",
+      "group": "To V / V-ing",
+      "title": "Cấu trúc sai khiến chủ động (Causative Active)",
+      "rule": "have + someone + V1 | get + someone + to V1 | make + someone + V1",
+      "example": "I had the technician check the machine. / I got him to help me.",
+      "note": "Have someone V1' = nhờ vả/thuê làm; 'Get someone to V' = thuyết phục ai làm; 'Make someone V1' = ép buộc.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "cau-truc-sai-khien-bi-dong-causative-passive",
+      "group": "To V / V-ing",
+      "title": "Cấu trúc sai khiến bị động (Causative Passive)",
+      "rule": "S + have / get + Object (vật) + V3/ed + (by agent)",
+      "example": "I had my laptop repaired yesterday. / She got her hair cut.",
+      "note": "Diễn tả việc nhờ dịch vụ hoặc ai đó làm hộ, hoặc trải qua một sự cố (Tránh nhầm lẫn: I cut my hair).",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "dong-tu-tri-giac-verbs-of-perception",
+      "group": "To V / V-ing",
+      "title": "Động từ tri giác (Verbs of Perception)",
+      "rule": "see / hear / watch / feel + O + V1 (toàn bộ) | + O + V-ing (đang diễn ra)",
+      "example": "I saw her cross the street. / I saw her crossing the street.",
+      "note": "V1' chứng kiến hành động từ đầu đến cuối một cách trọn vẹn; 'V-ing' chứng kiến một phần hành động đang diễn ra.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "menh-de-phan-tu-rut-gon-participle-clauses",
+      "group": "Mệnh đề",
+      "title": "Mệnh đề phân từ rút gọn (Participle Clauses)",
+      "rule": "V-ing (chủ động) / V3-ed (bị động) / Having + V3 (hoàn tất trước)",
+      "example": "Having finished the report, she left. / Asked about the issue, he answered clearly.",
+      "note": "Chỉ rút gọn khi chủ ngữ 2 mệnh đề trùng nhau. Tránh lỗi Dangling Participle (phân từ lơ lửng sai chủ ngữ ngầm).",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "cau-bi-dong-co-ban-passive-voice",
+      "group": "Bị động",
+      "title": "Câu bị động cơ bản (Passive Voice)",
+      "rule": "S + be (chia theo thì) + V3/ed + (by Agent)",
+      "example": "The bug was fixed yesterday. / The room is being cleaned.",
+      "note": "Dùng khi đối tượng chịu tác động quan trọng hơn tác nhân. Chỉ ngoại động từ có tân ngữ mới đổi sang bị động (nội động từ như happen, arrive không có bị động).",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "cau-bi-dong-voi-hai-tan-ngu",
+      "group": "Bị động",
+      "title": "Câu bị động với hai tân ngữ",
+      "rule": "S(người) + be + V3 + O(vật) OR S(vật) + be + V3 + to/for + O(người)",
+      "example": "Lan was given a certificate. / A certificate was given to Lan.",
+      "note": "Chuyển tân ngữ chỉ người lên làm chủ ngữ câu bị động thường mang lại cảm giác tự nhiên hơn trong tiếng Anh giao tiếp và học thuật.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "bi-dong-tuong-thuat-khach-quan",
+      "group": "Bị động",
+      "title": "Bị động tường thuật / Khách quan",
+      "rule": "It + be + V3(report) + that clause OR S + be + V3(report) + to V / to have V3",
+      "example": "It is believed that the painting is genuine. / He is thought to have left.",
+      "note": "Dùng 'to have V3' khi hành động trong mệnh đề xảy ra trước hành động của động từ tường thuật (thought, believed, rumored,...).",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "bi-dong-voi-get-get-passive",
+      "group": "Bị động",
+      "title": "Bị động với 'Get' (Get-Passive)",
+      "rule": "S + get + V3/ed",
+      "example": "He got hurt in the match. / She got promoted to manager last week.",
+      "note": "Thường dùng trong ngữ cảnh thân mật, nhấn mạnh sự thay đổi trạng thái hoặc một sự cố bất ngờ xảy đến; không thay thế hoàn toàn 'be passive'.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "cau-dieu-kien-loai-0-zero-conditional",
+      "group": "Điều kiện",
+      "title": "Câu điều kiện Loại 0 (Zero Conditional)",
+      "rule": "If + Present Simple, Present Simple",
+      "example": "If you heat ice, it melts. / If water falls below zero, it freezes.",
+      "note": "Diễn tả quy luật khoa học, chân lý khách quan hoặc thói quen mang tính tất yếu xảy ra.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "cau-dieu-kien-loai-1-first-conditional",
+      "group": "Điều kiện",
+      "title": "Câu điều kiện Loại 1 (First Conditional)",
+      "rule": "If + Present Simple, S + will / can / may + V1",
+      "example": "If it rains tomorrow, we will stay home.",
+      "note": "Diễn tả điều kiện có thật hoặc hoàn toàn có khả năng xảy ra ở hiện tại hoặc tương lai. Trong mệnh đề If không dùng 'will'.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "cau-dieu-kien-loai-2-second-conditional",
+      "group": "Điều kiện",
+      "title": "Câu điều kiện Loại 2 (Second Conditional)",
+      "rule": "If + Past Simple (to be: were), S + would / could / might + V1",
+      "example": "If I had more time, I would learn Japanese. / If I were you, I would take it.",
+      "note": "Giả định điều không có thật hoặc trái ngược với thực tế ở hiện tại/tương lai. Động từ 'were' dùng chuẩn cho tất cả các ngôi.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "cau-dieu-kien-loai-3-third-conditional",
+      "group": "Điều kiện",
+      "title": "Câu điều kiện Loại 3 (Third Conditional)",
+      "rule": "If + Past Perfect, S + would / could / might + have + V3/ed",
+      "example": "If they had checked the figures, they would have found the error.",
+      "note": "Giả định điều trái ngược với sự thật đã xảy ra trong quá khứ; thường diễn tả sự tiếc nuối hoặc suy đoán nguyên nhân quá khứ.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "dieu-kien-hon-hop-qua-khu-hien-tai",
+      "group": "Điều kiện",
+      "title": "Điều kiện hỗn hợp: Quá khứ -> Hiện tại",
+      "rule": "If + Past Perfect, S + would / could + V1 + (now)",
+      "example": "If I had gone to bed earlier last night, I would not be tired now.",
+      "note": "Giả định một hành động trái thực tế trong quá khứ dẫn đến kết quả trái thực tế đang diễn ra ở hiện tại.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "dieu-kien-hon-hop-hien-tai-qua-khu",
+      "group": "Điều kiện",
+      "title": "Điều kiện hỗn hợp: Hiện tại -> Quá khứ",
+      "rule": "If + Past Simple, S + would + have + V3/ed",
+      "example": "If she were more careful, she would not have made that mistake.",
+      "note": "Giả định một bản chất, đặc tính hoặc trạng thái trái hiện tại đã gây ra một kết quả trái quá khứ.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "lien-tu-dieu-kien-unless-in-case",
+      "group": "Điều kiện",
+      "title": "Liên từ điều kiện: Unless & In case",
+      "rule": "Unless = If ... not | In case + S + V (phòng khi)",
+      "example": "Unless you hurry, you will miss the bus. / Take an umbrella in case it rains.",
+      "note": "Unless' đã mang sẵn ý phủ định nên mệnh đề theo sau chia ở dạng khẳng định. 'In case' diễn tả hành động chuẩn bị đề phòng trước.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "dao-ngu-cau-dieu-kien-conditional-inversion",
+      "group": "Điều kiện",
+      "title": "Đảo ngữ câu điều kiện (Conditional Inversion)",
+      "rule": "Should + S + V1,... | Were + S + ... | Had + S + V3,...",
+      "example": "Should you need help, call me. / Had we known, we would have acted sooner.",
+      "note": "Bỏ 'If' và đảo trợ động từ lên đầu; tạo văn phong trang trọng, học thuật và lịch sự trong giao tiếp văn bản.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "cau-truc-wish-if-only-trai-hien-tai",
+      "group": "Wish / giả định",
+      "title": "Cấu trúc Wish / If only: Trái hiện tại",
+      "rule": "S + wish / If only + S + Past Simple (to be: were)",
+      "example": "I wish I knew the answer. / If only I were taller.",
+      "note": "Diễn tả mong ước một điều không có thật hoặc trái với thực tế ở hiện tại. Dùng 'were' cho mọi ngôi trong văn phong chuẩn.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "cau-truc-wish-if-only-trai-qua-khu",
+      "group": "Wish / giả định",
+      "title": "Cấu trúc Wish / If only: Trái quá khứ",
+      "rule": "S + wish / If only + S + Past Perfect (had + V3/ed)",
+      "example": "I wish I had studied harder for the test. / If only they had told me earlier.",
+      "note": "Diễn tả sự hối tiếc sâu sắc về một hành động đã xảy ra hoặc không xảy ra trong quá khứ.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "cau-truc-wish-phan-nan-mong-thay-doi",
+      "group": "Wish / giả định",
+      "title": "Cấu trúc Wish: Phàn nàn / Mong thay đổi",
+      "rule": "S + wish + S' + would + V1",
+      "example": "I wish the noise would stop. / I wish he would listen to advice.",
+      "note": "Thể hiện sự phàn nàn, khó chịu về một thói quen hoặc mong muốn ai đó thay đổi hành động; không dùng cho chính mình (I wish I would).",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "cau-truc-would-rather",
+      "group": "Wish / giả định",
+      "title": "Cấu trúc Would rather",
+      "rule": "S + would rather + V1 | S + would rather + S' + Past Simple (hiện tại)",
+      "example": "I would rather stay home. / I would rather you came tomorrow.",
+      "note": "Nếu hai chủ ngữ khác nhau, lùi thì: quá khứ đơn cho mong muốn hiện tại/tương lai; quá khứ hoàn thành cho mong muốn quá khứ.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "cau-truc-it-is-time",
+      "group": "Wish / giả định",
+      "title": "Cấu trúc 'It is time'",
+      "rule": "It is time + to V | It is (high/about) time + S + Past Simple",
+      "example": "It is time to leave. / It is high time we left; it is getting dark.",
+      "note": "It is high time + S + V2/ed' mang hàm ý đã đến lúc phải làm một việc gì đó và trên thực tế là đã hơi muộn rồi.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "gia-dinh-thuc-menh-lenh-mandative-subjunctive",
+      "group": "Wish / giả định",
+      "title": "Giả định thức mệnh lệnh (Mandative Subjunctive)",
+      "rule": "S + recommend / suggest / demand + that + S' + V1 (bare)",
+      "example": "The doctor recommended that he rest. / It is essential that every member be present.",
+      "note": "Trong Anh-Mỹ và văn bản chuẩn, động từ trong mệnh đề 'that' giữ nguyên dạng nguyên mẫu không chia cho mọi ngôi; với 'be' giữ nguyên 'be'.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "cau-truc-as-if-as-though",
+      "group": "Wish / giả định",
+      "title": "Cấu trúc As if / As though",
+      "rule": "S + V + as if / as though + clause (lùi thì nếu giả định phi thực tế)",
+      "example": "He talks as if he knew everything. / It looks as if it is going to rain.",
+      "note": "Dùng thì bình thường nếu sự việc có khả năng là thật; dùng quá khứ đơn hoặc quá khứ hoàn thành để tạo khoảng cách giả định không có thật.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "tuong-thuat-cau-ke-reported-statements",
+      "group": "Tường thuật",
+      "title": "Tường thuật câu kể (Reported Statements)",
+      "rule": "S + said (that) + clause | S + told + O + (that) + clause",
+      "example": "She said that she was tired. / He told me that the server had crashed.",
+      "note": "Say' không đi trực tiếp với tân ngữ người (nói 'told me', không nói 'said me'). Lùi một thì khi động từ tường thuật ở quá khứ.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "tuong-thuat-cau-hoi-yes-no",
+      "group": "Tường thuật",
+      "title": "Tường thuật câu hỏi Yes/No",
+      "rule": "S + asked + (O) + if / whether + S + V (trật tự câu kể, lùi thì)",
+      "example": "She asked whether I was ready for the exam.",
+      "note": "Dùng 'if' hoặc 'whether'; không dùng trợ động từ do/does/did; đưa hoàn toàn về trật tự câu khẳng định và không có dấu hỏi chấm.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "tuong-thuat-cau-hoi-wh",
+      "group": "Tường thuật",
+      "title": "Tường thuật câu hỏi Wh-",
+      "rule": "S + asked + (O) + Wh-word + S + V (trật tự câu kể, lùi thì)",
+      "example": "He asked where I lived. (Tránh: He asked where did I live)",
+      "note": "Sau từ để hỏi Wh-, trật tự từ bắt buộc là S + V, không đảo trợ động từ lên trước chủ ngữ.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "tuong-thuat-cau-menh-lenh-de-nghi",
+      "group": "Tường thuật",
+      "title": "Tường thuật câu mệnh lệnh & đề nghị",
+      "rule": "tell / ask / order / advise / remind / warn + O + (not) to V",
+      "example": "She asked me to wait. / The teacher told us not to open the books.",
+      "note": "Chuyển trực tiếp sang cấu trúc động từ nguyên mẫu có 'to'; phủ định đặt 'not' ngay trước 'to' (not to V).",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "cac-dong-tu-tuong-thuat-dac-biet",
+      "group": "Tường thuật",
+      "title": "Các động từ tường thuật đặc biệt",
+      "rule": "apologize for / accuse of / insist on + V-ing | agree / promise + to V",
+      "example": "She apologized for being late. / He admitted copying the secret file.",
+      "note": "Dùng các động từ biểu thị sắc thái cụ thể (apologize, admit, congratulate, promise) thay vì chỉ dùng say/tell lặp đi lặp lại.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "quy-tac-lui-thi-cac-ngoai-le-khong-lui-thi",
+      "group": "Tường thuật",
+      "title": "Quy tắc lùi thì & Các ngoại lệ không lùi thì",
+      "rule": "Direct -> Reported: Hiện tại -> Quá khứ, Quá khứ -> Quá khứ hoàn thành",
+      "example": "The teacher said that the Earth moves around the Sun.",
+      "note": "Không lùi thì khi tường thuật một chân lý khoa học, quy luật hiển nhiên hoặc khi sự việc được nói đến vẫn còn nguyên giá trị hiện hành.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "menh-de-quan-he-xac-dinh-defining",
+      "group": "Mệnh đề",
+      "title": "Mệnh đề quan hệ xác định (Defining)",
+      "rule": "N + who / whom / which / that + clause (không dùng dấu phẩy)",
+      "example": "The employees who work remotely need VPN access.",
+      "note": "Cung cấp thông tin thiết yếu để nhận diện danh từ. Có thể dùng 'that'; có thể lược bỏ đại từ khi nó làm tân ngữ.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "menh-de-quan-he-khong-xac-dinh-non-defining",
+      "group": "Mệnh đề",
+      "title": "Mệnh đề quan hệ không xác định (Non-defining)",
+      "rule": "N, + who / whom / which / whose + clause, (có dấu phẩy)",
+      "example": "My manager, who works remotely, uses a VPN. / The server crashed, which delayed us.",
+      "note": "Bổ sung thông tin cho danh từ đã xác định rõ. Tuyệt đối không dùng 'that' và không được lược bỏ đại từ quan hệ.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "rut-gon-menh-de-quan-he-reduced-relative-clauses",
+      "group": "Mệnh đề",
+      "title": "Rút gọn mệnh đề quan hệ (Reduced Relative Clauses)",
+      "rule": "V-ing (chủ động) / V3-ed (bị động) / To V (sau the first, only, superlative)",
+      "example": "The people waiting outside are cold. / The files deleted cannot be recovered.",
+      "note": "Lược bỏ đại từ quan hệ và trợ động từ to be để câu văn cô đọng, chuyên nghiệp và súc tích hơn.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "menh-de-quan-he-di-cung-gioi-tu",
+      "group": "Mệnh đề",
+      "title": "Mệnh đề quan hệ đi cùng giới từ",
+      "rule": "Formal: Prep + whom / which | Informal: Who / which ... + Prep",
+      "example": "The colleague to whom I spoke was helpful. / The tool which I rely on is fast.",
+      "note": "Khi đưa giới từ lên trước đại từ quan hệ, chỉ dùng 'whom' cho người và 'which' cho vật, tuyệt đối không dùng 'that'.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "phan-biet-what-va-that-trong-menh-de",
+      "group": "Mệnh đề",
+      "title": "Phân biệt 'What' và 'That' trong mệnh đề",
+      "rule": "What = the thing that (không đứng sau N) | That (đứng sau N tiền ngữ)",
+      "example": "What you said was true. / The idea that you suggested was brilliant.",
+      "note": "Tránh lỗi phổ biến 'The thing what you said'; chỉ dùng 'that' sau một danh từ tiền ngữ xác định.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "menh-de-danh-tu-noun-clauses",
+      "group": "Mệnh đề",
+      "title": "Mệnh đề danh từ (Noun Clauses)",
+      "rule": "That / Wh-word / Whether + S + V (đóng vai trò như một danh từ)",
+      "example": "What she decided surprised everyone. / I believe that the plan will succeed.",
+      "note": "Có thể làm chủ ngữ, tân ngữ, bổ ngữ trong câu. Luôn tuân theo trật tự câu kể (S + V), không đảo trợ động từ.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "phan-biet-whether-va-if",
+      "group": "Mệnh đề",
+      "title": "Phân biệt 'Whether' và 'If'",
+      "rule": "Prep + whether | whether to V | whether or not | Whether đứng đầu câu làm S",
+      "example": "It depends on whether he agrees. / We must decide whether to continue.",
+      "note": "Sau giới từ, trước động từ nguyên mẫu có to, hoặc đứng đầu câu làm chủ ngữ thì bắt buộc dùng 'whether', không dùng 'if'.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "nguyen-nhan-because-vs-because-of",
+      "group": "Liên từ",
+      "title": "Nguyên nhân: Because vs Because of",
+      "rule": "because / since / as + clause | because of / due to + Noun Phrase / V-ing",
+      "example": "We stayed home because it rained. / We stayed home because of the storm.",
+      "note": "Because' liên kết hai mệnh đề có đầy đủ S + V; 'Because of / Due to' chỉ đi kèm danh từ, cụm danh từ hoặc V-ing.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "nhuong-bo-although-vs-despite",
+      "group": "Liên từ",
+      "title": "Nhượng bộ: Although vs Despite",
+      "rule": "although / even though + clause | despite / in spite of + Noun Phrase / V-ing",
+      "example": "Although she was tired, she continued. / Despite the heavy rain, we arrived on time.",
+      "note": "Không ghép 'Although... but' trong cùng một câu tiếng Anh chuẩn. Có thể dùng 'despite the fact that + clause'.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "muc-dich-to-v-vs-so-that",
+      "group": "Liên từ",
+      "title": "Mục đích: To V vs So that",
+      "rule": "to / in order to / so as to + V1 (cùng S) | so that + S + modal + V1",
+      "example": "I left early to avoid traffic. / I wrote it down so that I would not forget.",
+      "note": "To V' dùng khi chủ thể của hai hành động là một; 'So that' có chủ ngữ riêng và thường đi kèm can, could, would.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "cau-truc-so-that-such-that",
+      "group": "Liên từ",
+      "title": "Cấu trúc So... that & Such... that",
+      "rule": "so + Adj/Adv + that clause | such + (a/an) + Adj + N + that clause",
+      "example": "The test was so difficult that many failed. / It was such a difficult test that many failed.",
+      "note": "So' bổ nghĩa trực tiếp cho tính từ/trạng từ; 'Such' bắt buộc phải đi kèm cụm danh từ (có danh từ làm hạt nhân).",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "so-sanh-cang-thi-cang",
+      "group": "Cấu trúc câu",
+      "title": "So sánh 'Càng... thì càng...'",
+      "rule": "The + comparative (+ S + V), the + comparative (+ S + V)",
+      "example": "The more you practise, the easier it becomes. / The sooner we start, the better.",
+      "note": "Cả hai vế đều bắt đầu bằng mạo từ 'The' kết hợp với tính từ hoặc trạng từ ở dạng so sánh hơn.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "dao-ngu-voi-trang-tu-phu-dinh-dung-dau",
+      "group": "Đảo ngữ / nhấn mạnh",
+      "title": "Đảo ngữ với Trạng từ phủ định đứng đầu",
+      "rule": "Never / Rarely / Seldom / Hardly + Aux + S + V",
+      "example": "Never have I seen such a clear result. / Seldom does he arrive late for work.",
+      "note": "Đảo trợ động từ lên trước chủ ngữ nhằm tăng cường độ nhấn mạnh tính chất hiếm khi hoặc phi thường của sự việc.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "cau-truc-no-sooner-than-hardly-when",
+      "group": "Đảo ngữ / nhấn mạnh",
+      "title": "Cấu trúc 'No sooner... than' & 'Hardly... when'",
+      "rule": "No sooner had + S + V3 than + S + V2 | Hardly had + S + V3 when + S + V2",
+      "example": "No sooner had she arrived than the meeting began. / Hardly had we left when it rained.",
+      "note": "Diễn tả hành động vừa mới xảy ra thì hành động khác ập tới. Chú ý liên từ chuẩn: No sooner đi với THAN; Hardly đi với WHEN.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "dao-ngu-voi-not-only-but-also",
+      "group": "Đảo ngữ / nhấn mạnh",
+      "title": "Đảo ngữ với 'Not only... but also'",
+      "rule": "Not only + Aux + S + V, but S also + V...",
+      "example": "Not only did he apologize, but he also corrected the error immediately.",
+      "note": "Chỉ thực hiện đảo trợ động từ ở vế đầu chứa 'Not only'; vế thứ hai giữ nguyên cấu trúc ngữ pháp thông thường.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "dao-ngu-voi-only-only-after-then-when",
+      "group": "Đảo ngữ / nhấn mạnh",
+      "title": "Đảo ngữ với 'Only' (Only after / then / when)",
+      "rule": "Only + time/clause + Aux + S + V (đảo ở mệnh đề chính)",
+      "example": "Only after the test ended did we notice the error. / Only then did I understand.",
+      "note": "Chỉ đảo trợ động từ ở mệnh đề chính phía sau; tuyệt đối không đảo ngay trong mệnh đề trạng ngữ đi sau 'Only'.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "dao-ngu-voi-so-such-dung-dau-cau",
+      "group": "Đảo ngữ / nhấn mạnh",
+      "title": "Đảo ngữ với So & Such đứng đầu câu",
+      "rule": "So + Adj + be/Aux + S + that clause | Such + be + Noun + that clause",
+      "example": "So difficult was the task that several teams withdrew. / Such was the confusion.",
+      "note": "Đưa 'So + tính từ' hoặc 'Such' lên đầu câu tạo hiệu ứng tu từ trang trọng, kịch tính trong văn bản học thuật.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "cau-che-nhan-manh-it-cleft",
+      "group": "Đảo ngữ / nhấn mạnh",
+      "title": "Câu chẻ nhấn mạnh: It-Cleft",
+      "rule": "It is / was + [Thành phần nhấn mạnh] + that / who + clause",
+      "example": "It was Lan who found the missing file. / It was on Monday that the problem began.",
+      "note": "Dùng để tập trung toàn bộ tiêu điểm của phát ngôn vào chủ ngữ, tân ngữ hoặc trạng ngữ được kẹp ở giữa cấu trúc.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "cau-che-nhan-manh-wh-cleft-pseudo-cleft",
+      "group": "Đảo ngữ / nhấn mạnh",
+      "title": "Câu chẻ nhấn mạnh: Wh-Cleft (Pseudo-cleft)",
+      "rule": "What clause + be + [Thành phần nhấn mạnh]",
+      "example": "What I need is a clear answer. / A clear answer is what I need.",
+      "note": "Dùng mệnh đề danh từ 'What' mở đầu câu để chuẩn bị tâm lý cho người đọc trước khi đưa ra thông tin cốt lõi sau 'be'.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "tro-dong-tu-nhan-manh-do-does-did",
+      "group": "Đảo ngữ / nhấn mạnh",
+      "title": "Trợ động từ nhấn mạnh: Do / Does / Did",
+      "rule": "S + do / does / did + V1 (trong câu khẳng định)",
+      "example": "I do understand your concern. / She did send the email on time.",
+      "note": "Dùng trong câu khẳng định nhằm khẳng định chắc nịch tính chân thực của sự việc hoặc bác bỏ lời nghi ngờ trước đó.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "cau-hoi-duoi-co-ban-question-tags",
+      "group": "Cấu trúc câu",
+      "title": "Câu hỏi đuôi cơ bản (Question Tags)",
+      "rule": "Khẳng định, Aux(phủ định) + Pronoun? | Phủ định, Aux(khẳng định) + Pronoun?",
+      "example": "You are ready, aren't you? / She doesn't drive, does she?",
+      "note": "Tag lặp lại trợ động từ của câu; nếu không có trợ động từ thì mượn do/does/did; đại từ ở đuôi luôn tương ứng với chủ ngữ.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "cau-hoi-duoi-dac-biet",
+      "group": "Cấu trúc câu",
+      "title": "Câu hỏi đuôi đặc biệt",
+      "rule": "I am -> aren't I? | Let's -> shall we? | Mệnh lệnh -> will you? | Everyone -> they?",
+      "example": "I am late, aren't I? / Let's begin, shall we? / Everyone came, didn't they?",
+      "note": "Với nothing dùng 'it'; với everyone/someone dùng 'they'; câu chứa hardly/seldom thì tag ở dạng khẳng định.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "phan-biet-another-vs-other-vs-the-other-vs-others",
+      "group": "Phân biệt từ",
+      "title": "Phân biệt Another vs Other vs The other vs Others",
+      "rule": "another + N(số ít) | other + N(số nhiều/không đếm) | the other(s) | others (đại từ)",
+      "example": "I need another pen. / Some agreed; others refused. / Two left; the others stayed.",
+      "note": "Another' = một cái khác/thêm một; 'Others' đứng độc lập làm đại từ thay cho danh từ số nhiều không xác định.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "phan-biet-few-vs-a-few-little-vs-a-little",
+      "group": "Phân biệt từ",
+      "title": "Phân biệt Few vs A few & Little vs A little",
+      "rule": "few / little (rất ít, gần như không đủ) | a few / a little (một vài, đủ dùng)",
+      "example": "We have a little time left. / There is little hope of success.",
+      "note": "Few/a few đi với danh từ đếm được số nhiều; Little/a little đi với danh từ không đếm được. Có 'a' mang nghĩa tích cực.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "phan-biet-by-vs-until-thoi-han",
+      "group": "Phân biệt từ",
+      "title": "Phân biệt By vs Until (Thời hạn)",
+      "rule": "by + mốc (không muộn hơn, xong trước) | until + mốc (kéo dài liên tục đến)",
+      "example": "Please submit the report by Friday. / I will wait here until noon.",
+      "note": "By' chỉ mốc hạn chót để hoàn tất hành động; 'Until' chỉ trạng thái/hành động diễn ra liên tục cho tới thời điểm đó.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "phan-biet-during-vs-while-trong-khi",
+      "group": "Phân biệt từ",
+      "title": "Phân biệt During vs While (Trong khi)",
+      "rule": "during + Noun Phrase (sự kiện/thời kỳ) | while + clause (S + V)",
+      "example": "The alarm rang during the meeting. / The phone rang while we were sleeping.",
+      "note": "During' là giới từ chỉ đi kèm danh từ chỉ thời gian/sự kiện; 'While' là liên từ bắt buộc nối một mệnh đề đầy đủ.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "phan-biet-say-vs-tell-vs-speak-vs-talk",
+      "group": "Phân biệt từ",
+      "title": "Phân biệt Say vs Tell vs Speak vs Talk",
+      "rule": "say that / say to sb | tell sb sth / tell sb to V | speak a language | talk about",
+      "example": "She told me the truth. / She said that she was happy. / We talked about the plan.",
+      "note": "Tell' bắt buộc có tân ngữ chỉ người ngay sau (tell me, tell us); tuyệt đối không dùng 'say me'.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "phan-biet-make-vs-do-collocations",
+      "group": "Phân biệt từ",
+      "title": "Phân biệt Make vs Do (Collocations)",
+      "rule": "make (tạo ra sản phẩm, quyết định) | do (hành động, nhiệm vụ, việc thường nhật)",
+      "example": "make a decision, make progress | do homework, do research, do business",
+      "note": "Học theo cụm danh từ cố định (collocation); 'make' thiên về sáng tạo ra cái mới, 'do' thiên về thực thi nhiệm vụ công việc.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "loi-pho-bien-comma-splice-ghep-lien-tu-sai",
+      "group": "Lỗi thường gặp",
+      "title": "Lỗi phổ biến: Comma Splice & Ghép liên từ sai",
+      "rule": "Sai: The test failed, we ran it again. | Sai: Although tired, but he worked.",
+      "example": "Đúng: The test failed; we ran it again. / Although tired, he worked.",
+      "note": "Không nối hai mệnh đề độc lập chỉ bằng dấu phẩy (dùng chấm phẩy hoặc so/and); không dùng cặp liên từ 'Although ... but'.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "loi-hoa-hop-chu-vi-gioi-tu-thong-dung",
+      "group": "Lỗi thường gặp",
+      "title": "Lỗi hòa hợp Chủ - Vị & Giới từ thông dụng",
+      "rule": "Police are (số nhiều), People are | married to | discuss the issue (không about)",
+      "example": "The police are investigating. / She is married to a doctor. / Discuss the strategy.",
+      "note": "Police' và 'People' luôn chia động từ số nhiều; 'married' đi với giới từ 'to'; 'discuss' là ngoại động từ không cần 'about'.",
+      "level": null,
+      "source": "sheet"
+    },
+    {
+      "id": "bo-sung-mao-tu-a-an-the",
+      "group": "Cấu trúc câu",
+      "title": "Mạo từ (a / an / the / không mạo từ)",
+      "rule": "a/an + N đếm được số ít (nhắc lần đầu, chưa xác định) | the + N đã xác định / duy nhất / so sánh nhất | Ø (không mạo từ) + N số nhiều hoặc không đếm được nói chung",
+      "example": "We hired an experienced engineer. The engineer starts on Monday. / Good communication builds trust.",
+      "note": "Dùng 'an' theo âm nguyên âm (an hour, an MBA), không theo chữ cái (a university). Không dùng 'a/an' trước danh từ số nhiều hoặc không đếm được (information, advice, equipment).",
+      "level": null,
+      "source": "bo-sung"
+    },
+    {
+      "id": "bo-sung-danh-tu-so-it-so-nhieu",
+      "group": "Cấu trúc câu",
+      "title": "Danh từ số ít, số nhiều & quy tắc bất quy tắc",
+      "rule": "N đếm được số ít phải có từ hạn định (a/the/this/my) | N số nhiều: +s/es, y->ies, f/fe->ves, bất quy tắc (child->children, person->people, criterion->criteria, datum->data)",
+      "example": "Every employee needs a badge. / Many companies updated their policies for remote workers.",
+      "note": "Lỗi rất hay gặp ở IELTS Writing: để danh từ đếm được số ít đứng trơ không có mạo từ hoặc không thêm -s khi nói chung (Sai: 'Company should train employee' -> Đúng: 'Companies should train employees').",
+      "level": null,
+      "source": "bo-sung"
+    },
+    {
+      "id": "bo-sung-danh-tu-ghep",
+      "group": "Cấu trúc câu",
+      "title": "Danh từ ghép (Compound Nouns)",
+      "rule": "N1 (bổ nghĩa, thường ở số ít) + N2 (danh từ chính, chia số ít/nhiều theo N2) | Cụm đo lường có gạch nối: a two-hour meeting, a five-day workshop",
+      "example": "Please review the customer feedback report before the three-day conference.",
+      "note": "Danh từ đứng trước đóng vai trò như tính từ nên thường không thêm -s (nói 'a ten-minute break', không nói 'a ten-minutes break'; nói 'shoe store', không nói 'shoes store').",
+      "level": null,
+      "source": "bo-sung"
+    },
+    {
+      "id": "bo-sung-tu-loai-word-form",
+      "group": "Cấu trúc câu",
+      "title": "Từ loại & hậu tố (Word Form: N / V / Adj / Adv)",
+      "rule": "Danh từ (-tion, -ment, -ness, -ity, -ance) làm S/O | Tính từ (-al, -ive, -ful, -able, -ous) bổ nghĩa N hoặc sau linking verb | Trạng từ (-ly) bổ nghĩa V, Adj, Adv hoặc cả câu",
+      "example": "The team completed the project efficiently and achieved impressive results.",
+      "note": "Chú ý các từ đuôi -ly nhưng là tính từ (friendly, timely, costly, weekly) và động từ nối (seem, become, feel, remain) đi với tính từ, không đi với trạng từ.",
+      "level": null,
+      "source": "bo-sung"
+    },
+    {
+      "id": "bo-sung-so-sanh-hon-so-sanh-nhat",
+      "group": "Cấu trúc câu",
+      "title": "So sánh hơn & So sánh nhất (Comparatives & Superlatives)",
+      "rule": "So sánh hơn: Adj/Adv ngắn + -er / more + Adj/Adv dài + than | So sánh nhất: the + Adj/Adv ngắn + -est / the most + Adj/Adv dài | So sánh bằng: as + Adj/Adv + as",
+      "example": "Online meetings are more cost-effective than business trips. / This is the most reliable option available.",
+      "note": "Không dùng kép 'more better' hay 'more easier'. Bất quy tắc: good/well -> better -> best; bad/badly -> worse -> worst. Dùng 'much / far' (không dùng 'very') để nhấn mạnh so sánh hơn.",
+      "level": null,
+      "source": "bo-sung"
+    },
+    {
+      "id": "bo-sung-gioi-tu-thoi-gian-noi-chon",
+      "group": "Phân biệt từ",
+      "title": "Giới từ thời gian & nơi chốn (in / on / at / for / since)",
+      "rule": "at + giờ / điểm cụ thể (at 9 AM, at the entrance) | on + ngày / thứ / bề mặt (on Monday, on May 5, on the second floor) | in + tháng / năm / buổi / không gian kín (in July, in 2026, in the office) | for + khoảng thời gian | since + mốc thời gian",
+      "example": "The workshop starts at 9:00 AM on Friday in Room 302. / We have partnered with them for three years.",
+      "note": "Không dùng giới từ trước last, next, this, every (nói 'next Monday', không nói 'on next Monday'). Phân biệt 'on time' (đúng giờ) với 'in time' (kịp lúc).",
+      "level": null,
+      "source": "bo-sung"
+    },
+    {
+      "id": "bo-sung-lien-ket-y-bai-luan",
+      "group": "Liên từ",
+      "title": "Liên kết ý trong bài luận (because / so / therefore / however)",
+      "rule": "Liên từ nối 2 mệnh đề trong 1 câu: clause, so/but + clause | Trạng từ nối giữa 2 câu: Clause 1. Therefore, / However, / Moreover, + Clause 2 (hoặc dùng ; therefore,)",
+      "example": "The budget is limited; therefore, we should prioritize essential upgrades. / However, remote work requires strong self-discipline.",
+      "note": "Không ghép 'Because ... so ...' trong cùng một câu. 'Therefore / However / Furthermore' là trạng từ nối, không phải liên từ nên không nối 2 mệnh đề chỉ bằng dấu phẩy.",
+      "level": null,
+      "source": "bo-sung"
+    },
+    {
+      "id": "bo-sung-loi-nguoi-viet-dong-tu-chu-ngu",
+      "group": "Lỗi thường gặp",
+      "title": "Lỗi người Việt hay mắc: ghép 'to be' + V thường & thiếu chủ ngữ",
+      "rule": "Không ghép am/is/are + V1 nguyên mẫu (chỉ dùng be + V-ing / V3 bị động / Adj / N) | Mọi câu tiếng Anh chuẩn phải có chủ ngữ rõ ràng (dùng It / There khi không có chủ thể cụ thể)",
+      "example": "Đúng: I agree with this idea. (Sai: I am agree) / Đúng: It is convenient to work remotely. (Sai: Very convenient to work remotely.)",
+      "note": "Kiểm tra mỗi câu trong Writing có đúng 1 động từ chính chia thì và chủ ngữ phù hợp; tránh dịch sát từng chữ từ tiếng Việt như 'Have many people...' (đúng: 'There are many people...').",
+      "level": null,
+      "source": "bo-sung"
+    },
+    {
+      "id": "bo-sung-cum-tu-neu-y-kien",
+      "group": "IELTS Academic",
+      "title": "Nêu quan điểm và lập luận trong Writing Task 2 và Speaking Part 3",
+      "rule": "Nêu quan điểm: In my opinion / From my perspective / I strongly believe that... | Đưa lý do: First of all / Another key reason is that... | Đưa ví dụ: For instance / Take ... as an example",
+      "example": "From my perspective, flexible working hours improve productivity. For instance, employees can avoid rush-hour traffic and focus better.",
+      "note": "Tránh lặp mãi 'I think...' ở mọi đoạn. Sau 'In my opinion,' cần dấu phẩy và đi thẳng vào mệnh đề chính (không viết 'In my opinion, I think...').",
+      "level": null,
+      "source": "bo-sung"
+    },
+    {
+      "id": "bo-sung-de-nghi-yeu-cau-email",
+      "group": "IELTS Academic",
+      "title": "Câu hỏi gián tiếp và lời đề nghị lịch sự",
+      "rule": "Could you please + động từ nguyên mẫu? | Would you mind + V-ing? | Could you tell me + từ để hỏi + chủ ngữ + động từ?",
+      "example": "Could you tell me how often the shuttle runs? Would you mind explaining the route again?",
+      "note": "Sau Could you tell me, dùng trật tự câu kể. Viết “how often the shuttle runs”, tránh đảo thành “how often does the shuttle run”.",
+      "level": null,
+      "source": "bo-sung"
+    },
+    {
+      "id": "bo-sung-cau-truc-mo-ta-tranh",
+      "group": "IELTS Academic",
+      "title": "Mô tả vị trí và thay đổi trên bản đồ trong Writing Task 1",
+      "rule": "Vị trí: to the north of, next to, opposite | Thay đổi: was replaced by, was converted into | Kế hoạch: is expected to be built",
+      "example": "The old car park to the east of the library was converted into a garden. A cycle path now runs along its southern edge.",
+      "note": "Đọc mốc thời gian trên từng bản đồ để chọn thì. Mô tả thay đổi nhìn thấy được và tránh đoán nguyên nhân.",
+      "level": null,
+      "source": "bo-sung"
+    },
+    {
+      "id": "bo-sung-bo-cuc-bai-luan-bai-noi",
+      "group": "IELTS Academic",
+      "title": "Phát triển lập luận trong Writing Task 2 và Speaking Part 3",
+      "rule": "Mở bài: Nêu rõ lập trường ngay từ đầu | Thân bài (2 ý): Câu chủ đề (Topic sentence) -> Giải thích (Why) -> Ví dụ cụ thể (Example) | Nhượng bộ: While some argue that..., I believe... | Kết bài: In conclusion / To sum up, nhắc lại quan điểm",
+      "example": "While working in an office encourages quick discussions, I believe remote work offers greater overall benefits. First, it saves commuting time...",
+      "note": "Trong bài luận nêu quan điểm, mỗi đoạn thân bài nên phát triển một ý bằng lý do và ví dụ cụ thể. Khi nói, trả lời trực tiếp rồi giải thích hoặc đưa ví dụ.",
+      "level": null,
+      "source": "bo-sung"
+    },
+    {
+      "id": "bo-sung-thay-the-tranh-lap-tu",
+      "group": "Cấu trúc câu",
+      "title": "Thay thế để tránh lặp từ (one / that of / such / do so)",
+      "rule": "one, ones thay N đếm được | that of (số ít, không đếm được), those of (số nhiều) trong câu so sánh trang trọng | those who = những người mà | such + N = loại vừa nhắc | do so = làm việc vừa nhắc",
+      "example": "The cost of living in the city is higher than that of rural areas. / The company promised to cut waste, and it did so within a year.",
+      "note": "So sánh phải cùng loại: 'The price of a flat is lower than that of a house', không viết 'lower than a house'. Không dùng one thay danh từ không đếm được (advice, information).",
+      "level": null,
+      "source": "bo-sung"
+    },
+    {
+      "id": "bo-sung-tinh-luoc",
+      "group": "Cấu trúc câu",
+      "title": "Tỉnh lược (Ellipsis)",
+      "rule": "Sau and / but / or: bỏ chủ ngữ trùng (kèm be, trợ động từ) | Trợ động từ hoặc động từ khuyết thiếu giữ lại, bỏ phần sau | to giữ lại, bỏ động từ sau to",
+      "example": "I can't drive, but my sister can. / I don't travel as much as I used to.",
+      "note": "Sau because, when, while, before, after vẫn phải có chủ ngữ khi động từ đã chia. Kiểu bỏ đầu câu như 'Ready to go?' chỉ dùng khi nói thân mật, không dùng trong Writing.",
+      "level": null,
+      "source": "bo-sung"
+    },
+    {
+      "id": "bo-sung-bo-nghia-danh-tu",
+      "group": "Cấu trúc câu",
+      "title": "Bổ nghĩa danh từ ('s / of / danh từ đứng trước)",
+      "rule": "'s cho người, con vật, tổ chức, nơi chốn, thời gian | of cho đồ vật, vị trí, một phần | N chỉ loại + N chính (không có 's) | Thứ tự: từ hạn định + tính từ + N chỉ loại + N chính + cụm giới từ",
+      "example": "The government's plan was discussed at last week's meeting. / They live in a small stone house near the river.",
+      "note": "'A city bus' nói loại xe, không viết 'a city's bus'. Cụm giới từ đứng sau danh từ: 'a café near the station'.",
+      "level": null,
+      "source": "bo-sung"
+    },
+    {
+      "id": "bo-sung-tuong-phan-whereas-much-as",
+      "group": "Liên từ",
+      "title": "Tương phản: Whereas / While / Much as",
+      "rule": "S + V, whereas/while + S + V (so hai điều khác nhau) | Whereas/While + S + V, S + V | Much as + S + V, S + V (dù rất, trang trọng)",
+      "example": "The north is cold in winter, whereas the south stays warm. / Much as I love this city, I can't afford to live here.",
+      "note": "Vế có whereas không đứng một mình thành câu. Đã có while, whereas, much as thì không thêm but.",
+      "level": null,
+      "source": "bo-sung"
+    },
+    {
+      "id": "bo-sung-trat-tu-phrasal-verb",
+      "group": "Cấu trúc câu",
+      "title": "Trật tự từ với phrasal verb",
+      "rule": "Tách được: V + N + tiểu từ = V + tiểu từ + N | Đại từ chỉ đứng giữa: turn it down | Không tách: cụm không có tân ngữ (take off) và cụm ba từ (come up with, put up with)",
+      "example": "Your shoes are dirty, so please take them off. / She came up with a clever plan.",
+      "note": "Tân ngữ dài thì để sau tiểu từ. Khi tân ngữ lên trước, giữ đủ cụm: 'the plan that she came up with'.",
+      "level": null,
+      "source": "bo-sung"
+    },
+    {
+      "id": "bo-sung-used-to-will-would-thoi-quen",
+      "group": "Thì",
+      "title": "Thói quen: used to, would, will",
+      "rule": "used to + V (thói quen, tình trạng đã hết) | would + V (chỉ hành động lặp lại) | will + V (nết quen ở hiện tại)",
+      "example": "I used to live by the sea. We would swim every morning.",
+      "note": "Would không dùng cho tình trạng (be, have, live, know): nói I used to have a dog.",
+      "level": null,
+      "source": "bo-sung"
+    },
+    {
+      "id": "bo-sung-kha-nang-must-may-could",
+      "group": "Động từ khuyết thiếu",
+      "title": "Đoán chắc tới đâu: must, should, may, might, can’t",
+      "rule": "must / be bound to (gần như chắc) > should (có lý do để tin) > may, might, could (có thể) | can’t, couldn’t (không thể)",
+      "example": "She must be at work. / The plan may well fail. / That can’t be right.",
+      "note": "Đoán một việc cụ thể thì không dùng can: It could rain later, không nói It can rain later.",
+      "level": null,
+      "source": "bo-sung"
+    },
+    {
+      "id": "bo-sung-cau-hoi-wh-phu-dinh",
+      "group": "Cấu trúc câu",
+      "title": "Câu hỏi với who, whose, which và câu hỏi phủ định",
+      "rule": "Who/What làm chủ ngữ: Who called? | Who/What làm tân ngữ: Who did you call? | Isn’t/Don’t + S…? = hỏi để xác nhận",
+      "example": "Who told you? / Whose bag is this? / Don’t you like it?",
+      "note": "Trả lời câu hỏi phủ định theo sự thật: thích thì Yes, I do, không thích thì No, I don’t.",
+      "level": null,
+      "source": "bo-sung"
+    },
+    {
+      "id": "bo-sung-danh-tu-tuong-thuat",
+      "group": "Tường thuật",
+      "title": "Tường thuật bằng danh từ: the claim that, the fact that",
+      "rule": "the + danh từ (fact, idea, belief, suggestion) + that + mệnh đề đủ chủ ngữ và động từ",
+      "example": "The idea that money brings happiness is common.",
+      "note": "Động từ chính chia theo danh từ đứng đầu: The idea that… is, không chia theo mệnh đề sau that.",
+      "level": null,
+      "source": "bo-sung"
+    },
+    {
+      "id": "bo-sung-all-whole-every-each",
+      "group": "Phân biệt từ",
+      "title": "Phân biệt all, whole, every, each",
+      "rule": "all (the) + N số nhiều/không đếm được | the whole + N số ít | every, each + N số ít + V số ít | each of the + N số nhiều",
+      "example": "all the students / the whole class / every student has / each of the students has",
+      "note": "Each dùng được khi chỉ có hai; every cần từ ba trở lên.",
+      "level": null,
+      "source": "bo-sung"
+    },
+    {
+      "id": "bo-sung-dai-tu-phan-than",
+      "group": "Cấu trúc câu",
+      "title": "Đại từ phản thân: myself, themselves, each other",
+      "rule": "S và O là một người: S + V + -self/-selves | by + -self = một mình | each other = lẫn nhau",
+      "example": "He taught himself to cook. / They helped each other.",
+      "note": "Themselves = tự mình; each other = người này với người kia.",
+      "level": null,
+      "source": "bo-sung"
+    },
+    {
+      "id": "bo-sung-tinh-tu-phan-cap",
+      "group": "Cấu trúc câu",
+      "title": "Very good nhưng absolutely excellent",
+      "rule": "very, extremely, quite, fairly + tính từ thường (big, tired) | absolutely, completely, totally + tính từ cực độ (huge, exhausted) | really + cả hai",
+      "example": "very tired / absolutely exhausted / really tired / really exhausted",
+      "note": "Quite + tính từ thường = khá. Quite + tính từ cực độ = hoàn toàn.",
+      "level": null,
+      "source": "bo-sung"
+    },
+    {
+      "id": "bo-sung-tinh-tu-to-v-that",
+      "group": "To V / V-ing",
+      "title": "Tính từ + to V, + that, + giới từ + V-ing",
+      "rule": "It is + adj + (for sb) + to V | It is + adj + that + S + V | adj + giới từ + V-ing",
+      "example": "It is difficult for beginners to follow. / It is likely that prices will rise. / She is interested in learning.",
+      "note": "Nói về cách cư xử của ai thì dùng of: It was kind of you to help.",
+      "level": null,
+      "source": "bo-sung"
+    },
+    {
+      "id": "bo-sung-trang-tu-nhan-only-even",
+      "group": "Đảo ngữ / nhấn mạnh",
+      "title": "Đặt only, even đúng chỗ",
+      "rule": "only/even + phần muốn nhấn | giữa câu: trước động từ thường, sau be và trợ động từ",
+      "example": "Only Lan passed. / Lan only passed the first part. / He didn’t even call.",
+      "note": "Trong bài viết, đặt only sát phần nó nhấn để người đọc khỏi hiểu nhầm.",
+      "level": null,
+      "source": "bo-sung"
+    },
+    {
+      "id": "bo-sung-ngoai-le-except",
+      "group": "Phân biệt từ",
+      "title": "Nói về ngoại lệ: except, except for, apart from",
+      "rule": "all/every/no… + except (for) + N | đầu câu: Except for / Apart from + N, … | except that + mệnh đề",
+      "example": "Everyone came except Tom. / Apart from the noise, the flat was perfect.",
+      "note": "Apart from có hai nghĩa: “trừ” và “ngoài … còn có”. Except chỉ có nghĩa “trừ”.",
+      "level": null,
+      "source": "bo-sung"
+    }
+  ]
+}

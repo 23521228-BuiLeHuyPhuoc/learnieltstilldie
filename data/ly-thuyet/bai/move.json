@@ -1,0 +1,112 @@
+{
+ "id": "move",
+ "part": "oop",
+ "title": "Move semantics: lvalue/rvalue, std::move, move constructor và RVO",
+ "minutes": 30,
+ "hook": "Sao C++11 tự hào \"trả về cả `std::vector` 1 triệu phần tử theo giá trị mà không tốn copy\"? Đó là nhờ move semantics và RVO (Copy Elision).",
+ "goals": [
+  "Phân biệt `lvalue` (có địa chỉ/tên tồn tại lâu) và `rvalue` (giá trị tạm chuẩn bị biến mất)",
+  "Hiểu bản chất `std::move(x)`: chỉ ép kiểu sang `rvalue reference` chứ tự nó không di chuyển byte nào!",
+  "Viết move constructor/move assignment đúng (đánh dấu `noexcept`, để nguồn ở trạng thái hợp lệ) và hiểu RVO/NRVO + structured bindings"
+ ],
+ "sections": [
+  {
+   "type": "text",
+   "title": "lvalue vs rvalue và câu chuyện \"mượn ruột\"",
+   "md": "- **lvalue**: biểu thức có danh tính/địa chỉ trong bộ nhớ, đứng được bên trái dấu `=` (như biến `x`, phần tử `vec[0]`).\n- **rvalue**: giá trị tạm thời sắp biến mất sau dấu `;` (như `42`, `a + b`, giá trị hàm trả về theo value `makeVec()`).\n- **Ý tưởng Move semantics**: khi đối tượng nguồn là rvalue (sắp chết), thay vì cấp phát heap mới và chép 1 triệu byte (**copy**), ta chỉ cần **lấy luôn con trỏ vùng đệm** của nó rồi đặt con trỏ của nguồn về `nullptr` (**move**)! Chi phí giảm từ O(n) xuống O(1)."
+  },
+  {
+   "type": "warn",
+   "title": "std::move KHÔNG di chuyển gì cả!",
+   "md": "`std::move(x)` thật ra chỉ là một **ép kiểu ở compile-time (`static_cast<T&&>(x)`)**: nó nói với trình biên dịch rằng *\"tôi cho phép coi `x` như rvalue (sắp không dùng lại nữa)\"*.\nViệc di chuyển thật sự chỉ xảy ra **nếu** hàm tiếp theo có bản nạp chồng nhận `T&&` (move constructor hoặc move assignment)! Nếu kiểu dữ liệu là `const T` hoặc không có move ctor, nó tự lùi về **copy**."
+  },
+  {
+   "type": "text",
+   "title": "Viết Move Constructor, noexcept và RVO",
+   "md": "1. Gắn **`noexcept`** cho move constructor và move assignment: `std::vector` khi resize chỉ dám **move** các phần tử sang vùng nhớ mới nếu move constructor là `noexcept` (để đảm bảo strong exception guarantee), còn không nó buộc phải **copy** chậm hơn!\n2. Đặt đối tượng bị move về trạng thái hợp lệ có thể hủy được (ví dụ `ptr = nullptr; size = 0;`).\n3. **RVO / Copy Elision**: khi viết `return std::vector<int>(1000);`, trình biên dịch dựng đối tượng **thẳng vào ô nhớ của biến nhận ở người gọi** — không copy VÀ không cả move! Đừng viết `return std::move(local);` vì điều đó có thể chặn tối ưu RVO!\n4. Trả về nhiều giá trị: dùng `struct` đặt tên rõ ràng (tốt nhất), hoặc `std::pair` / `std::tuple` kèm **structured bindings** C++17: `auto [ok, port] = parseAddr(...);`."
+  },
+  {
+   "type": "example",
+   "title": "Move constructor, RVO và Structured Bindings C++17",
+   "code": "#include <iostream>\n#include <string>\n#include <tuple>\n#include <utility>\n\nstruct Blob {\n    int* data;\n    explicit Blob(int v) : data(new int(v)) { std::cout << \"Ctor\\n\"; }\n    ~Blob() { delete data; }\n    Blob(const Blob& o) : data(new int(*o.data)) { std::cout << \"Copy\\n\"; }\n    Blob(Blob&& o) noexcept : data(o.data) {\n        o.data = nullptr;                  // để destructor của o không delete nhầm\n        std::cout << \"Move\\n\";\n    }\n};\n\nBlob buildDirect() { return Blob(7); }     // C++17 guaranteed copy elision (RVO)\nstd::pair<bool, std::string> parseHost() { return {true, \"ims.local\"}; }\n\nint main() {\n    Blob a = buildDirect();                // không gọi Copy hay Move!\n    Blob b = std::move(a);                 // gọi Move\n    std::cout << \"a.null? \" << (a.data == nullptr) << \", *b=\" << *b.data << \"\\n\";\n    auto [ok, host] = parseHost();         // C++17 structured bindings\n    std::cout << ok << \" \" << host << \"\\n\";\n}",
+   "output": "Ctor\nMove\na.null? 1, *b=7\n1 ims.local"
+  },
+  {
+   "type": "say",
+   "title": "Nói khi phỏng vấn",
+   "en": "Move semantics avoids costly deep copies. It takes resources from a temporary, or from a variable passed to std::move, instead of copying them. std::move itself moves nothing; it only casts to an rvalue reference. The real transfer happens in the move constructor and move assignment, which I mark noexcept so vector can move when it grows. For a local return value, I skip return std::move; copy elision or an automatic move happens anyway.",
+   "vi": "Move semantics tránh sao chép sâu tốn kém. Nó lấy tài nguyên từ đối tượng tạm, hoặc từ biến truyền qua std::move, thay vì chép. Bản thân std::move không di chuyển gì; nó chỉ ép kiểu sang rvalue reference. Việc chuyển thật xảy ra trong move constructor và move assignment, mà tôi đánh dấu noexcept để vector dùng được move khi lớn lên. Khi trả biến cục bộ, tôi không viết return std::move; copy elision hoặc move tự động đã lo việc đó."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "`std::move(x)` thật sự làm việc gì lúc chạy?",
+   "options": [
+    "Xóa ngay biến `x`",
+    "Chép toàn bộ bộ nhớ sang biến mới",
+    "Không tạo mã máy di chuyển nào: chỉ ép kiểu sang `rvalue reference` để hàm gọi ưu tiên chọn bản move",
+    "Đặt `x` bằng 0"
+   ],
+   "answer": 2,
+   "explain": "`std::move` là hàm cast compile-time giúp kích hoạt move constructor/assignment nếu lớp có hỗ trợ."
+  },
+  {
+   "q": "Vì sao nên gắn `noexcept` cho Move Constructor?",
+   "options": [
+    "Để giảm kích thước class",
+    "Để `std::vector::push_back` khi mở rộng bộ nhớ dám dùng move thay vì phải copy",
+    "Để lớp hoạt động được với con trỏ thô",
+    "Bắt buộc theo chuẩn C++11 mới biên dịch được"
+   ],
+   "answer": 1,
+   "explain": "Nếu move không `noexcept` và lỡ ném lỗi giữa lúc cấp phát lại, vector mất mạnh tính an toàn nên buộc phải fallback sang copy."
+  },
+  {
+   "q": "Khi trả về biến cục bộ trong hàm: `std::vector<int> make() { std::vector<int> v; return v; }` nên viết thế nào?",
+   "options": [
+    "`return std::move(v);`",
+    "`return v;` (để trình biên dịch tự chạy NRVO hoặc tự move)",
+    "Trả về `std::vector<int>&` tới `v`",
+    "Cấp phát `new vector` rồi trả con trỏ"
+   ],
+   "answer": 1,
+   "explain": "`return std::move(v)` chặn tối ưu NRVO/copy elision; chuẩn C++ vốn tự động thử elision rồi mới move khi `return v;`."
+  },
+  {
+   "q": "Sau dòng `std::string b = std::move(a);`, biến `a` ở trạng thái nào?",
+   "options": [
+    "Chắc chắn rỗng \"\" và không được dùng nữa kể cả gán mới",
+    "Hợp lệ nhưng giá trị không xác định (valid but unspecified): có thể hủy hoặc gán giá trị mới cho `a`",
+    "Gọi tới `a` bị lỗi biên dịch",
+    "Vẫn giữ nguyên giá trị cũ 100%"
+   ],
+   "answer": 1,
+   "explain": "Các kiểu chuẩn sau khi bị move vẫn hợp lệ để destructor chạy, `clear()` hoặc gán lại bằng `=`."
+  },
+  {
+   "q": "Trong C++17, cú pháp `auto [ok, port] = parse();` là gì?",
+   "options": [
+    "Copy elision",
+    "Structured bindings",
+    "Lambda capture",
+    "Template specialization"
+   ],
+   "answer": 1,
+   "explain": "Structured bindings tách các trường của `pair`, `tuple` hoặc `struct` thành biến tên rõ ràng."
+  }
+ ],
+ "cards": [
+  "cpp-move-value-category",
+  "cpp-move-semantics",
+  "cpp-move-std-move",
+  "cpp-move-move-ctor",
+  "cpp-move-rvo",
+  "cpp-move-multi-return"
+ ],
+ "sources": [
+  "https://en.cppreference.com/w/cpp/language/value_category",
+  "https://en.cppreference.com/w/cpp/utility/move",
+  "https://en.cppreference.com/w/cpp/language/move_constructor",
+  "https://en.cppreference.com/w/cpp/language/copy_elision"
+ ]
+}

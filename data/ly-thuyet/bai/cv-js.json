@@ -1,0 +1,206 @@
+{
+ "id": "cv-js",
+ "part": "cv-fe",
+ "title": "JavaScript cốt lõi: Closure, Event Loop, Promise/async-await, this, Spread & Debounce/Throttle",
+ "minutes": 30,
+ "hook": "Bắt đầu Phần Frontend từ đúng gốc rễ JavaScript. Đọc bảng từ điển ở đầu bài để quen mặt mấy chữ hay bị hỏi xoáy như Hoisting, Closure, Microtask, Shallow Copy, Debounce, Throttle trước nha!",
+ "goals": [
+  "Hiểu trước hết các chữ tiếng Anh: Hoisting, Temporal Dead Zone, Closure, Falsy, Microtask vs Macrotask, Shallow vs Deep Copy, Mutate, ESM vs CommonJS, Debounce vs Throttle",
+  "Hình dung dễ hiểu thứ tự chạy của Event Loop (hàng chờ VIP vs hàng chờ thường) và sự khác nhau giữa Debounce với Throttle",
+  "Trả lời mượt các câu hỏi kinh điển: var/let/const, == vs ===, this (kể cả arrow function), Promise.all/allSettled/race và hàm mảng"
+ ],
+ "sections": [
+  {
+   "type": "table",
+   "title": "Từ điển đầu bài: các chữ tiếng Anh sẽ gặp",
+   "head": [
+    "Thuật ngữ",
+    "Nói tiếng Việt siêu dễ hiểu",
+    "Gặp ở đâu?"
+   ],
+   "rows": [
+    [
+     "**Hoisting & TDZ**",
+     "JS kéo khai báo lên đầu khối; `let/const` bị khóa trong vùng cấm (**TDZ**) trước dòng khai báo",
+     "Phân biệt `var` vs `let/const`"
+    ],
+    [
+     "**Closure**",
+     "Hàm con **\"nhớ mãi\" biến của hàm cha** ngay cả khi hàm cha đã chạy xong",
+     "Middleware `protect(role)`, React Hooks"
+    ],
+    [
+     "**Falsy**",
+     "Đúng **8 giá trị** bị coi là sai trong `if (...)`: `false, 0, -0, 0n, \"\", null, undefined, NaN`",
+     "Lỗi kiểm tra `if (count)` khi `count = 0`"
+    ],
+    [
+     "**Microtask vs Macrotask**",
+     "**Microtask** (`Promise.then`) là hàng chờ **VIP** chạy trước; **Macrotask** (`setTimeout`) là hàng chờ thường chạy sau",
+     "Câu hỏi đoán thứ tự `console.log`"
+    ],
+    [
+     "**Shallow vs Deep Copy**",
+     "**Sao nông** (`{...obj}`) chỉ chép vỏ ngoài, ruột lồng nhau vẫn dùng chung; **sao sâu** (`structuredClone`) tách độc lập hết",
+     "Cập nhật state an toàn trong React"
+    ],
+    [
+     "**Mutate**",
+     "Sửa thẳng trực tiếp lên mảng/object gốc (như `sort()`, `splice()`, `push()`)",
+     "Cấm làm trực tiếp với state React"
+    ],
+    [
+     "**ESM vs CommonJS**",
+     "**ESM** (`import/export`) dùng ở frontend Next.js; **CommonJS** (`require/module.exports`) dùng ở backend Node",
+     "Cả 2 dự án của bạn"
+    ],
+    [
+     "**Debounce vs Throttle**",
+     "**Debounce** = đợi ngừng hẳn mới chạy (ô tìm kiếm); **Throttle** = chạy đều tối đa 1 lần mỗi nhịp (cuộn trang)",
+     "Giảm gọi API thừa ở giao diện"
+    ]
+   ]
+  },
+  {
+   "type": "text",
+   "title": "Hình dung đời thường: Hàng chờ VIP (Event Loop) & Ô tìm kiếm (Debounce)",
+   "md": "- **Event Loop (Microtask vs Macrotask):** Tưởng tượng quầy thu ngân (**Call Stack**) chỉ phục vụ 1 người một lúc. Xong việc hiện tại, nhân viên **luôn quét sạch hết khách hàng VIP (`Promise.then` — Microtask)** trước, rồi mới gọi 1 người ở **hàng chờ thường (`setTimeout` — Macrotask)**!\n- **Debounce vs Throttle:**\n  - **Debounce** giống **thang máy chờ khách**: cứ có người mới bước vào là đồng hồ 3 giây lại đếm lại từ đầu; chỉ khi không ai vào thêm nữa (ngừng gõ 300ms) cửa mới đóng để gọi API tìm kiếm.\n  - **Throttle** giống **xe buýt 15 phút chạy 1 chuyến**: dù bạn cuộn chuột điên cuồng 100 lần/giây thì cứ đúng mỗi 200ms mới chạy xử lý 1 lần."
+  },
+  {
+   "type": "table",
+   "title": "1. Các khái niệm JS nền hay bị hỏi phân biệt",
+   "head": [
+    "Chủ đề",
+    "Bản chất ngắn gọn",
+    "Bẫy hay dính"
+   ],
+   "rows": [
+    [
+     "**`var` / `let` / `const`**",
+     "`var` phạm vi hàm, hoisted thành `undefined`. `let/const` phạm vi khối `{}`, truy cập trước khi khai báo bị lỗi ReferenceError (TDZ).",
+     "`const obj = { a: 1 }; obj.a = 2` vẫn chạy bình thường — `const` chỉ cấm gán lại biến, không khóa ruột object."
+    ],
+    [
+     "**`==` vs `===`**",
+     "`===` so cả kiểu lẫn giá trị; `==` tự ép kiểu nên `0 == \"\"` thành `true`. 7 kiểu nguyên thủy: string, number, bigint, boolean, undefined, null, symbol.",
+     "Mảng rỗng `[]` và object rỗng `{}` đều là **truthy** (đúng), KHÔNG phải falsy!"
+    ],
+    [
+     "**`this`**",
+     "Phụ thuộc **cách gọi**: `obj.fn()` → `obj`; gọi trần (strict) → `undefined`; `new Fn()` → object mới; `call/apply/bind` → gán rõ.",
+     "**Arrow function không có `this` riêng** — nó lấy `this` từ phạm vi bao ngoài lúc khai báo."
+    ],
+    [
+     "**Prototype & Class**",
+     "Object tìm thuộc tính không thấy thì leo ngược lên chuỗi `[[Prototype]]`. `class` (`extends`, `super`, `static`, `#private`) chỉ là vỏ gọn trên prototype.",
+     "JS kế thừa qua prototype chứ không giống class truyền thống của C++/Java."
+    ],
+    [
+     "**ESM vs CommonJS**",
+     "ESM (`import/export`) phân tích tĩnh lúc build nên cắt bỏ code thừa (**tree-shaking**) được. CommonJS (`require`) nạp đồng bộ lúc chạy.",
+     "Backend CopyPro & Travel dùng CommonJS; Frontend Next.js dùng ESM."
+    ]
+   ]
+  },
+  {
+   "type": "example",
+   "title": "2. Câu đoán thứ tự kinh điển: Event Loop & Promise",
+   "lang": "js",
+   "run": false,
+   "code": "console.log('1');\nsetTimeout(() => console.log('2'), 0);           // Macrotask (hàng thường)\nPromise.resolve().then(() => console.log('3'));  // Microtask (hàng VIP)\nconsole.log('4');\n\n// Thứ tự in ra: 1 → 4 → 3 → 2\n// 1. Chạy hết code đồng bộ trên Call Stack: in '1', '4'\n// 2. Call Stack trống → chạy SẠCH hàng VIP Microtask: in '3'\n// 3. Sau đó mới chạy hàng thường Macrotask: in '2'",
+   "note": "**3 hàm ghép Promise:** `Promise.all` (chạy song song, 1 cái lỗi là hỏng hết), `Promise.allSettled` (đợi tất cả xong và trả kết quả/lỗi riêng từng cái), `Promise.race` (lấy kết quả của thằng về đích đầu tiên — dùng làm timeout). Lỗi `async/await` bắt bằng `try/catch/finally`, chuỗi Promise bắt bằng `.catch()`."
+  },
+  {
+   "type": "text",
+   "title": "3. Hàm Mảng (tạo mới vs sửa gốc) & Shallow vs Deep Copy",
+   "md": "- **Hàm tạo mảng mới (an toàn cho React):** `map` (biến đổi), `filter` (lọc), `reduce` (gộp về 1 giá trị), `slice` (cắt), `find` / `some` / `every`.\n- **Hàm sửa thẳng mảng gốc (mutate — cẩn thận!):** **`sort()`, `splice()`, `push()`**. Trong React luôn sao mảng `[...arr].sort((a, b) => a - b)` trước!\n- **Destructuring & Spread:** `const { name = \"Khách\" } = user` tách gọn kèm giá trị mặc định. Nhưng `{ ...obj }` và `[...arr]` chỉ là **sao nông (shallow copy)** — object lồng bên trong vẫn trỏ chung 1 ô nhớ! Cần sao sâu hoàn toàn hãy dùng **`structuredClone(obj)`**."
+  },
+  {
+   "type": "say",
+   "title": "Đi phỏng vấn: Giải thích Event Loop và Debounce vs Throttle?",
+   "en": "JavaScript runs on a single thread with one call stack. Async callbacks wait in queues: Promise callbacks go to the microtask queue, and timers like setTimeout go to the task queue. Whenever the call stack is empty, the event loop drains all microtasks first before running the next task. For UI events, debounce waits until the user stops typing for a delay—ideal for search bars—while throttle runs at most once per fixed interval, which fits scroll or resize handlers.",
+   "vi": "JavaScript chạy đơn luồng với một call stack. Callback bất đồng bộ chờ ở các hàng đợi: Promise vào hàng đợi microtask, còn setTimeout vào hàng đợi task. Mỗi khi call stack trống, event loop vét sạch microtask trước rồi mới chạy task tiếp theo. Với sự kiện UI, debounce đợi người dùng ngừng gõ một khoảng mới chạy—hợp ô tìm kiếm—còn throttle chạy tối đa 1 lần mỗi chu kỳ cố định, hợp sự kiện cuộn trang hay đổi kích thước."
+  },
+  {
+   "type": "warn",
+   "title": "Bẫy hay bị hỏi vặn",
+   "md": "- **Gọi `[10, 2, 1].sort()` không truyền hàm so sánh:** JS đổi thành chữ rồi xếp ABC → ra `[1, 10, 2]`! Phải viết `arr.sort((a, b) => a - b)`.\n- **Tưởng `{ ...user }` là sao sâu:** Sửa `copy.profile.age` vẫn làm đổi `user.profile.age` gốc."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Đoạn code `console.log(\"A\"); setTimeout(() => console.log(\"B\"), 0); Promise.resolve().then(() => console.log(\"C\")); console.log(\"D\");` in theo thứ tự nào?",
+   "options": [
+    "A → B → C → D",
+    "A → D → B → C",
+    "A → D → C → B",
+    "C → A → D → B"
+   ],
+   "answer": 2,
+   "explain": "Chạy đồng bộ A, D trước → vét hàng đợi Microtask (Promise C) → rồi mới chạy Macrotask (setTimeout B)."
+  },
+  {
+   "q": "Khi người dùng gõ từ khóa vào ô tìm kiếm tour, kỹ thuật nào giúp chỉ gọi API 1 lần sau khi họ ngừng gõ 400ms?",
+   "options": [
+    "Throttle",
+    "Debounce",
+    "Closure",
+    "Hoisting"
+   ],
+   "answer": 1,
+   "explain": "Debounce reset lại đồng hồ mỗi lần có phím mới; chỉ chạy khi sự kiện im ắng đủ khoảng thời gian đặt trước."
+  },
+  {
+   "q": "Hai phương thức mảng nào sau đây SỬA TRỰC TIẾP mảng gốc (mutate) thay vì trả mảng mới?",
+   "options": [
+    "map và filter",
+    "slice và concat",
+    "sort và splice",
+    "find và some"
+   ],
+   "answer": 2,
+   "explain": "sort() và splice() thay đổi mảng gốc tại chỗ; trong React state cần sao mảng trước khi gọi chúng."
+  },
+  {
+   "q": "Vì sao dùng `{ ...obj }` đôi khi vẫn làm thay đổi dữ liệu trong `obj` gốc?",
+   "options": [
+    "Vì toán tử spread chỉ sao chép nông (shallow copy), các object lồng bên trong vẫn dùng chung tham chiếu",
+    "Vì spread không hoạt động với const",
+    "Vì spread chỉ dùng được cho mảng",
+    "Vì JavaScript luôn pass-by-value cho object"
+   ],
+   "answer": 0,
+   "explain": "Để sao sâu hoàn toàn các object lồng nhau, dùng structuredClone(obj)."
+  },
+  {
+   "q": "Nếu cần chạy 5 Promise song song và muốn lấy đủ kết quả thành công lẫn lý do thất bại của TỪNG cái (không dừng ngang khi 1 cái lỗi), bạn dùng hàm nào?",
+   "options": [
+    "Promise.all",
+    "Promise.allSettled",
+    "Promise.race",
+    "Promise.any"
+   ],
+   "answer": 1,
+   "explain": "Promise.all sẽ reject ngay khi có 1 promise hỏng; Promise.allSettled chờ tất cả hoàn tất và trả mảng trạng thái fulfilled/rejected."
+  }
+ ],
+ "cards": [
+  "cvt-js-var-let-const",
+  "cvt-js-closure",
+  "cvt-js-this",
+  "cvt-js-equality-types",
+  "cvt-js-event-loop",
+  "cvt-js-promise-async",
+  "cvt-js-array-methods",
+  "cvt-js-destructuring-spread",
+  "cvt-js-prototype-class",
+  "cvt-js-modules",
+  "cvt-js-debounce-throttle",
+  "cvt-js-error-handling"
+ ],
+ "sources": [
+  "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Event_loop",
+  "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Closures",
+  "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise"
+ ]
+}

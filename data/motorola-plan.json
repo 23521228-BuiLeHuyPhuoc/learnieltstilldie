@@ -1,0 +1,122 @@
+{
+  "label": "Endava vòng 2",
+  "title": "Ôn phỏng vấn Endava C++ Intern vòng 2 (17/12–21/12), luyện nói tiếng Anh liên tục",
+  "start": "2026-12-17",
+  "interview": "2026-12-21",
+  "focus": {
+    "start": "2026-12-17",
+    "end": "2026-12-21",
+    "pause": [
+      "grammar",
+      "kotlin",
+      "job-iv",
+      "job-dsa",
+      "project",
+      "ielts",
+      "new-it"
+    ],
+    "vocabTech": true,
+    "itSkipAlbums": [
+      "Phỏng vấn IT · DSA"
+    ],
+    "onTapSkip": [
+      "kotlin",
+      "rn",
+      "interview",
+      "ielts",
+      "flows"
+    ]
+  },
+  "days": [
+    {
+      "day": 1,
+      "date": "2026-12-17",
+      "title": "Giới thiệu bản thân, Why Endava + nói lại câu yếu: C++ nền tảng, con trỏ, bộ nhớ",
+      "say": [
+        { "topic": "jd-hr", "mode": "new", "n": 11 },
+        { "topic": "cpp-core", "mode": "weak", "n": 15 },
+        { "topic": "cpp-ptr", "mode": "weak", "n": 6 },
+        { "topic": "cpp-mem", "mode": "weak", "n": 12 }
+      ],
+      "algo": [],
+      "mock": false,
+      "note": "Làm phần giới thiệu trước: câu nào dưới 4 điểm thì bấm \"Nói lại câu này\" tới khi nói trôi. Mỗi lượt 10 câu, hết lượt đọc \"3 việc sửa trước\" rồi mới sang lượt tiếp."
+    },
+    {
+      "day": 2,
+      "date": "2026-12-18",
+      "title": "Lớp, OOP, virtual + move/template + STL, tối phỏng vấn thử ngắn",
+      "say": [
+        { "topic": "cpp-class", "mode": "weak", "n": 9 },
+        { "topic": "cpp-oop", "mode": "weak", "n": 7 },
+        { "topic": "cpp-move", "mode": "weak", "n": 5 },
+        { "topic": "cpp-tmpl", "mode": "weak", "n": 1 },
+        { "topic": "cpp-move", "mode": "new", "n": 7 },
+        { "topic": "cpp-stl", "mode": "new", "n": 13 }
+      ],
+      "algo": [],
+      "mock": true,
+      "note": "Câu STL luôn nói kèm độ phức tạp O(...). Phỏng vấn thử: chọn \"Tự chọn chủ đề\", tick các chủ đề C++ hôm qua và hôm nay, 5 câu (khoảng 20 phút)."
+    },
+    {
+      "day": 3,
+      "date": "2026-12-19",
+      "title": "Giải thích thuật toán + 2 bài code, lệnh Linux/Git, build và GDB, C, tình huống debug",
+      "say": [
+        { "topic": "cpp-algo", "mode": "new", "n": 16 },
+        { "topic": "jd-linux", "mode": "new", "n": 8 },
+        { "topic": "cpp-tools", "mode": "new", "n": 7 },
+        { "topic": "jd-ps", "mode": "new", "n": 5 },
+        { "topic": "jd-c", "mode": "weak", "n": 6 },
+        { "topic": "jd-c", "mode": "new", "n": 3 }
+      ],
+      "algo": [
+        {
+          "id": "c06-l02-e1",
+          "lesson": "c06-l02",
+          "title": "Đảo ngược danh sách liên kết"
+        },
+        {
+          "id": "c02-l02-e1",
+          "lesson": "c02-l02",
+          "title": "Dồn số 0 về cuối mảng (hai con trỏ)"
+        }
+      ],
+      "mock": false,
+      "note": "Câu thuật toán nói theo 3 bước: cách làm, độ phức tạp, dùng gì trong C++. Câu lệnh Linux/Git: nói đúng tên lệnh rồi giải thích cờ hay dùng. Tình huống debug: nói theo thứ tự tái hiện lỗi, thu hẹp phạm vi, dùng công cụ gì (GDB, log)."
+    },
+    {
+      "day": 4,
+      "date": "2026-12-20",
+      "title": "Kể dự án trong CV + đa luồng, ngoại lệ cơ bản + mạng, SIP/IMS sơ sơ, tối phỏng vấn thử đầy đủ",
+      "say": [
+        { "topic": "copypro", "mode": "weak", "n": 9 },
+        { "topic": "copypro", "mode": "new", "n": 3 },
+        { "topic": "aipower", "mode": "weak", "n": 5 },
+        { "topic": "travel", "mode": "new", "n": 9 },
+        { "topic": "cpp-conc", "mode": "new", "n": 5 },
+        { "topic": "cpp-err", "mode": "new", "n": 3 },
+        { "topic": "jd-net", "mode": "new", "n": 4 },
+        { "topic": "jd-sip", "mode": "new", "n": 3 },
+        { "topic": "jd-ims", "mode": "new", "n": 3 },
+        { "topic": "jd-dia", "mode": "new", "n": 2 }
+      ],
+      "algo": [],
+      "mock": true,
+      "note": "Dự án: kể theo thứ tự làm gì, dùng công nghệ gì, phần khó nhất. Viễn thông chỉ cần nói được ý chính. Tối làm 1 buổi Phỏng vấn thử 10 câu như thật rồi nghỉ sớm."
+    },
+    {
+      "day": 5,
+      "date": "2026-12-21",
+      "title": "Ngày phỏng vấn: chỉ nói lại phần giới thiệu và các câu hay sai nhất",
+      "say": [
+        { "topic": "jd-hr", "mode": "worst", "n": 3 },
+        { "topics": ["cpp-core", "cpp-ptr", "cpp-mem", "cpp-class", "cpp-oop", "cpp-move", "cpp-stl", "cpp-algo"], "mode": "worst", "n": 10 }
+      ],
+      "algo": [],
+      "mock": false,
+      "noCarry": true,
+      "note": "Không học câu mới. Nếu phỏng vấn buổi sáng thì chỉ nói lại phần giới thiệu một lần rồi đi."
+    }
+  ]
+}

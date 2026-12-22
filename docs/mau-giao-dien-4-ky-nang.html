@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bản mẫu: Trạm học với 4 trang kỹ năng</title>
+<!-- Bản mẫu để duyệt, không nối với dữ liệu học. Kế hoạch: ke-hoach-luyen-4-ky-nang.md -->
+<style>
+@font-face { font-family: 'Be Vietnam Pro'; font-weight: 400; font-display: swap; src: url(../vendor/fonts/bevietnampro-regular.woff) format('woff'); }
+@font-face { font-family: 'Be Vietnam Pro'; font-weight: 500; font-display: swap; src: url(../vendor/fonts/bevietnampro-medium.woff) format('woff'); }
+@font-face { font-family: 'Be Vietnam Pro'; font-weight: 600; font-display: swap; src: url(../vendor/fonts/bevietnampro-semibold.woff) format('woff'); }
+@font-face { font-family: 'Be Vietnam Pro'; font-weight: 700; font-display: swap; src: url(../vendor/fonts/bevietnampro-bold.woff) format('woff'); }
+@font-face { font-family: 'Lora'; font-weight: 400; font-display: swap; src: url(../vendor/fonts/lora-regular.woff) format('woff'); }
+:root {
+  color-scheme: light;
+  --bg: #fff; --surface-2: #f3f4f6; --fg: #10131a; --fg-2: #3a404b; --muted: #5a616c;
+  --border: #dde0e5; --border-strong: #c5cad2; --primary: #0b4f8a; --accent-soft: #e8f0f8;
+  --ok: #1d7a52; --ok-soft: #ebf5f0; --bad: #c1121f; --bad-soft: #fdeeee; --warn: #9a5b00; --warn-soft: #fdf5e8;
+  --sans: 'Be Vietnam Pro', 'Segoe UI', system-ui, sans-serif; --serif: 'Lora', Georgia, serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 400 16px/1.55 var(--sans); color: var(--fg); background: var(--bg); }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+svg { width: 18px; height: 18px; flex: none; }
+.note { background: var(--warn-soft); color: #6b3f00; font-size: .84rem; padding: 7px 18px; border-bottom: 1px solid #efdcb9; }
+.shell { display: flex; align-items: flex-start; }
+aside { width: 252px; flex: none; background: var(--surface-2); border-right: 1px solid var(--border); padding: 16px 12px 28px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+.logo { font-weight: 700; padding: 0 10px 10px; }
+.grp { font-size: .8rem; font-weight: 600; color: var(--muted); padding: 14px 10px 4px; }
+.nav { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 6px 10px; border: 0; background: none; border-radius: 8px; color: var(--fg-2); font-size: .92rem; font-weight: 500; text-align: left; }
+.nav:hover { background: #e9ebef; }
+.nav.on { background: #fff; color: var(--fg); font-weight: 600; box-shadow: 0 0 0 1px var(--border); }
+.nav .n { margin-left: auto; font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+main { flex: 1; min-width: 0; padding: 30px 40px 80px; }
+.wrap { max-width: 940px; }
+h1 { font-size: 1.7rem; line-height: 1.25; margin: 0; }
+h2 { font-size: 1.12rem; margin: 30px 0 10px; }
+p { margin: 0 0 12px; max-width: 68ch; }
+.muted { color: var(--muted); } .small { font-size: .88rem; }
+.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+.band { display: flex; align-items: baseline; gap: 8px; font-variant-numeric: tabular-nums; }
+.band b { font-size: 1.5rem; } .band span { color: var(--muted); font-size: .9rem; }
+.next { display: flex; align-items: center; justify-content: space-between; gap: 16px; background: var(--accent-soft); border-radius: 14px; padding: 16px 20px; margin: 18px 0 20px; }
+.next b { display: block; } .next p { margin: 2px 0 0; font-size: .9rem; color: var(--fg-2); }
+.btn { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 15px; border-radius: 8px; border: 1px solid var(--border-strong); background: #fff; font-weight: 600; font-size: .9rem; white-space: nowrap; }
+.btn:hover { background: var(--surface-2); }
+.btn.p { background: var(--primary); border-color: var(--primary); color: #fff; } .btn.p:hover { background: #093f6f; }
+.btn.s { min-height: 32px; padding: 0 12px; font-size: .84rem; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 20px; overflow: auto hidden; scrollbar-width: none; }
+.tab { border: 0; background: none; padding: 10px 14px; font-weight: 500; color: var(--muted); white-space: nowrap; border-bottom: 2px solid transparent; }
+.tab:hover { color: var(--fg); } .tab.on { color: var(--primary); font-weight: 600; border-color: var(--primary); }
+.list { border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+.list > * + * { border-top: 1px solid var(--border); }
+details.mod summary { display: grid; grid-template-columns: 30px 1fr auto 18px; gap: 12px; align-items: center; padding: 12px 18px; cursor: pointer; list-style: none; }
+details.mod summary::-webkit-details-marker { display: none; }
+details.mod summary:hover { background: #fafbfc; }
+details.mod[open] summary { background: var(--surface-2); }
+details.mod summary > svg { color: var(--muted); transition: transform .15s; } details.mod[open] summary > svg { transform: rotate(90deg); }
+.no { color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 600; }
+.mod b { font-weight: 600; } .mod .sub { display: block; font-size: .86rem; color: var(--muted); }
+.st { font-size: .8rem; font-weight: 600; padding: 2px 9px; border-radius: 6px; background: var(--surface-2); color: var(--fg-2); white-space: nowrap; }
+.st.bad { background: var(--bad-soft); color: var(--bad); } .st.ok { background: var(--ok-soft); color: var(--ok); } .st.new { background: var(--warn-soft); color: var(--warn); }
+details.mod[open] .st { background: #fff; }
+.steps { margin: 0; padding: 14px 18px 18px 60px; list-style: none; display: grid; gap: 8px; }
+.steps li { display: flex; justify-content: space-between; align-items: center; gap: 14px; font-size: .92rem; }
+.row { display: grid; grid-template-columns: 1fr 190px 130px auto; gap: 16px; align-items: center; padding: 11px 18px; }
+.row.h { font-size: .82rem; color: var(--muted); font-weight: 600; background: var(--surface-2); padding-block: 8px; }
+.bar { height: 7px; border-radius: 4px; background: #e6e8ec; overflow: hidden; margin-top: 4px; } .bar i { display: block; height: 100%; background: var(--primary); } .bar.bad i { background: var(--bad); }
+.drill { display: grid; grid-template-columns: 22px 1fr auto auto; gap: 14px; align-items: center; padding: 13px 18px; } .drill > svg { color: var(--muted); } .drill .sub { display: block; font-size: .88rem; color: var(--muted); }
+.book { display: grid; grid-template-columns: 150px 1fr; gap: 16px; padding: 12px 18px; align-items: start; }
+.cells { display: flex; flex-wrap: wrap; gap: 6px 14px; } .test { display: flex; align-items: center; gap: 4px; font-size: .82rem; color: var(--muted); }
+.cell { width: 24px; height: 26px; border: 1px solid var(--border-strong); background: #fff; border-radius: 6px; font-size: .78rem; padding: 0; color: var(--fg-2); } .cell:hover { border-color: var(--primary); color: var(--primary); } .cell.lock { background: var(--surface-2); color: #9aa1ac; border-style: dashed; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; } .chip { border: 1px solid var(--border-strong); background: #fff; border-radius: 99px; padding: 4px 13px; font-size: .86rem; } .chip.on { background: var(--primary); color: #fff; border-color: var(--primary); }
+.review { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+.script { font-family: var(--serif); font-size: 1.05rem; line-height: 1.75; } .script mark { background: #fde9b0; padding: 1px 3px; border-radius: 3px; }
+.player { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; } .track { flex: 1; height: 6px; border-radius: 4px; background: #e6e8ec; position: relative; } .track i { position: absolute; left: 41%; width: 11%; top: 0; bottom: 0; background: var(--primary); border-radius: 4px; }
+.wiz { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 0 0 16px; padding: 0; list-style: none; } .wiz li { border-top: 3px solid #e6e8ec; padding-top: 7px; font-size: .86rem; color: var(--muted); } .wiz li.on { border-color: var(--primary); color: var(--fg); font-weight: 600; } .wiz li.done { border-color: var(--ok); }
+.redo { border: 1px solid var(--border); border-radius: 14px; padding: 20px; } .redo .q { font-weight: 600; margin: 0 0 14px; } .redo .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; } .redo .typed { border: 1px solid var(--border-strong); border-radius: 9px; padding: 10px 13px; background: #fff; } .redo .typed mark { background: var(--bad-soft); color: var(--bad); padding: 1px 4px; border-radius: 4px; }
+.filters { display: flex; gap: 10px 14px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; font-size: .9rem; } .filters select { font: inherit; padding: 6px 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: #fff; max-width: 100%; } .filters label { display: inline-flex; align-items: center; gap: 6px; }
+.ans { margin: 0 0 14px; display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; } .ans dt { color: var(--muted); font-size: .9rem; } .ans dd { margin: 0; font-weight: 600; }
+.stage { display: grid; grid-template-columns: 190px 1fr 130px; gap: 18px; padding: 15px 18px; } .stage b { display: block; }
+@media (max-width: 860px) {
+  .shell { display: block; } aside { position: static; width: auto; height: auto; border-right: 0; border-bottom: 1px solid var(--border); }
+  main { padding: 22px 16px 60px; } .next { flex-direction: column; align-items: flex-start; }
+  .row { grid-template-columns: 1fr auto; } .row.h { display: none; } .row > :nth-child(3) { font-size: .86rem; color: var(--muted); }
+  .review, .book, .stage { grid-template-columns: 1fr; } .drill { grid-template-columns: 22px 1fr auto; } .drill .st { display: none; }
+  details.mod summary { grid-template-columns: 22px 1fr 18px; } details.mod summary .st { grid-column: 2; justify-self: start; } details.mod summary > svg { grid-row: 1; grid-column: 3; } .steps { padding-left: 18px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="note"><b>Bản mẫu để bạn duyệt.</b> Số đề và điểm lấy từ máy bạn ngày 20/12/2026. Nút chưa chạy thật. Nhãn "Sẽ làm" là phần web chưa có, "Làm thêm" là đã có một phần.</div>
+<div class="shell"><aside id="side" aria-label="Điều hướng"></aside><main><div class="wrap" id="view"></div></main></div>
+<script>
+const ICONS = {"house":"<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/>","flag":"<path d=\"M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528\"/>","headphones":"<path d=\"M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3\"/>","book-open":"<path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/>","pen-line":"<path d=\"M13 21h8\"/><path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/>","mic":"<path d=\"M12 19v3\"/><path d=\"M19 10v2a7 7 0 0 1-14 0v-2\"/><rect x=\"9\" y=\"2\" width=\"6\" height=\"13\" rx=\"3\"/>","layers":"<path d=\"m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z\"/><path d=\"m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65\"/><path d=\"m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65\"/>","list-checks":"<path d=\"M13 5h8\"/><path d=\"M13 12h8\"/><path d=\"M13 19h8\"/><path d=\"m3 17 2 2 4-4\"/><path d=\"m3 7 2 2 4-4\"/>","volume-2":"<path d=\"M11 5 6 9H2v6h4l5 4V5z\"/><path d=\"M15.54 8.46a5 5 0 0 1 0 7.07\"/><path d=\"M19.07 4.93a10 10 0 0 1 0 14.14\"/>","trophy":"<path d=\"M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2\"/><path d=\"M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2\"/><path d=\"M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3\"/><path d=\"M4 22h16\"/><path d=\"M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z\"/><path d=\"M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3\"/>","rotate-ccw":"<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/>","trending-up":"<polyline points=\"22 7 13.5 15.5 8.5 10.5 2 17\"/><polyline points=\"16 7 22 7 22 13\"/>","library":"<path d=\"m16 6 4 14\"/><path d=\"M12 6v14\"/><path d=\"M8 8v12\"/><path d=\"M4 4v16\"/>","settings-2":"<path d=\"M14 17H5\"/><path d=\"M19 7h-9\"/><circle cx=\"17\" cy=\"17\" r=\"3\"/><circle cx=\"7\" cy=\"7\" r=\"3\"/>","briefcase":"<path d=\"M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16\"/><rect width=\"20\" height=\"14\" x=\"2\" y=\"6\" rx=\"2\"/>","keyboard":"<path d=\"M10 8h.01\"/><path d=\"M12 12h.01\"/><path d=\"M14 8h.01\"/><path d=\"M16 12h.01\"/><path d=\"M18 8h.01\"/><path d=\"M6 8h.01\"/><path d=\"M7 16h10\"/><path d=\"M8 12h.01\"/><rect width=\"20\" height=\"16\" x=\"2\" y=\"4\" rx=\"2\"/>","target":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"6\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/>","search":"<circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/>","clock":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 6v6l4 2\"/>","text-cursor":"<path d=\"M17 22h-1a4 4 0 0 1-4-4V6a4 4 0 0 1 4-4h1\"/><path d=\"M7 22h1a4 4 0 0 0 4-4v-1\"/><path d=\"M7 2h1a4 4 0 0 1 4 4v1\"/>","file-text":"<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><path d=\"M10 9H8\"/><path d=\"M16 13H8\"/><path d=\"M16 17H8\"/>","shuffle":"<path d=\"m18 14 4 4-4 4\"/><path d=\"m18 2 4 4-4 4\"/><path d=\"M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22\"/><path d=\"M2 6h1.972a4 4 0 0 1 3.6 2.2\"/><path d=\"M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45\"/>","play":"<path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/>","chevron-right":"<path d=\"m9 18 6-6-6-6\"/>"};
+const I = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`;
+const NEW = 'Sẽ làm', OK = 'Có sẵn';
+const NAV = [
+  ['Hôm nay', [['home', 'house', 'Học hôm nay', '0/4'], ['lotrinh', 'flag', 'Lộ trình 7.5', '']]],
+  ['Bốn kỹ năng', [['nghe', 'headphones', 'Nghe', '6.0'], ['doc', 'book-open', 'Đọc', 'chưa đo'], ['viet', 'pen-line', 'Viết', 'chưa đo'], ['noi', 'mic', 'Nói', 'chưa đo']]],
+  ['Ngôn ngữ', [['tuvung', 'layers', 'Từ vựng', '363'], ['nguphap', 'list-checks', 'Ngữ pháp', '133'], ['phatam', 'volume-2', 'Phát âm', '']]],
+  ['Thi và kết quả', [['thithu', 'trophy', 'Thi thử', ''], ['ontap', 'rotate-ccw', 'Ôn tập', '14'], ['tiendo', 'trending-up', 'Tiến độ', '']]],
+  ['Khác', [['tusach', 'library', 'Tủ sách', ''], ['caidat', 'settings-2', 'Cài đặt', ''], ['sunghiep', 'briefcase', 'Khu Sự nghiệp', '']]]
+];
+const mod = (t, sub, st, steps) => ({ t, sub, st, steps });
+const std = (lesson, book, prac) => [['Học cách làm' + (lesson ? ': ' + lesson : ''), 'Đọc'], ['Xem ví dụ giải từng bước', 'Xem'], ['Làm bài tập trong sách' + (book ? ': ' + book : ''), 'Mở sách'], ['Luyện ' + prac, 'Luyện'], ['Chữa và đưa câu sai vào hộp ôn', 'Chữa']];
+const SK = {
+  nghe: {
+    name: 'Nghe', band: '6.0', sub: 'đề thi thử 19/12, đúng 26/40', target: '8.0',
+    next: ['Module 3: Điền form, ghi chú, bảng', 'Dạng bạn sai nhiều nhất lúc thi thử: đúng 14/26. Đọc cách làm, khoảng 15 phút.', 'Học tiếp'],
+    tabs: ['Khóa học', 'Luyện dạng câu', 'Luyện nền', 'Kho đề', 'Chữa & ôn'],
+    mods: [
+      mod('Bài thi Nghe và cách chữa một bài nghe', '4 Part, 40 câu, nghe một lần', 'Chưa học', std('', '', '1 Part để làm quen')),
+      mod('Số, tên riêng, đánh vần, ngày giờ', 'Nền cho Part 1', NEW, std('', '', '20 câu ngắn')),
+      mod('Điền form, ghi chú, bảng', '27 Part 1 chưa làm', 'Yếu: 14/26', std('Form, note, table', 'Official Guide, Collins', '2–3 Part 1')),
+      mod('Bản đồ, sơ đồ', '9 Part 2 chưa làm', 'Chưa học', std('Plan, map, diagram', '', '2–3 Part 2')),
+      mod('Trắc nghiệm', '50 Part chưa làm', 'Đúng 6/8', std('Multiple choice', '', '2–3 Part 2 hoặc 3')),
+      mod('Nối thông tin', '30 Part chưa làm', 'Đúng 6/6', std('Matching', '', '2–3 Part 2 hoặc 3')),
+      mod('Hoàn thành câu, trả lời ngắn', '9 Part chưa làm', 'Chưa học', std('Sentence, short answer', '', '2 Part')),
+      mod('Bài giảng Part 4: bám dàn ý', '27 Part 4 chưa làm', NEW, std('', '', '2–3 Part 4')),
+      mod('Diễn đạt lại và câu đổi ý', 'Vì sao nghe thấy mà vẫn chọn sai', NEW, std('', '', 'từ chính câu sai của bạn')),
+      mod('Giọng Anh, Mỹ, Úc, New Zealand', 'ABC, RNZ, NPR, Oxford Sparks, TED', NEW, std('', '', '4 đoạn, mỗi giọng một đoạn')),
+      mod('Trọn 40 câu liền mạch', 'Đề Cambridge 10–14 chưa làm', NEW, std('', '', '1 đề trọn, có giờ'))
+    ],
+    types: [['Điền form, ghi chú, bảng', 14, 26, '72 Part'], ['Trắc nghiệm', 6, 8, '50 Part'], ['Nối thông tin', 6, 6, '30 Part'], ['Bản đồ, sơ đồ', 0, 0, '9 Part'], ['Hoàn thành câu', 0, 0, '6 Part'], ['Trả lời ngắn', 0, 0, '3 Part']],
+    drills: [['keyboard', 'Nghe chép', 'Chia câu sẵn, vào là làm: nghe, gõ, kiểm tra, đọc to lại', 'Làm thêm'], ['mic', 'Nhại theo', 'Nghe một câu, nói lại, so với bản gốc', OK], ['target', 'Số, tên, đánh vần', '10 câu, 5 phút', NEW], ['headphones', 'Nghe bốn giọng', 'Chọn giọng, nghe đoạn ngắn, trả lời ý chính', NEW]],
+    books: { unit: 'Part', per: 4, label: i => i + 1 }
+  },
+  doc: {
+    name: 'Đọc', band: 'Chưa đo', sub: 'làm nốt bài đầu vào để có điểm xuất phát', target: '8.0',
+    next: ['Bài đầu vào: một đề Đọc trọn, 60 phút', 'Có điểm xuất phát thì web mới biết nên cho bạn học module nào trước.', 'Làm bài đầu vào'],
+    tabs: ['Khóa học', 'Luyện dạng câu', 'Luyện nền', 'Kho đề', 'Chữa & ôn'],
+    mods: [
+      mod('Bài thi Đọc và chia thời gian', '3 bài, 40 câu, 60 phút', 'Chưa học', std('', '', '1 bài để làm quen')),
+      mod('Câu dài, cụm danh từ, từ nối logic', 'Đọc được câu khó trước khi đọc nhanh', NEW, std('', '', '10 câu dài')),
+      mod('True / False / Not Given', '38 bài, 202 câu', 'Chưa học', std('True / False / Not Given', 'Official Guide, Collins', '2–3 bài')),
+      mod('Điền tóm tắt, ghi chú, bảng', '59 bài, 314 câu', 'Chưa học', std('Summary, note, table', '', '2–3 bài')),
+      mod('Hoàn thành câu', '19 bài, 91 câu', 'Chưa học', std('Sentence completion', '', '2 bài')),
+      mod('Trả lời ngắn, nhãn sơ đồ', '10 bài, 44 câu', 'Chưa học', std('Short answer, diagram', '', '2 bài')),
+      mod('Chọn tiêu đề đoạn', '18 bài, 115 câu', 'Chưa học', std('Matching headings', '', '2–3 bài')),
+      mod('Tìm thông tin ở đoạn nào', '25 bài, 120 câu', 'Chưa học', std('Matching information', '', '2–3 bài')),
+      mod('Nối đặc điểm, nối người với ý', '23 bài, 106 câu', 'Chưa học', std('Matching features', '', '2–3 bài')),
+      mod('Nối nửa câu', '13 bài, 53 câu', 'Chưa học', std('Sentence endings', '', '2 bài')),
+      mod('Trắc nghiệm', '30 bài, 117 câu', 'Chưa học', std('Multiple choice', '', '2–3 bài')),
+      mod('Yes / No / Not Given và bài lập luận', '22 bài, 105 câu', 'Chưa học', std('Yes / No / Not Given', '', '2–3 bài')),
+      mod('Đọc nhanh mà vẫn nắm ý', '63 bài The Conversation trên máy', NEW, std('', '', '3 bài có đo tốc độ')),
+      mod('Trọn 3 bài trong 60 phút', 'Đề Cambridge 10–14 chưa làm', NEW, std('', '', '1 đề trọn, có giờ'))
+    ],
+    types: [['Điền tóm tắt, ghi chú, bảng', 0, 0, '59 bài'], ['True / False / Not Given', 0, 0, '38 bài'], ['Trắc nghiệm', 0, 0, '30 bài'], ['Tìm thông tin ở đoạn nào', 0, 0, '25 bài'], ['Nối đặc điểm', 0, 0, '23 bài'], ['Yes / No / Not Given', 0, 0, '22 bài'], ['Hoàn thành câu', 0, 0, '19 bài'], ['Chọn tiêu đề đoạn', 0, 0, '18 bài'], ['Nối nửa câu', 0, 0, '13 bài'], ['Nhãn sơ đồ', 0, 0, '5 bài'], ['Trả lời ngắn', 0, 0, '5 bài']],
+    drills: [['search', 'Săn câu diễn đạt lại', 'Bấm câu trong bài khớp với câu hỏi', OK], ['clock', 'Đọc lướt có bấm giờ', 'Đo tốc độ và độ hiểu ý chính', OK], ['text-cursor', 'Mổ câu dài', 'Tìm chủ ngữ, động từ, cụm bổ nghĩa', NEW], ['file-text', 'Đọc bài thật', 'The Conversation, 63 bài', OK]],
+    books: { unit: 'Bài', per: 3, label: i => i + 1 }
+  },
+  viet: {
+    name: 'Viết', band: 'Chưa đo', sub: 'chưa có bài nào được chấm', target: '7.0',
+    next: ['Bài đầu vào: Writing Task 2, 40 phút', 'AI chấm theo 4 tiêu chí rồi chỉ ra tiêu chí kéo điểm xuống nhiều nhất.', 'Viết bài đầu vào'],
+    tabs: ['Khóa học', 'Luyện dạng đề', 'Luyện nền', 'Kho đề', 'Chữa & ôn'],
+    mods: [
+      mod('Bốn tiêu chí: band 6 khác band 7 ở đâu', 'Nền chung', NEW, std('', '', 'chấm thử 2 bài mẫu')),
+      mod('Nối ý, quy chiếu, thay thế', 'Nền chung', NEW, std('', '', '1 đoạn')),
+      mod('Văn phong học thuật', 'Nền chung', NEW, std('', '', '1 đoạn')),
+      mod('Task 1: bố cục và overview', 'Task 1', 'Chưa học', std('', '', '3 overview')),
+      mod('Task 1: ngôn ngữ số liệu, so sánh', 'Task 1', NEW, std('', '', '10 câu từ biểu đồ')),
+      mod('Task 1: Line, Bar, Pie, Table, Hai biểu đồ', 'Task 1 · 5 bài học', 'Chưa học', std('', '', 'mỗi dạng 1 đề')),
+      mod('Task 1: Bản đồ, Quy trình', 'Task 1 · 2 bài học', 'Chưa học', std('', '', 'mỗi dạng 1 đề')),
+      mod('Task 2: phân tích đề, dàn ý', 'Task 2', 'Chưa học', std('', '', '3 dàn ý, 5 phút một cái')),
+      mod('Task 2: phát triển một đoạn thân bài', 'Task 2', NEW, std('', '', '3 đoạn')),
+      mod('Task 2: năm dạng đề', 'Task 2 · 5 bài học', 'Chưa học', std('', '', 'mỗi dạng 1 bài')),
+      mod('Tự soát bài mấy phút cuối', 'Về đích', NEW, std('', '', 'soát 2 bài cũ'))
+    ],
+    types: [['Opinion', 0, 0, 'Task 2'], ['Discuss both views', 0, 0, 'Task 2'], ['Problem, solution', 0, 0, 'Task 2'], ['Advantages, disadvantages', 0, 0, 'Task 2'], ['Two-part question', 0, 0, 'Task 2'], ['Line, Bar, Pie, Table', 0, 0, 'Task 1'], ['Hai biểu đồ', 0, 0, 'Task 1'], ['Bản đồ, Quy trình', 0, 0, 'Task 1']],
+    drills: [['text-cursor', 'Viết câu với cụm mới', '3 câu mỗi ngày', OK], ['pen-line', 'Viết có hướng dẫn', 'Phân tích đề, chọn ý, dàn ý, từng đoạn, tự soát; mỗi bước có góp ý', NEW], ['pen-line', 'Viết từng đoạn', 'Chỉ mở bài, overview hoặc một đoạn thân bài, 10 phút', NEW], ['list-checks', 'Lập dàn ý 5 phút', 'Ra đề, gõ ý, AI góp ý về lập luận', NEW], ['shuffle', 'Paraphrase', '7 kỹ thuật', OK], ['rotate-ccw', 'Sổ lỗi', 'Sửa nhóm lỗi đang lặp', OK]],
+    books: { unit: 'Task', per: 2, label: i => i + 1 }
+  },
+  noi: {
+    name: 'Nói', band: 'Chưa đo', sub: 'chưa có bài nào được chấm', target: '7.0',
+    next: ['Bài đầu vào: Speaking Part 2', 'Một phút chuẩn bị, nói tới hai phút. AI nghe và chấm 4 tiêu chí.', 'Nói bài đầu vào'],
+    tabs: ['Khóa học', 'Luyện từng Part', 'Luyện nền', 'Kho đề', 'Chữa & ôn'],
+    mods: [
+      mod('Part 1: trả lời ngắn mà có nội dung', 'Từng Part', 'Chưa học', std('', '', '4 câu')),
+      mod('Part 2: thẻ đề, nói tới 2 phút', 'Từng Part', 'Chưa học', std('', '', '2 thẻ')),
+      mod('Part 3: thảo luận ý trừu tượng', 'Từng Part', 'Chưa học', std('', '', '4 câu')),
+      mod('Nói dài và nối ý', 'Tiêu chí Fluency and Coherence', NEW, std('', '', '2 câu, mỗi câu nói 2 lần')),
+      mod('Diễn đạt vòng khi thiếu từ', 'Tiêu chí Lexical Resource', NEW, std('', '', '6 tình huống')),
+      mod('So sánh, suy đoán, nhượng bộ', 'Tiêu chí Grammar, cho Part 3', NEW, std('', '', '4 câu')),
+      mod('Chia cụm khi nói', 'Phát âm', NEW, std('', '', '10 câu')),
+      mod('Nhịp và trọng âm câu', 'Phát âm', NEW, std('', '', '10 câu')),
+      mod('Nối âm, nuốt âm', 'Phát âm', NEW, std('', '', '10 câu')),
+      mod('Nhấn và ngữ điệu', 'Phát âm', NEW, std('', '', '10 câu'))
+    ],
+    types: [['Part 1: câu hỏi quen thuộc', 0, 0, '32 bộ'], ['Part 2: thẻ đề', 0, 0, '32 bộ'], ['Part 3: thảo luận', 0, 0, '32 bộ']],
+    drills: [['mic', 'Nói hằng ngày', '4 câu Part 1 và một thẻ Part 2, 15 phút', OK], ['rotate-ccw', 'Luyện một câu', 'Nói một câu, nhận góp ý ngay, nói lại liền', NEW], ['volume-2', 'Phát âm theo lỗi người Việt', '83 câu, 5 nhóm âm', OK], ['headphones', 'Nhại theo', 'Nói đè lên audio thật', OK], ['file-text', 'Nghe bài nói mẫu band 5–9', 'Kèm nhận xét của giám khảo', NEW]],
+    books: { unit: 'Part', per: 3, label: i => i + 1 }
+  }
+};
+const BOOKS = [['Cambridge 10', 4], ['Cambridge 11', 4], ['Cambridge 12', 4], ['Cambridge 13', 4], ['Cambridge 14', 4], ['Official Guide', 8], ['Trainer 2', 4]];
+let page = 'nghe', tab = 0; let step = 0;
+const st = s => `<span class="st ${s.startsWith('Yếu') ? 'bad' : s === NEW || s === 'Làm thêm' ? 'new' : s === 'Đúng 6/6' || s === OK ? 'ok' : ''}">${s}</span>`;
+const Q = '<p class="q">Câu 7. Main cause of collapse: winter ____ damaged wooden supports.</p>';
+const LINE = m => `<p class="script">Early bridges in the valley collapsed mainly because heavy winter ${m ? '<mark>floods</mark>' : 'floods'} washed away their ${m ? '<mark>timber</mark>' : 'timber'} supports.</p>`;
+const pick = (l, on) => `<div class="chips">${l.map((x, i) => `<button class="chip${i === on ? ' on' : ''}">${x}</button>`).join('')}</div>`;
+const STEPS = { nghe: ['Đoán', 'Nghe lại', 'Nghe chép', 'Trả lời lại'], doc: ['Gạch từ khóa', 'Tìm đoạn', 'Chọn câu bằng chứng', 'Trả lời lại'] };
+const PLAYER = `<div class="player"><button class="btn s p">${I('play')}Nghe đoạn này</button><span class="track"><i></i></span><span class="small muted">còn 3 lần</span></div>`;
+function redo(nghe) {
+  const go = (n, t, c) => `<button class="btn s ${c || ''}" data-step="${n}">${t}</button>`;
+  if (step === 0) return `<div class="redo">${Q}<dl class="ans"><dt>Bạn ghi</dt><dd style="color:var(--bad)">flood</dd><dt>Đáp án</dt><dd class="muted">đang ẩn</dd></dl><p class="small">Tự tìm ra đáp án trước khi xem. Khoảng 2 phút một câu.</p><div class="acts">${go(1, 'Làm lại câu này', 'p')}${go(5, 'Xem đáp án luôn')}</div></div>`;
+  const body = nghe ? [
+    `<p>Chỗ trống cần loại từ gì?</p>${pick(['Danh từ', 'Động từ', 'Tính từ', 'Con số'], 0)}<p class="small">Số ít hay số nhiều đều hợp ngữ pháp ở đây, nên lát nữa phải nghe kỹ âm cuối.</p>`,
+    `${PLAYER}<p>Nghe để hiểu người nói đang kể chuyện gì. Chưa hiện chữ.</p><button class="btn s">Chậm 0,85x</button>`,
+    `${PLAYER}<p>Gõ lại câu chứa đáp án:</p><p class="typed">…mainly because heavy winter <mark>flood</mark> washed away their timber supports</p><p class="small">Web so từng từ: đúng 9/10, lệch một từ.</p>`,
+    `<p>Chọn lại đáp án của bạn:</p><p class="typed">floods</p>`
+  ] : [
+    `<p>Từ nào trong câu hỏi giúp tìm đoạn?</p>${pick(['collapse', 'winter', 'wooden supports', 'main'], 1)}<p class="small">Chọn từ ít bị diễn đạt lại: tên riêng, con số, mốc thời gian.</p>`,
+    `<p>Ý này nằm ở đoạn nào?</p>${pick(['Đoạn A', 'Đoạn B', 'Đoạn C', 'Đoạn D'], 2)}<button class="btn s">Mở trang sách</button>`,
+    `<p>Câu nào làm bằng chứng?</p><p class="typed" style="margin-bottom:8px">The valley was settled long before any road was built.</p><p class="typed" style="border-color:var(--primary)">Early bridges in the valley collapsed mainly because heavy winter floods washed away their timber supports.</p>`,
+    `<p>Trả lời lại:</p><p class="typed">floods</p>`
+  ];
+  const bar = `<ol class="wiz">${STEPS[nghe ? 'nghe' : 'doc'].map((x, i) => `<li class="${i + 1 === step ? 'on' : i + 1 < step ? 'done' : ''}">${i + 1}. ${x}</li>`).join('')}</ol>`;
+  if (step < 5) return `<div class="redo">${bar}${Q}${body[step - 1]}<div class="acts">${go(step + 1, step === 4 ? 'Kiểm tra' : 'Bước tiếp', 'p')}${go(step - 1, 'Quay lại')}${go(5, 'Xem đáp án luôn')}</div></div>`;
+  return `<div class="redo">${bar}${Q}<div class="review" style="border:0;padding:0"><div>${nghe ? PLAYER.replace('còn 3 lần', '2:14') : '<p class="small muted">Đoạn C, câu 2</p>'}${LINE(1)}<button class="btn s">Tra từ, lưu sổ</button></div><div><dl class="ans"><dt>Lần đầu</dt><dd style="color:var(--bad)">flood</dd><dt>Đáp án</dt><dd style="color:var(--ok)">floods</dd></dl><p class="small">"timber" trong bài được đổi thành "wooden" trong câu hỏi. Thiếu -s nên mất điểm.</p><p class="small muted" style="margin-bottom:6px">Vì sao sai?</p>${pick(['Sai chính tả, số nhiều', nghe ? 'Nghe sót' : 'Đọc sót', 'Không biết từ', 'Mắc bẫy'], 0)}</div></div><div class="acts">${go(0, 'Câu sai tiếp theo', 'p')}</div></div>`;
+}
+const T = {
+  mods: k => `<div class="list">${k.mods.map((m, i) => `<details class="mod"${m.st.startsWith('Yếu') ? ' open' : ''}><summary><span class="no">${i + 1}</span><span><b>${m.t}</b><span class="sub">${m.sub}</span></span>${st(m.st)}${I('chevron-right')}</summary><ul class="steps">${m.steps.map(s => `<li><span>${s[0]}</span><button class="btn s">${s[1]}</button></li>`).join('')}</ul></details>`).join('')}</div>
+    <p class="small muted" style="margin-top:14px">Module nào cũng mở được, không khóa. ${k === SK.nghe || k === SK.doc ? 'Đạt khi đúng từ 88% trên ít nhất 20 câu gần nhất của dạng đó.' : 'Đạt khi hai bài gần nhất tới 7.0.'}</p>`,
+  types: k => { const ws = k === SK.viet || k === SK.noi; return `<div class="list"><div class="row h"><span>${ws ? 'Dạng' : 'Dạng câu'}</span><span>${ws ? 'Band gần nhất' : 'Đúng gần đây'}</span><span>${k === SK.viet ? 'Thuộc' : 'Chưa làm'}</span><span></span></div>${k.types.map(t => `<div class="row"><b>${t[0]}</b><div class="small">${t[2] ? `${t[1]}/${t[2]}<div class="bar ${t[1] / t[2] < .6 ? 'bad' : ''}"><i style="width:${Math.round(t[1] / t[2] * 100)}%"></i></div>` : '<span class="muted">chưa làm câu nào</span>'}</div><span class="small">${t[3]}</span><button class="btn s">${I('play')}Luyện</button></div>`).join('')}</div>`; },
+  drills: k => `<div class="list">${k.drills.map(d => `<div class="drill">${I(d[0])}<span><b>${d[1]}</b><span class="sub">${d[2]}</span></span>${st(d[3])}<button class="btn s">Bắt đầu</button></div>`).join('')}</div>`,
+  books: k => {
+    const b = k.books, n = BOOKS.reduce((a, x) => a + x[1], 0) + (k === SK.nghe ? 1 : 0), list = k === SK.nghe ? BOOKS.concat([['Collins Listening', 1]]) : BOOKS;
+    const unit = k === SK.nghe ? 'Part' : k === SK.doc ? 'bài đọc' : k === SK.viet ? 'đề' : 'phần nói';
+    const rows = (l, lock) => l.map(([nm, c]) => `<div class="book"><b>${nm}</b><div class="cells">${Array.from({ length: c }, (_, t) => `<span class="test">Test ${t + 1} ${Array.from({ length: b.per }, (_, i) => `<button class="cell${lock ? ' lock' : ''}" title="${nm} Test ${t + 1}, ${b.unit} ${i + 1}">${b.label(i)}</button>`).join('')}</span>`).join('')}</div></div>`).join('');
+    return `<p>Kho luyện có <b>${n * b.per} ${unit}</b>, chưa làm phần nào. Mỗi ô là một ${b.unit}.</p><div class="filters"><select aria-label="Phần lẻ hay đề đầy đủ"><option>Phần lẻ</option><option>Đề đầy đủ</option></select><select aria-label="${b.unit}"><option>${b.unit}: tất cả</option>${Array.from({ length: b.per }, (_, i) => `<option>${b.unit} ${i + 1}</option>`).join('')}</select><select aria-label="Sách"><option>Sách: tất cả</option>${list.map(x => `<option>${x[0]}</option>`).join('')}</select><select aria-label="Dạng"><option>${k === SK.viet ? 'Dạng đề' : k === SK.noi ? 'Chủ đề' : 'Dạng câu'}: tất cả</option>${k === SK.noi ? '' : k.types.map(t => `<option>${t[0]}</option>`).join('')}</select><label><input type="checkbox" checked> Chỉ phần chưa làm</label></div><div class="list">${rows(list)}</div><h2>Để dành thi thử</h2><div class="list">${rows([['Cambridge 15–21', 1]], true).replace(/<div class="cells">.*<\/div><\/div>/, `<div class="small muted">${k === SK.nghe ? '27 đề nghe' : k === SK.doc ? '28 đề đọc' : '28 bộ'} chưa dùng. Không đưa vào luyện để điểm thi thử còn đúng.</div></div>`)}</div>`;
+  },
+  review: k => k === SK.nghe || k === SK.doc ? `<h2 style="margin-top:0">Làm lại câu sai ${st(NEW)}</h2>
+    <p class="small muted">Ví dụ tự viết, không lấy từ sách. Bấm thử 4 bước.</p>${redo(k === SK.nghe)}
+    <h2>Câu cần làm lại</h2><p>${k === SK.nghe ? '14 câu sai của Cambridge 15 Test 1 đang ở hộp ôn: 12 câu điền, 2 câu trắc nghiệm.' : 'Chưa có câu nào. Làm bài đầu vào trước.'}</p>`
+    : `<h2 style="margin-top:0">Bài đã làm</h2><p>Chưa có bài nào. Sau khi nộp, mỗi bài có ở đây: điểm 4 tiêu chí, lỗi phải sửa, ${k === SK.viet ? 'bản sửa của bạn đặt cạnh bản đầu, và bài mẫu trong sách.' : 'bản chép lời, chỗ ngập ngừng, và hai lần nói để nghe liền nhau.'}</p><h2>Hộp ôn</h2><p>Bài chưa tới 7.0 quay lại đúng hạn để ${k === SK.viet ? 'viết' : 'nói'} lại.</p>`
+};
+const FN = ['mods', 'types', 'drills', 'books', 'review'];
+function skill(k) {
+  return `<div class="top"><div><h1>${k.name}</h1><span class="small muted">${k.sub} · Tuần này: ${k === SK.nghe ? '0/3 Part' : k === SK.doc ? '0/3 bài đọc' : k === SK.viet ? '0/2 đề' : '0/3 phần nói'}</span></div><div class="band"><b>${k.band}</b><span>đích ${k.target}</span></div></div>
+    <div class="next"><div><b>${k.next[0]}</b><p>${k.next[1]}</p></div><button class="btn p">${k.next[2]}</button></div>
+    <div class="tabs" role="tablist">${k.tabs.map((t, i) => `<button class="tab${i === tab ? ' on' : ''}" role="tab" aria-selected="${i === tab}" data-tab="${i}">${t}</button>`).join('')}</div>${T[FN[tab]](k)}`;
+}
+const OTHER = {
+  home: () => `<h1>Học hôm nay</h1><p class="muted">Ví dụ một ngày khi kế hoạch chạy theo module.</p><div class="list">${[['headphones', 'Nghe, module 3: điền form, ghi chú, bảng', 'Đọc cách làm rồi làm một Part 1', '25 phút'], ['rotate-ccw', 'Làm lại câu sai của Part vừa làm', '4 bước mỗi câu', '10 phút'], ['pen-line', 'Viết: một đoạn thân bài', 'Theo dàn ý hôm qua', '15 phút'], ['layers', 'Ôn từ đến hạn', '', '30 phút']].map(d => `<div class="drill">${I(d[0])}<span><b>${d[1]}</b><span class="sub">${d[2]}</span></span><span class="small muted">${d[3]}</span><button class="btn s">Bắt đầu</button></div>`).join('')}</div>`,
+  lotrinh: () => `<h1>Lộ trình 7.5</h1><p class="muted">Ba mốc đã chốt, nối với module của từng kỹ năng.</p><div class="list">${[['Khởi động', 'tới 31/12/2026', 'Làm nốt bài đầu vào Đọc, Viết, Nói', '1 lần thi thử'], ['1. Học hết dạng bài', '01/01 – 31/03/2027', 'Đi hết module Nghe, Đọc. Viết từng đoạn. Nói Part 1–2. Phát âm.', 'thi thử mỗi tháng'], ['2. Có giờ, vá chỗ yếu', '01/04 – 30/06/2027', 'Đề trọn 40 câu. Mỗi tuần một Task 1 và một Task 2. Nói Part 3.', 'thi thử mỗi tháng'], ['3. Giữ phong độ', '01/07 – 30/09/2027', 'Thi thử, chữa kỹ, quay lại module còn yếu.', 'thi thử mỗi tuần'], ['Thi thật', 'tháng 10–11/2027', '', '']].map(s => `<div class="stage"><div><b>${s[0]}</b><span class="small muted">${s[1]}</span></div><div>${s[2]}</div><div class="small muted">${s[3]}</div></div>`).join('')}</div>`,
+  ontap: () => `<h1>Ôn tập</h1><p class="muted">Mọi hộp ôn ở một chỗ, thay vì mỗi trang một hộp.</p><div class="list">${[['headphones', 'Câu nghe sai', '14 câu'], ['book-open', 'Câu đọc sai', 'chưa có'], ['pen-line', 'Bài viết, câu viết, lỗi đang lặp', 'chưa có'], ['mic', 'Bài nói, phát âm', 'chưa có'], ['list-checks', 'Ngữ pháp', ''], ['layers', 'Từ vựng', '328 từ hôm nay']].map(d => `<div class="drill">${I(d[0])}<b>${d[1]}</b><span class="small muted">${d[2]}</span><button class="btn s">Ôn</button></div>`).join('')}</div>`
+};
+function draw() {
+  document.getElementById('side').innerHTML = '<div class="logo">Trạm học · IELTS</div>' + NAV.map(([g, l]) => `<div class="grp">${g}</div>` + l.map(x => `<button class="nav${x[0] === page ? ' on' : ''}" data-go="${x[0]}">${I(x[1])}<span>${x[2]}</span>${x[3] ? `<span class="n">${x[3]}</span>` : ''}</button>`).join('')).join('');
+  const name = NAV.flatMap(g => g[1]).find(x => x[0] === page)[2];
+  document.getElementById('view').innerHTML = SK[page] ? skill(SK[page]) : OTHER[page] ? OTHER[page]() : `<h1>${name}</h1><p class="muted">${page === 'tiendo' ? 'Giữ trang Tiến độ hiện tại, thêm Lịch sử thành một tab.' : page === 'phatam' ? 'Năm nhóm âm đang có, thêm bốn nhóm: chia cụm, nhịp, nối âm, ngữ điệu.' : 'Giữ như hiện tại.'}</p>`;
+}
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-go]'), t = e.target.closest('[data-tab]'), w = e.target.closest('[data-step]');
+  if (w) { step = Number(w.dataset.step); draw(); const f = document.querySelector('.redo .btn.p'); if (f) f.focus(); return; }
+  step = 0;
+  if (g) { page = g.dataset.go; tab = 0; draw(); window.scrollTo(0, 0); }
+  if (t) { tab = Number(t.dataset.tab); draw(); document.querySelector('.tab.on').focus(); }
+});
+draw();
+</script>
+</body>
+</html>

@@ -1,0 +1,160 @@
+{
+ "id": "giai-quyet",
+ "part": "ps",
+ "title": "Giải quyết vấn đề: Gặp bài lạ, Crash, Rò bộ nhớ, Chậm & Bug chập chờn",
+ "minutes": 30,
+ "hook": "Ở Endava, ngoài thuộc kiến thức, người phỏng vấn muốn thấy bạn phản xạ thế nào trước vấn đề thật: nhận được bài toán chưa gặp bao giờ, hoặc dịch vụ C++ đang chạy ngoài đời bỗng crash, phình RAM, chậm đi hay thỉnh thoảng mới lỗi.",
+ "goals": [
+  "Thực hiện đúng 4 bước tiếp cận bài toán lạ (nghĩ thành tiếng, làm tay ví dụ, brute force trước rồi tối ưu, kiểm trường hợp biên)",
+  "Có quy trình từng bước điều tra **crash trên production** (log, core dump + `gdb bt`, tái hiện + ASan, test hồi quy)",
+  "Phân biệt **rò bộ nhớ mất tham chiếu** (Valgrind/ASan) với **bộ nhớ còn tham chiếu giữ mãi** (cache phình, vòng `shared_ptr`)",
+  "Điều tra **chậm sau khi phát hành** (đo trước: `top/free/df`, `git diff`, profiler `perf`) và **bug lúc có lúc không** (race condition → stress test + TSan)"
+ ],
+ "sections": [
+  {
+   "type": "steps",
+   "title": "4 bước khi gặp một bài toán mới lạ trong buổi phỏng vấn",
+   "items": [
+    {
+     "h": "1. Nhắc lại đề & hỏi giới hạn",
+     "md": "Hỏi đầu vào/đầu ra chính xác, kích thước tối đa (`n` tới đâu), giá trị âm hay trùng lặp, trường hợp rỗng."
+    },
+    {
+     "h": "2. Làm tay ví dụ nhỏ & nêu Brute Force",
+     "md": "Chạy tay bằng ví dụ cụ thể trước khi đụng bàn phím, nêu ngay một cách đơn giản dù chậm (`O(n²)`) làm điểm tựa đúng."
+    },
+    {
+     "h": "3. Tối ưu & nói đánh đổi (Trade-off)",
+     "md": "Thử sắp xếp, hash map, hai con trỏ, cửa sổ trượt hay BFS; giải thích rõ vì sao giảm được thời gian và tốn thêm bộ nhớ bao nhiêu."
+    },
+    {
+     "h": "4. Code từng phần & chạy tay kiểm biên",
+     "md": "Vừa viết vừa giải thích ngắn; xong phải tự kiểm thử lại bằng ví dụ, mảng 0/1 phần tử, phần tử trùng rồi mới chốt."
+    }
+   ]
+  },
+  {
+   "type": "table",
+   "title": "4 tình huống sự cố dịch vụ C++ ngoài thực tế",
+   "head": [
+    "Sự cố",
+    "Bước 1 (Khoanh vùng)",
+    "Công cụ tìm gốc rễ",
+    "Cách chốt triệt để"
+   ],
+   "rows": [
+    [
+     "**Crash vài lần/ngày**",
+     "Giảm ảnh hưởng (auto-restart), gom log thời điểm + phiên bản + input lúc crash",
+     "Core dump + `gdb ./app core` → `bt`, `frame N`; tái hiện local + AddressSanitizer",
+     "Sửa nguyên nhân gốc (không chỉ bọc `if(p)` che triệu chứng), thêm unit test, theo dõi sau deploy"
+    ],
+    [
+     "**RAM tăng dần tới khi bị kill**",
+     "Xem đồ thị / `top`, `ps` xác nhận RAM tăng theo thời gian/lưu lượng",
+     "Valgrind `--leak-check=full` / LeakSanitizer; nếu 0 lost → tìm map/cache không xóa hoặc vòng `shared_ptr`",
+     "Đổi sang RAII, `weak_ptr`, thêm giới hạn cache/TTL, chạy load test dài kiểm RAM đứng yên"
+    ],
+    [
+     "**Chậm sau bản phát hành mới**",
+     "**Đo trước, đừng đoán**: endpoint nào chậm, CPU/RAM/disk (`top/free/df`)",
+     "`git log` / `git diff` xem bản mới sửa gì + profile bằng `perf` tìm hàm nóng",
+     "Khắc phục từng điểm (bỏ vòng O(n²), tránh copy lớn, giảm khóa mutex) rồi đo lại so sánh"
+    ],
+    [
+     "**Bug lúc có lúc không (Intermittent)**",
+     "Gom các lần xảy ra kèm Call-ID/log xem mẫu chung (giờ cao điểm, tải cao)",
+     "Bổ sung log quanh vùng nghi ngờ; nghi race/UB → stress test + **ThreadSanitizer** / **ASan**",
+     "Không bao giờ chèn `sleep()` cho hết lỗi! Viết test tái hiện fail trước, sửa gốc, giữ test lại"
+    ]
+   ]
+  },
+  {
+   "type": "cmd",
+   "title": "Bộ lệnh cấp cứu nhanh trên Linux",
+   "code": "gdb ./app core                          # mở core dump -> gõ bt để lấy stack trace\ng++ -g -fsanitize=address main.cpp      # bắt use-after-free, out-of-bounds\ng++ -g -fsanitize=thread main.cpp       # bắt data race giữa nhiều luồng\ntop -p $(pgrep -d, myapp)               # theo dõi CPU & RAM tiến trình theo thời gian\ngit log -p -n 5                         # xem 5 commit gần nhất đã thay đổi gì"
+  },
+  {
+   "type": "example",
+   "title": "Minh họa xử lý an toàn thay vì che triệu chứng (kiểm soát cache tránh phình RAM)",
+   "code": "#include <deque>\n#include <iostream>\n#include <unordered_map>\n\n// Tránh rò bộ nhớ dạng \"vẫn còn giữ trong map\": đặt trần kích thước cho cache tạm\nclass BoundedLog {\n    std::size_t cap_;\n    std::deque<int> order_;\n    std::unordered_map<int, int> map_;\npublic:\n    explicit BoundedLog(std::size_t cap) : cap_(cap) {}\n    void put(int id, int code) {\n        if (map_.count(id) == 0 && order_.size() >= cap_) {\n            int oldest = order_.front();\n            order_.pop_front();\n            map_.erase(oldest);\n        }\n        if (map_.count(id) == 0) order_.push_back(id);\n        map_[id] = code;\n    }\n    std::size_t size() const { return map_.size(); }\n};\n\nint main() {\n    BoundedLog cache(2);\n    cache.put(1, 200); cache.put(2, 404); cache.put(3, 500);\n    std::cout << \"bounded cache size=\" << cache.size() << \"\\n\";\n}",
+   "output": "bounded cache size=2"
+  },
+  {
+   "type": "say",
+   "title": "Nói khi phỏng vấn",
+   "en": "For a new problem, I repeat the question, ask about limits and edge cases, try a small example, and start from a brute-force idea. Then I explain why a faster way is better before I code. For a crash or growing memory in production, I do not guess. I collect logs, a gdb backtrace, and results from AddressSanitizer, Valgrind or ThreadSanitizer. Then I fix the root cause, like with RAII or proper locking, and add a regression test.",
+   "vi": "Gặp bài toán mới, em nhắc lại đề, hỏi rõ giới hạn và trường hợp biên, thử một ví dụ nhỏ và bắt đầu từ cách brute force. Sau đó em giải thích vì sao cách nhanh hơn tốt hơn rồi mới code. Với crash hay phình RAM trên môi trường thật, em không đoán mò. Em gom log, gdb backtrace, và kết quả từ AddressSanitizer, Valgrind hay ThreadSanitizer. Rồi em sửa tận gốc, như bằng RAII hay khóa đúng cách, và thêm test hồi quy."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Khi gặp một bài code lạ trong phỏng vấn mà chưa nghĩ ra cách O(n) ngay, bạn nên làm gì trước tiên?",
+   "options": [
+    "Ngồi im 10 phút tới khi nghĩ ra cách tối ưu nhất",
+    "Nhắc lại đề, hỏi giới hạn/edge case, thử tay ví dụ nhỏ và nêu cách brute force đúng trước",
+    "Bỏ qua bài đó",
+    "Code bừa bất kỳ cấu trúc nào để lấp chỗ trống"
+   ],
+   "answer": 1,
+   "explain": "Người phỏng vấn chấm cách bạn suy nghĩ có hệ thống: làm rõ yêu cầu → có điểm xuất phát đúng → cải thiện dần."
+  },
+  {
+   "q": "Dịch vụ chạy lâu phình RAM tới khi bị kill, nhưng `valgrind --leak-check=full` báo \"0 bytes definitely lost\". Khả năng lớn nhất là gì?",
+   "options": [
+    "Máy hết ổ đĩa",
+    "Bộ nhớ vẫn còn được tham chiếu (ví dụ map/cache không bao giờ xóa mục cũ, hoặc vòng `shared_ptr`)",
+    "CPU chạy chậm quá",
+    "Lỗi trình biên dịch tối ưu `-O2`"
+   ],
+   "answer": 1,
+   "explain": "Valgrind chỉ báo \"lost\" khi không còn con trỏ nào trỏ tới vùng nhớ; map tăng vô hạn vẫn giữ tham chiếu hợp lệ."
+  },
+  {
+   "q": "Thấy một dịch vụ chậm đi ngay sau bản phát hành mới, bước NÊN làm đầu tiên là gì?",
+   "options": [
+    "Tối ưu ngẫu nhiên một vòng lặp bạn nghi ngờ",
+    "Đo đạc trước: request nào chậm, kiểm `top/free/df`, xem log và `git diff` bản vừa phát hành, rồi profile (như `perf`)",
+    "Khởi động lại máy mỗi giờ",
+    "Chuyển hết sang `std::list`"
+   ],
+   "answer": 1,
+   "explain": "Đo trước tránh mất công tối ưu nhầm chỗ không phải cổ chai."
+  },
+  {
+   "q": "Một lỗi chỉ thỉnh thoảng xảy ra dưới tải cao; khi bạn thêm `sleep(10ms)` thì thấy hết lỗi. Bạn nên kết luận thế nào?",
+   "options": [
+    "Đã sửa xong lỗi rồi, giữ nguyên `sleep`",
+    "Gần như chắc chắn là race condition; `sleep` chỉ che triệu chứng — phải tìm bằng ThreadSanitizer / stress test và sửa đồng bộ gốc",
+    "Tại mạng bị lag ngẫu nhiên",
+    "Tại thiếu bộ nhớ stack"
+   ],
+   "answer": 1,
+   "explain": "`sleep` chỉ làm thay đổi nhịp chạy tạm thời; dưới tải khác race condition vẫn quay lại."
+  },
+  {
+   "q": "Trên production service hay crash bởi con trỏ null ở một hàm phụ, cách xử lý đúng sau khi tìm ra crash ở đó là?",
+   "options": [
+    "Chỉ thêm `if (!p) return;` rồi deploy luôn",
+    "Tìm hiểu **vì sao** `p` bị null từ chỗ gọi (root cause) dựa trên core dump / ASan, sửa gốc và thêm test giữ lại",
+    "Bọc `try/catch (...)` quanh toàn bộ `main`",
+    "Tắt ghi log"
+   ],
+   "answer": 1,
+   "explain": "Null bất thường ở hàm con thường là triệu chứng của lỗi logic hoặc use-after-free ở tầng trên."
+  }
+ ],
+ "cards": [
+  "jd-ps-approach",
+  "jd-ps-crash",
+  "jd-ps-memory-growth",
+  "jd-ps-slow",
+  "jd-ps-intermittent"
+ ],
+ "sources": [
+  "https://sourceware.org/gdb/current/onlinedocs/gdb.html/Backtrace.html",
+  "https://clang.llvm.org/docs/AddressSanitizer.html",
+  "https://clang.llvm.org/docs/ThreadSanitizer.html",
+  "https://valgrind.org/docs/manual/mc-manual.html"
+ ]
+}

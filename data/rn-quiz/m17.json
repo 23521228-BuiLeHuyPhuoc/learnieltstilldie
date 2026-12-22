@@ -1,0 +1,1670 @@
+{
+  "module": 17,
+  "title": "Làm việc với Firebase",
+  "lessons": [
+    {
+      "lesson": 109,
+      "title": "Giới thiệu về Firebase và các chức năng chính",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Firebase là nền tảng backend làm sẵn (BaaS) của Google giúp app mobile có đăng nhập, cơ sở dữ liệu, lưu file và thông báo mà không cần tự dựng server từ đầu. Bài này giới thiệu các dịch vụ chính của Firebase, hai cách tích hợp trong React Native, cách lấy firebaseConfig và khởi tạo kết nối bằng initializeApp.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Để nối app Expo với Firebase JS SDK, cài gói rồi khởi tạo bằng `firebaseConfig`:\n\n```ts\n// 1. Cài gói Firebase JS SDK ở terminal:\n// npx expo install firebase\nimport { getApp, getApps, initializeApp } from 'firebase/app';\n\n// 2. Copy object firebaseConfig từ Web app trên Firebase Console\nconst firebaseConfig = {\n  apiKey: 'AIzaSy...', // mã định danh project (công khai ở client)\n  authDomain: 'ten-project.firebaseapp.com', // tên miền xác thực\n  projectId: 'ten-project', // mã project Firebase\n  storageBucket: 'ten-project.firebasestorage.app', // kho lưu file\n  messagingSenderId: '1234567890', // mã gửi push FCM\n  appId: '1:1234567890:web:abcdef', // mã ứng dụng web\n};\n\n// 3. Khởi tạo FirebaseApp (dùng lại app cũ nếu Fast Refresh chạy lại)\nexport const app =\n  getApps().length === 0\n    ? initializeApp(firebaseConfig) // chưa có -> tạo mới\n    : getApp(); // đã có -> lấy lại thực thể sẵn có\n```\n\n- Firebase là nền tảng backend làm sẵn (BaaS) gồm các dịch vụ chính: **Authentication** (đăng nhập), **Cloud Firestore** (database NoSQL), **Cloud Storage** (lưu ảnh/file), **FCM** (push notification).\n- App Expo dùng Firebase JS SDK (`firebase`) nên chạy được trên Expo Go, và lấy `firebaseConfig` từ mục **Web app** (`</>`) trên Console.\n- Kiểm tra `getApps().length === 0` trước khi gọi `initializeApp` để không bị lỗi tạo trùng app khi Fast Refresh."
+          },
+          {
+            "id": "s1",
+            "title": "Firebase là gì và mô hình BaaS",
+            "md": "**Firebase** là một nền tảng **BaaS (Backend as a Service)** của Google. Thay vì tự viết server, dựng cơ sở dữ liệu và tự xử lý bảo mật như ở các module trước, app gọi thẳng vào các dịch vụ backend làm sẵn của Firebase thông qua SDK.\n\n- **Tự viết backend**: kiểm soát hoàn toàn logic và cấu trúc dữ liệu, nhưng tốn công dựng server, băm mật khẩu, cấp/làm mới token và vận hành hạ tầng.\n- **Dùng Firebase**: tích hợp nhanh, có sẵn bảng điều khiển (Firebase Console) để quản lý người dùng và dữ liệu, đổi lại phải tuân theo mô hình và giới hạn của nền tảng.\n\nVí dụ với chức năng đăng nhập, Firebase Authentication lo sẵn việc lưu mật khẩu an toàn, quản lý phiên, đăng nhập bên thứ ba (Google, Apple...) và quản trị danh sách tài khoản trên Console."
+          },
+          {
+            "id": "s2",
+            "title": "Các dịch vụ chính của Firebase",
+            "md": "Firebase gồm nhiều dịch vụ độc lập, bạn chỉ cần bật và dùng những dịch vụ app cần:\n\n- **Firebase Authentication**: đăng ký, đăng nhập (email/mật khẩu, Google, Apple, số điện thoại...) và quản lý phiên người dùng. Đây là trọng tâm của Module 17.\n- **Cloud Firestore**: cơ sở dữ liệu NoSQL lưu dạng collection và document, hỗ trợ đồng bộ realtime và đọc ghi khi offline.\n- **Cloud Storage for Firebase**: lưu trữ tệp nhị phân của người dùng như ảnh đại diện, video, tài liệu.\n- **Firebase Cloud Messaging (FCM)**: gửi thông báo đẩy (push notification) đến thiết bị Android và iOS (đã dùng ở Module 14).\n- **Cloud Functions**: chạy đoạn code phía server theo sự kiện hoặc yêu cầu HTTP mà không cần tự quản lý máy chủ.\n- **Firebase Crashlytics** và **Google Analytics**: thu thập báo cáo lỗi sập app (crash) và thống kê hành vi người dùng."
+          },
+          {
+            "id": "s3",
+            "title": "Firebase JS SDK so với React Native Firebase",
+            "md": "Trong React Native và Expo có hai cách phổ biến để tích hợp Firebase:\n\n- **Firebase JS SDK** (gói `firebase`): SDK JavaScript chuẩn của Firebase dành cho web, chạy trực tiếp bằng JS nên **chạy được trong Expo Go** và cài đặt đơn giản. Hạn chế là một số dịch vụ gắn với native như Crashlytics hay Analytics không hỗ trợ trên React Native, và phần Authentication không tự lưu phiên qua các lần tắt app nên cần tự cấu hình persistence với `AsyncStorage` (Bài 112).\n- **React Native Firebase** (bộ gói `@react-native-firebase/*`): bọc trực tiếp native SDK của Android và iOS. Hỗ trợ đầy đủ cả Crashlytics, Analytics và tự động giữ phiên đăng nhập; nhưng có code native nên **không chạy được trong Expo Go**, bắt buộc tạo development build và cấu hình file native (`google-services.json`, `GoogleService-Info.plist`).\n\nModule 17 dùng **Firebase JS SDK** (bản modular v13) để làm việc gọn nhẹ với Expo."
+          },
+          {
+            "id": "s4",
+            "title": "Cấu hình firebaseConfig và bản chất của apiKey",
+            "md": "Để kết nối app với project Firebase bằng Firebase JS SDK, trên Firebase Console bạn tạo project rồi thêm một **Web app** (biểu tượng `</>`). Dù app chạy trên điện thoại, bạn vẫn chọn Web app vì Firebase JS SDK là thư viện nền web và đọc cấu hình từ object `firebaseConfig` của Web app đó.\n\n```ts\nconst firebaseConfig = {\n  apiKey: 'AIzaSy...',\n  authDomain: 'ten-project.firebaseapp.com',\n  projectId: 'ten-project',\n  storageBucket: 'ten-project.firebasestorage.app',\n  messagingSenderId: '1234567890',\n  appId: '1:1234567890:web:abcdef',\n};\n```\n\n- **`apiKey` trong `firebaseConfig` không phải mật khẩu bí mật**: nó chỉ là mã định danh giúp dịch vụ Google biết request thuộc project Firebase nào, bản chất luôn công khai trong code client.\n- Thứ thực sự bảo vệ dữ liệu là **Firebase Security Rules** kết hợp **Authentication** (và có thể thêm App Check), không phải việc giấu `apiKey`.\n- Ngược lại, tệp khóa riêng **service account** của Firebase Admin SDK có quyền quản trị toàn bộ project, tuyệt đối chỉ giữ trên backend, không bao giờ đưa vào mã nguồn app."
+          },
+          {
+            "id": "s5",
+            "title": "Cài đặt và khởi tạo ứng dụng với initializeApp",
+            "md": "Cài gói Firebase JS SDK trong dự án Expo bằng lệnh:\n\n```bash\nnpx expo install firebase\n```\n\nSau đó gọi `initializeApp(firebaseConfig)` từ `'firebase/app'` để tạo thực thể `FirebaseApp` mặc định (tên `\"[DEFAULT]\"`). Nên đặt phần khởi tạo trong một file dùng chung để mọi màn hình import lại cùng một thực thể.\n\nĐể tránh lỗi khởi tạo trùng lặp khi Fast Refresh chạy lại file cấu hình, kết hợp `getApps()` và `getApp()` từ `'firebase/app'`:\n\n```ts\nimport { getApp, getApps, initializeApp } from 'firebase/app';\n\nexport const app =\n  getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();\n```\n\n- `getApps()` trả về mảng các `FirebaseApp` đã được khởi tạo; nếu mảng rỗng thì gọi `initializeApp(firebaseConfig)`, ngược lại lấy lại app sẵn có bằng `getApp()`.\n- Thực thể `app` này được truyền vào các dịch vụ khác như `getAuth(app)` hoặc `initializeAuth(app, ...)` ở các bài sau."
+          }
+        ],
+        "recap_vi": [
+          "Firebase là nền tảng backend làm sẵn (BaaS) gồm Authentication, Cloud Firestore, Cloud Storage và FCM.",
+          "Cài Firebase JS SDK trong dự án Expo bằng lệnh npx expo install firebase.",
+          "Thêm Web app (</>) trên Firebase Console để lấy object firebaseConfig nối app với project.",
+          "Gọi initializeApp(firebaseConfig) từ 'firebase/app' để tạo thực thể FirebaseApp dùng chung.",
+          "Kiểm tra getApps().length === 0 trước khi gọi initializeApp (nếu đã có thì dùng getApp()) để tránh lỗi trùng khi Fast Refresh."
+        ],
+        "sources": [
+          "https://firebase.google.com/docs/web/setup",
+          "https://firebase.google.com/docs/projects/api-keys",
+          "https://docs.expo.dev/guides/using-firebase/",
+          "E:\\ReactNative\\firebase-auth\\src\\lib\\firebase.ts",
+          "E:\\ReactNative\\CHUAN-BI-MODULE-17-FIREBASE.md"
+        ]
+      },
+      "items": [
+        {
+          "id": "m17-l109-dich-vu-firebase",
+          "section": "cot-loi",
+          "name": "Các dịch vụ chính của Firebase",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Chọn đúng dịch vụ Firebase: Authentication đăng nhập, Firestore lưu dữ liệu, Storage lưu file, FCM gửi push.",
+          "source": "docs:https://firebase.google.com/docs/web/setup"
+        },
+        {
+          "id": "m17-l109-install-firebase",
+          "section": "cot-loi",
+          "name": "npx expo install firebase",
+          "kind": "cli",
+          "pkg": "",
+          "purpose_vi": "Cài gói Firebase JS SDK đúng phiên bản cho dự án Expo.",
+          "source": "docs:https://docs.expo.dev/guides/using-firebase/"
+        },
+        {
+          "id": "m17-l109-firebase-config",
+          "section": "cot-loi",
+          "name": "firebaseConfig",
+          "kind": "config",
+          "pkg": "",
+          "purpose_vi": "Object cấu hình lấy từ Web app trên Firebase Console để nối app với project.",
+          "source": "docs:https://firebase.google.com/docs/web/setup"
+        },
+        {
+          "id": "m17-l109-initialize-app",
+          "section": "cot-loi",
+          "name": "initializeApp",
+          "kind": "function",
+          "pkg": "firebase",
+          "purpose_vi": "Khởi tạo thực thể FirebaseApp từ firebaseConfig để truyền cho các dịch vụ như Auth.",
+          "source": "docs:https://firebase.google.com/docs/web/setup"
+        },
+        {
+          "id": "m17-l109-get-apps",
+          "section": "cot-loi",
+          "name": "getApps",
+          "kind": "function",
+          "pkg": "firebase",
+          "purpose_vi": "Lấy mảng các FirebaseApp đã khởi tạo để tránh gọi initializeApp trùng lặp.",
+          "source": "docs:https://firebase.google.com/docs/web/setup"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m17-l109-q01",
+          "item": "m17-l109-dich-vu-firebase",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn lưu ảnh đại diện và video người dùng tải lên, dùng dịch vụ nào của Firebase?",
+          "options": [
+            "Firebase Cloud Messaging (FCM)",
+            "Cloud Storage for Firebase",
+            "Cloud Firestore NoSQL",
+            "Firebase Authentication"
+          ],
+          "answer": 1,
+          "explain_vi": "Cloud Storage for Firebase chuyên lưu file như ảnh, video. Authentication dùng cho đăng nhập, Firestore là database NoSQL, còn FCM gửi push notification."
+        },
+        {
+          "id": "m17-l109-q02",
+          "item": "m17-l109-dich-vu-firebase",
+          "type": "phan-biet",
+          "q": "Trong Firebase, Cloud Firestore khác Cloud Storage ở điểm nào?",
+          "options": [
+            "Firestore gửi push notification, còn Storage lưu dữ liệu bảng",
+            "Firestore quản lý tài khoản đăng nhập, còn Storage chạy code server",
+            "Firestore là database NoSQL, còn Storage dùng để lưu ảnh và file",
+            "Firestore lưu ảnh nhị phân, còn Storage lưu dữ liệu NoSQL"
+          ],
+          "answer": 2,
+          "explain_vi": "Cloud Firestore lưu dữ liệu NoSQL dạng collection/document, còn Cloud Storage lưu file nhị phân như ảnh và video. Gửi push là FCM, đăng nhập là Authentication."
+        },
+        {
+          "id": "m17-l109-q03",
+          "item": "m17-l109-install-firebase",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tên gói để cài Firebase JS SDK trong dự án Expo.",
+          "code": "npx expo install ____",
+          "options": [
+            "firebase",
+            "firebase-admin",
+            "firebase-tools",
+            "firebase-functions"
+          ],
+          "answer": 0,
+          "explain_vi": "Gói firebase là Firebase JS SDK chạy được trên Expo Go. firebase-admin và firebase-functions dùng ở backend, còn firebase-tools là CLI triển khai."
+        },
+        {
+          "id": "m17-l109-q04",
+          "item": "m17-l109-install-firebase",
+          "type": "code-lam-gi",
+          "q": "Chạy lệnh này trong dự án Expo để làm gì?",
+          "code": "npx expo install firebase",
+          "options": [
+            "Tạo sẵn một project Firebase mới trên Firebase Console",
+            "Tải file google-services.json vào thư mục android của dự án",
+            "Cài Firebase JS SDK tương thích với Expo vào dự án",
+            "Bật sẵn đăng nhập Email/Password trên Console"
+          ],
+          "answer": 2,
+          "explain_vi": "Lệnh cài gói firebase (gồm firebase/app, firebase/auth...) vào dự án Expo. Tạo project hay bật Email/Password phải làm trên Firebase Console."
+        },
+        {
+          "id": "m17-l109-q05",
+          "item": "m17-l109-firebase-config",
+          "type": "code-lam-gi",
+          "q": "Đoạn object này lấy từ mục nào trên Firebase Console khi làm app Expo với gói firebase?",
+          "code": "const firebaseConfig = {\n  apiKey: 'AIzaSy...',\n  projectId: 'ten-project',\n  appId: '1:123:web:abc',\n};",
+          "options": [
+            "Mục Android app khi thêm mã SHA-1",
+            "Mục iOS app tải GoogleService-Info.plist",
+            "Mục Service accounts tạo khóa riêng Firebase Admin",
+            "Mục Web app (</>) trong Project settings"
+          ],
+          "answer": 3,
+          "explain_vi": "Firebase JS SDK là thư viện nền web nên đọc cấu hình từ Web app (</>). Android/iOS app dùng file native, còn Service accounts chỉ dùng trên backend."
+        },
+        {
+          "id": "m17-l109-q06",
+          "item": "m17-l109-firebase-config",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tham số chứa apiKey, projectId, appId để khởi tạo kết nối Firebase.",
+          "code": "import { initializeApp } from 'firebase/app';\n\nconst app = initializeApp(____);",
+          "options": [
+            "projectId",
+            "firebaseConfig",
+            "firebaseConfig.apiKey",
+            "googleServicesFile"
+          ],
+          "answer": 1,
+          "explain_vi": "initializeApp nhận cả object firebaseConfig (gồm apiKey, projectId, appId...). Truyền riêng projectId hay apiKey đều thiếu cấu hình kết nối."
+        },
+        {
+          "id": "m17-l109-q07",
+          "item": "m17-l109-initialize-app",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tên hàm từ 'firebase/app' để tạo thực thể FirebaseApp.",
+          "code": "// import từ 'firebase/app'\nexport const app = ____(firebaseConfig);",
+          "options": [
+            "initializeAuth",
+            "deleteApp",
+            "initializeApp",
+            "getApps"
+          ],
+          "answer": 2,
+          "explain_vi": "initializeApp(firebaseConfig) tạo thực thể FirebaseApp từ cấu hình. deleteApp xóa app, getApps trả mảng app, còn initializeAuth khởi tạo dịch vụ Auth."
+        },
+        {
+          "id": "m17-l109-q08",
+          "item": "m17-l109-initialize-app",
+          "type": "code-lam-gi",
+          "q": "Biến app tạo ra từ dòng code này dùng để làm gì tiếp theo?",
+          "code": "const app = initializeApp(firebaseConfig);",
+          "options": [
+            "Tự động đăng nhập tài khoản gần nhất khi mở app",
+            "Tạo sẵn các bảng mẫu trong Cloud Firestore",
+            "Kiểm tra thiết bị có mạng hay đang offline",
+            "Truyền vào dịch vụ khác như getAuth(app)"
+          ],
+          "answer": 3,
+          "explain_vi": "initializeApp trả về thực thể FirebaseApp để truyền vào các dịch vụ như getAuth(app) hay initializeAuth(app, ...). Nó không tự đăng nhập hay tạo bảng dữ liệu."
+        },
+        {
+          "id": "m17-l109-q09",
+          "item": "m17-l109-initialize-app",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn khởi tạo kết nối Firebase lần đầu bằng firebaseConfig, viết lệnh nào?",
+          "options": [
+            "initializeApp(firebaseConfig)",
+            "initializeAuth(firebaseConfig)",
+            "getApp(firebaseConfig)",
+            "getAuth(firebaseConfig)"
+          ],
+          "answer": 0,
+          "explain_vi": "initializeApp(firebaseConfig) khởi tạo FirebaseApp từ object cấu hình. getApp lấy app đã tạo theo tên, còn getAuth và initializeAuth nhận thực thể app chứ không nhận firebaseConfig."
+        },
+        {
+          "id": "m17-l109-q10",
+          "item": "m17-l109-get-apps",
+          "type": "code-lam-gi",
+          "q": "Đoạn code dùng getApps() này để tránh lỗi gì khi lập trình với Expo?",
+          "code": "export const app =\n  getApps().length === 0\n    ? initializeApp(firebaseConfig)\n    : getApp();",
+          "options": [
+            "Lỗi mất mạng khi không gọi được tới máy chủ Firebase",
+            "Lỗi khởi tạo trùng FirebaseApp khi Fast Refresh chạy lại",
+            "Lỗi thiếu quyền truy cập bộ nhớ cục bộ AsyncStorage trên Android",
+            "Lỗi mật khẩu yếu dưới 6 ký tự khi người dùng đăng ký"
+          ],
+          "answer": 1,
+          "explain_vi": "Khi Fast Refresh tải lại file cấu hình, getApps().length > 0 nên code lấy lại app cũ bằng getApp() thay vì gọi initializeApp lần hai gây lỗi trùng."
+        },
+        {
+          "id": "m17-l109-q11",
+          "item": "m17-l109-get-apps",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn kiểm tra đã có FirebaseApp nào khởi tạo chưa trước khi gọi initializeApp, dùng biểu thức nào?",
+          "options": [
+            "getApp().length === 0",
+            "getAuth().length === 0",
+            "initializeApp().length === 0",
+            "getApps().length === 0"
+          ],
+          "answer": 3,
+          "explain_vi": "getApps() trả về mảng các FirebaseApp đã khởi tạo, nên getApps().length === 0 nghĩa là chưa có app nào. getApp() trả một đối tượng app chứ không phải mảng."
+        }
+      ]
+    },
+    {
+      "lesson": 110,
+      "title": "Xử lý Đăng ký - Đăng nhập bằng Firebase - Phần 1",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Sau khi khởi tạo FirebaseApp ở Bài 109, bước tiếp theo là tạo dịch vụ Authentication và viết hai thao tác nền tảng nhất: đăng ký tài khoản mới và đăng nhập bằng email cùng mật khẩu. Bài này hướng dẫn lấy thực thể Auth bằng getAuth, gọi createUserWithEmailAndPassword và signInWithEmailAndPassword, đọc thông tin từ UserCredential và bắt mã lỗi auth/... qua FirebaseError.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Đoạn code cốt lõi để khởi tạo Auth, đăng ký, đăng nhập và bắt lỗi Firebase:\n\n```ts\nimport { FirebaseError, initializeApp } from 'firebase/app';\nimport {\n  createUserWithEmailAndPassword,\n  getAuth,\n  signInWithEmailAndPassword,\n  type User,\n} from 'firebase/auth';\n\n// 1. Lấy thực thể auth dùng chung cho cả app\nconst app = initializeApp(firebaseConfig);\nexport const auth = getAuth(app);\n\n// 2. Đăng ký tài khoản mới (thành công sẽ tự đăng nhập luôn)\nconst regRes = await createUserWithEmailAndPassword(auth, email.trim(), password);\nconst newUser: User = regRes.user; // có newUser.uid, newUser.email\n\n// 3. Đăng nhập tài khoản đã có và bắt lỗi Firebase\ntry {\n  const { user } = await signInWithEmailAndPassword(auth, email.trim(), password);\n  console.log('UID:', user.uid, 'Email:', user.email);\n} catch (error) {\n  if (error instanceof FirebaseError) {\n    console.log(error.code); // ví dụ 'auth/invalid-credential'\n  }\n}\n```\n\n- Nhớ bật **Email/Password** trong Firebase Console → Authentication → Sign-in method trước khi gọi API.\n- `createUserWithEmailAndPassword` yêu cầu mật khẩu tối thiểu **6 ký tự** và tự động đăng nhập ngay sau khi tạo xong; `user.displayName` ban đầu là `null`.\n- Luôn dùng `email.trim()` để bỏ dấu cách thừa, và kiểm tra `error instanceof FirebaseError` trước khi đọc `error.code`."
+          },
+          {
+            "id": "s1",
+            "title": "Bật Email/Password và khởi tạo Auth bằng getAuth",
+            "md": "Trước khi gọi API từ app, bạn cần vào Firebase Console, mở mục **Authentication → Sign-in method**, chọn nhà cung cấp **Email/Password** và bật lên. Nếu quên bật, mọi yêu cầu đăng ký hoặc đăng nhập bằng email đều bị từ chối với mã lỗi `auth/operation-not-allowed`.\n\nTrong code, sau khi có thực thể `app` từ `initializeApp(firebaseConfig)`, bạn gọi `getAuth(app)` từ `'firebase/auth'` để lấy thực thể `Auth` dùng chung cho toàn ứng dụng:\n\n```ts\nimport { initializeApp } from 'firebase/app';\nimport { getAuth } from 'firebase/auth';\n\nconst app = initializeApp(firebaseConfig);\nexport const auth = getAuth(app);\n```\n\n- `getAuth(app)` trả về thực thể `Auth` gắn với `FirebaseApp` đó; nếu chưa có thì nó tự khởi tạo với cấu hình mặc định theo nền tảng.\n- Nếu bỏ qua tham số `app`, `getAuth()` tự lấy ứng dụng Firebase mặc định (`\"[DEFAULT]\"`).\n- Nên export `auth` từ một file cấu hình chung rồi import lại ở các màn hình đăng nhập, đăng ký và trang chủ.\n- Lưu ý: trên React Native, `getAuth(app)` chỉ giữ phiên trong bộ nhớ tạm (RAM) nên tắt app mở lại sẽ mất đăng nhập. Bài 112 sẽ thay bước này bằng `initializeAuth` kết hợp `AsyncStorage` để lưu bền phiên."
+          },
+          {
+            "id": "s2",
+            "title": "Đăng ký tài khoản mới bằng createUserWithEmailAndPassword",
+            "md": "Để tạo tài khoản mới bằng email và mật khẩu, gọi `createUserWithEmailAndPassword(auth, email, password)` từ `'firebase/auth'`. Hàm trả về một `Promise<UserCredential>` nên cần dùng `async/await` và bọc trong `try/catch`.\n\n```ts\nimport { createUserWithEmailAndPassword } from 'firebase/auth';\nimport { auth } from '@/lib/firebase';\n\nconst userCredential = await createUserWithEmailAndPassword(\n  auth,\n  email.trim(),\n  password,\n);\nconsole.log('UID mới:', userCredential.user.uid);\n```\n\nNhững điểm quan trọng cần nhớ:\n- **Đăng ký thành công là tự động đăng nhập luôn**: Firebase gán ngay người dùng mới vào phiên hiện tại, bạn không cần gọi thêm hàm đăng nhập.\n- **Chính sách mật khẩu mặc định**: mật khẩu phải có ít nhất 6 ký tự; nếu ngắn hơn, Firebase từ chối với lỗi `auth/weak-password`.\n- **Xử lý đầu vào trước khi gửi**: nên gọi `email.trim()` để bỏ khoảng trắng thừa ở đầu hoặc cuối email; nếu form có ô nhập lại mật khẩu, hãy kiểm tra khớp ở client trước khi gọi Firebase.\n- **Lưu mật khẩu an toàn**: Firebase tự băm và bảo vệ mật khẩu trên máy chủ; trên Firebase Console mục Users bạn chỉ thấy email, UID và nhà cung cấp, không bao giờ thấy mật khẩu gốc."
+          },
+          {
+            "id": "s3",
+            "title": "Đăng nhập tài khoản đã có bằng signInWithEmailAndPassword",
+            "md": "Để đăng nhập một tài khoản đã đăng ký trước đó, gọi `signInWithEmailAndPassword(auth, email, password)` từ `'firebase/auth'`. Chữ ký hàm giống hệt hàm đăng ký: nhận `(auth, email, password)` và trả về `Promise<UserCredential>`.\n\n```ts\nimport { signInWithEmailAndPassword } from 'firebase/auth';\nimport { auth } from '@/lib/firebase';\n\nasync function login(email: string, password: string) {\n  const { user } = await signInWithEmailAndPassword(\n    auth,\n    email.trim(),\n    password,\n  );\n  console.log('Đã đăng nhập:', user.email);\n}\n```\n\nPhân biệt hai hàm dễ nhầm:\n- `createUserWithEmailAndPassword`: tạo tài khoản mới trên Firebase (trùng email sẽ báo `auth/email-already-in-use`), thành công thì đăng nhập luôn.\n- `signInWithEmailAndPassword`: xác thực tài khoản đã tồn tại (sai email hoặc mật khẩu sẽ báo lỗi), không tạo tài khoản mới.\n- Trong giao diện thực tế, nên có state `loading` để vô hiệu hóa nút gửi trong lúc chờ `await`, đặt `setLoading(false)` trong khối `finally` để nút luôn mở lại dù thành công hay lỗi."
+          },
+          {
+            "id": "s4",
+            "title": "Đối tượng kết quả UserCredential và User",
+            "md": "Cả `createUserWithEmailAndPassword` lẫn `signInWithEmailAndPassword` đều giải quyết thành đối tượng có kiểu `UserCredential` (import kiểu từ `'firebase/auth'`).\n\n```ts\nimport type { User, UserCredential } from 'firebase/auth';\n\nconst credential: UserCredential = await signInWithEmailAndPassword(\n  auth,\n  email,\n  password,\n);\nconst user: User = credential.user;\nconsole.log(user.uid, user.email, credential.operationType);\n```\n\nCấu trúc chính cần nhớ:\n- `UserCredential` gồm ba trường chính: `user` (thông tin tài khoản kiểu `User`), `providerId` (nhà cung cấp xác thực, có thể `null`), và `operationType` (loại thao tác như `'signIn'`, `'link'`, `'reauthenticate'`).\n- `User` chứa thông tin tài khoản hiện tại:\n  - `uid`: mã định danh duy nhất của người dùng trong project Firebase, cố định và dùng làm khóa chính khi lưu dữ liệu liên quan.\n  - `email`: địa chỉ email (kiểu `string | null`).\n  - `displayName` và `photoURL`: tên hiển thị và ảnh đại diện (mặc định là `null` khi mới đăng ký bằng email/mật khẩu).\n  - `emailVerified`: `boolean`, cho biết email đã xác minh hay chưa.\n  - `providerData`: mảng thông tin các nhà cung cấp đã gắn với tài khoản (ví dụ `providerId: 'password'` cho email/mật khẩu)."
+          },
+          {
+            "id": "s5",
+            "title": "Xử lý lỗi với FirebaseError và mã lỗi auth/...",
+            "md": "Khi thao tác Auth thất bại, Firebase ném ra lỗi thuộc lớp `FirebaseError` (import từ `'firebase/app'`). Mỗi lỗi có thuộc tính `error.code` mang tiền tố `auth/` giúp bạn ánh xạ sang thông báo tiếng Việt thân thiện thay vì hiện nguyên chuỗi kỹ thuật `Firebase: Error (auth/...)` cho người dùng.\n\n```ts\nimport { FirebaseError } from 'firebase/app';\n\ntry {\n  await signInWithEmailAndPassword(auth, email.trim(), password);\n} catch (error) {\n  if (error instanceof FirebaseError) {\n    if (error.code === 'auth/invalid-credential') {\n      console.log('Sai email hoặc mật khẩu');\n    }\n  }\n}\n```\n\nCác mã lỗi hay gặp nhất khi đăng ký và đăng nhập:\n- `auth/invalid-email`: địa chỉ email sai định dạng.\n- `auth/weak-password`: mật khẩu chưa đạt yêu cầu tối thiểu (mặc định dưới 6 ký tự).\n- `auth/email-already-in-use`: email đã được đăng ký trước đó.\n- `auth/missing-password`: người dùng bỏ trống mật khẩu.\n- `auth/too-many-requests`: thử sai quá nhiều lần, bị tạm khóa trong một khoảng thời gian.\n- `auth/network-request-failed`: thiết bị mất mạng hoặc không kết nối được máy chủ Firebase.\n- `auth/invalid-credential`, `auth/wrong-password`, `auth/user-not-found`: nhóm lỗi sai thông tin đăng nhập.\n\n**Lưu ý về chống dò email (Email Enumeration Protection):** các project Firebase mới mặc định bật tính năng chống dò email. Khi đó, dù bạn nhập email chưa tồn tại hay sai mật khẩu, `signInWithEmailAndPassword` đều trả chung một mã `auth/invalid-credential` để kẻ tấn công không đoán được email nào đã có tài khoản. Project cũ tắt tính năng này (hoặc Auth Emulator) vẫn có thể trả riêng `auth/user-not-found` và `auth/wrong-password`, nên trong `switch (error.code)` nên gom cả ba mã về cùng một thông báo \"Sai email hoặc mật khẩu\"."
+          }
+        ],
+        "recap_vi": [
+          "Bật Email/Password trong Firebase Console (Authentication → Sign-in method) trước khi gọi API.",
+          "Gọi getAuth(app) từ 'firebase/auth' để lấy thực thể auth dùng chung cho cả app.",
+          "createUserWithEmailAndPassword(auth, email, password) tạo tài khoản mới (mật khẩu từ 6 ký tự) và tự đăng nhập luôn.",
+          "signInWithEmailAndPassword(auth, email, password) đăng nhập tài khoản cũ; kết quả trả về chứa user (uid, email, displayName).",
+          "Bắt lỗi bằng error instanceof FirebaseError rồi đọc error.code dạng auth/... để hiện câu báo tiếng Việt."
+        ],
+        "sources": [
+          "https://firebase.google.com/docs/auth/web/start",
+          "https://firebase.google.com/docs/auth/web/password-auth",
+          "https://firebase.google.com/docs/reference/js/auth",
+          "E:\\ReactNative\\firebase-auth\\src\\app\\login.tsx",
+          "E:\\ReactNative\\firebase-auth\\src\\app\\register.tsx",
+          "E:\\ReactNative\\firebase-auth\\src\\lib\\auth-errors.ts"
+        ]
+      },
+      "items": [
+        {
+          "id": "m17-l110-get-auth",
+          "section": "cot-loi",
+          "name": "getAuth",
+          "kind": "function",
+          "pkg": "firebase",
+          "purpose_vi": "Lấy thực thể Auth gắn với FirebaseApp để dùng chung cho các màn hình.",
+          "source": "docs:https://firebase.google.com/docs/auth/web/start"
+        },
+        {
+          "id": "m17-l110-create-user",
+          "section": "cot-loi",
+          "name": "createUserWithEmailAndPassword",
+          "kind": "function",
+          "pkg": "firebase",
+          "purpose_vi": "Đăng ký tài khoản mới bằng email, mật khẩu và tự đăng nhập luôn.",
+          "source": "docs:https://firebase.google.com/docs/auth/web/password-auth"
+        },
+        {
+          "id": "m17-l110-sign-in-email",
+          "section": "cot-loi",
+          "name": "signInWithEmailAndPassword",
+          "kind": "function",
+          "pkg": "firebase",
+          "purpose_vi": "Đăng nhập tài khoản đã tồn tại bằng email và mật khẩu.",
+          "source": "docs:https://firebase.google.com/docs/auth/web/password-auth"
+        },
+        {
+          "id": "m17-l110-user-type",
+          "section": "cot-loi",
+          "name": "User",
+          "kind": "type",
+          "pkg": "firebase",
+          "purpose_vi": "Kiểu dữ liệu người dùng Firebase chứa uid, email, displayName và photoURL.",
+          "source": "docs:https://firebase.google.com/docs/reference/js/auth"
+        },
+        {
+          "id": "m17-l110-firebase-error",
+          "section": "cot-loi",
+          "name": "FirebaseError",
+          "kind": "type",
+          "pkg": "firebase",
+          "purpose_vi": "Lớp lỗi của Firebase SDK chứa error.code giúp hiện thông báo dễ hiểu.",
+          "source": "docs:https://firebase.google.com/docs/reference/js/app.firebaseerror"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m17-l110-q01",
+          "item": "m17-l110-get-auth",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tên hàm từ 'firebase/auth' để lấy thực thể auth dùng chung.",
+          "code": "const app = initializeApp(firebaseConfig);\nexport const auth = ____(app);",
+          "options": [
+            "getAuth",
+            "getApp",
+            "deleteApp",
+            "initializeApp"
+          ],
+          "answer": 0,
+          "explain_vi": "getAuth(app) lấy hoặc tạo thực thể Auth gắn với FirebaseApp. getApp lấy FirebaseApp theo tên, initializeApp nhận firebaseConfig, còn deleteApp xóa app."
+        },
+        {
+          "id": "m17-l110-q02",
+          "item": "m17-l110-get-auth",
+          "type": "cong-dung-ra-ten",
+          "q": "Đã có biến app từ initializeApp, viết gì để tạo biến auth cho màn Login và Register dùng chung?",
+          "options": [
+            "getApp(firebaseConfig)",
+            "getAuth(app)",
+            "signOut(auth)",
+            "initializeApp(app)"
+          ],
+          "answer": 1,
+          "explain_vi": "getAuth(app) trả về thực thể Auth gắn với app để export dùng chung. signOut nhận auth để đăng xuất, còn initializeApp và getApp dùng cho FirebaseApp."
+        },
+        {
+          "id": "m17-l110-q03",
+          "item": "m17-l110-create-user",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tên hàm đúng để tạo tài khoản mới bằng email và mật khẩu.",
+          "code": "const { user } = await ____(\n  auth,\n  email.trim(),\n  password,\n);",
+          "options": [
+            "signInWithEmailAndPassword",
+            "registerUserWithEmailAndPassword",
+            "createUserWithEmailAndPassword",
+            "signUpWithEmailAndPassword"
+          ],
+          "answer": 2,
+          "explain_vi": "createUserWithEmailAndPassword tạo tài khoản mới và tự đăng nhập. signInWithEmailAndPassword chỉ đăng nhập tài khoản đã có; hai tên còn lại không có trong SDK."
+        },
+        {
+          "id": "m17-l110-q04",
+          "item": "m17-l110-create-user",
+          "type": "code-lam-gi",
+          "q": "Sau khi dòng code này chạy thành công, cần gọi thêm hàm đăng nhập không?",
+          "code": "await createUserWithEmailAndPassword(\n  auth,\n  email.trim(),\n  password,\n);",
+          "options": [
+            "Phải gọi thêm signInWithEmailAndPassword mới vào được phiên",
+            "Phải gọi getAuth(app) lại lần nữa để nạp thông tin người dùng",
+            "Phải đợi xác minh email rồi mới đăng nhập được",
+            "Không cần, Firebase tự động đăng nhập luôn tài khoản mới"
+          ],
+          "answer": 3,
+          "explain_vi": "createUserWithEmailAndPassword vừa tạo tài khoản vừa đăng nhập người dùng đó ngay lập tức, nên không cần gọi thêm signInWithEmailAndPassword."
+        },
+        {
+          "id": "m17-l110-q05",
+          "item": "m17-l110-create-user",
+          "type": "code-lam-gi",
+          "q": "Người dùng nhập password là '12345'. Khi chạy đoạn code này sẽ xảy ra gì?",
+          "code": "await createUserWithEmailAndPassword(\n  auth,\n  email.trim(),\n  '12345',\n);",
+          "options": [
+            "Báo lỗi vì mật khẩu dưới 6 ký tự (auth/weak-password)",
+            "Tạo tài khoản bình thường vì Firebase không kiểm tra độ dài mật khẩu",
+            "Tự thêm ký tự 0 vào cuối cho đủ 6 ký tự rồi mới tạo",
+            "Báo lỗi sai định dạng email do gọi email.trim()"
+          ],
+          "answer": 0,
+          "explain_vi": "Chính sách mặc định của Firebase Auth yêu cầu mật khẩu tối thiểu 6 ký tự, ngắn hơn sẽ ném lỗi auth/weak-password. email.trim() chỉ cắt khoảng trắng thừa hợp lệ."
+        },
+        {
+          "id": "m17-l110-q06",
+          "item": "m17-l110-sign-in-email",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn đăng nhập tài khoản đã có bằng email và mật khẩu, gọi hàm nào của 'firebase/auth'?",
+          "options": [
+            "createUserWithEmailAndPassword",
+            "signInWithEmailAndPassword",
+            "signInWithCredential",
+            "signInAnonymously"
+          ],
+          "answer": 1,
+          "explain_vi": "signInWithEmailAndPassword xác thực tài khoản đã đăng ký bằng email và mật khẩu. createUserWithEmailAndPassword để tạo tài khoản mới, còn signInWithCredential dùng cho nhà cung cấp ngoài như Google."
+        },
+        {
+          "id": "m17-l110-q07",
+          "item": "m17-l110-sign-in-email",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tên hàm đúng để đăng nhập tài khoản đã tồn tại.",
+          "code": "try {\n  const { user } = await ____(auth, email.trim(), password);\n} catch (e) {\n  setError('Sai tài khoản');\n}",
+          "options": [
+            "createUserWithEmailAndPassword",
+            "signInWithCredential",
+            "signInWithEmailAndPassword",
+            "sendPasswordResetEmail"
+          ],
+          "answer": 2,
+          "explain_vi": "signInWithEmailAndPassword(auth, email, password) dùng để đăng nhập tài khoản đã có. createUserWithEmailAndPassword để đăng ký mới, sendPasswordResetEmail gửi email đặt lại mật khẩu."
+        },
+        {
+          "id": "m17-l110-q08",
+          "item": "m17-l110-sign-in-email",
+          "type": "phan-biet",
+          "q": "Khác nhau giữa createUserWithEmailAndPassword và signInWithEmailAndPassword là gì?",
+          "options": [
+            "createUser chỉ chạy trên Web; signIn chỉ chạy trên điện thoại",
+            "createUser chạy đồng bộ; signIn chạy bất đồng bộ cần await",
+            "Cả hai đều tự tạo tài khoản mới nếu email chưa từng đăng ký trên Firebase",
+            "createUser tạo tài khoản mới; signIn đăng nhập tài khoản cũ"
+          ],
+          "answer": 3,
+          "explain_vi": "createUserWithEmailAndPassword tạo mới (và tự đăng nhập), còn signInWithEmailAndPassword chỉ xác thực tài khoản đã tồn tại. Cả hai đều bất đồng bộ trả về Promise."
+        },
+        {
+          "id": "m17-l110-q09",
+          "item": "m17-l110-user-type",
+          "type": "code-dien-cho-trong",
+          "q": "Điền thuộc tính để lấy mã định danh duy nhất của người dùng sau khi đăng nhập.",
+          "code": "const { user } = await signInWithEmailAndPassword(auth, email, password);\nconsole.log(____);",
+          "options": [
+            "user.uid",
+            "user.email",
+            "user.displayName",
+            "user.photoURL"
+          ],
+          "answer": 0,
+          "explain_vi": "user.uid là mã định danh duy nhất và cố định của tài khoản trong project Firebase. email có thể đổi, còn displayName và photoURL ban đầu là null."
+        },
+        {
+          "id": "m17-l110-q10",
+          "item": "m17-l110-user-type",
+          "type": "code-lam-gi",
+          "q": "Ngay sau khi đăng ký bằng email và mật khẩu, dòng log này in ra gì?",
+          "code": "const { user } = await createUserWithEmailAndPassword(auth, email, password);\nconsole.log(user.displayName);",
+          "options": [
+            "Phần đứng trước dấu @ cắt từ email vừa nhập",
+            "null, vì chưa cập nhật tên hiển thị",
+            "Giá trị uid của người dùng vừa được tạo mới",
+            "Chuỗi 'password' theo nhà cung cấp đã chọn"
+          ],
+          "answer": 1,
+          "explain_vi": "createUserWithEmailAndPassword chỉ nhận email và mật khẩu nên user.displayName mặc định là null. Muốn có tên hiển thị phải gọi thêm updateProfile."
+        },
+        {
+          "id": "m17-l110-q11",
+          "item": "m17-l110-firebase-error",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tên lớp lỗi từ 'firebase/app' để kiểm tra trước khi đọc error.code.",
+          "code": "catch (error) {\n  if (error instanceof ____) {\n    console.log(error.code);\n  }\n}",
+          "options": [
+            "AxiosError",
+            "TypeError",
+            "FirebaseError",
+            "FirebaseAuthError"
+          ],
+          "answer": 2,
+          "explain_vi": "FirebaseError (import từ 'firebase/app') là lớp lỗi gốc của Firebase SDK có thuộc tính error.code dạng auth/.... AxiosError là của axios, còn TypeError là lỗi JS thông thường."
+        },
+        {
+          "id": "m17-l110-q12",
+          "item": "m17-l110-firebase-error",
+          "type": "code-lam-gi",
+          "q": "Trong khối catch này, thuộc tính error.code giúp làm gì?",
+          "code": "if (error instanceof FirebaseError) {\n  console.log(error.code);\n}",
+          "options": [
+            "Tự động dịch thông báo lỗi Firebase sang tiếng Việt",
+            "Tự động gọi lại hàm đăng nhập nếu thiết bị mất kết nối mạng",
+            "Lấy mật khẩu vừa nhập để kiểm tra lại độ dài",
+            "Phân loại mã lỗi auth/... để đổi sang câu báo dễ hiểu"
+          ],
+          "answer": 3,
+          "explain_vi": "error.code trả về mã chuẩn như 'auth/email-already-in-use' hay 'auth/invalid-credential' để bạn ánh xạ sang thông báo tiếng Việt thân thiện cho người dùng."
+        }
+      ]
+    },
+    {
+      "lesson": 111,
+      "title": "Xử lý Đăng ký - Đăng nhập bằng Firebase - Phần 2",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Sau khi đã gọi được API đăng ký và đăng nhập ở Bài 110, ứng dụng cần tự biết ai đang đăng nhập, cập nhật tên hiển thị cho tài khoản mới, hỗ trợ đăng xuất và tự động điều hướng giữa nhóm màn hình công khai và nhóm màn hình cần đăng nhập. Bài này hoàn thiện luồng xác thực với onAuthStateChanged, auth.currentUser, updateProfile, signOut và Stack.Protected của Expo Router.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Đoạn code cốt lõi theo dõi trạng thái đăng nhập, bảo vệ màn hình, cập nhật hồ sơ và đăng xuất:\n\n```tsx\nimport { Stack } from 'expo-router';\nimport { onAuthStateChanged, signOut, updateProfile, type User } from 'firebase/auth';\nimport { useEffect, useState } from 'react';\nimport { ActivityIndicator } from 'react-native';\nimport { auth } from '@/lib/firebase';\n\n// 1. Theo dõi đăng nhập/đăng xuất trong _layout.tsx\nconst [user, setUser] = useState<User | null>(null);\nconst [checking, setChecking] = useState(true);\nuseEffect(() => {\n  const unsubscribe = onAuthStateChanged(auth, (currentUser) => {\n    setUser(currentUser); // nhận User hoặc null\n    setChecking(false);   // đã kiểm tra xong phiên lúc mở app\n  });\n  return unsubscribe;     // hủy lắng nghe khi unmount\n}, []);\n\n// 2. Tự chuyển màn hình theo trạng thái user\nif (checking) return <ActivityIndicator size=\"large\" />;\n<Stack>\n  <Stack.Protected guard={user !== null}><Stack.Screen name=\"index\" /></Stack.Protected>\n  <Stack.Protected guard={user === null}><Stack.Screen name=\"login\" /></Stack.Protected>\n</Stack>\n\n// 3. Trong màn đã đăng nhập: đọc user, đổi tên, đăng xuất\nconst me = auth.currentUser; // chỉ đọc sau khi onAuthStateChanged xác nhận\nawait updateProfile(me!, { displayName: 'Minh An' }); // đặt tên hiển thị\nawait signOut(auth); // đăng xuất -> onAuthStateChanged tự báo null\n```\n\n- Đừng dựa vào `auth.currentUser` ngay lúc app mới mở (có thể tạm là `null`), luôn dùng `onAuthStateChanged` cùng state `checking` để màn Login không bị lóe lên.\n- File nào trong `app/` mà không khai báo trong `<Stack.Protected>` thì ai cũng mở được; không cần gọi `router.replace` tay sau khi đăng nhập."
+          },
+          {
+            "id": "s1",
+            "title": "Lắng nghe trạng thái đăng nhập bằng onAuthStateChanged",
+            "md": "Để ứng dụng luôn đồng bộ với trạng thái phiên hiện tại của Firebase Auth, bạn đăng ký một observer bằng `onAuthStateChanged(auth, callback)` từ `'firebase/auth'` bên trong `useEffect` ở layout gốc.\n\n```tsx\nimport { onAuthStateChanged, type User } from 'firebase/auth';\nimport { useEffect, useState } from 'react';\nimport { auth } from '@/lib/firebase';\n\nconst [user, setUser] = useState<User | null>(null);\nconst [checking, setChecking] = useState(true);\n\nuseEffect(() => {\n  const unsubscribe = onAuthStateChanged(auth, (currentUser) => {\n    setUser(currentUser);\n    setChecking(false);\n  });\n  return unsubscribe;\n}, []);\n```\n\n- Callback nhận tham số `currentUser` kiểu `User | null`: có object `User` khi đã đăng nhập và là `null` khi chưa đăng nhập.\n- Observer chạy **một lần ngay khi Firebase Auth sẵn sàng lúc mở app**, rồi tự gọi lại mỗi khi người dùng đăng nhập (bao gồm vừa đăng ký xong) hoặc đăng xuất.\n- `onAuthStateChanged` trả về hàm `unsubscribe`. Bạn phải trả về hàm này trong cleanup của `useEffect` (`return unsubscribe`) để hủy lắng nghe khi component unmount, tránh rò rỉ bộ nhớ và tránh đăng ký trùng nhiều listener."
+          },
+          {
+            "id": "s2",
+            "title": "Đọc thông tin hiện tại với auth.currentUser",
+            "md": "Bên cạnh observer, thực thể `auth` có thuộc tính đồng bộ `auth.currentUser` (kiểu `User | null`) trả về người dùng đang đăng nhập ở thời điểm hiện tại.\n\n```tsx\nexport default function HomeScreen() {\n  const user = auth.currentUser;\n\n  return (\n    <View>\n      <Text>Xin chào {user?.displayName ?? user?.email}</Text>\n      <Text>Nhà cung cấp: {user?.providerData[0]?.providerId}</Text>\n    </View>\n  );\n}\n```\n\nChỗ hay nhầm khi phân biệt `auth.currentUser` và `onAuthStateChanged`:\n- **Không dựa vào `auth.currentUser` ngay lúc app vừa khởi động**: khi đó Firebase Auth có thể chưa hoàn tất việc đọc phiên đã lưu nên `auth.currentUser` tạm thời là `null`, dù thực tế người dùng đã đăng nhập.\n- Chỉ nên đọc trực tiếp `auth.currentUser` sau khi `onAuthStateChanged` đã xác nhận trạng thái (ví dụ trong màn hình Trang chủ đã được bảo vệ).\n- Mảng `user.providerData` cho biết tài khoản đang đăng nhập qua nhà cung cấp nào, chẳng hạn `'password'` (email/mật khẩu) hoặc `'google.com'` (Google)."
+          },
+          {
+            "id": "s3",
+            "title": "Cập nhật hồ sơ người dùng bằng updateProfile",
+            "md": "Khi đăng ký bằng `createUserWithEmailAndPassword`, người dùng chỉ có `email`, còn `displayName` và `photoURL` đều là `null`. Để đặt hoặc sửa hai trường này, dùng hàm `updateProfile(user, profile)` từ `'firebase/auth'` (trả về `Promise<void>`).\n\n```ts\nimport { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';\n\nconst { user } = await createUserWithEmailAndPassword(\n  auth,\n  email.trim(),\n  password,\n);\nawait updateProfile(user, {\n  displayName: 'Minh An',\n  photoURL: 'https://example.com/avatar.png',\n});\n```\n\n- Object thứ hai nhận hai trường tùy chọn `displayName?: string | null` và `photoURL?: string | null`.\n- Bỏ qua một trường thì giá trị cũ của trường đó được giữ nguyên; truyền `null` sẽ xóa giá trị hiện có của trường đó.\n- Lưu ý: `updateProfile` không đổi email hay mật khẩu, và không tạo sự kiện đăng nhập/đăng xuất mới cho `onAuthStateChanged`, nên nếu giao diện đang giữ thông tin hiển thị trong React state riêng, bạn cần tự cập nhật lại state sau khi `await updateProfile(...)`."
+          },
+          {
+            "id": "s4",
+            "title": "Đăng xuất người dùng với signOut",
+            "md": "Để kết thúc phiên đăng nhập hiện tại, gọi `signOut(auth)` từ `'firebase/auth'`. Hàm trả về `Promise<void>`.\n\n```tsx\nimport { signOut } from 'firebase/auth';\nimport { auth } from '@/lib/firebase';\n\n<Button title=\"Đăng xuất\" onPress={() => signOut(auth)} />\n```\n\n- `signOut(auth)` xóa phiên hiện tại trên thực thể `auth` (và xóa luôn dữ liệu phiên trong bộ nhớ bền khi đã cấu hình persistence ở Bài 112), nhưng **không** xóa tài khoản người dùng trên Firebase Console.\n- Ngay sau khi đăng xuất thành công, `onAuthStateChanged` tự động được kích hoạt với `currentUser = null`, nhờ đó giao diện và điều hướng cập nhật theo."
+          },
+          {
+            "id": "s5",
+            "title": "Bảo vệ màn hình tự động với Stack.Protected",
+            "md": "Trong Expo Router (SDK 58), bạn có thể gắn trực tiếp trạng thái `user` từ `onAuthStateChanged` vào `<Stack.Protected>` trong `_layout.tsx` để tự động chuyển màn hình mà không cần gọi `router.replace` ở từng trang Login hay Home.\n\n```tsx\nif (checking) {\n  return (\n    <View style={{ flex: 1, justifyContent: 'center' }}>\n      <ActivityIndicator size=\"large\" />\n    </View>\n  );\n}\n\nreturn (\n  <Stack>\n    <Stack.Protected guard={user !== null}>\n      <Stack.Screen name=\"index\" options={{ title: 'Trang chủ' }} />\n    </Stack.Protected>\n    <Stack.Protected guard={user === null}>\n      <Stack.Screen name=\"login\" options={{ title: 'Đăng nhập' }} />\n      <Stack.Screen name=\"register\" options={{ title: 'Đăng ký' }} />\n    </Stack.Protected>\n  </Stack>\n);\n```\n\n- Prop `guard` (kiểu `boolean`) quyết định các `<Stack.Screen>` bên trong có được phép truy cập hay không.\n- Khi `guard` đổi từ `true` sang `false` (chẳng hạn lúc đăng nhập xong hoặc bấm đăng xuất), Expo Router tự động chuyển sang màn hình hợp lệ và xóa lịch sử stack của nhóm vừa bị khóa.\n- **Vai trò của state `checking`**: lúc mới mở app, `user` khởi tạo là `null`; nếu không hiện vòng xoay `ActivityIndicator` trong lúc chờ `onAuthStateChanged` báo lần đầu, màn hình Đăng nhập sẽ bị lóe lên một thoáng trước khi chuyển sang Trang chủ.\n- **Bẫy hay gặp**: mọi file màn hình trong `app/` nhưng **không khai báo** bên trong `<Stack.Protected>` sẽ không bị chặn bởi `guard` và ai cũng mở được."
+          }
+        ],
+        "recap_vi": [
+          "onAuthStateChanged(auth, cb) chạy lúc mở app và mỗi khi đăng nhập/đăng xuất; luôn return unsubscribe trong useEffect.",
+          "Không đọc auth.currentUser ngay lúc app vừa mở; chỉ đọc sau khi onAuthStateChanged đã xác nhận phiên.",
+          "updateProfile(user, { displayName, photoURL }) cập nhật tên hiển thị và ảnh đại diện (truyền null để xóa).",
+          "signOut(auth) đăng xuất phiên hiện tại và tự kích hoạt onAuthStateChanged với user = null.",
+          "Dùng <Stack.Protected guard={...}> cùng state checking để tự chuyển màn và tránh màn Login lóe lên lúc mở app."
+        ],
+        "sources": [
+          "https://firebase.google.com/docs/auth/web/manage-users",
+          "https://firebase.google.com/docs/reference/js/auth",
+          "https://docs.expo.dev/router/advanced/protected/",
+          "E:\\ReactNative\\firebase-auth\\src\\app\\_layout.tsx",
+          "E:\\ReactNative\\firebase-auth\\src\\app\\index.tsx"
+        ]
+      },
+      "items": [
+        {
+          "id": "m17-l111-on-auth-state-changed",
+          "section": "cot-loi",
+          "name": "onAuthStateChanged",
+          "kind": "function",
+          "pkg": "firebase",
+          "purpose_vi": "Lắng nghe trạng thái đăng nhập và trả về User hoặc null mỗi khi phiên đổi.",
+          "source": "docs:https://firebase.google.com/docs/auth/web/manage-users"
+        },
+        {
+          "id": "m17-l111-current-user",
+          "section": "cot-loi",
+          "name": "auth.currentUser",
+          "kind": "prop",
+          "pkg": "firebase",
+          "purpose_vi": "Đọc đồng bộ đối tượng User đang đăng nhập hiện tại (sau khi đã xác nhận phiên).",
+          "source": "docs:https://firebase.google.com/docs/auth/web/manage-users"
+        },
+        {
+          "id": "m17-l111-update-profile",
+          "section": "cot-loi",
+          "name": "updateProfile",
+          "kind": "function",
+          "pkg": "firebase",
+          "purpose_vi": "Cập nhật displayName và photoURL cho tài khoản Firebase hiện tại.",
+          "source": "docs:https://firebase.google.com/docs/auth/web/manage-users"
+        },
+        {
+          "id": "m17-l111-sign-out",
+          "section": "cot-loi",
+          "name": "signOut",
+          "kind": "function",
+          "pkg": "firebase",
+          "purpose_vi": "Kết thúc phiên đăng nhập hiện tại và kích hoạt onAuthStateChanged với null.",
+          "source": "docs:https://firebase.google.com/docs/auth/web/password-auth"
+        },
+        {
+          "id": "m17-l111-stack-protected",
+          "section": "cot-loi",
+          "name": "Stack.Protected",
+          "kind": "component",
+          "pkg": "expo-router",
+          "purpose_vi": "Bọc nhóm màn hình chỉ cho vào khi guard đúng, tự chuyển màn khi đổi.",
+          "source": "docs:https://docs.expo.dev/router/advanced/protected/"
+        },
+        {
+          "id": "m17-l111-guard-prop",
+          "section": "cot-loi",
+          "name": "guard",
+          "kind": "prop",
+          "pkg": "expo-router",
+          "purpose_vi": "Prop boolean của Stack.Protected quyết định nhóm màn hình bên trong có mở được không.",
+          "source": "docs:https://docs.expo.dev/router/advanced/protected/"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m17-l111-q01",
+          "item": "m17-l111-on-auth-state-changed",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm của 'firebase/auth' để lắng nghe mỗi khi người dùng đăng nhập hoặc đăng xuất.",
+          "code": "useEffect(() => {\n  const unsubscribe = ____(auth, (currentUser) => {\n    setUser(currentUser);\n    setChecking(false);\n  });\n  return unsubscribe;\n}, []);",
+          "options": [
+            "onAuthStateChanged",
+            "getAuthStateChanged",
+            "onIdTokenChanged",
+            "authStateReady"
+          ],
+          "answer": 0,
+          "explain_vi": "onAuthStateChanged(auth, cb) chạy lúc mở app và mỗi khi đăng nhập/đăng xuất. authStateReady trả Promise chỉ đợi một lần lúc mở app; getAuthStateChanged không tồn tại."
+        },
+        {
+          "id": "m17-l111-q02",
+          "item": "m17-l111-on-auth-state-changed",
+          "type": "code-lam-gi",
+          "q": "Dòng return unsubscribe trong useEffect này dùng để làm gì?",
+          "code": "useEffect(() => {\n  const unsubscribe = onAuthStateChanged(auth, setUser);\n  return unsubscribe;\n}, []);",
+          "options": [
+            "Đăng xuất tài khoản ngay khi người dùng rời màn hình hiện tại",
+            "Hủy lắng nghe khi unmount, tránh rò rỉ bộ nhớ",
+            "Xóa đối tượng user trong state mỗi lần render lại",
+            "Bắt buộc gọi lại onAuthStateChanged thêm lần nữa"
+          ],
+          "answer": 1,
+          "explain_vi": "onAuthStateChanged trả về hàm unsubscribe; đưa nó vào cleanup của useEffect để gỡ listener khi unmount, tránh rò rỉ bộ nhớ và tránh chạy trùng callback."
+        },
+        {
+          "id": "m17-l111-q03",
+          "item": "m17-l111-on-auth-state-changed",
+          "type": "code-lam-gi",
+          "q": "Vì sao trong RootLayout nên giữ thêm state checking (ban đầu là true) trước khi render <Stack>?",
+          "code": "if (checking) {\n  return <ActivityIndicator size=\"large\" />;\n}",
+          "options": [
+            "Vì Expo Router báo lỗi nếu không có ActivityIndicator ở đầu",
+            "Để chờ người dùng bấm nút xác nhận rồi mới mở ứng dụng",
+            "Tránh màn Login lóe lên trước khi Firebase đọc xong phiên",
+            "Để tự động gọi signOut mỗi lần mở lại ứng dụng từ đầu"
+          ],
+          "answer": 2,
+          "explain_vi": "Lúc mới mở app, state user là null; nếu render <Stack> ngay trước khi onAuthStateChanged báo lần đầu thì màn Login sẽ lóe lên rồi mới nhảy sang Trang chủ."
+        },
+        {
+          "id": "m17-l111-q04",
+          "item": "m17-l111-current-user",
+          "type": "code-dien-cho-trong",
+          "q": "Điền biểu thức đọc đồng bộ người dùng đang đăng nhập trong màn Trang chủ đã bảo vệ.",
+          "code": "export default function HomeScreen() {\n  const user = ____;\n  return <Text>{user?.email}</Text>;\n}",
+          "options": [
+            "auth.getCurrentUser()",
+            "auth.user",
+            "getAuth().user",
+            "auth.currentUser"
+          ],
+          "answer": 3,
+          "explain_vi": "auth.currentUser là thuộc tính đồng bộ trả về User hoặc null. Thực thể auth không có thuộc tính .user hay hàm getCurrentUser()."
+        },
+        {
+          "id": "m17-l111-q05",
+          "item": "m17-l111-current-user",
+          "type": "phan-biet",
+          "q": "Vì sao không nên đọc auth.currentUser ngay lúc app vừa mở để quyết định hiện Login hay Home?",
+          "options": [
+            "Auth có thể chưa đọc xong phiên nên tạm trả về null",
+            "auth.currentUser trả về Promise nên không dùng trực tiếp được",
+            "auth.currentUser chỉ có trên bản Web, không có trên Android",
+            "Đọc auth.currentUser nhiều lần sẽ tự đăng xuất"
+          ],
+          "answer": 0,
+          "explain_vi": "auth.currentUser đọc đồng bộ nên lúc app mới khởi động có thể tạm là null dù người dùng đã đăng nhập. Cần đợi onAuthStateChanged xác nhận trước."
+        },
+        {
+          "id": "m17-l111-q06",
+          "item": "m17-l111-update-profile",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tên hàm để đặt tên hiển thị cho tài khoản ngay sau khi đăng ký.",
+          "code": "const { user } = await createUserWithEmailAndPassword(auth, email, password);\nawait ____(user, { displayName: 'Minh An' });",
+          "options": [
+            "updateCurrentUser",
+            "updateProfile",
+            "updatePassword",
+            "updatePhoneNumber"
+          ],
+          "answer": 1,
+          "explain_vi": "updateProfile(user, { displayName, photoURL }) cập nhật tên và ảnh đại diện của User. updateCurrentUser dùng để gán lại đối tượng user cho auth, còn updatePassword đổi mật khẩu."
+        },
+        {
+          "id": "m17-l111-q07",
+          "item": "m17-l111-update-profile",
+          "type": "code-lam-gi",
+          "q": "Dòng code này thay đổi hồ sơ người dùng như thế nào?",
+          "code": "await updateProfile(user, { displayName: 'An', photoURL: null });",
+          "options": [
+            "Đổi displayName thành 'An' và giữ nguyên ảnh đại diện cũ",
+            "Xóa tài khoản người dùng sau khi đổi tên hiển thị thành 'An'",
+            "Đổi displayName thành 'An' và xóa photoURL hiện có",
+            "Báo lỗi vì photoURL không nhận giá trị null"
+          ],
+          "answer": 2,
+          "explain_vi": "Trong updateProfile, truyền chuỗi sẽ cập nhật trường đó, truyền null sẽ xóa giá trị cũ; muốn giữ nguyên thì bỏ qua không truyền key."
+        },
+        {
+          "id": "m17-l111-q08",
+          "item": "m17-l111-sign-out",
+          "type": "cong-dung-ra-ten",
+          "q": "Bấm nút Đăng xuất thì gọi lệnh nào của 'firebase/auth' để kết thúc phiên hiện tại?",
+          "options": [
+            "deleteUser(user)",
+            "clearSession(auth)",
+            "logout(auth)",
+            "signOut(auth)"
+          ],
+          "answer": 3,
+          "explain_vi": "signOut(auth) kết thúc phiên đăng nhập hiện tại và kích hoạt onAuthStateChanged với null. deleteUser xóa hẳn tài khoản; hai hàm còn lại không có trong SDK."
+        },
+        {
+          "id": "m17-l111-q09",
+          "item": "m17-l111-sign-out",
+          "type": "code-lam-gi",
+          "q": "Khi người dùng bấm nút này, điều gì xảy ra với tài khoản và trạng thái phiên?",
+          "code": "<Button title=\"Đăng xuất\" onPress={() => signOut(auth)} />",
+          "options": [
+            "Xóa phiên hiện tại và gọi onAuthStateChanged(null)",
+            "Xóa vĩnh viễn tài khoản khỏi mục Users trên Firebase Console",
+            "Chỉ xóa state email trên form, không đổi phiên Auth",
+            "Khóa màn hình tạm thời mà vẫn giữ nguyên phiên"
+          ],
+          "answer": 0,
+          "explain_vi": "signOut(auth) chỉ kết thúc phiên đăng nhập trên thiết bị và báo null cho onAuthStateChanged để quay về Login, không xóa tài khoản trên Firebase Console."
+        },
+        {
+          "id": "m17-l111-q10",
+          "item": "m17-l111-stack-protected",
+          "type": "cong-dung-ra-ten",
+          "q": "Trong Expo Router, dùng component nào bọc quanh <Stack.Screen> để tự chuyển màn khi user đổi?",
+          "options": [
+            "<Stack.Screen>",
+            "<Stack.Protected>",
+            "<Stack.Group>",
+            "<NavigationContainer>"
+          ],
+          "answer": 1,
+          "explain_vi": "Stack.Protected nhận prop guard để cho phép hoặc chặn nhóm màn hình bên trong và tự điều hướng khi guard đổi. Stack.Group chỉ gom cấu hình chung, không chặn truy cập."
+        },
+        {
+          "id": "m17-l111-q11",
+          "item": "m17-l111-stack-protected",
+          "type": "code-lam-gi",
+          "q": "Khi đã dùng onAuthStateChanged cùng đoạn này, sau khi đăng nhập xong có cần gọi router.replace không?",
+          "code": "<Stack.Protected guard={user !== null}>\n  <Stack.Screen name=\"index\" />\n</Stack.Protected>\n<Stack.Protected guard={user === null}>\n  <Stack.Screen name=\"login\" />\n</Stack.Protected>",
+          "options": [
+            "Bắt buộc gọi router.replace('/') vì guard chỉ chạy lúc mở app",
+            "Phải gọi router.push('/') để giữ màn login phía dưới",
+            "Không cần, user đổi làm guard đổi và tự chuyển màn",
+            "Chỉ tự chuyển trên iOS, Android vẫn phải gọi router.replace"
+          ],
+          "answer": 2,
+          "explain_vi": "Khi đăng nhập thành công, onAuthStateChanged cập nhật user làm guard của nhóm login thành false và nhóm index thành true, nên Expo Router tự chuyển màn."
+        },
+        {
+          "id": "m17-l111-q12",
+          "item": "m17-l111-stack-protected",
+          "type": "phan-biet",
+          "q": "Một file màn hình nằm trong app/ nhưng không đặt trong <Stack.Protected> thì sao?",
+          "options": [
+            "Bị khóa luôn kể cả khi đã đăng nhập",
+            "Expo Router báo lỗi và dừng Metro ngay lập tức",
+            "Tự động gộp vào nhóm màn hình cần đăng nhập sẵn",
+            "Không bị guard chặn nên ai cũng vào được"
+          ],
+          "answer": 3,
+          "explain_vi": "Expo Router mặc định cho mở mọi route trong app/. Chỉ màn hình khai báo bên trong <Stack.Protected> mới chịu kiểm soát của guard."
+        },
+        {
+          "id": "m17-l111-q13",
+          "item": "m17-l111-guard-prop",
+          "type": "code-dien-cho-trong",
+          "q": "Điền prop boolean của <Stack.Protected> để chỉ cho mở index khi user khác null.",
+          "code": "<Stack>\n  <Stack.Protected ____={user !== null}>\n    <Stack.Screen name=\"index\" />\n  </Stack.Protected>\n</Stack>",
+          "options": [
+            "guard",
+            "enabled",
+            "protected",
+            "requireAuth"
+          ],
+          "answer": 0,
+          "explain_vi": "Stack.Protected nhận prop tên là guard kiểu boolean để bật hoặc chặn các màn hình bên trong. Ba tên prop còn lại không tồn tại trên Stack.Protected."
+        },
+        {
+          "id": "m17-l111-q14",
+          "item": "m17-l111-guard-prop",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn nhóm màn hình login và register chỉ hiện khi người dùng chưa đăng nhập, truyền prop nào cho <Stack.Protected>?",
+          "options": [
+            "guard={user !== null}",
+            "guard={user === null}",
+            "guard={checking === true}",
+            "guard={!!user}"
+          ],
+          "answer": 1,
+          "explain_vi": "Khi chưa đăng nhập thì user là null, nên guard={user === null} cho phép mở login và register. guard={user !== null} và guard={!!user} chỉ mở khi đã đăng nhập."
+        }
+      ]
+    },
+    {
+      "lesson": 112,
+      "title": "Cấu hình Firebase Persistence",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Khi dùng Firebase JS SDK trên React Native chỉ với getAuth(app), người dùng tắt hẳn ứng dụng rồi mở lại sẽ phải đăng nhập lại từ đầu. Bài này giải thích nguyên nhân (mặc định rơi về inMemoryPersistence), cách cấu hình lưu bền phiên đăng nhập vào AsyncStorage bằng initializeAuth và getReactNativePersistence, cách sửa lỗi TypeScript trong tsconfig.json và xử lý lỗi auth/already-initialized.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Đoạn code cốt lõi cấu hình lưu bền phiên đăng nhập Firebase Auth vào AsyncStorage:\n\n```ts\n// 1. Cài AsyncStorage đúng bản hợp Expo SDK 58 ở terminal:\n// npx expo install @react-native-async-storage/async-storage\nimport AsyncStorage from '@react-native-async-storage/async-storage';\nimport { initializeApp } from 'firebase/app';\nimport { getReactNativePersistence, initializeAuth } from 'firebase/auth';\n\nconst app = initializeApp(firebaseConfig);\n\n// 2. Thay getAuth(app) bằng initializeAuth để lưu phiên vào AsyncStorage\nexport const auth = initializeAuth(app, {\n  persistence: getReactNativePersistence(AsyncStorage), // bọc AsyncStorage thành bộ lưu phiên\n});\n\n// 3. Nếu TypeScript gạch đỏ getReactNativePersistence, thêm vào tsconfig.json:\n// \"paths\": {\n//   \"@firebase/auth\": [\"./node_modules/@firebase/auth/dist/rn/index.rn.d.ts\"]\n// }\n```\n\n- Nếu chỉ gọi `getAuth(app)` trên React Native, Firebase chỉ giữ phiên trong RAM nên tắt hẳn app mở lại sẽ mất đăng nhập.\n- Không mở bản Web (phím `w`) với file này vì `getReactNativePersistence` chỉ có trên React Native; nếu sửa file lúc chạy bị lỗi `auth/already-initialized` do Fast Refresh thì bấm `r` để reload.\n- Firebase tự ghi phiên vào `AsyncStorage` khi đăng nhập và tự xóa khi gọi `signOut(auth)`, không cần tự lưu token hay mật khẩu."
+          },
+          {
+            "id": "s1",
+            "title": "Vì sao mất đăng nhập khi chỉ dùng getAuth trên React Native",
+            "md": "Firebase JS SDK vốn thiết kế cho trình duyệt web, nơi có sẵn `localStorage` và `IndexedDB` để tự động lưu phiên đăng nhập. Khi chạy trên React Native, hai kho lưu của trình duyệt đó không tồn tại.\n\nVì vậy, nếu bạn chỉ gọi `getAuth(app)` mà không truyền bộ lưu trữ cho React Native, `@firebase/auth` sẽ tự rơi về chế độ `inMemoryPersistence` (chỉ giữ trạng thái đăng nhập trong RAM) và in cảnh báo trong terminal Metro:\n\n```text\nYou are initializing Firebase Auth for React Native without providing\nAsyncStorage. Auth state will default to memory persistence and will not\npersist between sessions.\n```\n\n- Phiên đăng nhập chỉ tồn tại khi ứng dụng đang mở.\n- Tắt hẳn app (vuốt khỏi danh sách ứng dụng chạy nền) sẽ làm xóa bộ nhớ RAM, nên lần mở tiếp theo `onAuthStateChanged` trả về `null` và người dùng buộc phải đăng nhập lại."
+          },
+          {
+            "id": "s2",
+            "title": "Cài AsyncStorage và cấu hình initializeAuth với getReactNativePersistence",
+            "md": "Để giữ đăng nhập qua các lần tắt mở app, trước hết cài gói AsyncStorage đúng phiên bản tương thích với Expo SDK 58 (bản 2.2.0) bằng lệnh:\n\n```bash\nnpx expo install @react-native-async-storage/async-storage\n```\n\nKhông nên chạy `npm install` trực tiếp vì dễ kéo nhầm bản 3.x có cách khởi tạo khác (`createAsyncStorage`).\n\nSau đó, trong file cấu hình Firebase, thay `getAuth(app)` bằng `initializeAuth(app, { persistence: ... })` kết hợp với `getReactNativePersistence(AsyncStorage)` từ `'firebase/auth'`:\n\n```ts\nimport AsyncStorage from '@react-native-async-storage/async-storage';\nimport { initializeApp } from 'firebase/app';\nimport { getReactNativePersistence, initializeAuth } from 'firebase/auth';\n\nconst app = initializeApp(firebaseConfig);\n\nexport const auth = initializeAuth(app, {\n  persistence: getReactNativePersistence(AsyncStorage),\n});\n```\n\n- `initializeAuth(app, deps)` cho phép truyền object cấu hình (trong đó trường `persistence` chỉ định bộ lưu phiên), khác với `getAuth(app)` luôn dùng mặc định theo nền tảng.\n- `getReactNativePersistence(AsyncStorage)` bọc `AsyncStorage` thành một đối tượng `Persistence` kiểu `LOCAL` để Firebase Auth đọc và ghi phiên.\n- Các màn hình còn lại (`login`, `register`, `_layout`, `index`) vẫn import cùng biến `auth` nên không cần sửa."
+          },
+          {
+            "id": "s3",
+            "title": "Sửa lỗi TypeScript cho getReactNativePersistence trong tsconfig.json",
+            "md": "Trong `firebase` 13.4, đoạn code gọi `getReactNativePersistence` từ `'firebase/auth'` chạy tốt trên điện thoại nhưng TypeScript thường báo lỗi đỏ: `Module '\"firebase/auth\"' has no exported member 'getReactNativePersistence'`.\n\nNguyên nhân là gói `@firebase/auth` có nhiều bản build cho từng môi trường:\n- Khi đóng gói app mobile, Metro tự chọn entrypoint React Native (`@firebase/auth/dist/rn/index.js`), nơi có export `getReactNativePersistence`.\n- Ngược lại, TypeScript mặc định đọc tệp khai báo kiểu của bản web (`@firebase/auth/dist/auth-public.d.ts`), mà bản web không có hàm này.\n\nCách khắc phục là thêm đường dẫn ánh xạ vào `compilerOptions.paths` trong `tsconfig.json` để TypeScript đọc đúng file kiểu của bản React Native:\n\n```json\n{\n  \"extends\": \"expo/tsconfig.base\",\n  \"compilerOptions\": {\n    \"strict\": true,\n    \"paths\": {\n      \"@/*\": [\"./src/*\"],\n      \"@firebase/auth\": [\"./node_modules/@firebase/auth/dist/rn/index.rn.d.ts\"]\n    }\n  }\n}\n```"
+          },
+          {
+            "id": "s4",
+            "title": "Lỗi auth/already-initialized và lưu ý chạy trên Web",
+            "md": "Hai tình huống thực tế rất hay gặp sau khi đổi sang `initializeAuth`:\n\n- **Lỗi `auth/already-initialized`**: `initializeAuth(app, deps)` chỉ được phép gọi **một lần duy nhất** trên mỗi thực thể `FirebaseApp`. Khi đang phát triển và bạn lưu file `firebase.ts`, Fast Refresh có thể chạy lại file này và gọi `initializeAuth` lần thứ hai, ném ra lỗi `auth/already-initialized`. Cách xử lý nhanh là reload lại ứng dụng (phím `r` trên Metro), hoặc bọc `try/catch` khi khởi tạo để rơi về `getAuth(app)` nếu Auth đã tồn tại.\n- **Không chạy trực tiếp trên trình duyệt Web**: hàm `getReactNativePersistence` chỉ có trong bundle dành cho React Native. Nếu mở dự án trên web (phím `w` trong Expo) với file `firebase.ts` dùng trực tiếp hàm này, app sẽ báo lỗi runtime `getReactNativePersistence is not a function`."
+          },
+          {
+            "id": "s5",
+            "title": "Luồng lưu, khôi phục và xóa phiên với AsyncStorage",
+            "md": "Khi đã cấu hình `initializeAuth` với `getReactNativePersistence(AsyncStorage)`, toàn bộ vòng đời phiên diễn ra tự động:\n\n1. Người dùng đăng ký hoặc đăng nhập thành công: Firebase Auth tự ghi thông tin phiên xuống `AsyncStorage`.\n2. Người dùng tắt hẳn app rồi mở lại: `initializeAuth` đọc phiên đã lưu từ `AsyncStorage`.\n3. Khi đọc xong, `onAuthStateChanged` báo đối tượng `User`, giúp `Stack.Protected` đưa người dùng vào thẳng Trang chủ mà không phải đăng nhập lại.\n4. Khi gọi `signOut(auth)`: Firebase Auth tự xóa phiên trong `AsyncStorage`, nên tắt mở lại app vẫn ở màn Đăng nhập.\n\n- Bạn **không cần** tự lưu mật khẩu hay tự lưu token bằng tay, và cũng không cần tự gọi `AsyncStorage.removeItem` lúc đăng xuất.\n- Lưu ý về bảo mật: `AsyncStorage` lưu dữ liệu không mã hóa (khác với `SecureStore` dùng Keychain/Keystore ở Module 9–11), đủ dùng ở mức học tập và đa số app phổ thông với Firebase JS SDK."
+          }
+        ],
+        "recap_vi": [
+          "Chỉ gọi getAuth(app) trên React Native sẽ lưu phiên trong RAM, tắt app mở lại là mất đăng nhập.",
+          "Cài AsyncStorage bằng npx expo install @react-native-async-storage/async-storage để lấy đúng bản hợp SDK 58.",
+          "Thay getAuth(app) bằng initializeAuth(app, { persistence: getReactNativePersistence(AsyncStorage) }).",
+          "Thêm ánh xạ @firebase/auth tới dist/rn/index.rn.d.ts trong tsconfig.json để TypeScript nhận getReactNativePersistence.",
+          "Firebase tự ghi phiên khi đăng nhập, tự đọc lại khi mở app và tự xóa khi gọi signOut(auth)."
+        ],
+        "sources": [
+          "https://firebase.google.com/docs/auth/web/auth-state-persistence",
+          "https://firebase.google.com/docs/reference/js/auth#initializeauth",
+          "https://docs.expo.dev/guides/using-firebase/",
+          "E:\\ReactNative\\firebase-auth\\src\\lib\\firebase.ts",
+          "E:\\ReactNative\\firebase-auth\\tsconfig.json"
+        ]
+      },
+      "items": [
+        {
+          "id": "m17-l112-install-async-storage",
+          "section": "cot-loi",
+          "name": "npx expo install @react-native-async-storage/async-storage",
+          "kind": "cli",
+          "pkg": "",
+          "purpose_vi": "Cài gói AsyncStorage đúng phiên bản tương thích Expo để lưu phiên Auth.",
+          "source": "docs:https://docs.expo.dev/guides/using-firebase/"
+        },
+        {
+          "id": "m17-l112-initialize-auth",
+          "section": "cot-loi",
+          "name": "initializeAuth",
+          "kind": "function",
+          "pkg": "firebase",
+          "purpose_vi": "Khởi tạo thực thể Auth kèm cấu hình persistence tùy chỉnh thay cho getAuth.",
+          "source": "docs:https://firebase.google.com/docs/reference/js/auth#initializeauth"
+        },
+        {
+          "id": "m17-l112-get-rn-persistence",
+          "section": "cot-loi",
+          "name": "getReactNativePersistence",
+          "kind": "function",
+          "pkg": "firebase",
+          "purpose_vi": "Bọc AsyncStorage thành bộ lưu phiên bền cho initializeAuth trên React Native.",
+          "source": "code:firebase-auth/node_modules/@firebase/auth/dist/rn/src/platform_react_native/persistence/react_native.d.ts"
+        },
+        {
+          "id": "m17-l112-persistence-option",
+          "section": "cot-loi",
+          "name": "persistence",
+          "kind": "prop",
+          "pkg": "firebase",
+          "purpose_vi": "Thuộc tính trong tham số thứ hai của initializeAuth để chọn nơi lưu phiên.",
+          "source": "docs:https://firebase.google.com/docs/reference/js/auth#dependencies"
+        },
+        {
+          "id": "m17-l112-tsconfig-paths",
+          "section": "cot-loi",
+          "name": "tsconfig.json",
+          "kind": "config",
+          "pkg": "",
+          "purpose_vi": "Cấu hình paths trỏ @firebase/auth sang file kiểu RN để hết lỗi TypeScript.",
+          "source": "code:firebase-auth/tsconfig.json"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m17-l112-q01",
+          "item": "m17-l112-install-async-storage",
+          "type": "code-dien-cho-trong",
+          "q": "Điền lệnh cài đặt đúng chuẩn Expo để lấy đúng bản AsyncStorage 2.2.0 hợp SDK 58.",
+          "code": "____ @react-native-async-storage/async-storage",
+          "options": [
+            "npx create-expo-app",
+            "npx expo install",
+            "npm install",
+            "npm uninstall"
+          ],
+          "answer": 1,
+          "explain_vi": "npx expo install tự chọn bản AsyncStorage 2.2.0 tương thích Expo SDK 58. Dùng npm install dễ kéo bản 3.x khác cách khởi tạo."
+        },
+        {
+          "id": "m17-l112-q02",
+          "item": "m17-l112-install-async-storage",
+          "type": "code-lam-gi",
+          "q": "Vì sao nên chạy lệnh này thay vì npm install trong dự án Expo SDK 58?",
+          "code": "npx expo install @react-native-async-storage/async-storage",
+          "options": [
+            "Tự sửa luôn đường dẫn @firebase/auth trong tsconfig.json",
+            "Tự mã hóa toàn bộ dữ liệu AsyncStorage giống như SecureStore",
+            "Cài đúng bản 2.2.0 hợp SDK 58, tránh kéo bản 3.x",
+            "Vì npm install không cài được gói bắt đầu bằng @react-native"
+          ],
+          "answer": 2,
+          "explain_vi": "npx expo install tra bảng tương thích SDK 58 để cài đúng bản 2.2.0, tránh kéo nhầm bản 3.x có API khác. Lệnh này không sửa tsconfig.json hay mã hóa dữ liệu."
+        },
+        {
+          "id": "m17-l112-q03",
+          "item": "m17-l112-initialize-auth",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm thay cho getAuth để khởi tạo Auth kèm bộ lưu phiên AsyncStorage.",
+          "code": "export const auth = ____(app, {\n  persistence: getReactNativePersistence(AsyncStorage),\n});",
+          "options": [
+            "getAuth",
+            "initializeApp",
+            "updateCurrentUser",
+            "initializeAuth"
+          ],
+          "answer": 3,
+          "explain_vi": "initializeAuth(app, deps) cho phép truyền object chứa persistence. getAuth(app) chỉ dùng mặc định theo nền tảng (trên RN là RAM), còn initializeApp khởi tạo FirebaseApp."
+        },
+        {
+          "id": "m17-l112-q04",
+          "item": "m17-l112-initialize-auth",
+          "type": "phan-biet",
+          "q": "Khi dùng trên React Native, initializeAuth(app, deps) khác getAuth(app) ở điểm nào?",
+          "options": [
+            "initializeAuth cho cấu hình persistence; getAuth chỉ giữ trong RAM",
+            "getAuth chỉ dùng cho đăng nhập Google; initializeAuth dùng cho email và mật khẩu",
+            "getAuth tự lưu vào AsyncStorage; initializeAuth giữ trong RAM",
+            "initializeAuth chạy được cả trên Web lẫn điện thoại không cần sửa"
+          ],
+          "answer": 0,
+          "explain_vi": "initializeAuth cho phép truyền bộ persistence với AsyncStorage để giữ đăng nhập khi tắt app, còn getAuth trên React Native mặc định rơi về bộ nhớ RAM."
+        },
+        {
+          "id": "m17-l112-q05",
+          "item": "m17-l112-initialize-auth",
+          "type": "code-lam-gi",
+          "q": "Nếu chỉ viết như sau trên React Native, điều gì xảy ra khi người dùng tắt hẳn app rồi mở lại?",
+          "code": "const app = initializeApp(firebaseConfig);\nexport const auth = getAuth(app);",
+          "options": [
+            "Vẫn giữ phiên đăng nhập vì Firebase tự dùng AsyncStorage",
+            "Mất phiên đăng nhập vì Auth chỉ lưu trong RAM",
+            "App bị sập ngay lúc khởi động và không thể đăng ký mới",
+            "Tài khoản người dùng bị xóa khỏi Firebase Console"
+          ],
+          "answer": 1,
+          "explain_vi": "React Native không có localStorage của trình duyệt, nên getAuth(app) rơi về inMemoryPersistence (RAM); tắt hẳn app thì RAM bị xóa và phải đăng nhập lại."
+        },
+        {
+          "id": "m17-l112-q06",
+          "item": "m17-l112-get-rn-persistence",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm từ 'firebase/auth' để bọc AsyncStorage làm bộ lưu phiên cho React Native.",
+          "code": "export const auth = initializeAuth(app, {\n  persistence: ____(AsyncStorage),\n});",
+          "options": [
+            "browserLocalPersistence",
+            "inMemoryPersistence",
+            "getReactNativePersistence",
+            "createAsyncStoragePersister"
+          ],
+          "answer": 2,
+          "explain_vi": "getReactNativePersistence(AsyncStorage) bọc AsyncStorage thành bộ persistence cho Firebase Auth bản RN. createAsyncStoragePersister là của TanStack Query, còn browserLocalPersistence là của trình duyệt web."
+        },
+        {
+          "id": "m17-l112-q07",
+          "item": "m17-l112-get-rn-persistence",
+          "type": "code-lam-gi",
+          "q": "Chuyện gì xảy ra nếu mở dự án có đoạn code này trên trình duyệt Web (bấm phím w trong Expo)?",
+          "code": "export const auth = initializeAuth(app, {\n  persistence: getReactNativePersistence(AsyncStorage),\n});",
+          "options": [
+            "Chạy bình thường vì trình duyệt cũng hỗ trợ AsyncStorage gốc",
+            "Tự chuyển sang lưu mật khẩu vào SecureStore của hệ điều hành",
+            "Firebase tự bỏ qua dòng persistence và vẫn chạy không lỗi",
+            "Báo lỗi vì bản web không có getReactNativePersistence"
+          ],
+          "answer": 3,
+          "explain_vi": "getReactNativePersistence chỉ có trong bundle React Native của @firebase/auth, nên chạy trên trình duyệt web sẽ ném lỗi getReactNativePersistence is not a function."
+        },
+        {
+          "id": "m17-l112-q08",
+          "item": "m17-l112-persistence-option",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tên trường cấu hình trong tham số thứ hai của initializeAuth để chỉ định nơi lưu phiên.",
+          "code": "export const auth = initializeAuth(app, {\n  ____: getReactNativePersistence(AsyncStorage),\n});",
+          "options": [
+            "persistence",
+            "storage",
+            "sessionStore",
+            "storageEngine"
+          ],
+          "answer": 0,
+          "explain_vi": "Tham số Dependencies của initializeAuth dùng khóa persistence để nhận đối tượng Persistence. Ba tên khóa còn lại không có trong cấu hình của initializeAuth."
+        },
+        {
+          "id": "m17-l112-q09",
+          "item": "m17-l112-persistence-option",
+          "type": "code-lam-gi",
+          "q": "Sau khi cấu hình như sau, khi gọi signOut(auth) có cần tự gọi AsyncStorage.removeItem không?",
+          "code": "export const auth = initializeAuth(app, {\n  persistence: getReactNativePersistence(AsyncStorage),\n});",
+          "options": [
+            "Phải tự gọi AsyncStorage.clear() sau mỗi lần đăng xuất tài khoản",
+            "Không cần, Firebase tự lưu và tự xóa phiên trong AsyncStorage",
+            "Chỉ cần tự xóa trên Android, còn iOS thì tự xóa phiên",
+            "Phải tự lưu thêm mật khẩu gốc để lần sau tự đăng nhập"
+          ],
+          "answer": 1,
+          "explain_vi": "Khi đã cấu hình persistence, Firebase Auth tự ghi phiên vào AsyncStorage lúc đăng nhập, tự đọc lại lúc mở app và tự xóa khi gọi signOut(auth)."
+        },
+        {
+          "id": "m17-l112-q10",
+          "item": "m17-l112-tsconfig-paths",
+          "type": "cong-dung-ra-ten",
+          "q": "TypeScript gạch đỏ getReactNativePersistence dù app vẫn chạy tốt. Thêm ánh xạ @firebase/auth vào file nào?",
+          "options": [
+            "metro.config.js",
+            "eas.json",
+            "tsconfig.json",
+            "package.json"
+          ],
+          "answer": 2,
+          "explain_vi": "compilerOptions.paths nằm trong tsconfig.json để trỏ TypeScript đọc file kiểu bản React Native (index.rn.d.ts). metro.config.js và package.json không cấu hình đường dẫn kiểu TypeScript."
+        },
+        {
+          "id": "m17-l112-q11",
+          "item": "m17-l112-tsconfig-paths",
+          "type": "code-lam-gi",
+          "q": "Thêm dòng paths này vào tsconfig.json để giải quyết vấn đề gì?",
+          "code": "\"paths\": {\n  \"@firebase/auth\": [\n    \"./node_modules/@firebase/auth/dist/rn/index.rn.d.ts\"\n  ]\n}",
+          "options": [
+            "Ép Metro đóng gói bản web của Firebase thay cho bản React Native",
+            "Tắt hoàn toàn kiểm tra kiểu strict của TypeScript",
+            "Tự động cài thêm gói @firebase/auth mỗi khi chạy lệnh build",
+            "Giúp TypeScript đọc file kiểu RN có getReactNativePersistence"
+          ],
+          "answer": 3,
+          "explain_vi": "Mặc định TypeScript đọc file kiểu bản web vốn không có getReactNativePersistence. Ánh xạ paths giúp TypeScript đọc file index.rn.d.ts của bản React Native."
+        }
+      ]
+    },
+    {
+      "lesson": 113,
+      "title": "Tích hợp Login Google trên Android",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Thay vì tự viết backend xác minh ID token như ở Module 13, bạn có thể kết hợp thư viện Google Sign-In native với Firebase Auth để đăng nhập bằng tài khoản Google ngay trong app Android. Bài này trình bày toàn bộ luồng từ cấu hình Firebase Console (Google provider, Web client ID, SHA-1), tạo development build, lấy idToken bằng @react-native-google-signin/google-signin v16, đổi sang tài khoản Firebase bằng GoogleAuthProvider.credential và signInWithCredential, cho đến đăng xuất đầy đủ.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Đoạn code cốt lõi lấy `idToken` từ Google native rồi đổi sang phiên Firebase Auth trên Android:\n\n```ts\nimport { GoogleSignin, isSuccessResponse } from '@react-native-google-signin/google-signin';\nimport { GoogleAuthProvider, signInWithCredential, signOut } from 'firebase/auth';\nimport { auth } from '@/lib/firebase';\n\n// 1. Cấu hình một lần với Web client ID lấy từ Firebase Console\nGoogleSignin.configure({\n  webClientId: '12345-abc.apps.googleusercontent.com', // bắt buộc để nhận idToken\n});\n\n// 2. Đăng nhập Google -> lấy idToken -> đổi sang tài khoản Firebase\nexport async function signInWithGoogle() {\n  await GoogleSignin.hasPlayServices(); // kiểm tra Google Play Services trên Android\n  const response = await GoogleSignin.signIn(); // mở hộp thoại chọn tài khoản Google\n  if (!isSuccessResponse(response)) return; // thoát sớm nếu người dùng bấm hủy\n  const { idToken } = response.data;\n  const credential = GoogleAuthProvider.credential(idToken); // đóng gói idToken\n  await signInWithCredential(auth, credential); // đăng nhập vào Firebase Auth\n}\n\n// 3. Đăng xuất cả Google lẫn Firebase để lần sau được chọn lại tài khoản\nexport async function logout() {\n  const isGoogle = auth.currentUser?.providerData.some((p) => p.providerId === 'google.com');\n  if (isGoogle) await GoogleSignin.signOut(); // xóa tài khoản Google đã nhớ\n  await signOut(auth); // kết thúc phiên Firebase Auth\n}\n```\n\n- Thư viện Google Sign-In có mã native nên **không chạy được trong Expo Go**, cần tạo **development build** (`expo-dev-client`).\n- Trên Firebase Console cần bật **Google** (copy đúng **Web client ID** của project đó) và thêm Android app kèm `package` + **SHA-1** (thiếu sẽ gặp lỗi `DEVELOPER_ERROR`).\n- Phải gọi thêm `GoogleSignin.signOut()` khi đăng xuất tài khoản Google, nếu không lần sau bấm đăng nhập sẽ tự vào tài khoản cũ."
+          },
+          {
+            "id": "s1",
+            "title": "Luồng đăng nhập Google với Firebase và yêu cầu development build",
+            "md": "Khi kết hợp `@react-native-google-signin/google-signin` với Firebase Authentication, ứng dụng đi qua hai chặng rõ ràng:\n\n1. **Lấy `idToken` từ Google**: app mở hộp thoại native chọn tài khoản Google, nhận về chuỗi JWT `idToken` chứng minh danh tính người dùng.\n2. **Đổi `idToken` lấy phiên Firebase**: app tạo credential bằng `GoogleAuthProvider.credential(idToken)` rồi gọi `signInWithCredential(auth, credential)`. Firebase Auth tự xác minh chữ ký của Google, tạo mới hoặc đăng nhập vào tài khoản Firebase có `providerId` là `'google.com'`, và kích hoạt `onAuthStateChanged` để chuyển vào Trang chủ.\n\nKhác với Bài 75 (OAuth với backend tự viết), ở đây bạn không cần tự dựng server Express để xác minh JWT hay tự phát hành access/refresh token.\n\n**Yêu cầu development build**: gói `@react-native-google-signin/google-signin` chứa mã native Android/iOS mà Expo Go không tích hợp sẵn. Bạn phải cài thêm `expo-dev-client` và tạo một **development build** (ví dụ chạy `npx eas-cli build --profile development --platform android` hoặc `npx expo run:android`), cài file APK đó lên điện thoại rồi chạy Metro bằng `npx expo start --dev-client`."
+          },
+          {
+            "id": "s2",
+            "title": "Cấu hình Firebase Console, Web client ID, SHA-1 và plugin",
+            "md": "Để Google Sign-In hoạt động với Firebase trên Android, cần đủ ba cấu hình phía nền tảng:\n\n- **Bật Google provider và lấy Web client ID**: vào Firebase Console → **Authentication → Sign-in method → Google**, bật lên và lưu lại. Mở mục **Web SDK configuration** để copy **Web client ID** của chính project Firebase này. Không lấy nhầm `webClientId` từ một Google Cloud project khác, vì Firebase chỉ chấp nhận `idToken` cấp cho client ID thuộc project của nó (nếu lệch sẽ báo lỗi `auth/invalid-credential`).\n- **Đăng ký Android app và thêm mã SHA-1**: trong Project settings, thêm ứng dụng Android với đúng `android.package` trong `app.json` và dán dấu vân tay chứng chỉ **SHA-1** của keystore dùng để ký APK (lấy từ `npx eas-cli credentials` cho bản EAS, hoặc `./gradlew signingReport` cho bản debug cục bộ). Thiếu/sai SHA-1 hoặc sai `package` là nguyên nhân kinh điển của lỗi `DEVELOPER_ERROR`. Thêm SHA-1 xong **không cần build lại APK** vì Google kiểm tra ở phía máy chủ.\n- **Khai báo config plugin trong `app.json`**: cài gói bằng `npx expo install @react-native-google-signin/google-signin expo-dev-client`. Theo tài liệu của plugin v16, nếu dùng file cấu hình Firebase native thì khai báo `android.googleServicesFile: \"./google-services.json\"` và thêm `\"@react-native-google-signin/google-signin\"` vào `plugins`; nếu không dùng file native thì truyền option `{ \"iosUrlScheme\": \"com.googleusercontent.apps....\" }` (chuỗi phải bắt đầu bằng `com.googleusercontent.apps.`). Mỗi lần thêm plugin native hoặc đổi `plugins` cần build lại development build."
+          },
+          {
+            "id": "s3",
+            "title": "Cấu hình GoogleSignin và lấy idToken (v16)",
+            "md": "Ở đầu ứng dụng (hoặc module khởi tạo dùng chung), gọi `GoogleSignin.configure` một lần với `webClientId` lấy từ Firebase Console. Dù app chạy trên Android, `webClientId` vẫn bắt buộc để nhận được `idToken`.\n\n```ts\nimport {\n  GoogleSignin,\n  isSuccessResponse,\n} from '@react-native-google-signin/google-signin';\n\nGoogleSignin.configure({\n  webClientId: '12345-abc.apps.googleusercontent.com',\n});\n\nawait GoogleSignin.hasPlayServices();\nconst response = await GoogleSignin.signIn();\nif (!isSuccessResponse(response)) {\n  return;\n}\nconst { idToken } = response.data;\n```\n\n- `GoogleSignin.hasPlayServices()`: kiểm tra thiết bị Android có sẵn Google Play Services hợp lệ trước khi gọi đăng nhập.\n- `GoogleSignin.signIn()`: mở hộp thoại chọn tài khoản Google native và trả về `Promise<SignInResponse>`.\n- `isSuccessResponse(response)`: hàm type guard của v16 kiểm tra `response.type === 'success'`. Khi người dùng bấm hủy, `response.type` là `'cancelled'` (có thể kiểm thêm bằng `isCancelledResponse(response)`), giúp TypeScript thu hẹp kiểu để đọc `response.data.idToken` an toàn."
+          },
+          {
+            "id": "s4",
+            "title": "Đổi idToken sang tài khoản Firebase với GoogleAuthProvider.credential và signInWithCredential",
+            "md": "Sau khi có `idToken` từ `response.data`, bạn gói nó thành một `OAuthCredential` của Firebase bằng phương thức tĩnh `GoogleAuthProvider.credential(idToken)` rồi truyền vào `signInWithCredential(auth, credential)` từ `'firebase/auth'`:\n\n```ts\nimport {\n  GoogleAuthProvider,\n  signInWithCredential,\n} from 'firebase/auth';\nimport { auth } from '@/lib/firebase';\n\nif (!idToken) {\n  throw new Error('Thiếu idToken, hãy kiểm tra webClientId');\n}\nconst credential = GoogleAuthProvider.credential(idToken);\nconst userCredential = await signInWithCredential(auth, credential);\nconsole.log('Firebase UID:', userCredential.user.uid);\n```\n\n- `GoogleAuthProvider.credential(idToken)` tạo chứng chỉ đăng nhập Google hợp lệ từ `idToken`.\n- `signInWithCredential(auth, credential)` gửi chứng chỉ đó lên Firebase Auth để xác minh và đăng nhập, trả về `Promise<UserCredential>`.\n- Lần đầu đăng nhập bằng tài khoản Google đó, Firebase tự tạo user mới với `providerId: 'google.com'`; các lần đăng nhập sau bằng cùng tài khoản Google sẽ vào đúng `uid` cũ, không tạo tài khoản trùng. Khi hoàn tất, `onAuthStateChanged` tự chạy và đưa người dùng vào Trang chủ."
+          },
+          {
+            "id": "s5",
+            "title": "Đăng xuất đầy đủ với GoogleSignin.signOut và signOut",
+            "md": "Khi người dùng đã đăng nhập bằng Google, việc chỉ gọi `signOut(auth)` mới kết thúc phiên trên Firebase Auth, còn SDK `@react-native-google-signin/google-signin` vẫn lưu nhớ tài khoản Google gần nhất trên máy. Hậu quả là lần sau bấm \"Đăng nhập bằng Google\", app tự đăng nhập thẳng bằng tài khoản cũ mà không hiện hộp thoại cho chọn tài khoản khác.\n\nĐể lần sau người dùng chọn lại được tài khoản Google, hãy kiểm tra nhà cung cấp trong `providerData` và gọi thêm `GoogleSignin.signOut()` trước khi đăng xuất Firebase:\n\n```ts\nimport { GoogleSignin } from '@react-native-google-signin/google-signin';\nimport { signOut } from 'firebase/auth';\nimport { auth } from '@/lib/firebase';\n\nconst isGoogleUser = auth.currentUser?.providerData.some(\n  (provider) => provider.providerId === 'google.com',\n);\nif (isGoogleUser) {\n  await GoogleSignin.signOut();\n}\nawait signOut(auth);\n```"
+          }
+        ],
+        "recap_vi": [
+          "Thư viện @react-native-google-signin/google-signin có mã native nên phải chạy bằng development build, không chạy trong Expo Go.",
+          "Gọi GoogleSignin.configure({ webClientId }) một lần với Web client ID lấy từ Firebase Console để nhận được idToken.",
+          "Trước khi mở hộp thoại GoogleSignin.signIn() trên Android, gọi GoogleSignin.hasPlayServices() để kiểm tra Play Services.",
+          "Kiểm tra kết quả bằng isSuccessResponse(response) rồi lấy response.data.idToken.",
+          "Đổi idToken sang tài khoản Firebase bằng GoogleAuthProvider.credential(idToken) và signInWithCredential(auth, credential).",
+          "Khi đăng xuất tài khoản Google, gọi cả GoogleSignin.signOut() và signOut(auth) để lần sau chọn lại được tài khoản."
+        ],
+        "sources": [
+          "https://firebase.google.com/docs/auth/web/google-signin",
+          "https://react-native-google-signin.github.io/docs/setting-up/expo",
+          "https://react-native-google-signin.github.io/docs/original",
+          "E:\\ReactNative\\Oauth\\src\\app\\index.tsx",
+          "E:\\ReactNative\\CHUAN-BI-MODULE-17-FIREBASE.md"
+        ]
+      },
+      "items": [
+        {
+          "id": "m17-l113-google-configure",
+          "section": "cot-loi",
+          "name": "GoogleSignin.configure",
+          "kind": "function",
+          "pkg": "@react-native-google-signin/google-signin",
+          "purpose_vi": "Cấu hình Google Sign-In lúc mở app, truyền webClientId để nhận idToken.",
+          "source": "docs:https://react-native-google-signin.github.io/docs/original"
+        },
+        {
+          "id": "m17-l113-has-play-services",
+          "section": "cot-loi",
+          "name": "GoogleSignin.hasPlayServices",
+          "kind": "function",
+          "pkg": "@react-native-google-signin/google-signin",
+          "purpose_vi": "Kiểm tra thiết bị Android có sẵn Google Play Services trước khi đăng nhập.",
+          "source": "docs:https://react-native-google-signin.github.io/docs/original"
+        },
+        {
+          "id": "m17-l113-google-sign-in",
+          "section": "cot-loi",
+          "name": "GoogleSignin.signIn",
+          "kind": "function",
+          "pkg": "@react-native-google-signin/google-signin",
+          "purpose_vi": "Mở hộp thoại chọn tài khoản Google native và trả về kết quả đăng nhập.",
+          "source": "docs:https://react-native-google-signin.github.io/docs/original"
+        },
+        {
+          "id": "m17-l113-is-success-response",
+          "section": "cot-loi",
+          "name": "isSuccessResponse",
+          "kind": "function",
+          "pkg": "@react-native-google-signin/google-signin",
+          "purpose_vi": "Kiểm tra kết quả GoogleSignin.signIn() thành công trước khi đọc response.data.",
+          "source": "code:Oauth/node_modules/@react-native-google-signin/google-signin/lib/typescript/src/functions.d.ts"
+        },
+        {
+          "id": "m17-l113-google-credential",
+          "section": "cot-loi",
+          "name": "GoogleAuthProvider.credential",
+          "kind": "function",
+          "pkg": "firebase",
+          "purpose_vi": "Đóng gói chuỗi idToken của Google thành đối tượng credential cho Firebase Auth.",
+          "source": "docs:https://firebase.google.com/docs/reference/js/auth.googleauthprovider#googleauthprovidercredential"
+        },
+        {
+          "id": "m17-l113-sign-in-with-credential",
+          "section": "cot-loi",
+          "name": "signInWithCredential",
+          "kind": "function",
+          "pkg": "firebase",
+          "purpose_vi": "Gửi credential lên Firebase Auth để đăng nhập hoặc tự tạo tài khoản mới.",
+          "source": "docs:https://firebase.google.com/docs/reference/js/auth#signinwithcredential"
+        },
+        {
+          "id": "m17-l113-google-sign-out",
+          "section": "cot-loi",
+          "name": "GoogleSignin.signOut",
+          "kind": "function",
+          "pkg": "@react-native-google-signin/google-signin",
+          "purpose_vi": "Xóa tài khoản Google đã nhớ để lần đăng nhập sau hiện lại bảng chọn.",
+          "source": "docs:https://react-native-google-signin.github.io/docs/original"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m17-l113-q01",
+          "item": "m17-l113-google-configure",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tên phương thức để truyền webClientId cấu hình thư viện Google Sign-In.",
+          "code": "GoogleSignin.____({\n  webClientId: '12345-abc.apps.googleusercontent.com',\n});",
+          "options": [
+            "configure",
+            "signOut",
+            "hasPlayServices",
+            "signInSilently"
+          ],
+          "answer": 0,
+          "explain_vi": "GoogleSignin.configure({ webClientId }) khởi tạo cấu hình một lần cho thư viện. signOut để đăng xuất, hasPlayServices kiểm tra Play Services, signInSilently đăng nhập ngầm."
+        },
+        {
+          "id": "m17-l113-q02",
+          "item": "m17-l113-google-configure",
+          "type": "code-lam-gi",
+          "q": "Trên Android, nếu bỏ qua webClientId trong lệnh này thì xảy ra chuyện gì?",
+          "code": "GoogleSignin.configure({\n  webClientId: '12345-abc.apps.googleusercontent.com',\n});",
+          "options": [
+            "App không mở được hộp thoại chọn tài khoản Google trên Android",
+            "Google Sign-In không trả về idToken cho Firebase xác minh",
+            "Thư viện sẽ mở trình duyệt Chrome thay cho hộp thoại",
+            "Expo Go sẽ chạy được Google Sign-In không cần build"
+          ],
+          "answer": 1,
+          "explain_vi": "webClientId bắt buộc để Google cấp idToken dùng tạo credential cho Firebase. Nếu thiếu webClientId, response.data.idToken sẽ là null."
+        },
+        {
+          "id": "m17-l113-q03",
+          "item": "m17-l113-has-play-services",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tên phương thức kiểm tra Google Play Services trên Android trước khi đăng nhập.",
+          "code": "await GoogleSignin.____();\nconst response = await GoogleSignin.signIn();",
+          "options": [
+            "configure",
+            "getCurrentUser",
+            "hasPlayServices",
+            "hasPreviousSignIn"
+          ],
+          "answer": 2,
+          "explain_vi": "GoogleSignin.hasPlayServices() kiểm tra máy Android có sẵn Google Play Services hợp lệ. hasPreviousSignIn và getCurrentUser kiểm tra phiên đăng nhập trước đó."
+        },
+        {
+          "id": "m17-l113-q04",
+          "item": "m17-l113-has-play-services",
+          "type": "code-lam-gi",
+          "q": "Dòng đầu tiên trong hàm signInWithGoogle() này dùng để làm gì?",
+          "code": "await GoogleSignin.hasPlayServices();\nconst response = await GoogleSignin.signIn();",
+          "options": [
+            "Kiểm tra thiết bị đã bật kết nối Wi-Fi và 4G chưa",
+            "Kiểm tra tài khoản Google đã từng đăng nhập Firebase trước đó",
+            "Tự động cài đặt lại thư viện Firebase JS SDK trên máy",
+            "Kiểm tra máy Android có Google Play Services hợp lệ"
+          ],
+          "answer": 3,
+          "explain_vi": "Google Sign-In trên Android phụ thuộc Google Play Services nên cần gọi hasPlayServices() kiểm tra trước khi gọi signIn()."
+        },
+        {
+          "id": "m17-l113-q05",
+          "item": "m17-l113-google-sign-in",
+          "type": "cong-dung-ra-ten",
+          "q": "Gọi hàm nào để mở hộp thoại native chọn tài khoản Google và nhận kết quả chứa idToken?",
+          "options": [
+            "GoogleSignin.signIn()",
+            "GoogleSignin.configure()",
+            "GoogleSignin.hasPlayServices()",
+            "GoogleSignin.signInSilently()"
+          ],
+          "answer": 0,
+          "explain_vi": "GoogleSignin.signIn() mở hộp thoại chọn tài khoản Google cho người dùng. signInSilently() tự đăng nhập ngầm không hiện hộp thoại, còn configure() chỉ truyền cấu hình."
+        },
+        {
+          "id": "m17-l113-q06",
+          "item": "m17-l113-google-sign-in",
+          "type": "code-lam-gi",
+          "q": "Sau khi chạy đoạn code này, người dùng đã đăng nhập vào Firebase Auth chưa?",
+          "code": "const response = await GoogleSignin.signIn();\nif (isSuccessResponse(response)) {\n  const { idToken } = response.data;\n}",
+          "options": [
+            "Rồi, vì GoogleSignin.signIn() tự tạo tài khoản trên Firebase",
+            "Chưa, mới lấy được idToken và cần đổi sang Firebase",
+            "Rồi, và onAuthStateChanged sẽ tự động chuyển sang Trang chủ",
+            "Chưa, còn phải gửi thêm mật khẩu Gmail lên Firebase Auth"
+          ],
+          "answer": 1,
+          "explain_vi": "GoogleSignin.signIn() mới hoàn tất bước lấy idToken từ Google. Phải gọi tiếp GoogleAuthProvider.credential(idToken) và signInWithCredential(auth, credential) mới vào phiên Firebase."
+        },
+        {
+          "id": "m17-l113-q07",
+          "item": "m17-l113-is-success-response",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm kiểm tra kết quả GoogleSignin.signIn() thành công trước khi đọc response.data.",
+          "code": "const response = await GoogleSignin.signIn();\nif (!____(response)) return;\nconst { idToken } = response.data;",
+          "options": [
+            "isErrorWithCode",
+            "isCancelledResponse",
+            "isSuccessResponse",
+            "isNoSavedCredentialFoundResponse"
+          ],
+          "answer": 2,
+          "explain_vi": "if (!isSuccessResponse(response)) return thoát sớm khi người dùng bấm hủy và thu hẹp kiểu TypeScript để đọc response.data an toàn. isCancelledResponse kiểm tra ngược lại (đã hủy)."
+        },
+        {
+          "id": "m17-l113-q08",
+          "item": "m17-l113-is-success-response",
+          "type": "code-lam-gi",
+          "q": "Khi người dùng mở hộp thoại chọn tài khoản Google rồi bấm hủy, dòng if này làm gì?",
+          "code": "const response = await GoogleSignin.signIn();\nif (!isSuccessResponse(response)) return;\nconst { idToken } = response.data;",
+          "options": [
+            "Ném ra lỗi DEVELOPER_ERROR yêu cầu thêm lại mã SHA-1",
+            "Gọi lại GoogleSignin.signIn() cho tới khi chọn xong tài khoản",
+            "Tự động đăng xuất tài khoản Firebase đang mở",
+            "Thoát sớm khỏi hàm để không đọc response.data"
+          ],
+          "answer": 3,
+          "explain_vi": "Khi người dùng hủy, response.type là 'cancelled' nên isSuccessResponse trả false và hàm return sớm, tránh truy cập response.data không tồn tại."
+        },
+        {
+          "id": "m17-l113-q09",
+          "item": "m17-l113-google-credential",
+          "type": "code-dien-cho-trong",
+          "q": "Điền phương thức tĩnh của GoogleAuthProvider để gói idToken thành credential cho Firebase.",
+          "code": "const credential = GoogleAuthProvider.____(idToken);\nawait signInWithCredential(auth, credential);",
+          "options": [
+            "credential",
+            "credentialFromResult",
+            "credentialFromError",
+            "setCustomParameters"
+          ],
+          "answer": 0,
+          "explain_vi": "GoogleAuthProvider.credential(idToken) tạo OAuthCredential từ chuỗi idToken. credentialFromResult lấy credential từ UserCredential (luồng popup/redirect web), không nhận trực tiếp chuỗi idToken."
+        },
+        {
+          "id": "m17-l113-q10",
+          "item": "m17-l113-google-credential",
+          "type": "cong-dung-ra-ten",
+          "q": "Đã có chuỗi idToken từ Google Sign-In, viết lệnh nào để tạo đối tượng credential truyền cho Firebase Auth?",
+          "options": [
+            "EmailAuthProvider.credential(idToken)",
+            "GoogleAuthProvider.credential(idToken)",
+            "GoogleAuthProvider.credentialFromResult(idToken)",
+            "new GoogleAuthProvider(idToken)"
+          ],
+          "answer": 1,
+          "explain_vi": "GoogleAuthProvider.credential(idToken) đóng gói idToken thành AuthCredential hợp lệ. EmailAuthProvider dành cho email/mật khẩu, còn credentialFromResult nhận UserCredential."
+        },
+        {
+          "id": "m17-l113-q11",
+          "item": "m17-l113-sign-in-with-credential",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm của 'firebase/auth' để đăng nhập bằng credential vừa tạo từ idToken Google.",
+          "code": "const credential = GoogleAuthProvider.credential(idToken);\nawait ____(auth, credential);",
+          "options": [
+            "signInWithPopup",
+            "signInWithRedirect",
+            "signInWithCredential",
+            "signInWithEmailAndPassword"
+          ],
+          "answer": 2,
+          "explain_vi": "signInWithCredential(auth, credential) gửi credential từ provider ngoài lên Firebase xác minh và đăng nhập. signInWithPopup và signInWithRedirect dành cho trình duyệt web."
+        },
+        {
+          "id": "m17-l113-q12",
+          "item": "m17-l113-sign-in-with-credential",
+          "type": "code-lam-gi",
+          "q": "Hai dòng code này làm gì khi người dùng đăng nhập Google lần hai bằng cùng một tài khoản Gmail?",
+          "code": "const credential = GoogleAuthProvider.credential(idToken);\nawait signInWithCredential(auth, credential);",
+          "options": [
+            "Tạo thêm một tài khoản Firebase mới có uid khác với lần đầu",
+            "Báo lỗi auth/email-already-in-use và từ chối đăng nhập",
+            "Chỉ lấy email về biến cục bộ, không gọi onAuthStateChanged",
+            "Đăng nhập lại đúng uid cũ và kích hoạt onAuthStateChanged"
+          ],
+          "answer": 3,
+          "explain_vi": "Firebase nhận diện cùng tài khoản Google nên đăng nhập lại đúng uid cũ (không tạo trùng), đồng thời kích hoạt onAuthStateChanged để chuyển vào Trang chủ."
+        },
+        {
+          "id": "m17-l113-q13",
+          "item": "m17-l113-google-sign-out",
+          "type": "code-lam-gi",
+          "q": "Trong hàm logout này, vì sao cần gọi thêm GoogleSignin.signOut() trước signOut(auth)?",
+          "code": "const isGoogle = auth.currentUser?.providerData.some(\n  (p) => p.providerId === 'google.com',\n);\nif (isGoogle) await GoogleSignin.signOut();\nawait signOut(auth);",
+          "options": [
+            "Để lần đăng nhập Google sau hiện lại bảng chọn tài khoản",
+            "Vì nếu không gọi, signOut(auth) sẽ không kết thúc được phiên Firebase",
+            "Để xóa hẳn tài khoản Google khỏi máy điện thoại Android",
+            "Để thu hồi mã SHA-1 đã đăng ký trên Firebase"
+          ],
+          "answer": 0,
+          "explain_vi": "signOut(auth) chỉ xóa phiên phía Firebase. Gọi thêm GoogleSignin.signOut() để SDK Google quên tài khoản cũ, giúp lần sau bấm đăng nhập được chọn tài khoản khác."
+        },
+        {
+          "id": "m17-l113-q14",
+          "item": "m17-l113-google-sign-out",
+          "type": "code-dien-cho-trong",
+          "q": "Điền lệnh xóa tài khoản Google đã nhớ trong SDK khi người dùng đăng xuất.",
+          "code": "if (isGoogle) {\n  await ____;\n}\nawait signOut(auth);",
+          "options": [
+            "GoogleSignin.revokeAccess()",
+            "GoogleSignin.signOut()",
+            "GoogleSignin.hasPlayServices()",
+            "GoogleSignin.signIn()"
+          ],
+          "answer": 1,
+          "explain_vi": "GoogleSignin.signOut() xóa tài khoản đã nhớ trong SDK để lần sau chọn lại. revokeAccess() thu hồi cả quyền đã cấp của ứng dụng (nặng hơn mức cần thiết khi chỉ đăng xuất)."
+        }
+      ]
+    },
+    {
+      "lesson": 114,
+      "title": "Tích hợp Login Google trên IOS",
+      "watchOnly": true,
+      "theory": {
+        "intro_vi": "Đăng nhập Google kết hợp Firebase Auth trên iOS dùng chung toàn bộ logic JavaScript/TypeScript với Android (Bài 113), chỉ khác ở phần cấu hình định danh ứng dụng, tệp GoogleService-Info.plist, URL scheme đảo ngược (REVERSED_CLIENT_ID / iosUrlScheme) và môi trường build iOS. Bài này là bài chỉ xem dành cho người học dùng Windows không có máy Mac, tập trung nắm chắc các khái niệm cấu hình và sự khác biệt giữa iOS với Android.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Code xử lý đăng nhập Google trên iOS giống hệt Android, chỉ cần thêm cấu hình `ios.bundleIdentifier`, `GoogleService-Info.plist` và `iosClientId`:\n\n```ts\n// 1. Trong app.json: khai báo ios.bundleIdentifier và trỏ tới GoogleService-Info.plist\n// {\n//   \"expo\": {\n//     \"ios\": {\n//       \"bundleIdentifier\": \"com.tenban.firebaseauth\",      // định danh app iOS (thay cho package + SHA-1)\n//       \"googleServicesFile\": \"./GoogleService-Info.plist\"  // chứa CLIENT_ID và REVERSED_CLIENT_ID\n//     },\n//     \"plugins\": [\"@react-native-google-signin/google-signin\"] // tự đọc REVERSED_CLIENT_ID làm URL scheme\n//   }\n// }\n\n// 2. Trong GoogleSignin.configure: giữ webClientId và có thể truyền thêm iosClientId\nGoogleSignin.configure({\n  webClientId: '12345-web.apps.googleusercontent.com', // lấy idToken cho Firebase Auth\n  iosClientId: '12345-ios.apps.googleusercontent.com', // OAuth Client ID kiểu iOS (CLIENT_ID trong plist)\n});\n```\n\n- Toàn bộ luồng gọi `GoogleSignin.signIn()`, `GoogleAuthProvider.credential(idToken)` và `signInWithCredential` giữ nguyên như Android; chỉ khác phần cấu hình iOS (không cần SHA-1, cần URL scheme `REVERSED_CLIENT_ID` bắt đầu bằng `com.googleusercontent.apps.`).\n- Nếu không dùng `GoogleService-Info.plist`, truyền tùy chọn `{ \"iosUrlScheme\": \"com.googleusercontent.apps.<id>\" }` cho plugin và truyền `iosClientId` trong `GoogleSignin.configure`.\n- Build cục bộ `npx expo run:ios` cần máy macOS có Xcode; từ Windows có thể dùng EAS Build nhưng cài lên iPhone thật cần tài khoản Apple Developer."
+          },
+          {
+            "id": "s1",
+            "title": "Điểm giống và khác giữa đăng nhập Google trên iOS và Android",
+            "md": "Khi ứng dụng đã hoàn thiện luồng đăng nhập Google với Firebase trên Android ở Bài 113, phần code JavaScript/TypeScript xử lý đăng nhập gần như **không đổi** khi mở rộng sang iOS: vẫn gọi `GoogleSignin.signIn()`, kiểm tra `isSuccessResponse`, lấy `idToken`, tạo `GoogleAuthProvider.credential(idToken)`, gọi `signInWithCredential(auth, credential)` và đăng xuất bằng cả `GoogleSignin.signOut()` lẫn `signOut(auth)`.\n\nĐiểm khác biệt tập trung vào cấu hình nền tảng:\n- **Định danh ứng dụng**: Android đăng ký bằng `android.package` và dấu vân tay chứng chỉ **SHA-1**; còn iOS đăng ký bằng `ios.bundleIdentifier` và **không cần SHA-1**.\n- **Cơ chế quay lại app**: Android làm việc qua Google Play Services nên không cần custom URL scheme; còn iOS yêu cầu đăng ký một **URL scheme đảo ngược** (`REVERSED_CLIENT_ID`) trong `Info.plist` để hệ điều hành trả kết quả đăng nhập về đúng ứng dụng.\n- **Google Play Services**: lời gọi `GoogleSignin.hasPlayServices()` là kiểm tra dành cho Android; trên iOS lời gọi này trả về thành công ngay mà không yêu cầu Play Services."
+          },
+          {
+            "id": "s2",
+            "title": "Đăng ký app iOS với ios.bundleIdentifier và tệp GoogleService-Info.plist",
+            "md": "Trên dự án Expo, trước hết cần khai báo định danh duy nhất cho bản iOS tại trường `ios.bundleIdentifier` trong `app.json` (ví dụ `\"com.phuochocbai.firebaseauth\"`).\n\nTiếp theo, trên Firebase Console (Project settings → Add app → chọn biểu tượng **iOS**):\n1. Nhập đúng chuỗi `ios.bundleIdentifier` đã đặt trong `app.json` để đăng ký ứng dụng iOS vào cùng project Firebase.\n2. Tải tệp cấu hình `GoogleService-Info.plist` về thư mục gốc của dự án.\n\nBên trong tệp XML `GoogleService-Info.plist` có các khóa quan trọng cho Google Sign-In trên iOS:\n- `CLIENT_ID`: OAuth Client ID kiểu iOS của ứng dụng.\n- `REVERSED_CLIENT_ID`: chính chuỗi `CLIENT_ID` viết đảo ngược, bắt đầu bằng `com.googleusercontent.apps.`.\n- `BUNDLE_ID`: khớp với `ios.bundleIdentifier` của app.\n\nPhân biệt hai tệp cấu hình Firebase native: `GoogleService-Info.plist` dành riêng cho **iOS**, còn `google-services.json` dành riêng cho **Android**; không dùng thay thế lẫn nhau."
+          },
+          {
+            "id": "s3",
+            "title": "REVERSED_CLIENT_ID, iosUrlScheme và hai cách khai báo plugin trong app.json",
+            "md": "Sau khi người dùng xác thực tài khoản Google trên iOS, hệ điều hành cần một custom URL scheme khớp với `REVERSED_CLIENT_ID` trong tệp `Info.plist` để chuyển hướng quay lại đúng ứng dụng (cùng cơ chế scheme như phần Deep Link ở Module 8).\n\nVới config plugin `@react-native-google-signin/google-signin` (v16) trong `app.json`, có hai cách cấu hình iOS chuẩn theo mã nguồn plugin:\n\n1. **Dùng tệp `GoogleService-Info.plist` của Firebase (khuyên dùng khi tích hợp Firebase)**: trỏ `ios.googleServicesFile` tới `./GoogleService-Info.plist` và khai báo tên plugin dạng chuỗi **không truyền options**. Khi prebuild, plugin tự đọc `REVERSED_CLIENT_ID` từ tệp plist và ghi vào `Info.plist`.\n\n```json\n{\n  \"expo\": {\n    \"ios\": {\n      \"bundleIdentifier\": \"com.phuochocbai.firebaseauth\",\n      \"googleServicesFile\": \"./GoogleService-Info.plist\"\n    },\n    \"plugins\": [\"@react-native-google-signin/google-signin\"]\n  }\n}\n```\n\n2. **Cấu hình thủ công không dùng `googleServicesFile`**: truyền object `{ \"iosUrlScheme\": \"com.googleusercontent.apps.<id>\" }` cho plugin. Giá trị `iosUrlScheme` là đúng chuỗi `REVERSED_CLIENT_ID` và **bắt buộc phải bắt đầu bằng `com.googleusercontent.apps.`**, nếu không bước prebuild sẽ báo lỗi ngay."
+          },
+          {
+            "id": "s4",
+            "title": "Tham số iosClientId trong GoogleSignin.configure",
+            "md": "Trong lời gọi `GoogleSignin.configure`, ngoài `webClientId` đã dùng ở Android, thư viện hỗ trợ thêm tham số `iosClientId` (lấy từ giá trị `CLIENT_ID` kiểu iOS trong `GoogleService-Info.plist` hoặc Google Cloud Console):\n\n```ts\nGoogleSignin.configure({\n  webClientId: '12345-web.apps.googleusercontent.com',\n  iosClientId: '12345-ios.apps.googleusercontent.com',\n});\n```\n\nPhân biệt rõ vai trò của hai tham số:\n- `webClientId`: dùng chung cho cả Android và iOS để Google cấp `idToken` mà Firebase Auth chấp nhận xác minh qua `signInWithCredential`.\n- `iosClientId`: định danh OAuth client kiểu iOS cho Google Sign-In SDK trên iOS. Cần truyền tường minh `iosClientId` khi bạn cấu hình thủ công bằng `iosUrlScheme` (không nhúng `GoogleService-Info.plist`), hoặc khi muốn khai báo rõ ràng trong code; nếu dự án đã nhúng `GoogleService-Info.plist` qua `ios.googleServicesFile`, SDK iOS có thể tự đọc `CLIENT_ID` từ tệp đó."
+          },
+          {
+            "id": "s5",
+            "title": "Quy trình cấu hình và yêu cầu môi trường build iOS",
+            "md": "Quy trình đầy đủ để tích hợp đăng nhập Google với Firebase trên iOS gồm bốn bước nối tiếp:\n\n1. Khai báo `ios.bundleIdentifier` trong `app.json` và đăng ký ứng dụng iOS trên Firebase Console.\n2. Tải tệp `GoogleService-Info.plist` (chứa `CLIENT_ID` và `REVERSED_CLIENT_ID`).\n3. Cấu hình plugin `@react-native-google-signin/google-signin` trong `app.json` (qua `ios.googleServicesFile` hoặc `iosUrlScheme`) và truyền `iosClientId` trong `GoogleSignin.configure` nếu cấu hình thủ công.\n4. Tạo development build cho iOS và chạy thử cùng `npx expo start --dev-client`.\n\n**Yêu cầu môi trường build iOS**:\n- Giống Android, thư viện có mã native nên **không chạy được trong Expo Go**, bắt buộc tạo development build.\n- Build cục bộ bằng `npx expo run:ios` yêu cầu máy **macOS có cài Xcode**, không chạy được trên máy Windows.\n- Từ máy Windows vẫn có thể gửi build lên đám mây bằng **EAS Build**, nhưng để ký và cài bản build lên **iPhone thật** bắt buộc phải có **tài khoản Apple Developer** (trả phí hằng năm)."
+          }
+        ],
+        "recap_vi": [
+          "Code JS/TS gọi GoogleSignin.signIn(), GoogleAuthProvider.credential() và signInWithCredential() trên iOS giống hệt Android.",
+          "iOS dùng ios.bundleIdentifier và URL scheme đảo ngược thay cho android.package và SHA-1.",
+          "Đăng ký app iOS trên Firebase Console để tải GoogleService-Info.plist (chứa CLIENT_ID và REVERSED_CLIENT_ID).",
+          "REVERSED_CLIENT_ID (com.googleusercontent.apps.<id>) là URL scheme giúp iOS quay về app sau khi đăng nhập Google.",
+          "Trong GoogleSignin.configure, webClientId dùng để lấy idToken cho Firebase, còn iosClientId định danh OAuth client iOS."
+        ],
+        "sources": [
+          "https://react-native-google-signin.github.io/docs/setting-up/expo",
+          "https://react-native-google-signin.github.io/docs/setting-up/get-config-file",
+          "https://firebase.google.com/docs/auth/web/google-signin",
+          "E:\\ReactNative\\Oauth\\CHUAN-BI-BAI-75-77.md",
+          "E:\\ReactNative\\CHUAN-BI-MODULE-17-FIREBASE.md"
+        ]
+      },
+      "items": [
+        {
+          "id": "m17-l114-bundle-identifier",
+          "section": "cot-loi",
+          "name": "ios.bundleIdentifier",
+          "kind": "config",
+          "pkg": "",
+          "purpose_vi": "Định danh duy nhất của app iOS trong app.json để đăng ký trên Firebase Console.",
+          "source": "docs:https://react-native-google-signin.github.io/docs/setting-up/expo"
+        },
+        {
+          "id": "m17-l114-google-service-plist",
+          "section": "cot-loi",
+          "name": "GoogleService-Info.plist",
+          "kind": "config",
+          "pkg": "",
+          "purpose_vi": "Tệp cấu hình Firebase cho iOS tải từ Console, chứa CLIENT_ID và REVERSED_CLIENT_ID.",
+          "source": "docs:https://react-native-google-signin.github.io/docs/setting-up/get-config-file"
+        },
+        {
+          "id": "m17-l114-reversed-client-id",
+          "section": "cot-loi",
+          "name": "REVERSED_CLIENT_ID",
+          "kind": "config",
+          "pkg": "",
+          "purpose_vi": "Chuỗi URL scheme đảo ngược giúp iOS quay về app sau khi đăng nhập Google.",
+          "source": "docs:https://react-native-google-signin.github.io/docs/setting-up/expo"
+        },
+        {
+          "id": "m17-l114-ios-client-id",
+          "section": "cot-loi",
+          "name": "iosClientId",
+          "kind": "prop",
+          "pkg": "@react-native-google-signin/google-signin",
+          "purpose_vi": "Tham số của GoogleSignin.configure chỉ định OAuth Client ID dành riêng cho iOS.",
+          "source": "code:Oauth/node_modules/@react-native-google-signin/google-signin/lib/typescript/src/types.d.ts"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m17-l114-q01",
+          "item": "m17-l114-bundle-identifier",
+          "type": "cong-dung-ra-ten",
+          "q": "Trường nào trong app.json khai báo định danh ứng dụng iOS để đăng ký trên Firebase Console?",
+          "options": [
+            "android.package",
+            "ios.googleServicesFile",
+            "ios.bundleIdentifier",
+            "ios.usesAppleSignIn"
+          ],
+          "answer": 2,
+          "explain_vi": "ios.bundleIdentifier là định danh duy nhất của app iOS (tương đương android.package bên Android). ios.googleServicesFile dùng để trỏ tới tệp GoogleService-Info.plist."
+        },
+        {
+          "id": "m17-l114-q02",
+          "item": "m17-l114-bundle-identifier",
+          "type": "phan-biet",
+          "q": "Khi đăng ký app cho Google Sign-In trên Firebase Console, iOS khác Android ở điểm nào?",
+          "options": [
+            "iOS dùng bundleIdentifier và URL scheme, không cần SHA-1",
+            "iOS bắt buộc phải lấy dấu vân tay chứng chỉ SHA-1 giống như Android",
+            "iOS không cần đăng ký ứng dụng trên Firebase Console",
+            "iOS phải viết lại toàn bộ luồng gọi Firebase Auth"
+          ],
+          "answer": 0,
+          "explain_vi": "Android xác thực bằng package name và SHA-1, còn iOS dùng ios.bundleIdentifier và URL scheme đảo ngược. Logic JS gọi signInWithCredential giữ nguyên cho cả hai nền tảng."
+        },
+        {
+          "id": "m17-l114-q03",
+          "item": "m17-l114-google-service-plist",
+          "type": "phan-biet",
+          "q": "Phân biệt tệp GoogleService-Info.plist và google-services.json trong dự án Firebase.",
+          "options": [
+            "GoogleService-Info.plist cho cả Android lẫn iOS; file JSON chỉ dùng cho Web",
+            "GoogleService-Info.plist cho iOS; google-services.json cho Android",
+            "GoogleService-Info.plist cho Android; google-services.json cho iOS",
+            "Hai tệp giống hệt nhau, chỉ khác phần đuôi mở rộng do đặt tên"
+          ],
+          "answer": 1,
+          "explain_vi": "GoogleService-Info.plist là tệp cấu hình riêng của app iOS, còn google-services.json là tệp cấu hình riêng của app Android; hai tệp không thay thế cho nhau."
+        },
+        {
+          "id": "m17-l114-q04",
+          "item": "m17-l114-google-service-plist",
+          "type": "ten-ra-cong-dung",
+          "q": "Tệp GoogleService-Info.plist tải từ Firebase Console cung cấp thông tin gì cho Google Sign-In trên iOS?",
+          "options": [
+            "Khóa riêng service account của Firebase Admin SDK trên backend",
+            "Danh sách tài khoản Gmail được phép đăng nhập vào ứng dụng",
+            "Mã nguồn native đã biên dịch của thư viện Google Sign-In",
+            "Cấu hình iOS gồm CLIENT_ID, REVERSED_CLIENT_ID"
+          ],
+          "answer": 3,
+          "explain_vi": "GoogleService-Info.plist chứa thông tin cấu hình Firebase iOS như CLIENT_ID, REVERSED_CLIENT_ID và BUNDLE_ID để plugin tự gắn vào bản build iOS."
+        },
+        {
+          "id": "m17-l114-q05",
+          "item": "m17-l114-reversed-client-id",
+          "type": "ten-ra-cong-dung",
+          "q": "Giá trị REVERSED_CLIENT_ID trong GoogleService-Info.plist dùng để làm gì trên iOS?",
+          "options": [
+            "Làm dấu vân tay chứng chỉ thay cho SHA-1 khi đăng ký app iOS",
+            "Làm URL scheme giúp iOS quay về app sau đăng nhập",
+            "Làm khóa mã hóa mật khẩu Gmail trước khi gửi sang Firebase",
+            "Thay thế cho webClientId khi gọi signInWithCredential"
+          ],
+          "answer": 1,
+          "explain_vi": "Sau khi người dùng đăng nhập Google trên iOS, hệ điều hành dùng custom URL scheme khớp với REVERSED_CLIENT_ID trong Info.plist để đưa kết quả quay về đúng app."
+        },
+        {
+          "id": "m17-l114-q06",
+          "item": "m17-l114-reversed-client-id",
+          "type": "cong-dung-ra-ten",
+          "q": "Khóa nào trong GoogleService-Info.plist có dạng com.googleusercontent.apps.<id> dùng làm URL scheme quay về app?",
+          "options": [
+            "GCM_SENDER_ID",
+            "STORAGE_BUCKET",
+            "REVERSED_CLIENT_ID",
+            "ANDROID_PACKAGE_NAME"
+          ],
+          "answer": 2,
+          "explain_vi": "REVERSED_CLIENT_ID là chuỗi CLIENT_ID viết đảo ngược bắt đầu bằng com.googleusercontent.apps., dùng làm URL scheme (hoặc gán vào iosUrlScheme nếu cấu hình thủ công)."
+        },
+        {
+          "id": "m17-l114-q07",
+          "item": "m17-l114-ios-client-id",
+          "type": "phan-biet",
+          "q": "Trong GoogleSignin.configure trên iOS, phân biệt vai trò của webClientId và iosClientId.",
+          "options": [
+            "webClientId lấy idToken cho Firebase; iosClientId định danh app iOS",
+            "iosClientId lấy idToken cho Firebase; webClientId chỉ chạy trên trình duyệt",
+            "Hai tham số dùng chung một chuỗi giống hệt android.package",
+            "webClientId dùng lúc đăng xuất; iosClientId kiểm tra Play Services"
+          ],
+          "answer": 0,
+          "explain_vi": "webClientId dùng chung cho Android và iOS để nhận idToken gửi Firebase xác minh, còn iosClientId chỉ định OAuth Client ID kiểu iOS cho Google Sign-In SDK."
+        },
+        {
+          "id": "m17-l114-q08",
+          "item": "m17-l114-ios-client-id",
+          "type": "cong-dung-ra-ten",
+          "q": "Thuộc tính nào trong GoogleSignin.configure nhận OAuth Client ID kiểu iOS (từ CLIENT_ID trong plist)?",
+          "options": [
+            "iosUrlScheme",
+            "bundleIdentifier",
+            "reversedClientId",
+            "iosClientId"
+          ],
+          "answer": 3,
+          "explain_vi": "GoogleSignin.configure nhận iosClientId cho OAuth Client ID kiểu iOS. iosUrlScheme và bundleIdentifier là cấu hình trong app.json, không phải tham số của configure."
+        }
+      ]
+    }
+  ]
+}

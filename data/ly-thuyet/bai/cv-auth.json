@@ -1,0 +1,478 @@
+{
+ "id": "cv-auth",
+ "part": "cv-be",
+ "title": "Xác thực & Bảo mật: JWT, Cookie HttpOnly, SameSite, bcrypt, OTP, RBAC, XSS/CSRF",
+ "minutes": 35,
+ "hook": "Bài này có rất nhiều chữ tiếng Anh dễ làm rối (JWT, Cookie, HttpOnly, SameSite, lax, strict, XSS, CSRF, bcrypt, RBAC…). Mình đọc bảng từ điển ở ngay đầu trước cho quen mặt từng chữ, rồi xem hình minh họa đời thường, xong mới đi vào chi tiết từng phần nha!",
+ "goals": [
+  "Hiểu gọn nghĩa tiếng Việt của mọi chữ tiếng Anh bảo mật trước khi học sâu (đặc biệt HttpOnly, SameSite lax/strict, XSS, CSRF)",
+  "Hình dung cấu tạo 3 phần của JWT (Header.Payload.Signature) và hiểu vì sao không ai sửa giả mạo được",
+  "Nắm rõ vì sao 2 dự án cất JWT trong Cookie HttpOnly thay vì localStorage, và sự khác nhau giữa luồng JWT của CopyPro vs Travel Booking",
+  "Giải thích được bcrypt (salt + cost), OTP an toàn, phân quyền RBAC, NoSQL Injection và Open Redirect"
+ ],
+ "sections": [
+  {
+   "type": "table",
+   "title": "Từ điển đầu bài: đọc bảng này trước để hết bị rối chữ tiếng Anh!",
+   "head": [
+    "Thuật ngữ",
+    "Nói tiếng Việt siêu dễ hiểu",
+    "Dùng làm gì trong dự án?"
+   ],
+   "rows": [
+    [
+     "**Authentication (AuthN)**",
+     "Chứng minh **bạn là ai** (đăng nhập bằng mật khẩu / kiểm vé). Sai → **401**",
+     "Middleware `protect()` kiểm JWT"
+    ],
+    [
+     "**Authorization (AuthZ)**",
+     "Kiểm tra **bạn được làm gì** (khách hay admin, có quyền xóa không). Sai → **403**",
+     "`requireRole` / `authorizeByPath`"
+    ],
+    [
+     "**JWT**",
+     "**Tấm vé vào cổng có đóng dấu chìm** gồm 3 khúc `header.payload.signature`",
+     "Đăng nhập cả 2 dự án"
+    ],
+    [
+     "**Cookie**",
+     "**Mẩu giấy nhớ nhỏ** server đưa cho trình duyệt cất hộ, lần sau quay lại trình duyệt tự móc ra gửi kèm",
+     "Giữ JWT (`copypro_auth`, `tokenUser`)"
+    ],
+    [
+     "**HttpOnly**",
+     "Cờ bảo mật: nhét cookie vào **phong bì khóa kín**, code JavaScript trên trang không mở đọc trộm được",
+     "Chống mất JWT khi dính XSS"
+    ],
+    [
+     "**Secure**",
+     "Cờ bảo mật: chỉ cho phép gửi cookie qua đường truyền mã hóa **HTTPS**",
+     "Bật khi chạy thật (production)"
+    ],
+    [
+     "**SameSite (strict / lax / none)**",
+     "Luật quy định: *\"khi bạn đi từ một trang web LẠ sang trang mình, trình duyệt có được tự móc cookie ra gửi kèm không?\"*",
+     "Chống tấn công CSRF (xem kỹ mục 3)"
+    ],
+    [
+     "**XSS**",
+     "Kẻ xấu **lén nhét code JavaScript độc** vào trang web của bạn để đọc trộm dữ liệu trên trình duyệt nạn nhân",
+     "Chống bằng escape + Cookie HttpOnly"
+    ],
+    [
+     "**CSRF**",
+     "Kẻ xấu **lừa bạn vào trang web lạ**, rồi trang lạ âm thầm mượn cookie đang có sẵn của bạn để gửi lệnh sang web thật (kiểu lừa ký lệnh chuyển tiền)",
+     "Chống bằng cờ `SameSite` + CORS chặt"
+    ],
+    [
+     "**bcrypt & Salt**",
+     "Máy xay mật khẩu 1 chiều (không dịch ngược được), trộn thêm **muối (salt) ngẫu nhiên** để 2 mật khẩu giống nhau vẫn ra 2 chuỗi khác nhau",
+     "Lưu mật khẩu & mã OTP trong MongoDB"
+    ],
+    [
+     "**RBAC**",
+     "Phân quyền theo **vai trò** (Người → Vai trò → Quyền), không gán lắt nhắt cho từng người",
+     "Bảng `Role/Permission` (Travel), 6 role admin (CopyPro)"
+    ],
+    [
+     "**Open Redirect**",
+     "Lỗi chuyển hướng bừa theo link `?returnTo=https://trang-gia.com` sau khi đăng nhập",
+     "Chặn bằng `getSafeReturnTo()` (Travel)"
+    ]
+   ]
+  },
+  {
+   "type": "text",
+   "title": "Hình dung đời thường: Tấm vé concert + Cái phong bì khóa kín",
+   "md": "Tưởng tượng bạn đi xem concert (đăng nhập vào CopyPro / Travel Booking):\n\n1. **Lúc mua vé (Đăng nhập):** Bạn đưa email + mật khẩu. Bảo vệ so mật khẩu (`bcrypt`) thấy đúng, liền in cho bạn một **tấm vé JWT** ghi: *\"Khách số 123, hạng thường (customer), hạn 7 ngày\"* rồi **đóng con dấu bí mật** mà chỉ ban tổ chức biết.\n2. **Chỗ cất vé (Cookie HttpOnly):** Thay vì cầm vé hớ hênh trên tay (`localStorage` — kẻ móc túi **XSS** chạy ngang giật mất ngay!), ban tổ chức nhét vé vào **phong bì khóa kín `HttpOnly`** giao cho trình duyệt giữ hộ.\n3. **Luật chống bị lừa (SameSite):** Vì trình duyệt cứ thấy tới cổng là *tự động móc phong bì ra đưa*, kẻ xấu có thể lừa bạn bấm vào web lạ để nó gửi lệnh xóa bài sang web của bạn (**CSRF**). Nên ban tổ chức dán thêm quy định **`SameSite`**:\n   - **`strict` (khó tính nhất):** Đi từ bất kỳ trang ngoài nào sang (kể cả bấm link thường) → **KHÔNG móc cookie ra**. *(Travel Booking dùng cho cookie **Admin** để an toàn tuyệt đối!)*\n   - **`lax` (cân bằng — hay dùng nhất):** Nếu bạn **bấm link bình thường** từ Facebook/Google vào web thì **CHO gửi cookie** để khỏi phải đăng nhập lại; nhưng nếu trang lạ âm thầm gửi form `POST` ngầm thì **CẤM**. *(CopyPro và khách Travel Booking dùng `lax`!)*\n   - **`none` (mở toang):** Cho gửi từ mọi trang ngoài (bắt buộc phải đi kèm `Secure` HTTPS)."
+  },
+  {
+   "type": "sodo",
+   "title": "Sơ đồ đơn giản: Từ lúc đăng nhập tới lúc gọi API",
+   "w": 680,
+   "h": 360,
+   "groups": [
+    {
+     "x": 16,
+     "y": 18,
+     "w": 224,
+     "h": 324,
+     "tone": "fe"
+    },
+    {
+     "x": 280,
+     "y": 18,
+     "w": 384,
+     "h": 324,
+     "tone": "be"
+    }
+   ],
+   "nodes": [
+    {
+     "x": 34,
+     "y": 58,
+     "w": 188,
+     "h": 60,
+     "title": "1. Bạn đăng nhập",
+     "lines": [
+      "Gửi email + mật khẩu"
+     ]
+    },
+    {
+     "x": 34,
+     "y": 158,
+     "w": 188,
+     "h": 66,
+     "title": "3. Trình duyệt giữ vé",
+     "lines": [
+      "Phong bì HttpOnly Cookie",
+      "JS trên trang không đọc được"
+     ]
+    },
+    {
+     "x": 34,
+     "y": 260,
+     "w": 188,
+     "h": 62,
+     "title": "Giao diện (Zustand)",
+     "lines": [
+      "Chỉ nhớ tên & quyền để vẽ menu",
+      "KHÔNG cất vé JWT ở đây"
+     ]
+    },
+    {
+     "x": 304,
+     "y": 58,
+     "w": 182,
+     "h": 66,
+     "title": "2. Server kiểm & phát vé",
+     "lines": [
+      "So bcrypt → Ký vé JWT",
+      "nhét vào Cookie gửi về"
+     ]
+    },
+    {
+     "x": 508,
+     "y": 58,
+     "w": 140,
+     "h": 66,
+     "title": "MongoDB",
+     "lines": [
+      "Tài khoản,",
+      "trạng thái locked"
+     ],
+     "tone": "data"
+    },
+    {
+     "x": 304,
+     "y": 214,
+     "w": 344,
+     "h": 108,
+     "title": "4. Lần sau gọi API → Trạm protect() kiểm vé",
+     "lines": [
+      "a) Đọc vé từ Cookie (hoặc header Bearer)",
+      "b) Kiểm con dấu bằng JWT_SECRET (sửa 1 chữ là lộ ngay!)",
+      "c) Hỏi lại MongoDB xem tài khoản có bị khóa (locked) chưa",
+      "d) Ổn hết mới cho vào Controller"
+     ]
+    }
+   ],
+   "edges": [
+    {
+     "pts": [
+      [
+       222,
+       88
+      ],
+      [
+       302,
+       88
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       486,
+       88
+      ],
+      [
+       506,
+       88
+      ]
+     ],
+     "arrow": "both"
+    },
+    {
+     "pts": [
+      [
+       395,
+       124
+      ],
+      [
+       395,
+       191
+      ],
+      [
+       224,
+       191
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       128,
+       224
+      ],
+      [
+       128,
+       258
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       222,
+       206
+      ],
+      [
+       262,
+       206
+      ],
+      [
+       262,
+       268
+      ],
+      [
+       302,
+       268
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       578,
+       124
+      ],
+      [
+       578,
+       212
+      ]
+     ],
+     "arrow": "both",
+     "dashed": true
+    }
+   ],
+   "texts": [
+    {
+     "x": 34,
+     "y": 38,
+     "t": "Trình duyệt của bạn",
+     "bold": true
+    },
+    {
+     "x": 304,
+     "y": 38,
+     "t": "Backend (Express)",
+     "bold": true
+    },
+    {
+     "x": 262,
+     "y": 76,
+     "t": "POST /login",
+     "anchor": "middle"
+    },
+    {
+     "x": 308,
+     "y": 180,
+     "t": "Set-Cookie",
+     "anchor": "middle"
+    },
+    {
+     "x": 262,
+     "y": 286,
+     "t": "Tự mang vé",
+     "anchor": "middle"
+    },
+    {
+     "x": 610,
+     "y": 168,
+     "t": "findById",
+     "anchor": "middle"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "title": "1. Cấu tạo 3 phần của JWT & Vì sao không sửa giả mạo được?",
+   "md": "Một chuỗi JWT luôn gồm 3 phần nối nhau bằng dấu chấm: `header.payload.signature`.\n\n- **Phần 1 — Header (vỏ vé):** ghi thuật toán ký (mặc định `HS256`).\n- **Phần 2 — Payload (nội dung vé):** trong CopyPro chứa `{ sub: id, accountType, role, exp }`; trong Travel Booking vé admin có thêm `purpose: \"admin-session\"`. **Cẩn thận:** phần này chỉ mã hóa **Base64URL** cho gọn chứ **không hề bí mật** — ai cũng giải mã đọc được nên tuyệt đối không để mật khẩu vào đây!\n- **Phần 3 — Signature (con dấu):** Server lấy `Header + Payload` trộn với **`JWT_SECRET`** (chỉ mình server biết) rồi băm ra chữ ký.\n\n**Chuyện gì xảy ra nếu khách tự sửa `role: \"customer\"` thành `\"admin\"`?** Khi gửi lên, server tự lấy `Header + Payload (đã sửa)` trộn với `JWT_SECRET` tính lại con dấu → **lệch ngay với con dấu cũ trên vé** → chặn tức thì (**401 Invalid token**)!"
+  },
+  {
+   "type": "table",
+   "title": "2. Cất JWT ở đâu? Cookie HttpOnly vs localStorage & 4 cờ Cookie",
+   "head": [
+    "So sánh",
+    "Cookie HttpOnly (2 dự án dùng)",
+    "localStorage"
+   ],
+   "rows": [
+    [
+     "**JS trên trang đọc được?**",
+     "**Không** → bị dính XSS cũng không lấy trộm được vé",
+     "**Có** → 1 dòng JS XSS là mất sạch vé"
+    ],
+    [
+     "**Trình duyệt tự gửi?**",
+     "Tự gửi kèm (cần `withCredentials: true` + CORS)",
+     "Phải tự đọc gắn vào `Authorization: Bearer`"
+    ],
+    [
+     "**Điểm yếu cần phòng**",
+     "**CSRF** → chống bằng cờ `SameSite` (`lax`/`strict`)",
+     "**XSS** → rất khó đảm bảo 100% không có XSS"
+    ]
+   ],
+   "note": "4 cờ của Cookie cần nhớ: **httpOnly** (JS không đọc được), **secure** (chỉ gửi qua HTTPS ở production), **sameSite** (`strict` = chặn mọi trang ngoài; `lax` = cho bấm link vào, chặn POST ngầm), **maxAge** (hạn sống: CopyPro 7 ngày hoặc 30 ngày nếu tick nhớ đăng nhập)."
+  },
+  {
+   "type": "table",
+   "title": "3. Luồng JWT thực tế: CopyPro vs Travel Booking (và JWT vs Session)",
+   "head": [
+    "Đặc điểm",
+    "CopyPro",
+    "Travel Booking"
+   ],
+   "rows": [
+    [
+     "**Tên cookie**",
+     "1 cookie `copypro_auth` (cả khách & admin)",
+     "2 cookie riêng: `tokenUser` (khách) và `token` (admin)"
+    ],
+    [
+     "**Cờ SameSite**",
+     "`lax`",
+     "Khách: `lax` · Admin: `strict` (chặt hơn)"
+    ],
+    [
+     "**Hạn dùng**",
+     "7 ngày (nhớ đăng nhập: 30 ngày)",
+     "Khách: 1 ngày (nhớ đăng nhập: 30 ngày)"
+    ],
+    [
+     "**Phân quyền (RBAC)**",
+     "`protect(accountType)` + 6 vai trò admin (`super_admin`, `content_manager`…)",
+     "`verifyToken` + `authorizeByPath` đối chiếu bảng `Role` & `Permission` trong DB"
+    ],
+    [
+     "**Khóa tài khoản?**",
+     "Có — mỗi request gọi `findById` kiểm `status === \"locked\"`",
+     "Có — kiểm tài khoản còn hoạt động, chưa bị xóa mềm"
+    ]
+   ],
+   "note": "**So sánh kinh điển JWT vs Session:** Session lưu trạng thái ở server (dễ đuổi ngay bằng cách xóa session, nhưng chạy nhiều server phải có Redis dùng chung). JWT tự mang thông tin (stateless, rất hợp Vercel Serverless), nhưng khó thu hồi trước hạn → cả 2 dự án đánh đổi 1 lệnh `findById` nhanh để khóa tài khoản là có hiệu lực ngay."
+  },
+  {
+   "type": "example",
+   "title": "4. Code middleware protect() rút gọn từ CopyPro (authMiddleware.js)",
+   "lang": "js",
+   "run": false,
+   "code": "function getToken(req) {\n  const header = req.headers.authorization || '';\n  if (header.startsWith('Bearer ')) return header.slice(7).trim(); // tiện test Postman\n  return req.cookies?.copypro_auth || null;                        // trình duyệt gửi cookie\n}\n\nfunction protect(requiredAccountType) {\n  return asyncHandler(async (req, res, next) => {\n    const token = getToken(req);\n    if (!token) throw createError(401, 'Authentication token is required');\n    const payload = verifyToken(token); // sai chữ ký hoặc hết hạn → 401\n    if (requiredAccountType && payload.accountType !== requiredAccountType) {\n      throw createError(403, 'Forbidden');\n    }\n    const account = await loadAccount(payload.accountType, payload.sub);\n    if (!account) throw createError(401, 'Account not found');\n    if (account.status === 'locked') throw createError(403, 'Account is locked');\n    req.auth = { account, accountType: payload.accountType, role: payload.role };\n    next();\n  });\n}"
+  },
+  {
+   "type": "text",
+   "title": "5. Băm mật khẩu (bcrypt), Mã OTP an toàn & Các kiểu tấn công khác",
+   "md": "- **bcrypt (không lưu mật khẩu thô hay mã hóa 2 chiều):** tự trộn **salt** ngẫu nhiên cho từng tài khoản (cùng mật khẩu vẫn ra 2 chuỗi hash khác nhau, chống *rainbow table*) và cố tình chạy chậm theo hệ số **cost** (CopyPro: cost **12** trong hook `pre(\"save\")`; Travel Booking: cost **10**). Đăng nhập so bằng `bcrypt.compare()`.\n- **OTP an toàn (xác thực email & quên mật khẩu):** sinh 6 số bằng `crypto.randomInt` (đừng dùng `Math.random()`), **băm bcrypt** trước khi lưu DB, có **TTL index** tự xóa khi hết hạn, giới hạn **5 lần nhập sai** và rate-limit gửi mã. Quên mật khẩu luôn trả thông báo chung *\"Nếu email tồn tại, OTP đã được gửi\"* để không lộ danh sách email đã đăng ký.\n- **NoSQL Injection:** kẻ xấu gửi object kiểu `{ \"email\": { \"$gt\": \"\" } }` thay vì chuỗi để lách truy vấn MongoDB → chặn bằng **Joi** ép đúng kiểu `string` + `stripUnknown`.\n- **Open Redirect:** sau đăng nhập chỉ chuyển về đường dẫn nội bộ (bắt đầu bằng `/`, không bắt đầu bằng `//`) qua `getSafeReturnTo()` để tránh bị lừa chuyển sang web giả."
+  },
+  {
+   "type": "say",
+   "title": "Đi phỏng vấn: Luồng JWT của CopyPro hoạt động ra sao? Sao chưa có Refresh Token?",
+   "en": "When a user logs in, Express checks the password with bcrypt, verifies the account is not locked, and signs a JWT containing the user id and role. It places the token in an HttpOnly cookie with SameSite lax so JavaScript cannot steal it via XSS and cross-site POST attacks are blocked. On protected requests, my protect middleware verifies the signature and checks the database so locked accounts are blocked right away. Right now I use a single 7-day or 30-day token for simplicity; for production I would add a short-lived access token plus a rotating refresh token hashed in the database.",
+   "vi": "Khi người dùng đăng nhập, Express kiểm mật khẩu bằng bcrypt, kiểm tài khoản không bị khóa, rồi ký JWT chứa id và role và đặt vào cookie HttpOnly kèm SameSite lax để JS không trộm được qua XSS và chặn gửi form giả CSRF. Ở các request cần đăng nhập, middleware protect kiểm chữ ký và tra lại DB để khóa tài khoản là chặn ngay. Hiện em dùng 1 token 7 hoặc 30 ngày cho gọn; lên production em sẽ tách thành access token ngắn hạn kèm refresh token xoay vòng lưu dạng hash trong DB."
+  },
+  {
+   "type": "warn",
+   "title": "Bẫy hay bị hỏi vặn",
+   "md": "- **Nói \"payload JWT được mã hóa bí mật\":** Sai — ai cũng giải mã Base64 đọc được, chỉ có chữ ký mới chống sửa.\n- **Nói \"đăng xuất chỉ cần xóa state ở Zustand\":** Sai — JS không chạm được vào cookie HttpOnly, phải gọi `POST /logout` để server chạy `res.clearCookie()`.\n- **Nhầm 401 với 403:** 401 = chưa biết bạn là ai (thiếu/sai vé); 403 = biết rồi nhưng bạn không có quyền."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Người dùng đã đăng nhập tài khoản khách (customer), nhưng gọi API dành riêng cho admin. Server nên trả mã HTTP nào?",
+   "options": [
+    "400 Bad Request",
+    "401 Unauthorized",
+    "403 Forbidden",
+    "404 Not Found"
+   ],
+   "answer": 2,
+   "explain": "401 là chưa xác thực được bạn là ai (thiếu/sai token). 403 là đã biết bạn là ai nhưng không đủ quyền (Authorization)."
+  },
+  {
+   "q": "Vì sao không được để mật khẩu hay khóa bí mật trong phần payload của JWT?",
+   "options": [
+    "Vì payload bị giới hạn tối đa 10 ký tự",
+    "Vì payload chỉ được mã hóa Base64URL, ai cầm token cũng giải mã đọc được nội dung",
+    "Vì trình duyệt sẽ tự xóa payload",
+    "Vì jwt.verify() không đọc được payload"
+   ],
+   "answer": 1,
+   "explain": "JWT đảm bảo không bị sửa nhờ chữ ký, chứ không giấu nội dung payload."
+  },
+  {
+   "q": "Cờ `SameSite: \"lax\"` và `SameSite: \"strict\"` trên Cookie khác nhau thế nào?",
+   "options": [
+    "lax mã hóa cookie còn strict thì không",
+    "strict cấm gửi cookie từ mọi điều hướng trang ngoài; lax cho phép khi bấm link bình thường vào web nhưng vẫn chặn request POST ngầm từ trang lạ",
+    "lax chỉ chạy trên HTTP còn strict chạy trên HTTPS",
+    "Không khác nhau gì cả"
+   ],
+   "answer": 1,
+   "explain": "Travel Booking dùng strict cho cookie Admin (bảo mật tối đa) và lax cho khách (bấm link từ ngoài vào không bị văng đăng nhập)."
+  },
+  {
+   "q": "Hai người dùng đặt cùng mật khẩu \"Abc@1234\". Khi băm bằng bcrypt, hai chuỗi hash lưu trong MongoDB sẽ thế nào?",
+   "options": [
+    "Giống hệt nhau để tiết kiệm dung lượng",
+    "Khác nhau vì bcrypt tự trộn thêm muối (salt) ngẫu nhiên cho từng mật khẩu",
+    "Lỗi trùng khóa vì bcrypt không cho 2 mật khẩu giống nhau",
+    "Chỉ khác nhau nếu dùng cost khác nhau"
+   ],
+   "answer": 1,
+   "explain": "Mỗi lần băm bcrypt sinh một salt ngẫu nhiên và nhúng luôn vào chuỗi hash, nên cùng mật khẩu vẫn ra kết quả khác nhau."
+  },
+  {
+   "q": "Trong Travel Booking, hàm getSafeReturnTo(returnTo) sau khi đăng nhập dùng để chặn lỗ hổng nào?",
+   "options": [
+    "XSS",
+    "NoSQL Injection",
+    "Open Redirect (chuyển hướng sang trang giả mạo)",
+    "Brute-force OTP"
+   ],
+   "answer": 2,
+   "explain": "Chỉ chấp nhận đường dẫn nội bộ để kẻ xấu không lợi dụng tham số ?returnTo=https://trang-gia.com lừa người dùng."
+  }
+ ],
+ "cards": [
+  "cvt-auth-authn-authz",
+  "cvt-auth-jwt",
+  "cvt-auth-token-storage",
+  "cvt-auth-cookie-flags",
+  "cvt-auth-bcrypt",
+  "cvt-auth-otp",
+  "cvt-auth-rbac",
+  "cvt-auth-session-vs-jwt",
+  "cvt-auth-common-attacks",
+  "cvt-auth-open-redirect"
+ ],
+ "sources": [
+  "https://datatracker.ietf.org/doc/html/rfc7519",
+  "https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies",
+  "https://owasp.org/www-community/attacks/xss/",
+  "https://owasp.org/www-community/attacks/csrf",
+  "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html"
+ ]
+}

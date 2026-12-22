@@ -1,0 +1,97 @@
+{
+ "id": "linked-list",
+ "part": "stl",
+ "title": "Linked List: Đảo danh sách, Phát hiện vòng (Floyd) & Trộn 2 danh sách",
+ "minutes": 20,
+ "hook": "Bài danh sách liên kết gần như lúc nào cũng kiểm tra kỹ năng vẽ 3 con trỏ và bất biến O(1) bộ nhớ phụ: đừng tạo node mới nếu đề chỉ bảo nối lại!",
+ "goals": [
+  "Đảo ngược danh sách liên kết đơn trong O(n) thời gian, O(1) bộ nhớ bằng 3 con trỏ `prev`, `cur`, `next`",
+  "Giải thích thuật toán Rùa và Thỏ (Floyd slow/fast pointers) phát hiện vòng trong O(n) và O(1) bộ nhớ",
+  "Dùng node giả (`dummy`) và con trỏ `tail` để trộn 2 danh sách đã sắp xếp mà không cần nhánh đặc biệt cho node đầu"
+ ],
+ "sections": [
+  {
+   "type": "diagram",
+   "title": "3 mẫu thao tác Linked List trong O(1) bộ nhớ phụ",
+   "art": "1. Đảo danh sách (prev, cur, nxt):\n   prev=null  cur ──► nxt ──► ...     Lưu nxt = cur->next, lật cur->next = prev,\n              └──────► prev           rồi dịch prev = cur, cur = nxt.\n\n2. Phát hiện vòng (Floyd slow/fast):\n   slow đi 1 bước, fast đi 2 bước.\n   Nếu có vòng -> trong vòng mỗi bước khoảng cách thu hẹp 1 -> chắc chắn gặp nhau!\n\n3. Gộp 2 danh sách đã sắp (dummy + tail):\n   [dummy] -> tail ...   so a->val với b->val, gắn node nhỏ hơn vào tail->next"
+  },
+  {
+   "type": "example",
+   "title": "Reverse, Cycle Detection và Merge Two Sorted Lists chạy thật",
+   "code": "#include <iostream>\n\nstruct Node {\n    int val;\n    Node* next;\n};\n\nNode* reverseList(Node* head) {\n    Node* prev = nullptr;\n    Node* cur = head;\n    while (cur) {\n        Node* nxt = cur->next;\n        cur->next = prev;\n        prev = cur;\n        cur = nxt;\n    }\n    return prev;\n}\n\nbool hasCycle(Node* head) {\n    Node* slow = head;\n    Node* fast = head;\n    while (fast && fast->next) {\n        slow = slow->next;\n        fast = fast->next->next;\n        if (slow == fast) return true;\n    }\n    return false;\n}\n\nNode* mergeSorted(Node* a, Node* b) {\n    Node dummy{0, nullptr};\n    Node* tail = &dummy;\n    while (a && b) {\n        if (a->val <= b->val) { tail->next = a; a = a->next; }\n        else                  { tail->next = b; b = b->next; }\n        tail = tail->next;\n    }\n    tail->next = a ? a : b;\n    return dummy.next;\n}\n\nint main() {\n    Node n3{5, nullptr}, n2{3, &n3}, n1{1, &n2};\n    Node* rev = reverseList(&n1);\n    std::cout << \"rev head=\" << rev->val << \" cycle=\" << hasCycle(rev) << \"\\n\";\n    rev = reverseList(rev); // tra ve {1, 3, 5}\n    Node m2{4, nullptr}, m1{2, &m2};\n    for (Node* p = mergeSorted(rev, &m1); p; p = p->next) std::cout << p->val << \" \";\n    std::cout << \"\\n\";\n}",
+   "output": "rev head=5 cycle=0\n1 2 3 4 5"
+  },
+  {
+   "type": "say",
+   "title": "Nói khi phỏng vấn",
+   "en": "With linked lists, I relink pointers instead of using extra memory. To reverse a list, I move prev, cur and next and flip each link, in O(n). To find a cycle with O(1) space, I use Floyd's fast and slow pointers: in a cycle the fast one gains one step each round, so they meet. To merge two sorted lists, a dummy head avoids a special case for the first node.",
+   "vi": "Với danh sách liên kết, tôi nối lại con trỏ thay vì dùng thêm bộ nhớ. Để đảo danh sách, tôi đi ba con trỏ prev, cur, next và đổi chiều từng liên kết, trong O(n). Để tìm vòng với O(1) bộ nhớ, tôi dùng con trỏ nhanh chậm của Floyd: trong vòng, con trỏ nhanh gần thêm một bước mỗi lượt, nên hai con trỏ sẽ gặp nhau. Để gộp hai danh sách đã sắp, node giả dummy giúp khỏi xử lý riêng node đầu tiên."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Khi đảo ngược danh sách liên kết đơn `cur->next = prev;`, phải lưu `Node* nxt = cur->next;` TRƯỚC hay SAU lệnh đổi chiều?",
+   "options": [
+    "Sau cũng được",
+    "Bắt buộc TRƯỚC khi gán `cur->next = prev`, nếu không sẽ mất đường sang phần còn lại của danh sách",
+    "Không cần biến `nxt`",
+    "Chỉ cần ở node cuối"
+   ],
+   "answer": 1,
+   "explain": "Đổi chiều `cur->next` làm đứt liên kết cũ sang phần tử tiếp theo, nên phải giữ địa chỉ đó lại trước."
+  },
+  {
+   "q": "Trong phát hiện vòng (Floyd), điều kiện vòng lặp `while` đúng là?",
+   "options": [
+    "`while (slow != nullptr)`",
+    "`while (fast && fast->next)`",
+    "`while (head->next)`",
+    "`while (fast->next->next)`"
+   ],
+   "answer": 1,
+   "explain": "Kiểm tra cả `fast` và `fast->next` khác null trước khi đọc `fast->next->next` để tránh null dereference."
+  },
+  {
+   "q": "Khi trộn 2 danh sách đã sắp xếp, tạo node giả `Node dummy` trên stack mang lại lợi ích gì?",
+   "options": [
+    "Giảm thời gian từ O(n+m) xuống O(1)",
+    "Loại bỏ nhánh rẽ xử lý riêng node đầu (`head == nullptr`) và tự động hủy khi hết hàm",
+    "Tạo thêm bộ nhớ cho heap",
+    "Phát hiện luôn vòng lặp"
+   ],
+   "answer": 1,
+   "explain": "Cuối vòng lặp chỉ việc trả về `dummy.next`."
+  },
+  {
+   "q": "So với dùng `std::unordered_set<Node*>` để tìm vòng, thuật toán Rùa và Thỏ hơn ở điểm nào?",
+   "options": [
+    "Tìm được giá trị lớn nhất",
+    "Tiết kiệm bộ nhớ thêm từ O(n) xuống O(1)",
+    "Chạy trong O(log n)",
+    "Đảo ngược luôn danh sách"
+   ],
+   "answer": 1,
+   "explain": "Cả hai đều O(n) thời gian, nhưng slow/fast không cần cấp phát thêm bảng băm."
+  },
+  {
+   "q": "Khi một trong hai danh sách cần gộp đã chạm `nullptr`, bước cuối đúng là?",
+   "options": [
+    "Dừng ngay, phần còn lại bỏ đi",
+    "Nối thẳng phần còn lại của danh sách kia bằng `tail->next = a ? a : b` trong O(1)",
+    "Dùng vòng `while` duyệt tiếp từng node để cấp phát mới",
+    "Sắp xếp lại danh sách kết quả"
+   ],
+   "answer": 1,
+   "explain": "Danh sách còn lại vốn đã được sắp xếp sẵn và đã nối chuỗi rồi!"
+  }
+ ],
+ "cards": [
+  "cpp-algo-reverse-list",
+  "cpp-algo-list-cycle",
+  "cpp-algo-merge-lists"
+ ],
+ "sources": [
+  "https://en.cppreference.com/w/cpp/container/forward_list",
+  "https://en.cppreference.com/w/cpp/algorithm/merge"
+ ]
+}

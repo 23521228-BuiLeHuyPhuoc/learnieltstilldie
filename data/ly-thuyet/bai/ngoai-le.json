@@ -1,0 +1,142 @@
+{
+ "id": "ngoai-le",
+ "part": "oop",
+ "title": "Ngoại lệ (Exceptions), noexcept & An toàn tài nguyên",
+ "minutes": 25,
+ "hook": "Một hàm ném `throw` giữa chừng khi bạn đang giữ khóa `mutex` hoặc vùng nhớ `new` — chương trình xử lý stack unwinding thế nào, và tại sao destructor KHÔNG BAO GIỜ nên ném ngoại lệ?",
+ "goals": [
+  "Giải thích cách `try / catch / throw`, thứ tự các nhánh `catch` và cấu trúc `std::exception`",
+  "Hiểu ý nghĩa của `noexcept` và hậu quả nếu hàm `noexcept` vẫn ném ngoại lệ (gọi `std::terminate`)",
+  "Trả lời đúng: ngoại lệ trong constructor (tạo thất bại) vs ngoại lệ trong destructor (lỗi kép gây crash)",
+  "So sánh xử lý lỗi bằng ngoại lệ với mã lỗi / `std::optional`"
+ ],
+ "sections": [
+  {
+   "type": "text",
+   "title": "Cơ chế try / catch, Stack Unwinding & std::exception",
+   "md": "Khi `throw` xảy ra, C++ bắt đầu **stack unwinding**: lần ngược các stack frame từ hàm ném lỗi lên tới khối `catch` khớp đầu tiên, đồng thời **tự động gọi destructor** của mọi biến cục bộ RAII dọc đường đi!\n- Quy tắc vàng: **ném theo giá trị, bắt theo `const` tham chiếu (`catch (const std::exception& e)`)** để tránh copy thừa và tránh **object slicing** nếu bắt theo giá trị!\n- Đặt khối `catch` lớp con cụ thể (như `std::out_of_range`) **trước** lớp cha (`std::exception`)."
+  },
+  {
+   "type": "compare",
+   "title": "An toàn tài nguyên khi có ngoại lệ (Exception Safety)",
+   "leftLabel": "Rò bộ nhớ khi ném lỗi trước delete",
+   "rightLabel": "RAII tự dọn sạch dù throw ở đâu",
+   "left": "void load() {\n    FILE* f = std::fopen(\"cfg.txt\", \"r\");\n    parseOrThrow(f); // nếu ném -> f KHÔNG BAO GIỜ ĐƯỢC ĐÓNG!\n    std::fclose(f);\n}",
+   "right": "void load() {\n    std::ifstream f(\"cfg.txt\"); // RAII\n    parseOrThrow(f); // dù ném ở đây, ~ifstream vẫn tự đóng file!\n}"
+  },
+  {
+   "type": "warn",
+   "title": "Ngoại lệ trong Constructor vs Destructor & noexcept",
+   "md": "- **Constructor**: **có thể** ném ngoại lệ khi không tạo được đối tượng hợp lệ (vì constructor không có giá trị trả về). Các biến thành viên đã dựng xong trước chỗ ném sẽ tự chạy destructor; riêng destructor của chính lớp đó **không** chạy (vì object chưa hoàn thiện), nên hãy bọc tài nguyên bằng `unique_ptr` / `vector` ngay từ đầu!\n- **Destructor**: mặc định là **`noexcept`**. Nếu destructor ném ngoại lệ thoát ra ngoài — đặc biệt khi đang **stack unwinding** cho một ngoại lệ khác — C++ gọi ngay **`std::terminate()`** làm crash toàn bộ tiến trình! Do đó hãy xử lý gói gọn lỗi bên trong destructor, đừng để thoát ra ngoài.\n- **`noexcept`**: cam kết hàm không ném lỗi. Nếu lỡ ném, chương trình dừng ngay lập tức. Rất quan trọng cho move constructor, swap và code tối ưu."
+  },
+  {
+   "type": "table",
+   "title": "Khi nào dùng Exception vs Mã lỗi / optional",
+   "head": [
+    "Tiêu chí",
+    "Exceptions (`try/catch`)",
+    "Mã lỗi / `std::optional`"
+   ],
+   "rows": [
+    [
+     "Ý nghĩa phù hợp",
+     "Lỗi bất thường hiếm gặp, **constructor** thất bại",
+     "Trạng thái bình thường hay gặp (không tìm thấy key, nhập sai format)"
+    ],
+    [
+     "Luồng chạy",
+     "Tự động vọt ra ngoài qua nhiều tầng mà không cần `if` ở mọi dòng",
+     "Thấy ngay ở chỗ gọi hàm chi phí đoán trước được (0 overhead khi bình thường)"
+    ],
+    [
+     "Nơi hay hạn chế dùng",
+     "Hệ thống nhúng / real-time / một số codebase C++ tắt `-fno-exceptions`",
+     "Dùng tốt ở ranh giới API C (`extern \"C\"` không được ném qua biên C)"
+    ]
+   ]
+  },
+  {
+   "type": "example",
+   "title": "Stack unwinding giải phóng RAII & bắt theo const reference",
+   "code": "#include <iostream>\n#include <stdexcept>\n#include <string>\n\nstruct Guard {\n    std::string name;\n    explicit Guard(std::string n) : name(std::move(n)) { std::cout << \"Mo \" << name << \"\\n\"; }\n    ~Guard() noexcept { std::cout << \"Dong \" << name << \"\\n\"; }\n};\n\nint divideStrict(int a, int b) {\n    Guard g(\"phien\");\n    if (b == 0) throw std::invalid_argument(\"chia cho 0\");\n    return a / b;\n}\n\nint main() {\n    try {\n        std::cout << divideStrict(10, 0) << \"\\n\";\n    } catch (const std::invalid_argument& e) {\n        std::cout << \"Bat chi tiet: \" << e.what() << \"\\n\";\n    } catch (const std::exception& e) {\n        std::cout << \"Bat chung: \" << e.what() << \"\\n\";\n    }\n}",
+   "output": "Mo phien\nDong phien\nBat chi tiet: chia cho 0"
+  },
+  {
+   "type": "say",
+   "title": "Nói khi phỏng vấn",
+   "en": "When an exception is thrown, C++ unwinds the stack and runs the destructors of local objects. So with RAII, pointers, files and locks are cleaned up with no leaks. I catch exceptions by const reference, to avoid slicing and copies. A destructor must never throw: it is noexcept by default, and a throw during unwinding calls std::terminate. Constructors may throw, but for expected failures, like missing input, I prefer std::optional or error codes.",
+   "vi": "Khi có ngoại lệ, C++ unwind stack và chạy destructor của các đối tượng cục bộ. Vì vậy với RAII, con trỏ, file và khóa được dọn mà không rò rỉ. Tôi bắt ngoại lệ bằng const reference để tránh slicing và sao chép. Destructor không bao giờ được ném: nó mặc định là noexcept, và ném trong lúc unwind sẽ gọi std::terminate. Constructor có thể ném, nhưng với lỗi lường trước như thiếu dữ liệu, tôi thích std::optional hoặc mã lỗi."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Cách bắt ngoại lệ chuẩn trong C++ để tránh copy thừa và object slicing là?",
+   "options": [
+    "`catch (std::exception e)`",
+    "`catch (const std::exception& e)`",
+    "`catch (std::exception* e)`",
+    "`catch (int e)`"
+   ],
+   "answer": 1,
+   "explain": "Bắt theo giá trị cắt mất kiểu lớp ngoại lệ con; bắt bằng `const&` giữ nguyên thông tin đầy đủ trong `e.what()`."
+  },
+  {
+   "q": "Chuyện gì xảy ra nếu một hàm được đánh dấu `noexcept` hoặc destructor ném ngoại lệ ra ngoài?",
+   "options": [
+    "Chương trình bỏ qua và chạy tiếp",
+    "Gọi `std::terminate()` khiến chương trình kết thúc ngay",
+    "Chuyển thành giá trị trả về -1",
+    "Lỗi biên dịch"
+   ],
+   "answer": 1,
+   "explain": "Hàm cam kết `noexcept` (bao gồm destructor mặc định từ C++11) vi phạm lời hứa sẽ gọi `std::terminate()`."
+  },
+  {
+   "q": "Nếu constructor ném ngoại lệ sau khi đã khởi tạo được 2 thành viên trước đó, điều gì xảy ra?",
+   "options": [
+    "2 thành viên đó rò bộ nhớ mãi mãi",
+    "Destructor của 2 thành viên đã dựng xong tự chạy (nhưng destructor của chính class đang tạo không chạy)",
+    "Trình biên dịch chặn ngay lúc compile",
+    "Cả chương trình lập tức crash"
+   ],
+   "answer": 1,
+   "explain": "Vì mỗi thành viên đều nên là đối tượng RAII độc lập nên mọi thứ đã dựng xong trước điểm ném lỗi đều tự dọn."
+  },
+  {
+   "q": "Thứ tự viết khối `catch` đúng khi bắt cả lớp con lẫn lớp cha trong `<stdexcept>` là?",
+   "options": [
+    "`std::exception` trước, `std::out_of_range` sau",
+    "`std::out_of_range` trước, `std::exception` sau",
+    "Thứ tự nào cũng như nhau",
+    "Chỉ được có 1 khối catch"
+   ],
+   "answer": 1,
+   "explain": "Các khối `catch` kiểm tra từ trên xuống dưới; nếu đặt lớp cha trước thì lớp con phía dưới không bao giờ được chạm tới."
+  },
+  {
+   "q": "Khi nào NÊN ưu tiên dùng `std::optional` hoặc mã lỗi thay cho `throw`?",
+   "options": [
+    "Khi hết RAM ở cấp độ hiếm gặp",
+    "Khi không khởi tạo được đối tượng trong constructor",
+    "Cho trường hợp bình thường hay gặp như tìm key không thấy trong map hoặc parse input sai từ người dùng",
+    "Khi chuyển quyền sở hữu sang `unique_ptr`"
+   ],
+   "answer": 2,
+   "explain": "Ngoại lệ dành cho tình huống bất thường ít xảy ra; kiểm tra hay tìm kiếm không thấy là luồng bình thường."
+  }
+ ],
+ "cards": [
+  "cpp-err-basics",
+  "cpp-err-hierarchy",
+  "cpp-err-noexcept",
+  "cpp-err-ctor-dtor",
+  "cpp-err-safety",
+  "cpp-err-vs-codes"
+ ],
+ "sources": [
+  "https://en.cppreference.com/w/cpp/language/exceptions",
+  "https://en.cppreference.com/w/cpp/error/exception",
+  "https://en.cppreference.com/w/cpp/language/noexcept_spec",
+  "https://en.cppreference.com/w/cpp/error/terminate"
+ ]
+}

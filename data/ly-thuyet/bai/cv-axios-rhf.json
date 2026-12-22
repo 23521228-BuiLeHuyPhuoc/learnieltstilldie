@@ -1,0 +1,298 @@
+{
+ "id": "cv-axios-rhf",
+ "part": "cv-fe",
+ "title": "Axios, React Hook Form & Kiến trúc tầng Frontend (CopyPro)",
+ "minutes": 25,
+ "hook": "Hai công cụ chạy xuyên suốt mọi màn hình CopyPro: Axios làm \"anh shipper\" gọi API Express và React Hook Form giúp gõ form không bị giật. Đọc bảng từ điển đầu bài trước cho nhẹ đầu nha!",
+ "goals": [
+  "Hiểu trước hết các chữ tiếng Anh: Instance, withCredentials, Interceptor, Service Layer, Uncontrolled Input, register, handleSubmit, isSubmitting, watch, Resolver (Zod)",
+  "Hình dung kiến trúc 3 tầng ở frontend CopyPro (Component → Query Hook → Service → Axios) và lý do React Hook Form mượt hơn useState",
+  "Phân biệt axios vs fetch, phân loại 3 dạng lỗi axios và cách dùng formState.errors / isSubmitting / watch trong CopyPro"
+ ],
+ "sections": [
+  {
+   "type": "table",
+   "title": "Từ điển đầu bài: các chữ tiếng Anh sẽ gặp",
+   "head": [
+    "Thuật ngữ",
+    "Nói tiếng Việt siêu dễ hiểu",
+    "Gặp ở đâu trong CopyPro?"
+   ],
+   "rows": [
+    [
+     "**Axios Instance**",
+     "Một bản cài đặt `axios` dùng chung cho cả app (cài sẵn địa chỉ API, timeout, cookie)",
+     "`src/lib/axios.ts`"
+    ],
+    [
+     "**withCredentials: true**",
+     "Bật cờ bảo trình duyệt **tự đính kèm Cookie HttpOnly** khi gọi sang cổng backend khác",
+     "Bắt buộc để gửi JWT cookie"
+    ],
+    [
+     "**Interceptor**",
+     "Trạm chặn chung chạy **trước mọi request** hoặc **sau mọi response** (vd thấy 401 là tự dọn user)",
+     "Response interceptor trong `axios.ts`"
+    ],
+    [
+     "**Service Layer**",
+     "Tầng gom toàn bộ lời gọi API ra 1 thư mục riêng để component không bị dính URL cứng",
+     "`src/services/*.ts`"
+    ],
+    [
+     "**register / handleSubmit**",
+     "Hàm của React Hook Form: `register` nối ô input vào form; `handleSubmit` kiểm lỗi trước khi gửi",
+     "Form đăng nhập, quên mật khẩu, brief"
+    ],
+    [
+     "**isSubmitting**",
+     "Cờ `true` trong lúc đang gửi API → dùng khóa nút bấm tránh người dùng nhấn 2 lần",
+     "`formState.isSubmitting`"
+    ],
+    [
+     "**watch()**",
+     "Theo dõi giá trị đang gõ của 1 ô để so sánh với ô khác (vd *\"Nhập lại mật khẩu\"*)",
+     "Trang đặt lại mật khẩu admin"
+    ],
+    [
+     "**Resolver (Zod)**",
+     "Bộ chuyển đổi để dùng 1 schema chung vừa kiểm lỗi form vừa tự suy kiểu TypeScript",
+     "Hướng nâng cấp từ hàm validate tay"
+    ]
+   ]
+  },
+  {
+   "type": "text",
+   "title": "Hình dung đời thường: 1 anh Shipper chung (Axios) & Tờ đơn viết xong mới nộp (RHF)",
+   "md": "- **Axios Instance + Interceptor:** Thay vì mỗi phòng ban (mỗi component) tự ra bưu điện khai lại địa chỉ server, tự đính cookie, tự dịch câu báo lỗi 401 → CopyPro thuê **1 anh shipper chung (`api = axios.create`)** đi qua **1 cổng kiểm soát (Interceptor)**: cứ gặp mã `401` là tự xóa thông tin đăng nhập cũ và lấy đúng câu thông báo từ backend mang về!\n- **React Hook Form (Uncontrolled):** Nếu dùng `useState` cho 10 ô input, cứ bạn gõ **1 chữ** là cả cái form dài lại phải vẽ lại (re-render) 1 lần. React Hook Form để trình duyệt tự giữ chữ bạn viết trên **tờ đơn giấy (DOM)**; tới lúc bấm nút Nộp (`handleSubmit`), nó mới đọc một lượt qua `ref` rồi kiểm tra → vừa mượt vừa ngắn code!"
+  },
+  {
+   "type": "sodo",
+   "title": "Sơ đồ 3 tầng gọi API ở Frontend CopyPro",
+   "w": 680,
+   "h": 200,
+   "groups": [
+    {
+     "x": 14,
+     "y": 18,
+     "w": 652,
+     "h": 164,
+     "tone": "fe"
+    }
+   ],
+   "nodes": [
+    {
+     "x": 28,
+     "y": 72,
+     "w": 136,
+     "h": 76,
+     "title": "1. Component",
+     "lines": [
+      "Chỉ vẽ UI,",
+      "gọi custom hook"
+     ]
+    },
+    {
+     "x": 190,
+     "y": 72,
+     "w": 146,
+     "h": 76,
+     "title": "2. Query Hook",
+     "lines": [
+      "hooks/queries/*.ts",
+      "TanStack Query"
+     ]
+    },
+    {
+     "x": 362,
+     "y": 72,
+     "w": 136,
+     "h": 76,
+     "title": "3. Service",
+     "lines": [
+      "services/*.ts",
+      "gọi đúng URL"
+     ]
+    },
+    {
+     "x": 524,
+     "y": 72,
+     "w": 128,
+     "h": 76,
+     "title": "4. Axios chung",
+     "lines": [
+      "withCredentials,",
+      "bắt lỗi 401"
+     ]
+    }
+   ],
+   "edges": [
+    {
+     "pts": [
+      [
+       164,
+       110
+      ],
+      [
+       188,
+       110
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       336,
+       110
+      ],
+      [
+       360,
+       110
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       498,
+       110
+      ],
+      [
+       522,
+       110
+      ]
+     ]
+    }
+   ],
+   "texts": [
+    {
+     "x": 28,
+     "y": 42,
+     "t": "Đổi đường dẫn API chỉ cần sửa đúng tầng Service, không đụng tới UI",
+     "bold": true
+    }
+   ]
+  },
+  {
+   "type": "table",
+   "title": "1. So sánh Axios vs Fetch",
+   "head": [
+    "So sánh",
+    "axios (CopyPro dùng)",
+    "fetch (có sẵn trình duyệt)"
+   ],
+   "rows": [
+    [
+     "**Mã lỗi 400 / 500**",
+     "Tự động **ném lỗi** nhảy vào `catch` / `onError`",
+     "**Không** ném lỗi (phải tự kiểm `if (!res.ok)`)"
+    ],
+    [
+     "**Parse JSON**",
+     "Tự chuyển JSON vào `res.data`",
+     "Phải tự gọi thêm `await res.json()`"
+    ],
+    [
+     "**Interceptor & Timeout**",
+     "Có sẵn interceptor và `timeout: 15000`",
+     "Phải tự viết hàm bọc và `AbortController`"
+    ],
+    [
+     "**Gửi Cookie**",
+     "`withCredentials: true`",
+     "`credentials: \"include\"`"
+    ]
+   ],
+   "note": "Phân loại lỗi axios (thu hẹp kiểu TS bằng `axios.isAxiosError(err)`): có **`error.response`** = server trả mã lỗi (400/401/500); có **`error.request`** mà không có response = rớt mạng/CORS/timeout; còn lại = lỗi cấu hình."
+  },
+  {
+   "type": "example",
+   "title": "2. Axios Instance & Response Interceptor (CopyPro src/lib/axios.ts)",
+   "lang": "ts",
+   "run": false,
+   "code": "import axios from 'axios';\n\nexport const api = axios.create({\n  baseURL: process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:4000/api',\n  timeout: 15000,\n  withCredentials: true, // trình duyệt tự gửi cookie HttpOnly JWT\n});\n\napi.interceptors.response.use(\n  (res) => res,\n  (error) => {\n    if (error.response?.status === 401 && typeof window !== 'undefined') {\n      localStorage.removeItem('auth_token');\n      localStorage.removeItem('user');\n    }\n    const backendMessage = error.response?.data?.message;\n    if (backendMessage) error.message = backendMessage; // UI hiện đúng lỗi từ Express\n    return Promise.reject(error);\n  },\n);"
+  },
+  {
+   "type": "example",
+   "title": "3. Form đặt lại mật khẩu với React Hook Form + watch() (CopyPro)",
+   "lang": "tsx",
+   "run": false,
+   "code": "const { register, handleSubmit, watch, formState: { errors, isSubmitting } } =\n  useForm<ResetFormData>({ defaultValues: { otp: '', newPass: '', confirmPass: '' } });\n\nconst onSubmit = async (data: ResetFormData) => {\n  await authService.resetPassword(data);\n};\n\n// Gắn vào JSX: dùng watch('newPass') để so với ô nhập lại mật khẩu\n<input type=\"password\" {...register('newPass', { validate: validateStrongPassword })} />\n<input\n  type=\"password\"\n  {...register('confirmPass', {\n    validate: (val) => val === watch('newPass') || 'Mật khẩu nhập lại không khớp',\n  })}\n/>\n{errors.confirmPass && <p className=\"text-red-500\">{errors.confirmPass.message}</p>}\n<button disabled={isSubmitting}>{isSubmitting ? 'Đang gửi...' : 'Đổi mật khẩu'}</button>",
+   "note": "CopyPro gom sẵn hàm kiểm tra `validateEmail`, `validateStrongPassword` ở `src/lib/authValidation.ts` (trang quên mật khẩu admin có 2 form riêng `emailForm` và `resetForm`). Nâng cấp lên production có thể dùng `zodResolver` để 1 schema vừa validate vừa sinh kiểu TypeScript."
+  },
+  {
+   "type": "say",
+   "title": "Đi phỏng vấn: Frontend CopyPro tổ chức gọi API và form thế nào?",
+   "en": "I use one shared axios instance with withCredentials: true so HttpOnly cookies are sent automatically, plus a response interceptor that clears local user data on 401 and forwards backend error messages. Above axios, I layer service files and TanStack Query hooks so components never hardcode API URLs. For forms, I use React Hook Form because uncontrolled inputs via refs avoid re-rendering on every keystroke, and I disable submit buttons with formState.isSubmitting.",
+   "vi": "Em tạo một instance axios dùng chung bật withCredentials: true để trình duyệt tự gửi cookie HttpOnly, kèm response interceptor xóa user cục bộ khi gặp 401 và lấy đúng thông báo lỗi từ backend. Trên axios là lớp service và hook TanStack Query để component không dính tới URL API. Với form, em dùng React Hook Form vì input uncontrolled qua ref tránh re-render từng phím, và dùng formState.isSubmitting để khóa nút tránh bấm 2 lần."
+  },
+  {
+   "type": "warn",
+   "title": "Bẫy hay bị hỏi vặn",
+   "md": "- **Dùng `watch()` ở gốc form rất lớn:** `watch()` làm component re-render mỗi lần ô đó đổi → chỉ watch đúng 1 trường cần thiết hoặc dùng `getValues()` khi bấm submit.\n- **Quên `withCredentials: true`:** Đăng nhập xong nhưng mọi API tiếp theo đều bị 401 vì trình duyệt không chịu gửi cookie sang backend."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Điểm khác nhau quan trọng khi xử lý mã HTTP 400 hoặc 500 giữa `axios` và `fetch` là gì?",
+   "options": [
+    "Cả hai đều tự ném lỗi vào khối catch",
+    "axios tự động reject Promise (vào catch) khi mã ngoài 2xx; fetch vẫn resolve bình thường, phải tự kiểm response.ok",
+    "fetch tự parse JSON còn axios thì không",
+    "axios không gửi được cookie còn fetch thì có"
+   ],
+   "answer": 1,
+   "explain": "HTTP 404 hay 500 không làm fetch reject (chỉ lỗi mạng mới reject), còn axios tự reject mọi mã ngoài 2xx."
+  },
+  {
+   "q": "Vì sao React Hook Form thường cho hiệu năng tốt hơn việc tạo 10 `useState` riêng cho 10 ô input?",
+   "options": [
+    "Vì nó gửi form bằng WebSocket",
+    "Vì nó dùng input uncontrolled kết hợp ref, không kích re-render cả component sau mỗi phím gõ",
+    "Vì nó bỏ qua bước validation",
+    "Vì nó chạy validation ở backend"
+   ],
+   "answer": 1,
+   "explain": "DOM tự giữ giá trị gõ vào và RHF đọc qua ref, giảm đáng kể số lần React phải re-render."
+  },
+  {
+   "q": "Trong CopyPro, `formState.isSubmitting` của React Hook Form thường dùng để làm gì?",
+   "options": [
+    "Xóa trắng toàn bộ ô nhập ngay khi vừa bấm",
+    "Khóa nút Submit (disabled) trong lúc API đang xử lý để ngăn người dùng bấm gửi trùng 2 lần",
+    "Kiểm tra email có đúng định dạng không",
+    "Đọc giá trị của ô mật khẩu mới"
+   ],
+   "answer": 1,
+   "explain": "isSubmitting là true trong suốt thời gian hàm async onSubmit đang chạy."
+  },
+  {
+   "q": "Trong lỗi ném ra bởi axios, `error.request` có giá trị nhưng `error.response` là `undefined` cho biết điều gì?",
+   "options": [
+    "Server đã trả mã 500",
+    "Request đã được gửi đi nhưng không nhận được phản hồi nào từ server (rớt mạng, server tắt, CORS chặn hoặc timeout)",
+    "Người dùng gõ sai mật khẩu (401)",
+    "Dữ liệu JSON bị sai ở Joi (400)"
+   ],
+   "answer": 1,
+   "explain": "Chỉ có error.request mà thiếu error.response nghĩa là trình duyệt không nhận được phản hồi từ server."
+  }
+ ],
+ "cards": [
+  "cvt-axios-vs-fetch",
+  "cvt-axios-instance",
+  "cvt-axios-interceptors",
+  "cvt-axios-errors",
+  "cvt-axios-service-layer",
+  "cvt-rhf-why",
+  "cvt-rhf-register-submit",
+  "cvt-rhf-validation",
+  "cvt-rhf-errors-state",
+  "cvt-rhf-watch",
+  "cvt-rhf-schema"
+ ],
+ "sources": [
+  "https://axios-http.com/docs/interceptors",
+  "https://react-hook-form.com/get-started"
+ ]
+}

@@ -1,0 +1,148 @@
+{
+ "id": "mang",
+ "part": "sys",
+ "title": "Mạng cơ bản cho C++ Intern: OSI/TCP-IP, TCP/UDP/SCTP, Socket, HTTP & Wireshark",
+ "minutes": 25,
+ "hook": "JD Endava ghi mạng/viễn thông ở mức \"a plus\": bạn không cần thiết kế router, chỉ cần hiểu gọn 4 tầng TCP/IP, bắt tay 3 bước TCP, chuỗi lệnh socket, HTTP/HTTPS và cách dùng Wireshark soi gói tin!",
+ "goals": [
+  "Xếp đúng chỗ IP, TCP, UDP, SCTP, HTTP, DNS, SIP trong 4 tầng TCP/IP (và 7 tầng OSI)",
+  "So sánh TCP vs UDP vs SCTP, trình bày 3-way handshake TCP và Flow control vs Congestion control",
+  "Thuộc thứ tự gọi POSIX Socket: Server (`socket → bind → listen → accept → recv/send → close`) vs Client (`socket → connect`)",
+  "Giải thích DNS (A, AAAA, SRV, TTL), HTTP/HTTPS (TLS) và lệnh `tcpdump` / display filter Wireshark"
+ ],
+ "sections": [
+  {
+   "type": "table",
+   "title": "Giao thức theo 4 tầng TCP/IP & So sánh TCP / UDP / SCTP",
+   "head": [
+    "Giao thức / Tầng",
+    "Đặc điểm chính",
+    "Ứng dụng điển hình"
+   ],
+   "rows": [
+    [
+     "Tầng Link & Internet",
+     "Đóng gói Ethernet frame → gói IP (định tuyến giữa các mạng)",
+     "IPv4, IPv6"
+    ],
+    [
+     "**TCP** (Transport)",
+     "Hướng kết nối, tin cậy (ACK + gửi lại), **luồng byte** có thứ tự, flow & congestion control",
+     "HTTP/HTTPS, SSH, SIP trên TCP/TLS, Diameter"
+    ],
+    [
+     "**UDP** (Transport)",
+     "Không kết nối, tối thiểu độ trễ, từng datagram độc lập, không đảm bảo thứ tự/mất gói",
+     "DNS, media RTP (thoại/video), SIP cơ bản"
+    ],
+    [
+     "**SCTP** (Transport)",
+     "Hướng kết nối + **bảo toàn ranh giới thông điệp**, multi-streaming, multi-homing (chuyển hướng dự phòng)",
+     "Báo hiệu lõi viễn thông (Diameter, Sigtran)"
+    ],
+    [
+     "Application (Tầng 7)",
+     "Giao thức cấp ứng dụng chạy trên TCP/UDP/SCTP",
+     "HTTP/HTTPS (cổng 80/443), DNS (53), SIP (5060/5061), Diameter (3868)"
+    ]
+   ]
+  },
+  {
+   "type": "text",
+   "title": "TCP 3-way Handshake, Flow Control vs Congestion Control & DNS",
+   "md": "- **Bắt tay 3 bước TCP**: Client gửi **`SYN`** → Server đáp **`SYN-ACK`** → Client xác nhận **`ACK`** → kết nối thiết lập (cả hai đồng ý số thứ tự đầu để phát hiện mất/lặp gói). Đóng kết nối dùng `FIN`/`ACK`.\n- **Flow control (bảo vệ bên nhận)** vs **Congestion control (bảo vệ mạng)**:\n  - Flow control dùng trường *Receive Window (`rwnd`)* trong mỗi gói ACK: bên nhận báo còn chứa nổi bao nhiêu byte nữa.\n  - Congestion control dùng *Congestion Window (`cwnd`)* ở bên gửi (tăng nhanh kiểu *slow start*, tăng chậm *congestion avoidance*, hễ mất gói qua timeout/duplicate ACK thì giảm ngay). Tốc độ gửi bị chặn bởi `min(rwnd, cwnd)`.\n- **DNS**: dịch tên miền ra IP (**A** cho IPv4, **AAAA** cho IPv6) và trong viễn thông SIP còn dùng bản ghi **SRV** để biết server nào/cổng nào nhận dịch vụ; **TTL** quyết định thời gian cache ở client/resolver.\n- **HTTP vs HTTPS**: HTTP gửi văn bản/JSON hỏi–đáp (2xx OK, 3xx chuyển hướng, 4xx lỗi client, 5xx lỗi server); HTTPS chạy HTTP trên **TLS** để mã hóa, chống sửa gói tin và xác thực danh tính server qua chứng chỉ."
+  },
+  {
+   "type": "example",
+   "title": "Chuỗi lời gọi POSIX Socket cho TCP Server / Client (chỉ đọc minh họa)",
+   "run": false,
+   "code": "// TCP Server (luôn tách socket mới do accept() trả về để recv/send!):\nint listenFd = socket(AF_INET, SOCK_STREAM, 0);\nbind(listenFd, (sockaddr*)&addr, sizeof(addr));\nlisten(listenFd, 16);\nint clientFd = accept(listenFd, nullptr, nullptr); // chặn tới khi có client\nssize_t n = recv(clientFd, buf, sizeof(buf), 0);   // trả 0 = bên kia đã đóng!\nclose(clientFd);\n\n// TCP Client: socket() -> connect() -> send()/recv() -> close()\n// UDP (không kết nối): socket(SOCK_DGRAM) -> bind() -> recvfrom() / sendto()",
+   "note": "Ví dụ socket POSIX minh họa chuỗi hàm chuẩn trên Linux nên đặt `run: false`."
+  },
+  {
+   "type": "cmd",
+   "title": "Bắt gói tin nhanh bằng tcpdump & lọc trong Wireshark",
+   "code": "sudo tcpdump -i any -w call.pcap port 5060    # lưu file pcap trên server\n# Mở call.pcap bằng Wireshark rồi lọc bằng display filter:\n#   sip                 |  sip.Method == \"INVITE\"\n#   tcp.port == 5060    |  sip.Status-Code >= 400\n# Menu Telephony -> VoIP Calls vẽ sơ đồ luồng cuộc gọi SIP trực quan!"
+  },
+  {
+   "type": "say",
+   "title": "Nói khi phỏng vấn",
+   "en": "TCP is connection-based and reliable. It starts with a three-way handshake, SYN, SYN-ACK, ACK, sends an ordered byte stream, and uses flow control and congestion control. UDP has no connection and sends separate datagrams with less overhead. SCTP is reliable like TCP, but keeps message boundaries and supports multi-homing, which suits telecom signaling. A TCP server calls socket, bind, listen and accept; a client calls socket and connect.",
+   "vi": "TCP hướng kết nối và tin cậy. Nó bắt đầu bằng bắt tay ba bước SYN, SYN-ACK, ACK, gửi luồng byte đúng thứ tự, và có flow control lẫn congestion control. UDP không kết nối và gửi từng datagram riêng với chi phí thấp hơn. SCTP tin cậy như TCP nhưng giữ ranh giới message và hỗ trợ multi-homing, hợp với báo hiệu viễn thông. TCP server gọi socket, bind, listen, accept; client gọi socket rồi connect."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Thứ tự 3 bước thiết lập kết nối TCP (3-way handshake) là?",
+   "options": [
+    "`ACK → SYN → FIN`",
+    "`SYN → SYN-ACK → ACK`",
+    "`INVITE → 180 → 200`",
+    "`CONNECT → LISTEN → ACCEPT`"
+   ],
+   "answer": 1,
+   "explain": "SYN xin đồng bộ từ client, SYN-ACK từ server đồng bộ chiều ngược lại, ACK xác nhận hoàn tất."
+  },
+  {
+   "q": "Khi gọi `recv(clientFd, buf, len, 0)` trên socket TCP chặn (blocking) và hàm trả về `0`, điều đó có nghĩa là gì?",
+   "options": [
+    "Mất gói tin, cần thử lại",
+    "Bên kia đã đóng kết nối gọn gàng (EOF)",
+    "Lỗi quyền hạn socket",
+    "Buffer đầy"
+   ],
+   "answer": 1,
+   "explain": "`recv == 0` báo hiệu đầu kia đã đóng chiều gửi; giá trị âm (-1) mới là lỗi (kiểm `errno`)."
+  },
+  {
+   "q": "Khác biệt lớn giữa **Flow control** và **Congestion control** trong TCP là?",
+   "options": [
+    "Flow control do router làm, congestion control do client DNS làm",
+    "Flow control bảo vệ bên nhận (qua `rwnd`) khỏi tràn bộ đệm; Congestion control bảo vệ mạng chung (qua `cwnd`) khỏi nghẽn",
+    "Cả hai chỉ dùng cho UDP",
+    "Flow control không dùng ACK"
+   ],
+   "answer": 1,
+   "explain": "Lượng dữ liệu gửi tối đa chưa ACK bị kẹp bởi `min(rwnd, cwnd)`."
+  },
+  {
+   "q": "Vì sao tầng ứng dụng không bao giờ truyền dữ liệu trên chính socket do `listen()` tạo ra, mà phải truyền trên socket do `accept()` trả về?",
+   "options": [
+    "Socket `listen` chỉ dùng để tiếp nhận kết nối mới đến; mỗi client kết nối xong được `accept()` trả một file descriptor riêng",
+    "Vì socket `listen` là UDP",
+    "Vì tốc độ chậm hơn",
+    "Để tránh DNS lookup"
+   ],
+   "answer": 0,
+   "explain": "Server giữ socket lắng nghe để tiếp tục nhận client tiếp theo trong khi giao tiếp song song trên từng client socket."
+  },
+  {
+   "q": "Loại bản ghi DNS nào được viễn thông / SIP dùng để tìm cả tên máy chủ lẫn **cổng (port)** dịch vụ cho một miền?",
+   "options": [
+    "Bản ghi A",
+    "Bản ghi SRV",
+    "Bản ghi PTR",
+    "TTL"
+   ],
+   "answer": 1,
+   "explain": "Bản ghi SRV (ví dụ `_sip._udp.example.com`) trả ưu tiên, trọng số, cổng và tên host đích."
+  }
+ ],
+ "cards": [
+  "jd-net-osi",
+  "jd-net-tcp-udp",
+  "jd-net-tcp-handshake",
+  "jd-net-flow-control",
+  "jd-net-sctp",
+  "jd-net-socket-flow",
+  "jd-net-dns",
+  "jd-net-http-https",
+  "jd-net-wireshark"
+ ],
+ "sources": [
+  "https://www.rfc-editor.org/rfc/rfc9293",
+  "https://www.rfc-editor.org/rfc/rfc9260",
+  "https://man7.org/linux/man-pages/man2/accept.2.html",
+  "https://www.wireshark.org/docs/wsug_html_chunked/ChWorkBuildDisplayFilterSection.html"
+ ]
+}

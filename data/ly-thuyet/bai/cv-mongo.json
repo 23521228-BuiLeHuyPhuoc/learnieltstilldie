@@ -1,0 +1,245 @@
+{
+ "id": "cv-mongo",
+ "part": "cv-be",
+ "title": "MongoDB & Mongoose: Embed/Ref, Index, Populate N+1, Aggregation, Atomic $inc & Transaction",
+ "minutes": 35,
+ "hook": "Cả hai dự án đều dùng MongoDB + Mongoose. Trước khi đi vào lệnh `$inc`, `aggregate` hay lỗi N+1, đọc bảng từ điển ở dưới để hiểu mặt chữ từng khái niệm đã nha!",
+ "goals": [
+  "Hiểu trước hết các chữ tiếng Anh: Document, Embed vs Reference, Index (Compound/Partial/Sparse/TTL), Populate, N+1, Aggregation, Race Condition, Atomic Update, Transaction, Soft Delete, .lean(), Slug",
+  "Hình dung dễ hiểu chuyện \"2 người đặt ghế cuối cùng lúc\" và \"mục lục sách\" (Index)",
+  "Biết cách viết findOneAndUpdate nguyên tử, Aggregation tính doanh thu, tránh N+1 và dùng .lean()/Cursor Pagination",
+  "Giải thích rõ vì sao chọn MongoDB và hướng nâng cấp lên multi-document transaction"
+ ],
+ "sections": [
+  {
+   "type": "table",
+   "title": "Từ điển đầu bài: các chữ tiếng Anh sẽ gặp",
+   "head": [
+    "Thuật ngữ",
+    "Nói tiếng Việt siêu dễ hiểu",
+    "Gặp ở đâu trong dự án?"
+   ],
+   "rows": [
+    [
+     "**Document & Collection**",
+     "Document = 1 hồ sơ JSON (như 1 dòng SQL); Collection = cả cái tủ chứa hồ sơ (như 1 bảng)",
+     "`tours`, `orders`, `contents`"
+    ],
+    [
+     "**Embed vs Reference**",
+     "**Nhúng** dữ liệu con vào thẳng bên trong, hay chỉ lưu **mã ID trỏ sang** chỗ khác",
+     "Giỏ hàng nhúng trong `User`; `UsageLog` tách riêng"
+    ],
+    [
+     "**ODM (Mongoose)**",
+     "Lớp trung gian giúp định nghĩa khuôn mẫu (Schema), kiểm dữ liệu và viết câu truy vấn MongoDB gọn hơn",
+     "Thư mục `models/` cả 2 dự án"
+    ],
+    [
+     "**Index (Chỉ mục)**",
+     "**Mục lục cuối sách**: tra số trang đến thẳng nơi cần, không phải lật từng trang từ đầu tới cuối",
+     "Tìm theo `userId`, `createdAt`, `slug`"
+    ],
+    [
+     "**TTL Index**",
+     "Hẹn giờ tự hủy: quá hạn là MongoDB tự xóa bản ghi",
+     "Mã OTP quên mật khẩu hết hạn"
+    ],
+    [
+     "**Populate & Lỗi N+1**",
+     "`populate` tự lấy hồ sơ thật thay cho ID; lỗi **N+1** là chạy vòng lặp gọi DB hàng chục lần thay vì gom hỏi 1 lần",
+     "Trang admin CopyPro, giỏ hàng Travel"
+    ],
+    [
+     "**Aggregation Pipeline**",
+     "Dây chuyền lọc → gom nhóm → tính tổng ngay trong MongoDB (như `GROUP BY` bên SQL)",
+     "Tính doanh thu theo tháng, đếm quota"
+    ],
+    [
+     "**Race Condition & Atomic**",
+     "2 người bấm đặt ghế cuối cùng 1 mili-giây gây bán quá chỗ (**Race Condition**); gộp kiểm + trừ thành **1 lệnh không thể chen ngang (Atomic)**",
+     "`findOneAndUpdate` + `$inc` ở Travel"
+    ],
+    [
+     "**Transaction**",
+     "Gom nhiều lệnh sửa nhiều bảng vào 1 gói *\"được cả hoặc hủy hết\"*",
+     "Hướng nâng cấp cho luồng đặt tour"
+    ],
+    [
+     "**Soft Delete & .lean()**",
+     "Xóa mềm = chỉ gắn cờ `deleted: true` để khôi phục được; `.lean()` = trả object JS nhẹ cho trang chỉ đọc",
+     "Thùng rác CopyPro, danh sách tour"
+    ]
+   ]
+  },
+  {
+   "type": "text",
+   "title": "Hình dung đời thường: Cuốn sách có mục lục & Chiếc ghế cuối cùng",
+   "md": "- **Index (Mục lục sách):** Tủ có 100.000 bài viết. Không có Index, MongoDB phải **đọc từng bài từ 1 tới 100.000** (rất chậm). Có Index trên `userId` giống **mục lục cuối sách** — tra phát nhảy thẳng tới đúng trang! Đổi lại, mỗi lần thêm bài mới phải ghi thêm vào mục lục → nên **chỉ đánh Index đúng cột hay tìm**.\n- **Race Condition vs Atomic Update (Chiếc ghế cuối cùng):** Tour Đà Lạt còn đúng **1 chỗ**. An và Bình bấm Đặt cùng một tích tắc:\n  - **Cách sai (Đọc rồi mới ghi):** Cả 2 cùng hỏi *\"còn mấy chỗ?\"* → máy đều đáp *\"còn 1\"* → cả 2 đều trừ 1 thành công → bán thành **2 vé cho 1 ghế**!\n  - **Cách đúng (Atomic Update):** Gửi đúng **1 câu lệnh duy nhất** cho MongoDB: *\"Nếu còn ≥ 1 chỗ thì trừ luôn 1 ngay lập tức!\"*. MongoDB khóa đúng hồ sơ tour đó trong tích tắc → chỉ An thắng, Bình nhận về `null` (hết chỗ)!"
+  },
+  {
+   "type": "table",
+   "title": "1. MongoDB vs SQL & Khi nào Nhúng (Embed) vs Tham chiếu (Reference)",
+   "head": [
+    "Quyết định",
+    "Khi nào chọn?",
+    "Ví dụ trong 2 dự án"
+   ],
+   "rows": [
+    [
+     "**MongoDB vs SQL**",
+     "Hồ sơ nhiều mảng lồng nhau, cấu trúc đổi nhanh → MongoDB. Bảng quan hệ chặt, JOIN phức tạp → SQL.",
+     "Tour có nhiều điểm khởi hành + lịch trình; báo cáo đạo văn có nhiều đoạn khớp"
+    ],
+    [
+     "**Nhúng (Embed)**",
+     "Dữ liệu luôn đọc chung, ít phình, hoặc cần **chụp ảnh tại thời điểm đặt**.",
+     "Giỏ hàng nhúng trong `User`; `Order` chép lại giá tour lúc đặt (đổi giá tour sau không làm sai đơn cũ)"
+    ],
+    [
+     "**Tham chiếu (ObjectId)**",
+     "Dữ liệu tăng mãi theo thời gian (tránh chạm trần 16MB/document) hoặc dùng chung.",
+     "`UsageLog`, `FineTuneExample` ở CopyPro; `Review`, `Order` ở Travel Booking"
+    ]
+   ],
+   "note": "Trong **Mongoose Schema**, nhớ 3 mẹo hay dùng: `select: false` để không lỡ trả `password/otpHash` ra API, `timestamps: true` tự thêm `createdAt/updatedAt`, và hook `pre(\"save\")` để tự băm mật khẩu."
+  },
+  {
+   "type": "table",
+   "title": "2. Năm loại Index hay bị hỏi nhất",
+   "head": [
+    "Loại Index",
+    "Tác dụng",
+    "Ví dụ thật trong 2 dự án"
+   ],
+   "rows": [
+    [
+     "**Compound Index (ghép)**",
+     "Đặt nhiều cột theo quy tắc **ESR**: **E**quality (so bằng) → **S**ort (sắp xếp) → **R**ange (khoảng).",
+     "CopyPro: `{ userId: 1, createdAt: -1 }` (lấy lịch sử mới nhất & tính quota)"
+    ],
+    [
+     "**Unique Index**",
+     "Chặn dữ liệu trùng ngay ở tầng Database.",
+     "Travel Booking: unique ghép `{ userId, tourId }` cho `Review` & `Favorite`"
+    ],
+    [
+     "**Partial Unique**",
+     "Chỉ bắt không trùng với các bản ghi thỏa điều kiện.",
+     "Travel Booking: `slug` và `voucher` chỉ unique khi `deleted: false` (xóa mềm xong tạo lại được)"
+    ],
+    [
+     "**Sparse Index**",
+     "Bỏ qua bản ghi không có trường đó (không báo lỗi trùng `null`).",
+     "Travel Booking: `clientEventId` unique + sparse chống ghi trùng tracking"
+    ],
+    [
+     "**TTL Index**",
+     "Tự động xóa bản ghi khi tới hạn.",
+     "`forgot-password-users` / `EmailVerification` tự xóa mã OTP hết hạn"
+    ]
+   ]
+  },
+  {
+   "type": "example",
+   "title": "3. Code Atomic Update (giữ chỗ) & Aggregation (doanh thu)",
+   "lang": "js",
+   "run": false,
+   "code": "// A. Travel Booking: giữ chỗ NGUYÊN TỬ trong 1 lệnh duy nhất\nconst updated = await Tour.findOneAndUpdate(\n  { _id: tourId, stockAdult: { $gte: qty } }, // kiểm còn đủ chỗ\n  { $inc: { stockAdult: -qty } },             // trừ luôn trong cùng 1 bước\n  { new: true }\n);\nif (!updated) throw createError(409, 'Tour đã hết chỗ');\n// Lỗi ở bước sau (tạo đơn/voucher) → rollback thủ công: $inc: { stockAdult: +qty }\n\n// B. CopyPro: Aggregation Pipeline tính doanh thu từng tháng\nconst revenue = await Payment.aggregate([\n  { $match: { status: 'success' } }, // Bước 1: lọc trước cho nhẹ\n  { $group: {                        // Bước 2: gom nhóm theo năm & tháng\n      _id: { y: { $year: '$paidAt' }, m: { $month: '$paidAt' } },\n      total: { $sum: '$amount' }, count: { $sum: 1 },\n  }},\n  { $sort: { '_id.y': -1, '_id.m': -1 } }, // Bước 3: tháng mới nhất lên đầu\n]);",
+   "note": "**Transaction (`session.withTransaction`):** chạy được trên MongoDB Replica Set. Travel Booking hiện dùng lệnh nguyên tử + rollback thủ công; nâng cấp thật nên gom giữ chỗ + voucher + tạo đơn vào chung 1 transaction."
+  },
+  {
+   "type": "text",
+   "title": "4. Populate & N+1, Soft Delete, Phân trang, .lean() & Slug",
+   "md": "- **`.populate()` & Lỗi N+1:** `.populate(\"userId\", \"name email status avatar\")` giúp lấy đúng vài trường cần thiết. Đừng bao giờ lặp mảng 50 đơn rồi gọi 50 lệnh `findById` riêng lẻ (lỗi **N+1**) → hãy gom 50 `id` lại hỏi **1 lần duy nhất** bằng `{ _id: { $in: ids } }` (như `getCartDetails` của Travel Booking).\n- **Soft Delete (xóa mềm):** chỉ đặt `isDeleted: true, deletedAt: new Date()` để còn khôi phục trong Thùng rác (CopyPro). Mọi truy vấn thường phải nhớ lọc `isDeleted: false`.\n- **Phân trang & `.lean()`:** `skip(10000).limit(20)` càng về sau càng chậm; dùng **Cursor Pagination** (`{ _id: { $lt: lastId } }`) ổn định và nhanh hơn. Trang chỉ đọc thêm **`.lean()`** để Mongoose trả object JS thuần nhẹ hơn nhiều.\n- **Slug:** đổi tên tiếng Việt thành URL dễ đọc SEO (`/tour/detail/da-lat-3-ngay`) bằng `mongoose-slug-updater` + `slugify` (locale `\"vi\"`)."
+  },
+  {
+   "type": "say",
+   "title": "Đi phỏng vấn: Hai người cùng đặt ghế cuối, MongoDB chống bán quá chỗ thế nào?",
+   "en": "Reading stock first and saving later causes a race condition because two requests can read the same number. In Travel Booking, I use a single atomic findOneAndUpdate that checks stockAdult is at least the requested quantity and decrements it with $inc in one step. If it returns null, the tour is sold out and I stop the order. If a later step fails, I roll back the seats and voucher—and on a production replica set I would wrap everything in a multi-document transaction.",
+   "vi": "Đọc số chỗ trước rồi lưu sau sẽ bị race condition vì hai request có thể đọc cùng một số. Ở Travel Booking, em dùng một lệnh nguyên tử findOneAndUpdate vừa kiểm stockAdult >= số lượng, vừa trừ bằng $inc trong cùng một bước. Nếu trả về null nghĩa là hết chỗ thì dừng đơn ngay. Nếu bước sau lỗi thì hoàn lại chỗ và voucher; còn trên replica set thật em sẽ bọc tất cả vào một transaction nhiều document."
+  },
+  {
+   "type": "warn",
+   "title": "Bẫy hay bị hỏi vặn",
+   "md": "- **Gọi `.populate(\"userId\")` không ghi danh sách trường:** rất dễ lôi cả đống dữ liệu thừa ra JSON.\n- **Đánh Index bừa bãi mọi cột:** Index tăng tốc **đọc**, nhưng làm **ghi chậm đi** và tốn RAM/đĩa vì mỗi lần thêm/sửa phải cập nhật lại toàn bộ index."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Vì sao trong Travel Booking, `Order` chép (nhúng) lại giá của từng tour tại thời điểm đặt thay vì chỉ lưu `tourId`?",
+   "options": [
+    "Vì MongoDB không hỗ trợ lưu ObjectId trong Order",
+    "Để sau này admin tăng/giảm giá tour thì hóa đơn của các đơn hàng cũ không bị sai lệch",
+    "Để chạy populate nhanh hơn",
+    "Vì Mongoose bắt buộc phải nhúng mọi thứ"
+   ],
+   "answer": 1,
+   "explain": "Giá lúc đặt là dữ liệu lịch sử bất biến (snapshot), không được tự đổi theo giá mới của tour."
+  },
+  {
+   "q": "Travel Booking xóa mềm (soft delete) một tour có slug `da-lat-3-ngay` (`deleted: true`). Để admin tạo lại được tour mới cùng slug đó mà vẫn chặn trùng với tour đang hoạt động, cần dùng loại Index nào?",
+   "options": [
+    "TTL Index",
+    "Partial Unique Index (unique với điều kiện deleted: false)",
+    "Text Index",
+    "Không cần Index"
+   ],
+   "answer": 1,
+   "explain": "Partial Unique Index chỉ áp dụng ràng buộc duy nhất cho các bản ghi thỏa điều kiện deleted: false."
+  },
+  {
+   "q": "Lỗi N+1 query là gì và cách sửa trong MongoDB/Mongoose là gì?",
+   "options": [
+    "Chạy 1 query lấy danh sách N phần tử rồi lặp từng phần tử để query thêm N lần; sửa bằng cách gom id và query 1 lần với $in (hoặc populate)",
+    "Database có quá N+1 collection; sửa bằng cách gộp thành 1 collection",
+    "Skip quá N+1 bản ghi; sửa bằng .lean()",
+    "Đặt quá nhiều index; sửa bằng TTL index"
+   ],
+   "answer": 0,
+   "explain": "Thay vì gọi DB trong vòng lặp, gom tất cả ID vào mảng và truy vấn 1 lần duy nhất bằng { _id: { $in: ids } }."
+  },
+  {
+   "q": "Thêm `.lean()` vào cuối truy vấn `Tour.find(...).lean()` giúp gì?",
+   "options": [
+    "Tự động lọc bỏ các bản ghi đã xóa mềm",
+    "Trả về JavaScript object thuần thay vì Mongoose Document đầy đủ, giúp đọc nhanh và tốn ít RAM hơn",
+    "Tự động chạy lệnh trong transaction",
+    "Tự động mã hóa dữ liệu trả về"
+   ],
+   "answer": 1,
+   "explain": "Với API chỉ đọc (không cần gọi .save()), .lean() bỏ bước khởi tạo Mongoose Document nặng nề."
+  },
+  {
+   "q": "Loại Index nào giúp MongoDB tự động dọn sạch các bản ghi mã OTP quên mật khẩu sau khi hết hạn?",
+   "options": [
+    "Unique Index",
+    "Sparse Index",
+    "TTL Index (Time-To-Live)",
+    "Compound Index"
+   ],
+   "answer": 2,
+   "explain": "TTL Index trên trường thời hạn giúp MongoDB tự động dọn document hết hạn ở nền."
+  }
+ ],
+ "cards": [
+  "cvt-mongo-vs-sql",
+  "cvt-mongo-embed-reference",
+  "cvt-mongo-mongoose-basics",
+  "cvt-mongo-indexes",
+  "cvt-mongo-special-indexes",
+  "cvt-mongo-populate",
+  "cvt-mongo-aggregation",
+  "cvt-mongo-atomic-update",
+  "cvt-mongo-transactions",
+  "cvt-mongo-soft-delete",
+  "cvt-mongo-pagination",
+  "cvt-mongo-slug"
+ ],
+ "sources": [
+  "https://www.mongodb.com/docs/manual/indexes/",
+  "https://www.mongodb.com/docs/manual/core/write-operations-atomicity/",
+  "https://www.mongodb.com/docs/manual/core/transactions/",
+  "https://mongoosejs.com/docs/tutorials/lean.html"
+ ]
+}

@@ -1,0 +1,239 @@
+{
+ "id": "cv-ssr-cache-deploy",
+ "part": "cv-be",
+ "title": "Pug SSR, Cache (LRU/HTTP), Deploy Vercel Serverless & Git Workflow",
+ "minutes": 30,
+ "hook": "Bốn mảnh ghép hạ tầng rất hay bị hỏi trong vòng kỹ thuật: Travel Booking dựng HTML bằng Pug và cache gợi ý kiểu LRU thế nào, chạy serverless trên Vercel có bẫy gì, và quy trình Git làm việc nhóm ra sao?",
+ "goals": [
+  "Hiểu trước hết các thuật ngữ: SSR vs SPA, Pug mixin, Progressive Enhancement, Cache Invalidation, LRU, TTL, Cache Stampede, Cold Start, git merge/rebase/revert/reset",
+  "Hình dung dễ hiểu cơ chế giấy nháp (Cache LRU + chống Stampede) và đặc thù máy chủ Serverless trên Vercel",
+  "Nắm cách đặt header Cache-Control, xử lý khi lỡ lộ API key lên Git và quy trình làm việc nhóm với Git"
+ ],
+ "sections": [
+  {
+   "type": "table",
+   "title": "Từ điển đầu bài: các chữ tiếng Anh sẽ gặp",
+   "head": [
+    "Thuật ngữ",
+    "Nói tiếng Việt siêu dễ hiểu",
+    "Gặp ở đâu trong dự án?"
+   ],
+   "rows": [
+    [
+     "**Pug & SSR**",
+     "Server dựng sẵn trang HTML hoàn chỉnh từ mẫu `.pug` rồi gửi thẳng cho trình duyệt",
+     "Giao diện Travel Booking"
+    ],
+    [
+     "**Progressive Enhancement**",
+     "HTML chạy ngon trước (tốt cho SEO), rồi mới gắn thêm JS cho mượt hơn",
+     "Travel Booking (Pug + TF.js + JustValidate)"
+    ],
+    [
+     "**Cache & Invalidation**",
+     "Lưu sẵn kết quả tốn công để dùng lại; **Invalidation** = xóa bản cũ đúng lúc khi dữ liệu đổi",
+     "Hệ gợi ý tour Travel Booking"
+    ],
+    [
+     "**LRU & TTL**",
+     "**LRU** = đầy bộ nhớ thì đuổi món lâu nhất chưa ai dùng; **TTL** = hẹn giờ hết hạn (20 phút)",
+     "`lru-cache` 1.000 mục, TTL 20p"
+    ],
+    [
+     "**Cache Stampede**",
+     "Cache vừa hết hạn, 10 người vào cùng lúc khiến server chạy lại 10 lần phép tính giống hệt nhau",
+     "Chống bằng gộp request (coalescing)"
+    ],
+    [
+     "**Cache-Control**",
+     "Nhãn HTTP bảo trình duyệt/CDN được lưu trang này không (`private, no-store` vs `public, max-age`)",
+     "API gợi ý cá nhân vs tour thịnh hành"
+    ],
+    [
+     "**Serverless & Cold Start**",
+     "Server tự bật khi có khách, rảnh thì ngủ; **Cold Start** = lần đánh thức đầu tiên bị chậm hơn chút",
+     "Travel Booking deploy trên Vercel"
+    ],
+    [
+     "**git merge / rebase / revert / reset**",
+     "`merge` gộp nhánh giữ lịch sử thật; `rebase` chép thẳng hàng; `revert` tạo commit đảo ngược an toàn; `reset` dời lịch sử (nguy hiểm trên nhánh chung)",
+     "Quy trình Git làm việc nhóm"
+    ]
+   ]
+  },
+  {
+   "type": "text",
+   "title": "Hình dung đời thường: Tờ giấy nháp & 10 bạn cùng hỏi 1 bài toán",
+   "md": "- **LRU Cache + TTL:** Tưởng tượng bạn giải xong bài toán gợi ý tour mất 2 giây, liền ghi đáp án ra **tờ giấy nháp** (sống 20 phút = **TTL**). Hộp giấy nháp chỉ chứa tối đa 1.000 tờ; đầy thì vứt tờ nào **lâu nhất không ai hỏi tới (LRU)**. Nếu khách vừa bấm *Yêu thích* hay *Đặt tour*, bạn phải xé ngay tờ nháp cũ của khách đó (**Cache Invalidation theo tag `user:<id>`**).\n- **Chống Cache Stampede (Request Coalescing):** Tờ nháp vừa bị xé thì 10 bạn ùa vào hỏi cùng 1 bài toán. Thay vì giải lại 10 lần y hệt nhau, bạn bảo *\"chờ 1 chút, tui đang giải cho bạn đầu tiên, xong tui photo cho cả 10 bạn luôn!\"* (cả 10 chờ chung **1 Promise** duy nhất!)."
+  },
+  {
+   "type": "text",
+   "title": "1. Pug (SSR) trong Travel Booking: Cú pháp an toàn & Locals",
+   "md": "- **Pug** bỏ dấu đóng thẻ `</div>`, dùng thụt lề cho gọn; tái dùng khung bằng `extends / block` và component nhỏ bằng **mixin** (như `product-item` thẻ tour và `box-breadcrumb`).\n- **An toàn XSS:** `#{biến}` tự động **escape HTML** (an toàn); `!{biến}` in HTML thô (chỉ dùng cho rich-text tin cậy).\n- **`app.locals` vs `res.locals`:** `app.locals` dùng chung toàn app (`pathAdmin`); `res.locals` chỉ sống trong **1 request** (middleware auth gắn `res.locals.account`, `role`, `permission` để file Pug nào cũng đọc được).\n- **SSR (Travel Booking) vs SPA/Next.js (CopyPro):** Pug SSR tải trang đầu nhanh, SEO tốt, đơn giản nhưng chuyển trang tải lại; CopyPro dùng Next.js + REST API tương tác mượt không tải lại nhưng cần quản lý state phía client."
+  },
+  {
+   "type": "example",
+   "title": "2. Gộp request tránh Cache Stampede (Request Coalescing)",
+   "lang": "js",
+   "run": false,
+   "code": "const inflight = new Map(); // lưu Promise đang chạy theo key\n\nasync function getOrCompute(key, loader) {\n  const hit = lruCache.get(key);\n  if (hit !== undefined) return { data: hit, status: 'HIT' };\n\n  if (inflight.has(key)) {\n    // Có người đang tính đúng key này → chờ ké cùng 1 Promise!\n    return { data: await inflight.get(key), status: 'COALESCED' };\n  }\n\n  const promise = Promise.resolve().then(loader).finally(() => inflight.delete(key));\n  inflight.set(key, promise);\n  const data = await promise;\n  lruCache.set(key, data);\n  return { data, status: 'MISS' };\n}",
+   "note": "Travel Booking trả header `X-Recommendation-Cache: HIT | MISS | COALESCED`, xóa cache theo tag `user:<id> / tour:<id>` kèm bộ đếm `generation` để kết quả cũ không ghi đè cache mới. Header HTTP: đặt `Cache-Control: private, no-store` cho gợi ý cá nhân và `public, max-age=60..300` cho tour thịnh hành."
+  },
+  {
+   "type": "table",
+   "title": "3. Triển khai Vercel Serverless, Secrets & Logging an toàn",
+   "head": [
+    "Chủ đề",
+    "Cách làm trong dự án",
+    "Lưu ý quan trọng"
+   ],
+   "rows": [
+    [
+     "**Vercel Serverless**",
+     "Travel Booking gom mọi route vào `api/index.js` qua `vercel.json` (`maxDuration: 60s`), bọc kết nối DB & nạp model vào **1 Promise dùng lại** giữa các lần chạy ấm.",
+     "Serverless có **cold start**, **không có ổ đĩa lâu dài** (nên ảnh để Cloudinary) và **không dùng chung RAM cache** (lên tải cao cần đổi sang **Redis**)."
+    ],
+    [
+     "**Secrets & .env**",
+     "Bí mật để trong biến môi trường nền tảng deploy; `.env` luôn ở `.gitignore`.",
+     "**Lỡ commit API key lên Git:** xóa lịch sử Git thôi **chưa đủ** — bắt buộc **thu hồi (revoke) và tạo key mới ngay**!"
+    ],
+    [
+     "**Logging**",
+     "`morgan` log request, `console.error` log lỗi; production nên dùng log JSON có cấu trúc kèm cảnh báo lỗi.",
+     "**Cấm log** mật khẩu, JWT token, mã OTP hay thông tin thẻ thanh toán."
+    ]
+   ]
+  },
+  {
+   "type": "table",
+   "title": "4. Git & Quy trình làm việc nhóm",
+   "head": [
+    "Tình huống",
+    "Lệnh & Quy tắc chuẩn",
+    "Mẹo nhớ nhanh"
+   ],
+   "rows": [
+    [
+     "**Hằng ngày**",
+     "`status, add, commit, pull, push, switch, log, diff` — mỗi tính năng tách 1 nhánh riêng từ `main`.",
+     "Nhánh `main` luôn phải ở trạng thái chạy được."
+    ],
+    [
+     "**merge vs rebase**",
+     "`merge` tạo commit gộp giữ nguyên lịch sử; `rebase` dời commit lên đầu nhánh đích cho thẳng hàng.",
+     "**Không bao giờ rebase** nhánh đã chia sẻ cho đồng đội!"
+    ],
+    [
+     "**Xử lý conflict**",
+     "Đọc cả 2 phía giữa `<<<<<<< ======= >>>>>>>`, giữ đúng logic, xóa dấu đánh dấu, **chạy test lại** rồi commit.",
+     "Pull thường xuyên + chia PR nhỏ giúp ít đụng conflict."
+    ],
+    [
+     "**Hoàn tác (Undo)**",
+     "`restore` (hủy sửa chưa commit) · `stash` (cất tạm) · `revert` (tạo commit đảo ngược an toàn) · `reset --hard` (xóa sạch, nguy hiểm).",
+     "Đã push lên nhánh chung → luôn dùng **`git revert`**."
+    ],
+    [
+     "**PR & Commit đẹp**",
+     "Mở Pull Request để review code + CI chạy lint/test. Viết theo Conventional Commits (vd `fix: restore tour stock when ZaloPay fails`).",
+     "Thú thật nhẹ nhàng nếu dự án sinh viên cũ có vài commit ngắn, giờ đã viết rõ ràng."
+    ]
+   ]
+  },
+  {
+   "type": "say",
+   "title": "Đi phỏng vấn: Cache gợi ý trong Travel Booking hoạt động ra sao, và đưa lên nhiều server thì sao?",
+   "en": "In Travel Booking, I use an LRU cache with a 20-minute TTL to avoid recomputing recommendations on every page load. I coalesce concurrent requests for the same key so ten simultaneous hits only compute once, and tag entries by user and tour id so new interactions invalidate stale results immediately. Since Vercel runs serverless instances that do not share memory, moving that cache to Redis would be my top improvement for real traffic.",
+   "vi": "Ở Travel Booking, em dùng LRU cache có TTL 20 phút để không phải tính lại gợi ý mỗi lần tải trang. Em gộp các request đồng thời cùng key để 10 người vào cùng lúc chỉ tính 1 lần, và gắn tag theo userId/tourId để có tương tác mới là xóa cache cũ ngay. Vì Vercel serverless chạy nhiều instance không dùng chung RAM, chuyển cache này sang Redis là cải thiện ưu tiên hàng đầu cho traffic thật."
+  },
+  {
+   "type": "warn",
+   "title": "Bẫy hay bị hỏi vặn",
+   "md": "- **Nhầm `git revert` với `git reset`:** `revert` an toàn cho nhánh chung vì tạo thêm commit mới đảo ngược; `reset` viết lại lịch sử.\n- **Đặt `Cache-Control: public` cho dữ liệu cá nhân:** CDN có thể lưu nhầm dữ liệu người A trả cho người B — dữ liệu riêng tư bắt buộc `private, no-store`."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Trong Pug, cú pháp nào tự động escape ký tự HTML đặc biệt để phòng XSS?",
+   "options": [
+    "!{userName}",
+    "!= userName",
+    "#{userName}",
+    "raw(userName)"
+   ],
+   "answer": 2,
+   "explain": "#{} tự escape HTML; còn !{} và != chèn HTML thô nên rất nguy hiểm nếu dùng cho dữ liệu người dùng nhập."
+  },
+  {
+   "q": "Kỹ thuật gộp các request đang chạy đồng thời cho cùng một cache key (request coalescing) giải quyết vấn đề gì?",
+   "options": [
+    "Cache Stampede (nhiều request cùng lúc thấy MISS rồi ồ ạt tính toán/gọi DB giống nhau)",
+    "Chống XSS trên trình duyệt",
+    "Giảm dung lượng ảnh trên Cloudinary",
+    "Thay thế TTL Index của MongoDB"
+   ],
+   "answer": 0,
+   "explain": "Khi cache vừa hết hạn, chỉ request đầu chạy phép tính còn các request cùng lúc chờ ké cùng 1 Promise."
+  },
+  {
+   "q": "Bạn lỡ commit file chứa `GEMINI_API_KEY` và đã push lên GitHub công khai. Bước quan trọng NHẤT phải làm ngay là gì?",
+   "options": [
+    "Chạy git commit --amend rồi push đè",
+    "Thêm .env vào .gitignore ở commit tiếp theo",
+    "Thu hồi (revoke) ngay key bị lộ và tạo key mới (cùng với việc gỡ khỏi repo)",
+    "Đổi tên file .env thành .env.local"
+   ],
+   "answer": 2,
+   "explain": "Một khi key đã lên remote, phải coi như đã bị lộ; xóa lịch sử Git không cứu được key cũ, bắt buộc phải revoke và xoay khóa mới."
+  },
+  {
+   "q": "Muốn hủy tác dụng của một commit đã push lên nhánh `main` chung của cả nhóm mà không viết lại lịch sử, bạn dùng lệnh nào?",
+   "options": [
+    "git reset --hard HEAD~1",
+    "git revert <commit-hash>",
+    "git rebase -i",
+    "git stash drop"
+   ],
+   "answer": 1,
+   "explain": "git revert tạo một commit mới đảo ngược thay đổi của commit cũ, giữ nguyên lịch sử an toàn cho đồng đội."
+  },
+  {
+   "q": "Header `Cache-Control` nào đúng cho endpoint trả về danh sách gợi ý cá nhân hóa theo người dùng đang đăng nhập?",
+   "options": [
+    "public, max-age=3600",
+    "private, no-store",
+    "public, immutable",
+    "no-extension"
+   ],
+   "answer": 1,
+   "explain": "Dữ liệu cá nhân không được phép để CDN hay proxy dùng chung lưu lại, nên đặt private, no-store."
+  }
+ ],
+ "cards": [
+  "cvt-pug-basics",
+  "cvt-pug-ssr-vs-spa",
+  "cvt-pug-locals",
+  "cvt-pug-progressive",
+  "cvt-cache-basics",
+  "cvt-cache-lru",
+  "cvt-cache-invalidation",
+  "cvt-cache-http-cache",
+  "cvt-deploy-vercel",
+  "cvt-deploy-secrets",
+  "cvt-deploy-logging-monitoring",
+  "cvt-git-basics",
+  "cvt-git-merge-rebase",
+  "cvt-git-conflicts",
+  "cvt-git-pull-request",
+  "cvt-git-commit-messages",
+  "cvt-git-undo",
+  "cvt-git-workflow"
+ ],
+ "sources": [
+  "https://pugjs.org/api/getting-started.html",
+  "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cache-Control",
+  "https://vercel.com/docs/functions",
+  "https://git-scm.com/docs"
+ ]
+}

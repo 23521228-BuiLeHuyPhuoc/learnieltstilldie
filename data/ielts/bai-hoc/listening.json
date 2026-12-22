@@ -1,0 +1,1106 @@
+{
+ "lessons": [
+  {
+   "id": "l-so-chinh-ta",
+   "skill": "listening",
+   "title": "Nghe số, giờ, tên đánh vần",
+   "lead": "Phần 1 hay hỏi số điện thoại, giá, ngày và tên riêng. Sai một chữ cái là mất điểm câu đó.",
+   "level": {
+    "cefr": "A2",
+    "why": "British Council LearnEnglish: bài nghe số điện thoại và email đánh vần xếp ở A1 và A2"
+   },
+   "sections": [
+    {
+     "h": "Số dễ nhầm",
+     "blocks": [
+      {
+       "p": "Thir**teen** nhấn âm sau, **thir**ty nhấn âm trước. Nghe cả chữ đứng sau: thirteen pounds, thirty pounds."
+      },
+      {
+       "say": [
+        {
+         "en": "The ticket costs thirteen pounds."
+        },
+        {
+         "en": "The ticket costs thirty pounds."
+        },
+        {
+         "en": "My number is oh seven double four, nine one two."
+        }
+       ]
+      },
+      {
+       "p": "**Double four** là 44. **Oh** hoặc **zero** là 0."
+      }
+     ]
+    },
+    {
+     "h": "Giờ và ngày",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Nghe thấy",
+         "Ghi"
+        ],
+        "rows": [
+         [
+          "half past nine",
+          "9:30"
+         ],
+         [
+          "a quarter to six",
+          "5:45"
+         ],
+         [
+          "the twenty-first of March",
+          "21 March"
+         ],
+         [
+          "ten to eight",
+          "7:50"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Chữ cái hay lẫn",
+     "blocks": [
+      {
+       "list": [
+        "**A** /eɪ/, **E** /iː/, **I** /aɪ/ rất dễ lẫn với người Việt.",
+        "**G** /dʒiː/ và **J** /dʒeɪ/."
+       ]
+      },
+      {
+       "say": [
+        {
+         "en": "The street is Grange Road. That’s G, R, A, N, G, E.",
+         "vi": "Bấm nghe rồi tự viết ra trước khi xem lời."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Quy định số từ",
+     "blocks": [
+      {
+       "p": "Đề ghi ONE WORD mà viết thành **the bus** thì sai, dù **bus** là đáp án. Con số viết bằng chữ số cho nhanh."
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "gap",
+     "q": "Giá vé là ___ bảng.",
+     "answer": [
+      "15",
+      "fifteen"
+     ],
+     "why": "Fifteen nhấn âm sau: 15.",
+     "say": "A return ticket costs fifteen pounds."
+    },
+    {
+     "type": "gap",
+     "q": "Cuộc hẹn lúc ___ (viết dạng 0:00)",
+     "answer": [
+      "4:45",
+      "4.45",
+      "04:45",
+      "16:45"
+     ],
+     "why": "A quarter to five là 5 giờ kém 15.",
+     "say": "Your appointment is at a quarter to five."
+    },
+    {
+     "type": "gap",
+     "q": "Họ của người gọi: ___",
+     "answer": [
+      "Hagley"
+     ],
+     "why": "Đánh vần H-A-G-L-E-Y.",
+     "say": "My surname is Hagley. That’s H, A, G, L, E, Y."
+    },
+    {
+     "type": "gap",
+     "q": "Số phòng là ___.",
+     "answer": [
+      "311"
+     ],
+     "why": "Double one là 11, vậy số phòng là 311.",
+     "say": "You’re in room three double one, on the third floor."
+    },
+    {
+     "type": "gap",
+     "q": "Ngày khai mạc: ___ May",
+     "answer": [
+      "30",
+      "30th",
+      "thirtieth"
+     ],
+     "why": "Thirtieth là 30, không phải 13.",
+     "say": "The exhibition opens on the thirtieth of May."
+    },
+    {
+     "type": "gap",
+     "q": "Mã đặt chỗ: ___",
+     "answer": [
+      "JE40A",
+      "J E 4 0 A",
+      "JE 40A"
+     ],
+     "why": "J /dʒeɪ/, E /iː/, A /eɪ/.",
+     "say": "Your booking code is J, E, four, zero, A."
+    },
+    {
+     "type": "mcq",
+     "q": "Đề ghi “Write ONE WORD ONLY”. Bạn nghe “a wooden bridge”, chỗ trống là “a ___ bridge”. Viết gì?",
+     "options": [
+      "a wooden",
+      "wooden",
+      "wooden bridge"
+     ],
+     "answer": [
+      "wooden"
+     ],
+     "why": "Chỉ một từ, và a, bridge đã có sẵn trong câu."
+    },
+    {
+     "type": "gap",
+     "q": "Địa chỉ: ___ Mill Lane",
+     "answer": [
+      "70",
+      "seventy"
+     ],
+     "why": "Seventy nhấn âm đầu: 70.",
+     "say": "I live at number seventy, Mill Lane."
+    }
+   ],
+   "go": {
+    "label": "Luyện nghe chép",
+    "href": "#/ielts/nghe-chep"
+   },
+   "sources": [
+    {
+     "label": "ielts.org: định dạng bài Listening",
+     "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-listening"
+    },
+    {
+     "label": "ielts.org: phát triển kỹ năng nghe (bài của Sarah Philpot)",
+     "url": "https://ielts.org/news-and-insights/helping-students-improve-on-the-ielts-listening-test-develop-listening-skills-for-the-ielts"
+    },
+    {
+     "label": "IDP: bảy lỗi cần tránh trong bài Listening",
+     "url": "https://ielts.idp.com/taiwan/prepare/article-7-mistakes-ielts-listening-test/en-gb"
+    }
+   ]
+  },
+  {
+   "id": "l-doi-y",
+   "skill": "listening",
+   "title": "Bẫy đổi ý: nghe hết câu rồi mới ghi",
+   "lead": "Người nói hay đưa ra một đáp án rồi sửa lại. Thông tin đầu tiên nghe được chưa chắc là đáp án.",
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "B2 First Handbook: người nghe dễ bị lạc vì chữ trong băng trùng với phương án sai"
+   },
+   "sections": [
+    {
+     "h": "Dấu hiệu sắp đổi ý",
+     "blocks": [
+      {
+       "list": [
+        "**Actually**, **no, wait**, **sorry, I mean**",
+        "**but**, **instead**, **rather than**",
+        "**We were going to … , but** …",
+        "**It used to be … Now it’s** …"
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Nghe thử",
+     "blocks": [
+      {
+       "say": [
+        {
+         "en": "Let’s meet on Tuesday. Oh no, wait, I’m working then. How about Thursday?",
+         "vi": "Đáp án là Thursday."
+        },
+        {
+         "en": "The tour used to start at nine, but these days it leaves at half past ten.",
+         "vi": "Đáp án là 10:30."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Cách ghi",
+     "blocks": [
+      {
+       "list": [
+        "Ghi nhanh thông tin đầu bằng bút chì hoặc ghi tắt.",
+        "Nghe tiếp thêm một câu.",
+        "Nghe thấy dấu hiệu đổi ý thì gạch và ghi lại."
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "gap",
+     "q": "Ngày giao hàng: ___",
+     "answer": [
+      "Wednesday"
+     ],
+     "why": "Actually báo sửa lại: Monday nghỉ lễ.",
+     "say": "We can deliver on Monday. Actually, Monday’s a public holiday, so it’ll be Wednesday."
+    },
+    {
+     "type": "gap",
+     "q": "Giá thuê một ngày: ___ đô la",
+     "answer": [
+      "22",
+      "twenty-two"
+     ],
+     "why": "Normally … but this month: giá hiện tại là 22.",
+     "say": "Bikes are normally thirty dollars a day, but this month they’re only twenty-two."
+    },
+    {
+     "type": "mcq",
+     "q": "Lớp học ở đâu?",
+     "say": "We’d planned to use the library, but it’s being painted, so we’ll be in the sports hall instead.",
+     "options": [
+      "library",
+      "sports hall",
+      "painting room"
+     ],
+     "answer": [
+      "sports hall"
+     ],
+     "why": "Instead cho biết chỗ thay thế."
+    },
+    {
+     "type": "mcq",
+     "q": "Người nói chọn món gì?",
+     "say": "I was going to have the fish. Hmm, the soup looks good though. No, I’ll stick with the fish.",
+     "options": [
+      "the fish",
+      "the soup",
+      "cả hai"
+     ],
+     "answer": [
+      "the fish"
+     ],
+     "why": "Stick with nghĩa là giữ lựa chọn ban đầu."
+    },
+    {
+     "type": "gap",
+     "q": "Số người đăng ký: ___",
+     "answer": [
+      "26",
+      "twenty-six"
+     ],
+     "why": "Eighteen là của năm ngoái.",
+     "say": "Eighteen people signed up. Sorry, that was last year. This time it’s twenty-six."
+    },
+    {
+     "type": "mcq",
+     "q": "Vì sao cô ấy đổi việc?",
+     "say": "Everyone thinks I left because of the money. The pay was fine, to be honest. I just wanted a shorter journey to work.",
+     "options": [
+      "đi làm gần hơn",
+      "lương thấp",
+      "không thích đồng nghiệp"
+     ],
+     "answer": [
+      "đi làm gần hơn"
+     ],
+     "why": "The pay was fine loại ý lương."
+    },
+    {
+     "type": "mcq",
+     "q": "Bạn vừa ghi “Friday” thì nghe “… or rather, Saturday”. Làm gì?",
+     "options": [
+      "Ghi cả hai",
+      "Đổi thành Saturday",
+      "Giữ Friday"
+     ],
+     "answer": [
+      "Đổi thành Saturday"
+     ],
+     "why": "Or rather dùng để sửa lại điều vừa nói."
+    }
+   ],
+   "go": {
+    "label": "Luyện nghe chép",
+    "href": "#/ielts/nghe-chep"
+   },
+   "sources": [
+    {
+     "label": "Cambridge English: B2 First Handbook for teachers",
+     "url": "https://www.cambridgeenglish.org/pt/Images/167791-b2-first-handbook.pdf"
+    },
+    {
+     "label": "British Council: chuẩn bị bài Listening",
+     "url": "https://takeielts.britishcouncil.org/prepare/ielts-academic/listening"
+    },
+    {
+     "label": "IDP: bảy lỗi cần tránh trong bài Listening",
+     "url": "https://ielts.idp.com/taiwan/prepare/article-7-mistakes-ielts-listening-test/en-gb"
+    }
+   ]
+  },
+  {
+   "id": "l-paraphrase",
+   "skill": "listening",
+   "title": "Nghe ý, không chờ đúng chữ trong câu hỏi",
+   "lead": "Câu hỏi viết active, băng nói plays tennis every weekend. Chờ nghe đúng chữ active thì lỡ mất đáp án.",
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "B2 First Handbook: người nghe dễ bị lạc vì chữ trong băng trùng với phương án sai"
+   },
+   "sections": [
+    {
+     "h": "Chuẩn bị trước khi nghe",
+     "blocks": [
+      {
+       "p": "Gạch từ khóa trong câu hỏi, rồi nghĩ nhanh **một hoặc hai cách nói khác**."
+      },
+      {
+       "table": {
+        "head": [
+         "Trong câu hỏi",
+         "Có thể nghe thấy"
+        ],
+        "rows": [
+         [
+          "**cheap**",
+          "doesn’t cost much, good value"
+         ],
+         [
+          "**be late**",
+          "miss the start, not on time"
+         ],
+         [
+          "**popular**",
+          "everyone wants one, sells out fast"
+         ],
+         [
+          "**difficult**",
+          "it took me ages, not easy to follow"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Nghe thử",
+     "blocks": [
+      {
+       "say": [
+        {
+         "en": "The course sells out within days, so book early.",
+         "vi": "Khớp với câu hỏi: The course is popular."
+        },
+        {
+         "en": "I couldn’t follow half of what he said.",
+         "vi": "Khớp với: The talk was difficult to understand."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Chữ giống chưa chắc là đáp án",
+     "blocks": [
+      {
+       "p": "Người ra đề hay cho băng đọc đúng chữ của phương án sai. Nghe xem người nói **khẳng định** hay **phủ định** chữ đó."
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "Khách sạn thế nào?",
+     "say": "You could hear the traffic all night, and the walls were like paper.",
+     "options": [
+      "rẻ",
+      "ồn",
+      "xa trung tâm"
+     ],
+     "answer": [
+      "ồn"
+     ],
+     "why": "Hear the traffic all night = noisy."
+    },
+    {
+     "type": "mcq",
+     "q": "Người nói nghĩ gì về cuốn sách?",
+     "say": "I read it in one sitting. I just couldn’t put it down.",
+     "options": [
+      "khó hiểu",
+      "rất cuốn hút",
+      "quá dài"
+     ],
+     "answer": [
+      "rất cuốn hút"
+     ],
+     "why": "Couldn’t put it down = đọc không dứt ra được."
+    },
+    {
+     "type": "mcq",
+     "q": "Vì sao họ hủy chuyến đi?",
+     "say": "Nobody could get the same week off work.",
+     "options": [
+      "thời tiết xấu",
+      "không xếp được lịch",
+      "hết tiền"
+     ],
+     "answer": [
+      "không xếp được lịch"
+     ],
+     "why": "Get the week off = xin nghỉ được tuần đó."
+    },
+    {
+     "type": "mcq",
+     "q": "Chỗ đậu xe thế nào?",
+     "say": "Don’t bring the car. You’ll spend half the morning looking for a space.",
+     "options": [
+      "khó tìm chỗ",
+      "miễn phí",
+      "rất rộng"
+     ],
+     "answer": [
+      "khó tìm chỗ"
+     ],
+     "why": "Nửa buổi sáng đi tìm chỗ."
+    },
+    {
+     "type": "mcq",
+     "q": "Câu nào đúng với điều vừa nghe?",
+     "say": "She’s not against the plan, but she’d like to see the budget first.",
+     "options": [
+      "Cô ấy phản đối kế hoạch.",
+      "Cô ấy đã duyệt ngân sách.",
+      "Cô ấy có thể đồng ý nếu xem được ngân sách."
+     ],
+     "answer": [
+      "Cô ấy có thể đồng ý nếu xem được ngân sách."
+     ],
+     "why": "Not against = không phản đối, nhưng còn điều kiện."
+    },
+    {
+     "type": "gap",
+     "q": "Điền một từ: The guide says the walk is ___ for children.",
+     "answer": [
+      "suitable",
+      "easy",
+      "fine",
+      "safe"
+     ],
+     "why": "Manage without any trouble: trẻ nhỏ đi được dễ dàng.",
+     "say": "Little ones will manage the walk without any trouble."
+    },
+    {
+     "type": "mcq",
+     "q": "Câu hỏi có chữ “expensive”. Cụm nào trong băng cùng ý?",
+     "options": [
+      "It’s free on Sundays.",
+      "It’s a bargain.",
+      "It costs an arm and a leg."
+     ],
+     "answer": [
+      "It costs an arm and a leg."
+     ],
+     "why": "Cost an arm and a leg = rất đắt."
+    }
+   ],
+   "go": {
+    "label": "Luyện nghe chép",
+    "href": "#/ielts/nghe-chep"
+   },
+   "sources": [
+    {
+     "label": "Cambridge English: B2 First Handbook for teachers",
+     "url": "https://www.cambridgeenglish.org/pt/Images/167791-b2-first-handbook.pdf"
+    },
+    {
+     "label": "IDP: lỗi hay gặp khi làm bài Listening",
+     "url": "https://ielts.idp.com/uae/prepare/article-common-mistakes-ielts-listening"
+    },
+    {
+     "label": "British Council: chuẩn bị bài Listening",
+     "url": "https://takeielts.britishcouncil.org/prepare/ielts-academic/listening"
+    }
+   ]
+  },
+  {
+   "id": "l-chi-duong",
+   "skill": "listening",
+   "title": "Nghe chỉ đường và tả vị trí",
+   "lead": "Dạng bản đồ hỏi vị trí theo một điểm mốc. Tìm chỗ bắt đầu trước, rồi lần theo từng cụm chỉ hướng.",
+   "level": {
+    "cefr": "A2",
+    "why": "British Council LearnEnglish: bài nghe tin nhắn chỉ đường xếp ở A2"
+   },
+   "sections": [
+    {
+     "h": "Trước khi nghe",
+     "blocks": [
+      {
+       "list": [
+        "Tìm chỗ ghi **You are here** hoặc **Entrance**.",
+        "Xem mũi tên hướng Bắc nếu có.",
+        "Đọc tên các chỗ đã ghi sẵn: đó là mốc."
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Cụm chỉ vị trí",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Cụm",
+         "Nghĩa"
+        ],
+        "rows": [
+         [
+          "**go past** the café",
+          "đi qua khỏi quán"
+         ],
+         [
+          "**just before** the bridge",
+          "ngay trước khi tới cầu"
+         ],
+         [
+          "**at the far end**",
+          "ở đầu xa nhất"
+         ],
+         [
+          "**opposite**",
+          "đối diện"
+         ],
+         [
+          "**in the top right-hand corner**",
+          "góc trên bên phải"
+         ],
+         [
+          "**the second turning on the left**",
+          "ngã rẽ thứ hai bên trái"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Nghe thử",
+     "blocks": [
+      {
+       "say": [
+        {
+         "en": "From the entrance, walk straight ahead past the fountain. The gift shop is on your right, just before the lake.",
+         "vi": "Mốc theo thứ tự: entrance, fountain, gift shop, lake."
+        }
+       ]
+      },
+      {
+       "p": "**On your right** tính theo hướng người đang đi, không phải theo mép phải tờ giấy."
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "Phòng học ở đâu?",
+     "say": "Go up the stairs and turn left. The study room is at the far end of the corridor.",
+     "options": [
+      "ngay cạnh cầu thang",
+      "tầng trệt",
+      "cuối hành lang, bên trái cầu thang"
+     ],
+     "answer": [
+      "cuối hành lang, bên trái cầu thang"
+     ],
+     "why": "Turn left rồi at the far end."
+    },
+    {
+     "type": "mcq",
+     "q": "Quán cà phê nằm ở đâu?",
+     "say": "You’ll see the café opposite the ticket office.",
+     "options": [
+      "cạnh quầy vé",
+      "sau quầy vé",
+      "đối diện quầy vé"
+     ],
+     "answer": [
+      "đối diện quầy vé"
+     ],
+     "why": "Opposite = đối diện."
+    },
+    {
+     "type": "mcq",
+     "q": "Bãi xe ở đâu?",
+     "say": "Drive past the hotel, and the car park is just before the bridge.",
+     "options": [
+      "giữa khách sạn và cây cầu",
+      "bên kia cầu",
+      "trước khách sạn"
+     ],
+     "answer": [
+      "giữa khách sạn và cây cầu"
+     ],
+     "why": "Đã qua khách sạn, chưa tới cầu."
+    },
+    {
+     "type": "gap",
+     "q": "Take the ___ turning on the right.",
+     "answer": [
+      "third",
+      "3rd"
+     ],
+     "why": "The third turning on the right.",
+     "say": "Take the third turning on the right, by the bank."
+    },
+    {
+     "type": "mcq",
+     "q": "Bạn đi từ phía trên bản đồ xuống dưới. “It’s on your left.” Chỗ đó nằm ở phía nào của tờ giấy?",
+     "options": [
+      "bên trái",
+      "bên phải",
+      "ở giữa"
+     ],
+     "answer": [
+      "bên phải"
+     ],
+     "why": "Đi xuống dưới thì tay trái của bạn nằm về phía phải tờ giấy."
+    },
+    {
+     "type": "mcq",
+     "q": "Nhà vệ sinh ở đâu trên bản đồ?",
+     "say": "The toilets are in the bottom left-hand corner, behind the playground.",
+     "options": [
+      "góc dưới bên trái",
+      "góc trên bên trái",
+      "góc dưới bên phải"
+     ],
+     "answer": [
+      "góc dưới bên trái"
+     ],
+     "why": "Bottom left-hand corner."
+    },
+    {
+     "type": "gap",
+     "q": "The library is ___ the bank and the post office. (nằm giữa hai chỗ)",
+     "answer": [
+      "between"
+     ],
+     "why": "Between dùng cho hai mốc."
+    }
+   ],
+   "go": {
+    "label": "Luyện nghe chép",
+    "href": "#/ielts/nghe-chep"
+   },
+   "sources": [
+    {
+     "label": "ielts.org: định dạng bài Listening",
+     "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-listening"
+    },
+    {
+     "label": "British Council LearnEnglish: giới từ chỉ nơi chốn",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/prepositions-place"
+    }
+   ]
+  },
+  {
+   "id": "l-bao-hieu",
+   "skill": "listening",
+   "title": "Từ báo hiệu trong bài giảng Part 4",
+   "lead": "Part 4 là một bài nói dài không ngắt quãng. Từ báo hiệu cho biết người nói vừa sang ý mới, nên bạn biết khi nào nhìn sang câu tiếp theo.",
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7
+    ],
+    "why": "C1 Advanced Handbook: nhận ra discourse markers để theo bố cục bài nghe dài"
+   },
+   "sections": [
+    {
+     "h": "Bốn nhóm",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Việc đang làm",
+         "Nghe thấy"
+        ],
+        "rows": [
+         [
+          "Sang ý mới",
+          "**Let’s turn to** … / **Now looking at** … / **Moving on**"
+         ],
+         [
+          "Đối lập hoặc sửa",
+          "**whereas** / **on the other hand** / **actually**"
+         ],
+         [
+          "Đưa ví dụ",
+          "**for instance** / **take** … **, for example**"
+         ],
+         [
+          "Tóm lại",
+          "**so, to sum up** / **what this means is** …"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Nghe thử một đoạn",
+     "blocks": [
+      {
+       "say": [
+        {
+         "en": "So that’s how the canals were built. Let’s turn to who paid for them. Most of the money came from local merchants, whereas the government gave very little.",
+         "vi": "Sang ý mới: ai trả tiền. Đối lập: merchants và government."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỡ một câu thì làm gì",
+     "blocks": [
+      {
+       "p": "Bỏ câu đó, nhìn sang câu kế và chờ từ báo hiệu. Câu hỏi đi theo thứ tự bài nói."
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "Người nói đang làm gì?",
+     "say": "Now, let’s turn to the effects on wildlife.",
+     "options": [
+      "kết thúc bài",
+      "sang ý mới",
+      "đưa ví dụ"
+     ],
+     "answer": [
+      "sang ý mới"
+     ],
+     "why": "Let’s turn to = chuyển sang."
+    },
+    {
+     "type": "mcq",
+     "q": "Phần tiếp theo sẽ nói về gì?",
+     "say": "We’ve seen why the city grew. What I want to look at next is how it was fed.",
+     "options": [
+      "nguồn lương thực của thành phố",
+      "dân số thành phố",
+      "lý do thành phố lớn lên"
+     ],
+     "answer": [
+      "nguồn lương thực của thành phố"
+     ],
+     "why": "What I want to look at next báo chủ đề kế tiếp."
+    },
+    {
+     "type": "gap",
+     "q": "Tiền chủ yếu đến từ ___.",
+     "answer": [
+      "farmers",
+      "local farmers",
+      "the farmers"
+     ],
+     "why": "Whereas đối lập farmers với the king.",
+     "say": "Most of the money came from local farmers, whereas the king gave almost nothing."
+    },
+    {
+     "type": "mcq",
+     "q": "Câu này làm nhiệm vụ gì?",
+     "say": "Take the port of Bristol, for example.",
+     "options": [
+      "sửa thông tin",
+      "tóm lại",
+      "đưa ví dụ"
+     ],
+     "answer": [
+      "đưa ví dụ"
+     ],
+     "why": "Take … for example."
+    },
+    {
+     "type": "mcq",
+     "q": "Thông tin nào đúng?",
+     "say": "People assume the bridge is Roman. Actually, it was built in the twelfth century.",
+     "options": [
+      "Cầu do người La Mã xây.",
+      "Không ai biết cầu có từ khi nào.",
+      "Cầu được xây vào thế kỷ 12."
+     ],
+     "answer": [
+      "Cầu được xây vào thế kỷ 12."
+     ],
+     "why": "Actually bác điều mọi người vẫn nghĩ."
+    },
+    {
+     "type": "gap",
+     "q": "Cụm báo sang ý mới: “Moving ___, let’s consider the costs.”",
+     "answer": [
+      "on"
+     ],
+     "why": "Moving on = sang ý khác."
+    },
+    {
+     "type": "mcq",
+     "q": "Bạn lỡ câu 33. Nghe “So, moving on to diet …” và câu 34 hỏi về thức ăn. Làm gì?",
+     "options": [
+      "Cố nhớ lại câu 33",
+      "Dừng ghi và chờ hết băng",
+      "Bỏ 33, tập trung vào 34"
+     ],
+     "answer": [
+      "Bỏ 33, tập trung vào 34"
+     ],
+     "why": "Người nói đã sang ý của câu 34."
+    }
+   ],
+   "go": {
+    "label": "Luyện nghe chép",
+    "href": "#/ielts/nghe-chep"
+   },
+   "sources": [
+    {
+     "label": "ielts.org: phát triển kỹ năng nghe (bài của Sarah Philpot)",
+     "url": "https://ielts.org/news-and-insights/helping-students-improve-on-the-ielts-listening-test-develop-listening-skills-for-the-ielts"
+    },
+    {
+     "label": "Cambridge English: C1 Advanced Handbook for teachers",
+     "url": "https://www.cambridgeenglish.org/images/167804-c1-advanced-handbook.pdf"
+    },
+    {
+     "label": "Cambridge Grammar: discourse markers (so, right, okay)",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/discourse-markers-so-right-okay"
+    }
+   ]
+  },
+  {
+   "id": "l-thai-do",
+   "skill": "listening",
+   "title": "Nghe thái độ: đồng ý, ngại, nghi ngờ",
+   "lead": "Part 3 hay hỏi hai người nghĩ gì. Họ ít khi nói thẳng I disagree mà nói vòng.",
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7.5
+    ],
+    "why": "C1 Advanced Handbook: nghe được thái độ nói thẳng lẫn thái độ ngụ ý"
+   },
+   "sections": [
+    {
+     "h": "Nói vòng nghĩa là gì",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Nghe thấy",
+         "Ý thật"
+        ],
+        "rows": [
+         [
+          "**I suppose so.**",
+          "đồng ý mà không hào hứng"
+         ],
+         [
+          "**I’m not sure that’s going to work.**",
+          "không đồng ý"
+         ],
+         [
+          "**That’s a good point, but** …",
+          "công nhận rồi phản đối"
+         ],
+         [
+          "**I couldn’t agree more.**",
+          "đồng ý hoàn toàn"
+         ],
+         [
+          "**I was hoping for a bit more.**",
+          "thất vọng"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Nghe thử",
+     "blocks": [
+      {
+       "say": [
+        {
+         "en": "That’s a good point, but wouldn’t it take too long?",
+         "vi": "Không đồng ý, lý do là tốn thời gian."
+        },
+        {
+         "en": "I couldn’t agree more. We should start tomorrow.",
+         "vi": "Couldn’t … more là đồng ý hết mức."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Chú ý phần sau but",
+     "blocks": [
+      {
+       "p": "Lời khen trước **but** thường chỉ là phép lịch sự. Ý thật nằm ở phần sau."
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "Người nói nghĩ gì?",
+     "say": "I couldn’t agree more. It’s the best idea so far.",
+     "options": [
+      "đồng ý hoàn toàn",
+      "chưa quyết định",
+      "không đồng ý"
+     ],
+     "answer": [
+      "đồng ý hoàn toàn"
+     ],
+     "why": "Couldn’t agree more = không thể đồng ý hơn được nữa."
+    },
+    {
+     "type": "mcq",
+     "q": "Người nói nghĩ gì về kế hoạch?",
+     "say": "It’s a nice idea, but I’m not sure we’ve got the time.",
+     "options": [
+      "lo không đủ thời gian",
+      "thấy quá đắt",
+      "rất ủng hộ"
+     ],
+     "answer": [
+      "lo không đủ thời gian"
+     ],
+     "why": "Ý thật nằm sau but."
+    },
+    {
+     "type": "mcq",
+     "q": "Người nói cảm thấy thế nào về điểm số?",
+     "say": "Well, sixty per cent. I was hoping for a bit more.",
+     "options": [
+      "hơi thất vọng",
+      "rất vui",
+      "không quan tâm"
+     ],
+     "answer": [
+      "hơi thất vọng"
+     ],
+     "why": "Mong cao hơn nghĩa là chưa hài lòng."
+    },
+    {
+     "type": "mcq",
+     "q": "Anh ấy có đồng ý không?",
+     "say": "I suppose so, if there’s no other option.",
+     "options": [
+      "Đồng ý một cách miễn cưỡng",
+      "Đồng ý hào hứng",
+      "Từ chối"
+     ],
+     "answer": [
+      "Đồng ý một cách miễn cưỡng"
+     ],
+     "why": "I suppose so + if there’s no other option."
+    },
+    {
+     "type": "mcq",
+     "q": "Người nói thấy bài đọc thế nào?",
+     "say": "To be honest, I had to read the first page three times.",
+     "options": [
+      "hay",
+      "khó",
+      "ngắn"
+     ],
+     "answer": [
+      "khó"
+     ],
+     "why": "Phải đọc ba lần vì khó."
+    },
+    {
+     "type": "mcq",
+     "q": "“You might want to check those figures again.” Người nói ngụ ý gì?",
+     "options": [
+      "Số liệu rất ấn tượng.",
+      "Bạn không cần kiểm.",
+      "Số liệu có thể sai."
+     ],
+     "answer": [
+      "Số liệu có thể sai."
+     ],
+     "why": "Cách góp ý lịch sự rằng có chỗ sai."
+    },
+    {
+     "type": "mcq",
+     "q": "Hai người thống nhất điều gì?",
+     "say": "You’re right, interviews would take weeks. OK, let’s go with a questionnaire then.",
+     "options": [
+      "dùng bảng hỏi",
+      "phỏng vấn",
+      "hoãn dự án"
+     ],
+     "answer": [
+      "dùng bảng hỏi"
+     ],
+     "why": "Let’s go with = chọn cách đó."
+    }
+   ],
+   "go": {
+    "label": "Luyện nghe chép",
+    "href": "#/ielts/nghe-chep"
+   },
+   "sources": [
+    {
+     "label": "Cambridge English: C1 Advanced Handbook for teachers",
+     "url": "https://www.cambridgeenglish.org/images/167804-c1-advanced-handbook.pdf"
+    },
+    {
+     "label": "ielts.org: định dạng bài Listening",
+     "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-listening"
+    },
+    {
+     "label": "ielts.org: phát triển kỹ năng nghe (bài của Sarah Philpot)",
+     "url": "https://ielts.org/news-and-insights/helping-students-improve-on-the-ielts-listening-test-develop-listening-skills-for-the-ielts"
+    }
+   ]
+  }
+ ]
+}

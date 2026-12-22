@@ -1,0 +1,187 @@
+{
+ "id": "cv-tq-zustand",
+ "part": "cv-fe",
+ "title": "TanStack Query & Zustand: Tách Server State vs Client State trong CopyPro",
+ "minutes": 30,
+ "hook": "Bài cuối cùng của Phần Frontend! Sau khi đã biết React, Next.js và Axios, giờ xem CopyPro quản lý dữ liệu siêu gọn bằng bộ đôi TanStack Query + Zustand thế nào. Đọc bảng từ điển đầu bài trước cho quen hết các khái niệm nha!",
+ "goals": [
+  "Hiểu trước hết các chữ tiếng Anh: Server State vs Client State, QueryClient, queryKey Factory, staleTime vs gcTime, useQuery vs useMutation, invalidateQueries vs setQueryData, Optimistic Update, Zustand Selector",
+  "Hình dung dễ hiểu sự khác nhau giữa \"sổ ghi đồ trong kho siêu thị\" (TanStack Query) và \"giỏ xách trên tay mình\" (Zustand)",
+  "Nắm cấu hình QueryClient, cách làm mới quota sau khi Generate và cách tránh re-render thừa với selector trong Zustand"
+ ],
+ "sections": [
+  {
+   "type": "table",
+   "title": "Từ điển đầu bài: các chữ tiếng Anh sẽ gặp",
+   "head": [
+    "Thuật ngữ",
+    "Nói tiếng Việt siêu dễ hiểu",
+    "Gặp ở đâu trong CopyPro?"
+   ],
+   "rows": [
+    [
+     "**Server State**",
+     "Dữ liệu **gốc nằm trên server/DB**, trình duyệt chỉ mượn về xem (có thể bị cũ theo thời gian)",
+     "Danh sách bài, project, gói, quota → **TanStack Query**"
+    ],
+    [
+     "**Client State**",
+     "Trạng thái **chỉ sống trên trình duyệt** do giao diện tự quản lý",
+     "Thông tin user đăng nhập để vẽ menu → **Zustand**"
+    ],
+    [
+     "**useQuery / useMutation**",
+     "`useQuery` để **đọc** dữ liệu (GET); `useMutation` để **ghi/đổi** dữ liệu (POST/PATCH/DELETE)",
+     "`useContents` / `useGenerateContent`"
+    ],
+    [
+     "**queryKey Factory**",
+     "Đặt tên khóa cache theo dạng cây (`[\"contents\", \"list\", p]`) để xóa hàng loạt cực dễ",
+     "`contentKeys.all` dùng `as const`"
+    ],
+    [
+     "**staleTime**",
+     "Thời gian dữ liệu được coi là **còn tươi** — mở lại trang trong lúc này lấy thẳng cache, **không gọi lại API**",
+     "CopyPro đặt **60 giây**"
+    ],
+    [
+     "**gcTime (cacheTime cũ)**",
+     "Thời gian **giữ cache nằm chờ trong RAM** sau khi rời trang; hết giờ mới dọn rác",
+     "CopyPro đặt **5 phút**"
+    ],
+    [
+     "**invalidateQueries**",
+     "Đánh dấu dữ liệu đó đã **cũ rồi** → TanStack Query tự động gọi API tải bản mới nhất",
+     "Làm mới danh sách bài & quota sau Generate"
+    ],
+    [
+     "**setQueryData**",
+     "Nhét **thẳng dữ liệu vừa tạo** vào cache để mở xem ngay lập tức khỏi tốn thêm 1 request",
+     "Xem ngay bài vừa Generate"
+    ],
+    [
+     "**Optimistic Update**",
+     "**Cập nhật lạc quan:** hiện kết quả mới lên UI trước khi server trả lời; nếu lỗi thì hoàn lại như cũ",
+     "Biết lý thuyết để trả lời phỏng vấn"
+    ],
+    [
+     "**Zustand Selector**",
+     "Chỉ đăng ký lắng nghe **đúng 1 trường cần dùng** (`s => s.user`) để khỏi bị re-render oan khi trường khác đổi",
+     "`useAuthStore(s => s.hydrate)`"
+    ]
+   ]
+  },
+  {
+   "type": "text",
+   "title": "Hình dung đời thường: Sổ ghi hàng trong kho siêu thị vs Giỏ xách trên tay",
+   "md": "- **Server State (TanStack Query)** giống **tờ ghi số hàng trong kho siêu thị**: bạn vừa chép *\"còn 5 chai sữa\"*, 1 phút sau người khác mua mất rồi nên số bạn chép có thể **cũ (stale)**. Cần thư ký TanStack Query lo chuyện: trong 60 giây đầu coi như còn tươi (**`staleTime`**), khi bạn tự đi lấy 1 chai thì tự động cập nhật lại sổ (**`invalidateQueries`**), 2 màn hình cùng hỏi thì chỉ chạy vào kho 1 lần!\n- **Client State (Zustand)** giống **món đồ nằm ngay trong giỏ xách trên tay bạn**: bạn biết chắc chắn 100% có gì bên trong (ai đang đăng nhập, menu nào đang mở).\n- **Tại sao KHÔNG chép hàng trong kho (API) vào Zustand?** Vì chép sang là tạo ra **2 cuốn sổ dễ ghi lệch nhau** (two sources of truth)!"
+  },
+  {
+   "type": "text",
+   "title": "1. TanStack Query trong CopyPro: Cấu hình, useQuery & useMutation",
+   "md": "- **Vì sao hơn tự viết `useEffect + useState`?** Không lặp code `loading/error` ở mọi trang, chống gọi trùng, chống **race condition** (request cũ về sau đè request mới), tự chia sẻ cache giữa mọi component.\n- **Cấu hình mặc định `QueryClient` (`src/lib/queryClient.ts`):** `staleTime: 60s`, `gcTime: 5 phút`, `retry: 1`, tắt `refetchOnWindowFocus`, và **mutation `retry: 0`** (không tự gửi lại POST tạo bài hay thanh toán!).\n- **`enabled` của `useQuery`:** `useContent(id)` đặt `enabled: !!id` để chưa có `id` thì tạm tắt không gọi API.\n- **`useMutation`:** gọi bằng `mutate()` hoặc `mutateAsync()` (trả Promise để `await`), xử lý kết quả trong `onSuccess / onError / onSettled`."
+  },
+  {
+   "type": "example",
+   "title": "2. Query Key Factory, setQueryData & invalidateQueries sau khi Generate",
+   "lang": "ts",
+   "run": false,
+   "code": "// 1. Query Key Factory: mọi key con đều bắt đầu bằng ['contents']\nexport const contentKeys = {\n  all: ['contents'] as const,\n  list: (params: ListParams) => [...contentKeys.all, 'list', params] as const,\n  trash: (params: ListParams) => [...contentKeys.all, 'trash', params] as const,\n  detail: (id: string) => [...contentKeys.all, 'detail', id] as const,\n};\n\n// 2. Sau khi Generate thành công: vừa xem ngay, vừa đồng bộ danh sách & quota\nexport function useGenerateContent() {\n  const qc = useQueryClient();\n  return useMutation({\n    mutationFn: contentService.generate,\n    onSuccess: (created) => {\n      qc.setQueryData(contentKeys.detail(created.id), created); // mở xem ngay khỏi gọi lại\n      qc.invalidateQueries({ queryKey: contentKeys.all });      // làm mới mọi list & trash\n      qc.invalidateQueries({ queryKey: billingKeys.all });      // cập nhật số quota vừa trừ\n    },\n  });\n}",
+   "note": "**Optimistic Update (cập nhật lạc quan):** trong `onMutate` hủy query đang chạy, sao lưu cache cũ rồi sửa cache ngay; lỗi thì trả lại bản cũ trong `onError`; cuối cùng `onSettled` gọi `invalidateQueries` để khớp server. CopyPro hiện dùng `invalidateQueries` sau `onSuccess` cho chắc chắn."
+  },
+  {
+   "type": "text",
+   "title": "3. Zustand trong CopyPro: Store, Selector, Async Action & So với Redux/Context",
+   "md": "- **Tạo store & Async action:** `useAuthStore = create<AuthState>((set, get) => ({ user, isLoading, login: async (...) => { ... set({ user, isLoading: false }); } }))`. Action viết `async` trực tiếp, gọi `POST /auth/.../login`, `GET /auth/.../me` (`hydrate`), `POST /auth/.../logout`.\n- **Selector chống re-render (rất hay hỏi):** viết `useAuthStore(s => s.hydrate)` chỉ vẽ lại khi `hydrate` đổi; viết `useAuthStore()` không selector sẽ vẽ lại mỗi khi **bất kỳ trường nào** trong store đổi!\n- **Persistence:** Zustand có middleware `persist`; CopyPro tự lưu `user` và tùy chọn *\"nhớ đăng nhập 30 ngày\"* ở `localStorage` và chạy `hydrate()` lúc mở app (JWT thật nằm ở HttpOnly cookie).\n- **Zustand vs Redux Toolkit vs Context:** **Context** hợp dữ liệu ít đổi (đổi liên tục làm render lại cả cây con); **Zustand** gọn nhẹ, không cần Provider, chọn bằng selector → hợp CopyPro; **Redux Toolkit** quy ước chặt, DevTools mạnh → hợp dự án lớn đông người."
+  },
+  {
+   "type": "say",
+   "title": "Đi phỏng vấn: Vì sao CopyPro dùng cả TanStack Query lẫn Zustand?",
+   "en": "I separate server state from client state. Server data like generated posts, projects, and billing quotas lives in TanStack Query, which handles caching, deduplication, staleTime, and invalidation automatically—for example, after generating content I invalidate the content list and billing quota queries. Zustand only holds client auth state like the current user and loading flag, and components subscribe with selectors so they do not re-render unnecessarily.",
+   "vi": "Em tách riêng server state với client state. Dữ liệu từ server như bài viết, project và quota gói cước nằm trong TanStack Query để tự lo cache, chống gọi trùng, staleTime và invalidate—ví dụ sau khi Generate xong em invalidate danh sách bài và quota. Còn Zustand chỉ giữ trạng thái đăng nhập phía client như thông tin user và isLoading, kèm selector để component không bị render lại thừa."
+  },
+  {
+   "type": "warn",
+   "title": "Bẫy hay bị hỏi vặn",
+   "md": "- **Nhầm `staleTime` với `gcTime`:** `staleTime` quyết định *khi nào gọi lại API*; `gcTime` quyết định *khi nào xóa hẳn cache khỏi RAM sau khi rời trang*.\n- **Để `mutation` tự `retry`:** Rất dễ sinh bài 2 lần hoặc trừ quota 2 lần khi mạng chập chờn — luôn đặt `mutations: { retry: 0 }`."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Trong TanStack Query v5, `staleTime: 60_000` và `gcTime: 300_000` khác nhau chỗ nào?",
+   "options": [
+    "Hai tùy chọn hoàn toàn giống nhau, chỉ đổi tên",
+    "staleTime là thời gian dữ liệu được coi là còn tươi (không tự refetch); gcTime là thời gian giữ cache trong RAM sau khi không còn component nào dùng",
+    "staleTime dùng cho mutation còn gcTime dùng cho query",
+    "gcTime luôn phải nhỏ hơn staleTime"
+   ],
+   "answer": 1,
+   "explain": "Trong khoảng staleTime, mở lại màn hình lấy thẳng cache không gọi API. Khi rời trang, cache nằm chờ trong gcTime trước khi bị dọn."
+  },
+  {
+   "q": "Trong CopyPro, vì sao sau khi `useGenerateContent` thành công lại gọi cả `setQueryData` lẫn `invalidateQueries`?",
+   "options": [
+    "setQueryData ghi thẳng bài mới vào cache chi tiết để mở xem ngay; invalidateQueries đánh dấu cũ để tải lại danh sách bài và quota billing mới nhất",
+    "Vì invalidateQueries không chạy được nếu thiếu setQueryData",
+    "Để lưu bài viết xuống localStorage",
+    "Để đăng xuất người dùng khỏi Zustand"
+   ],
+   "answer": 0,
+   "explain": "Kết hợp cả hai giúp vừa xem chi tiết tức thì không tốn thêm request, vừa đồng bộ lại số quota còn lại và danh sách bài."
+  },
+  {
+   "q": "Viết `const { user } = useAuthStore()` so với `const user = useAuthStore(s => s.user)` trong Zustand khác nhau thế nào?",
+   "options": [
+    "Không khác gì nhau",
+    "Cách đầu đăng ký toàn bộ store nên bất kỳ trường nào (như isLoading) đổi cũng re-render; cách sau chỉ re-render khi đúng `user` đổi",
+    "Cách sau không chạy được trong TypeScript",
+    "Cách đầu tự động lưu vào localStorage"
+   ],
+   "answer": 1,
+   "explain": "Luôn truyền selector trong Zustand để tránh re-render thừa."
+  },
+  {
+   "q": "Cấu trúc Query Key Factory (`contentKeys.all = [\"contents\"] as const`, `contentKeys.list(p) = [...contentKeys.all, \"list\", p]`) mang lại lợi ích gì nhất?",
+   "options": [
+    "Cho phép gọi invalidateQueries({ queryKey: contentKeys.all }) một lần là làm mới toàn bộ list, trash và detail liên quan",
+    "Tự động mã hóa dữ liệu trước khi gửi lên server",
+    "Giảm dung lượng file bundle xuống một nửa",
+    "Không cần dùng axios nữa"
+   ],
+   "answer": 0,
+   "explain": "TanStack Query khớp tiền tố (prefix matching): invalidate [\"contents\"] sẽ làm mới mọi key bắt đầu bằng [\"contents\"]."
+  },
+  {
+   "q": "Vì sao không nên chép danh sách bài viết từ API vào Zustand để dùng chung với TanStack Query?",
+   "options": [
+    "Vì Zustand không lưu được mảng",
+    "Vì tạo ra hai nguồn sự thật (two sources of truth) dễ lệch dữ liệu khi bài viết bị sửa hoặc xóa",
+    "Vì Zustand chỉ chạy trên server",
+    "Vì TanStack Query cấm cài chung Zustand"
+   ],
+   "answer": 1,
+   "explain": "Mỗi loại dữ liệu chỉ nên có đúng 1 nơi quản lý: server state cho TanStack Query, client state cho Zustand."
+  }
+ ],
+ "cards": [
+  "cvt-tq-why",
+  "cvt-tq-setup",
+  "cvt-tq-usequery",
+  "cvt-tq-query-keys",
+  "cvt-tq-usemutation",
+  "cvt-tq-invalidate-setdata",
+  "cvt-tq-stale-gc",
+  "cvt-tq-optimistic",
+  "cvt-tq-vs-zustand",
+  "cvt-zustand-basics",
+  "cvt-zustand-selectors",
+  "cvt-zustand-async-actions",
+  "cvt-zustand-vs-redux-context",
+  "cvt-zustand-persistence"
+ ],
+ "sources": [
+  "https://tanstack.com/query/latest/docs/framework/react/overview",
+  "https://tanstack.com/query/latest/docs/framework/react/guides/important-defaults",
+  "https://zustand.docs.pmnd.rs/getting-started/introduction"
+ ]
+}

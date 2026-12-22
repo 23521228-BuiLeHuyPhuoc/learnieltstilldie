@@ -1,0 +1,33 @@
+{
+ "_note": "Khóa học 4 kỹ năng: mỗi module nối bài hướng dẫn có sẵn (lr-strategies.json, lessons.json) với dạng câu để luyện. Không khóa module nào. types: mã dạng câu trong IELTS_TYPES; task + wtypes: dạng đề Writing; part: Part Speaking.",
+ "courses": {
+  "listening": [
+   { "id": "l1", "title": "Cách làm bài Nghe", "goal": "Biết 4 Part hỏi gì, đọc câu hỏi trước thế nào và ghi đáp án ra sao.", "lessons": ["l-tong-quan"], "types": [] },
+   { "id": "l2", "title": "Điền form, ghi chú, bảng", "goal": "Đoán loại từ cần điền, bắt đúng số và chính tả, không dính chi tiết bị sửa lại.", "lessons": ["l-form"], "types": ["form"] },
+   { "id": "l3", "title": "Trắc nghiệm", "goal": "Phân biệt phương án được nhắc tới với phương án được chọn.", "lessons": ["l-mcq"], "types": ["mcq"] },
+   { "id": "l4", "title": "Nối thông tin", "goal": "Nghe thái độ và cách nói khác của từng người để nối đúng.", "lessons": ["l-matching"], "types": ["matching"] },
+   { "id": "l5", "title": "Bản đồ, sơ đồ", "goal": "Theo được lời chỉ đường từ điểm xuất phát tới từng vị trí.", "lessons": ["l-map"], "types": ["map"] },
+   { "id": "l6", "title": "Hoàn thành câu, trả lời ngắn", "goal": "Giữ đúng giới hạn số từ và ngữ pháp của câu.", "lessons": ["l-sentence", "l-short"], "types": ["sentence", "short"] }
+  ],
+  "reading": [
+   { "id": "r1", "title": "Cách làm bài Đọc", "goal": "Chia 60 phút cho 3 bài, đọc lướt để nắm ý rồi mới tìm chi tiết.", "lessons": ["r-tong-quan"], "types": [] },
+   { "id": "r2", "title": "True / False / Not Given, Yes / No / Not Given", "goal": "Tách được câu bị nói ngược với câu bài không hề nói.", "lessons": ["r-tfng", "r-ynng"], "types": ["tfng", "ynng"] },
+   { "id": "r3", "title": "Điền từ: câu, tóm tắt, sơ đồ, trả lời ngắn", "goal": "Tìm đúng câu trong bài và chép nguyên từ trong giới hạn cho phép.", "lessons": ["r-summary", "r-sentence", "r-short", "r-diagram"], "types": ["summary", "sentence", "short", "diagram"] },
+   { "id": "r4", "title": "Matching headings", "goal": "Nắm ý chính cả đoạn, không chọn theo một từ trùng.", "lessons": ["r-headings"], "types": ["headings"] },
+   { "id": "r5", "title": "Nối thông tin, nối người hoặc nhóm", "goal": "Tìm đoạn chứa một chi tiết khi câu hỏi dùng từ hoàn toàn khác.", "lessons": ["r-match-info", "r-match-features"], "types": ["match-info", "match-features"] },
+   { "id": "r6", "title": "Trắc nghiệm, nối đuôi câu", "goal": "Loại được phương án có từ trong bài nhưng sai ý.", "lessons": ["r-mcq", "r-endings"], "types": ["mcq", "endings"] }
+  ],
+  "writing": [
+   { "id": "w1", "title": "Task 2: hiểu đề và bố cục", "goal": "Trả lời đủ mọi phần của câu hỏi với một quan điểm rõ từ đầu tới cuối.", "lessons": ["w2-tong-quan"], "task": 2, "wtypes": [] },
+   { "id": "w2", "title": "Task 2: Opinion và Discussion", "goal": "Giữ một mức độ đồng ý xuyên suốt, bàn đủ hai phía khi đề yêu cầu.", "lessons": ["w2-opinion", "w2-discussion"], "task": 2, "wtypes": ["opinion", "discussion"] },
+   { "id": "w3", "title": "Task 2: Problem, Advantages, Two-part", "goal": "Mỗi câu hỏi con có một đoạn trả lời thẳng.", "lessons": ["w2-problem", "w2-advdis", "w2-two-part"], "task": 2, "wtypes": ["problem", "advdis", "two-part"] },
+   { "id": "w4", "title": "Task 1: biểu đồ có số liệu", "goal": "Viết overview nêu đặc điểm chính rồi mới tới số liệu, có so sánh.", "lessons": ["w1-tong-quan", "w1-line", "w1-bar", "w1-pie", "w1-table", "w1-mixed"], "task": 1, "wtypes": ["line", "bar", "pie", "table", "mixed"] },
+   { "id": "w5", "title": "Task 1: bản đồ và quy trình", "goal": "Mô tả thay đổi hoặc các bước theo trình tự, dùng đúng thể bị động.", "lessons": ["w1-map", "w1-process"], "task": 1, "wtypes": ["map", "process"] }
+  ],
+  "speaking": [
+   { "id": "s1", "title": "Part 1: câu hỏi quen thuộc", "goal": "Trả lời thẳng rồi thêm lý do hoặc chi tiết, 2–4 câu.", "lessons": ["s-p1"], "part": 1 },
+   { "id": "s2", "title": "Part 2: cue card", "goal": "Dùng 1 phút ghi ý, nói liền mạch tới gần 2 phút.", "lessons": ["s-p2"], "part": 2 },
+   { "id": "s3", "title": "Part 3: thảo luận", "goal": "Nêu quan điểm, giải thích, cho ví dụ và cân nhắc phía khác.", "lessons": ["s-p3"], "part": 3 }
+  ]
+ }
+}

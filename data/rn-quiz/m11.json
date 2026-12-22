@@ -1,0 +1,1436 @@
+{
+  "module": 11,
+  "title": "Passcode Authentication trong React Native",
+  "lessons": [
+    {
+      "lesson": 64,
+      "title": "Passcode Auth: Xác thực Passcode - Phần 1",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Passcode Auth là lớp khóa cục bộ bằng mã PIN (thường 4 đến 6 chữ số) giúp bảo vệ các ứng dụng chứa dữ liệu nhạy cảm như ghi chú bảo mật hay ví điện tử ngay trên thiết bị. Bài này xây dựng nền tảng cho màn hình Passcode gồm luồng trạng thái tạo – xác nhận – mở khóa, cấu hình ô nhập PIN an toàn và cách lưu trữ bước đầu bằng expo-secure-store.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Nhớ thuộc đoạn này là dựng được khung màn hình Passcode (tạo, xác nhận, mở khóa) với `TextInput`, `Button`, `Alert` và `expo-secure-store`:\n\n```tsx\n// 1. State điều khiển luồng create → confirm → unlock\ntype Step = 'create' | 'confirm' | 'unlock';\nconst [step, setStep] = useState<Step>('create');\nconst [pin, setPin] = useState('');           // mã PIN đang gõ\nconst [firstPin, setFirstPin] = useState(''); // giữ PIN lần 1 để đối chiếu\nconst [isUnlocked, setIsUnlocked] = useState(false);\n\n// 2. Mở app: đọc SecureStore; null là chưa có PIN → 'create', có → 'unlock'\nconst saved = await SecureStore.getItemAsync('secure-notes.passcode');\nsetStep(saved === null ? 'create' : 'unlock');\n\n// 3. Ô nhập PIN: bàn phím số, ẩn dấu chấm, giới hạn 6 ký tự\n<TextInput\n  value={pin}\n  onChangeText={(t) => setPin(t.replace(/\\D/g, ''))} // lọc chữ nếu dán\n  keyboardType=\"number-pad\"  // chỉ hiện phím số 0–9\n  secureTextEntry            // che ký tự thành dấu chấm\n  maxLength={6}              // chặn nhập quá 6 số ở tầng native\n/>\n\n// 4. Khóa nút khi chưa đủ 6 số và báo lỗi qua hộp thoại native\n<Button title=\"Tiếp tục\" onPress={handleContinue} disabled={pin.length !== 6} />\nAlert.alert('PIN không khớp', 'Vui lòng nhập lại.');\n```\n\n- Khi khóa lại app (`lockApp`), luôn xóa rỗng `pin` (`setPin('')`), đặt `isUnlocked = false` và đưa `step` về `'unlock'`.\n- Key của `expo-secure-store` chỉ được dùng chữ cái, chữ số và `.`, `-`, `_` (không dùng khoảng trắng hay dấu `:`).\n- Phần 1 chỉ lưu PIN thô để dựng luồng; app thật không lưu PIN thô mà lưu salt và mã băm một chiều (Phần 2)."
+          },
+          {
+            "id": "s1",
+            "title": "Passcode Auth là gì và khác gì đăng nhập tài khoản",
+            "md": "**Passcode Auth** (xác thực bằng mã PIN) là cơ chế khóa cục bộ ở mức ứng dụng (local app lock). Mỗi lần mở ứng dụng chứa dữ liệu riêng tư (như ghi chú bí mật, ứng dụng ngân hàng, ví cá nhân), người dùng phải nhập đúng mã PIN đã thiết lập trên chính thiết bị đó mới xem được nội dung.\n\nCần phân biệt rõ **Passcode Auth** với **Login tài khoản** (Module 10):\n- **Login tài khoản**: gửi email/mật khẩu lên server để nhận access token và refresh token, nhằm chứng minh danh tính với backend. Yêu cầu có kết nối mạng khi đăng nhập.\n- **Passcode Auth**: kiểm tra hoàn toàn **cục bộ trên thiết bị** (hoạt động được cả khi offline), nhằm chặn người khác cầm điện thoại đang mở sẵn máy của bạn rồi truy cập vào ứng dụng nhạy cảm.\n\nTrong ứng dụng thực tế, hai lớp này thường đi cùng nhau: Login giữ phiên làm việc lâu dài với server, còn Passcode khóa nhanh quyền mở ứng dụng trên máy."
+          },
+          {
+            "id": "s2",
+            "title": "Luồng trạng thái 3 bước: create, confirm và unlock",
+            "md": "Một màn hình Passcode đầy đủ hoạt động như một máy trạng thái nhỏ gồm 3 bước (`Step = 'create' | 'confirm' | 'unlock'`) kết hợp cờ `isUnlocked`:\n\n```tsx\ntype Step = 'create' | 'confirm' | 'unlock';\n\nconst [step, setStep] = useState<Step>('create');\nconst [pin, setPin] = useState('');\nconst [firstPin, setFirstPin] = useState('');\nconst [isUnlocked, setIsUnlocked] = useState(false);\n```\n\n1. **Khởi động app**: đọc `expo-secure-store` xem đã có dữ liệu Passcode chưa. Nếu chưa có (`null`) thì đặt `step = 'create'`; nếu đã có thì đặt `step = 'unlock'` và giữ `isUnlocked = false`.\n2. **Bước `'create'` (tạo PIN lần 1)**: người dùng nhập đủ 6 chữ số, lưu tạm vào `firstPin`, xóa rỗng `pin` rồi chuyển `step` sang `'confirm'`.\n3. **Bước `'confirm'` (xác nhận PIN lần 2)**: người dùng nhập lại mã PIN để tránh gõ nhầm. Nếu `pin !== firstPin` thì báo lỗi và xóa rỗng `pin` để nhập lại; nếu khớp thì lưu vào storage, xóa rỗng cả `pin` lẫn `firstPin` và đặt `isUnlocked = true`.\n4. **Bước `'unlock'` (mở khóa)**: so sánh mã PIN vừa nhập với dữ liệu đã lưu; đúng thì xóa `pin` và đặt `isUnlocked = true` để hiện nội dung chính.\n\nKhi người dùng bấm nút **Khóa ứng dụng**, cần xóa sạch `pin` (`setPin('')`), đặt `isUnlocked = false` và chuyển `step` về `'unlock'`."
+          },
+          {
+            "id": "s3",
+            "title": "Cấu hình TextInput cho ô nhập mã PIN",
+            "md": "Để người dùng nhập mã PIN nhanh và an toàn trên điện thoại, component `TextInput` (gói `react-native`) cần phối hợp ba prop cốt lõi cùng state controlled (`value`, `onChangeText`):\n\n```tsx\n<TextInput\n  value={pin}\n  onChangeText={(text) => setPin(text.replace(/\\D/g, ''))}\n  keyboardType=\"number-pad\"\n  secureTextEntry\n  maxLength={6}\n  placeholder=\"Nhập PIN\"\n/>\n```\n\n- `keyboardType`: đặt bằng `'number-pad'` để mở bàn phím chỉ gồm chữ số `0`–`9` (không hiện chữ cái hay dấu thập phân như `'decimal-pad'`). Tuy nhiên người dùng vẫn có thể dán (paste) chuỗi chứa chữ từ clipboard, nên trong `onChangeText` nên lọc bỏ ký tự không phải số bằng `.replace(/\\D/g, '')`.\n- `secureTextEntry`: khi bằng `true`, các ký tự đã gõ được che bằng dấu chấm tròn, tránh lộ mã PIN khi có người đứng bên cạnh nhìn màn hình.\n- `maxLength`: giới hạn số ký tự tối đa trực tiếp ở tầng native (ví dụ `maxLength={6}` cho PIN 6 số), giúp ngăn nhập dư ngay lập tức mà không bị nháy giao diện như khi tự cắt chuỗi trong JavaScript."
+          },
+          {
+            "id": "s4",
+            "title": "Khóa nút gửi bằng disabled và phản hồi qua Alert.alert",
+            "md": "Bên cạnh `TextInput`, cần chặn thao tác gửi thiếu dữ liệu và phản hồi rõ ràng khi người dùng nhập sai hoặc thực hiện hành động nhạy cảm:\n\n```tsx\n<Button\n  title={step === 'unlock' ? 'Mở khóa' : 'Tiếp tục'}\n  onPress={handleContinue}\n  disabled={pin.length !== 6}\n/>\n```\n\n- `disabled`: prop của `Button` (`react-native`). Khi `disabled={true}`, nút chuyển sang trạng thái mờ và bỏ qua mọi lần chạm `onPress`. Đặt `disabled={pin.length !== 6}` giúp chặn gửi mã PIN chưa đủ độ dài (và ở Phần 4 sẽ kết hợp thêm cờ đang bị khóa tạm thời).\n- `Alert.alert`: hàm thuộc `Alert` (`react-native`) mở hộp thoại thông báo gốc của hệ điều hành với chữ ký `Alert.alert(title, message?, buttons?, options?)`. Dùng để báo lỗi như `'PIN không khớp'` hoặc hỏi xác nhận trước khi xóa PIN với mảng nút có `style: 'cancel'` và `style: 'destructive'`.\n\nLưu ý nhỏ về nền tảng: trên Android, `Alert.alert` hỗ trợ tối đa 3 nút, còn iOS cho phép nhiều hơn; nếu không truyền mảng `buttons`, hệ thống tự hiển thị một nút `'OK'` mặc định."
+          },
+          {
+            "id": "s5",
+            "title": "Kiểm tra và lưu Passcode cơ bản với expo-secure-store",
+            "md": "Để giữ dữ liệu Passcode bền vững giữa các lần tắt/mở app và được mã hóa bởi hệ điều hành (iOS Keychain / Android Keystore), dự án cài `expo-secure-store` và khai báo plugin `\"expo-secure-store\"` trong mảng `plugins` của `app.json`.\n\n```tsx\nimport * as SecureStore from 'expo-secure-store';\n\nconst PASSCODE_KEY = 'secure-notes.passcode';\n\nconst saved = await SecureStore.getItemAsync(PASSCODE_KEY);\nconst initialStep = saved === null ? 'create' : 'unlock';\n```\n\n- `getItemAsync(key)` trả về `Promise<string | null>`: khi người dùng mới cài app hoặc vừa xóa PIN, kết quả là `null`, dùng để nhận biết phải đi vào bước `'create'`.\n- `setItemAsync(key, value)` mã hóa và lưu chuỗi theo `key` (lưu ý `key` của `expo-secure-store` chỉ được chứa chữ cái, chữ số và các ký tự `.`, `-`, `_`; không chứa khoảng trắng hay dấu `:`).\n- `deleteItemAsync(key)` xóa dữ liệu theo `key` khi người dùng đặt lại (reset) Passcode.\n\nVì `getItemAsync` chạy bất đồng bộ, nên gọi nó trong `useEffect` khi màn hình mount để xác định đúng bước khởi đầu."
+          },
+          {
+            "id": "s6",
+            "title": "Vì sao không nên lưu PIN thô trong ứng dụng thực tế",
+            "md": "Ở bước dựng nguyên mẫu (Phần 1), việc gọi `SecureStore.setItemAsync(PASSCODE_KEY, pin)` để lưu thẳng chuỗi `'123456'` giúp kiểm thử nhanh luồng giao diện `create → confirm → unlock`. Tuy nhiên, **lưu mã PIN thô (plaintext) không đạt chuẩn bảo mật cho ứng dụng thực tế**, kể cả khi đặt trong `SecureStore`.\n\nLý do theo nguyên tắc **phòng thủ nhiều lớp (defense in depth)**:\n- `SecureStore` bảo vệ dữ liệu khi lưu trên ổ đĩa, nhưng nếu thiết bị bị root/jailbreak hoặc kho lưu bị trích xuất, mã PIN gốc sẽ lộ nguyên văn ngay lập tức (nguy hiểm hơn nữa nếu người dùng dùng trùng PIN với màn hình khóa máy hay ứng dụng ngân hàng).\n- Ứng dụng không bao giờ cần đọc lại PIN gốc của người dùng; ứng dụng chỉ cần biết **PIN vừa nhập có khớp với PIN đã tạo hay không**.\n\nVì vậy, ở Phần 2 ta nâng cấp từ lưu PIN thô sang lưu cặp **salt ngẫu nhiên + mã băm một chiều (verifier)** tạo bằng hàm dẫn xuất khóa `scrypt`."
+          }
+        ],
+        "recap_vi": [
+          "Luồng màn hình Passcode đi qua 3 bước create → confirm → unlock kèm cờ isUnlocked; khi khóa app phải xóa rỗng pin.",
+          "TextInput nhập PIN dùng keyboardType=\"number-pad\", secureTextEntry để ẩn dấu chấm và maxLength={6} để chặn nhập dư.",
+          "Trong onChangeText nên lọc thêm .replace(/\\D/g, '') vì người dùng vẫn có thể dán chữ từ clipboard.",
+          "Button dùng disabled={pin.length !== 6} để chặn bấm khi chưa đủ độ dài PIN.",
+          "Alert.alert(title, message) mở hộp thoại native báo lỗi hoặc hỏi xác nhận (mặc định có nút OK).",
+          "SecureStore.getItemAsync(key) trả null khi chưa từng lưu Passcode; key chỉ gồm chữ, số và . - _."
+        ],
+        "sources": [
+          "https://reactnative.dev/docs/textinput",
+          "https://reactnative.dev/docs/button",
+          "https://reactnative.dev/docs/alert",
+          "https://docs.expo.dev/versions/v57.0.0/sdk/securestore/",
+          "E:\\ReactNative\\Passcode\\secure-notes\\src\\app\\index.tsx",
+          "E:\\ReactNative\\Passcode\\secure-notes\\src\\security\\passcodeStorage.ts"
+        ]
+      },
+      "items": [
+        {
+          "id": "m11-l64-luong-tao-mo-khoa",
+          "section": "cot-loi",
+          "name": "Luồng create → confirm → unlock",
+          "kind": "flow",
+          "pkg": "",
+          "purpose_vi": "Điều khiển màn hình Passcode từ tạo PIN, xác nhận lại cho tới mở khóa và khóa app.",
+          "source": "code:Passcode/secure-notes/src/app/index.tsx"
+        },
+        {
+          "id": "m11-l64-keyboard-type",
+          "section": "cot-loi",
+          "name": "keyboardType",
+          "kind": "prop",
+          "pkg": "react-native",
+          "purpose_vi": "Chọn loại bàn phím ảo cho TextInput; đặt \"number-pad\" để chỉ hiện phím số 0–9.",
+          "source": "docs:https://reactnative.dev/docs/textinput#keyboardtype"
+        },
+        {
+          "id": "m11-l64-secure-text-entry",
+          "section": "cot-loi",
+          "name": "secureTextEntry",
+          "kind": "prop",
+          "pkg": "react-native",
+          "purpose_vi": "Che ký tự người dùng gõ trong TextInput thành dấu chấm để tránh lộ mã PIN.",
+          "source": "docs:https://reactnative.dev/docs/textinput#securetextentry"
+        },
+        {
+          "id": "m11-l64-max-length",
+          "section": "cot-loi",
+          "name": "maxLength",
+          "kind": "prop",
+          "pkg": "react-native",
+          "purpose_vi": "Giới hạn số ký tự tối đa của TextInput ngay ở tầng native để không bị nháy chữ.",
+          "source": "docs:https://reactnative.dev/docs/textinput#maxlength"
+        },
+        {
+          "id": "m11-l64-button-disabled",
+          "section": "cot-loi",
+          "name": "disabled",
+          "kind": "prop",
+          "pkg": "react-native",
+          "purpose_vi": "Vô hiệu hóa nút Button khi mã PIN chưa đủ độ dài hoặc đang bị khóa.",
+          "source": "docs:https://reactnative.dev/docs/button#disabled"
+        },
+        {
+          "id": "m11-l64-alert-alert",
+          "section": "cot-loi",
+          "name": "Alert.alert",
+          "kind": "function",
+          "pkg": "react-native",
+          "purpose_vi": "Mở hộp thoại thông báo gốc của hệ điều hành để báo lỗi hoặc hỏi xác nhận.",
+          "source": "docs:https://reactnative.dev/docs/alert#alert"
+        },
+        {
+          "id": "m11-l64-secure-store-get",
+          "section": "cot-loi",
+          "name": "getItemAsync",
+          "kind": "function",
+          "pkg": "expo-secure-store",
+          "purpose_vi": "Đọc bất đồng bộ dữ liệu theo key từ SecureStore; trả null nếu chưa có Passcode.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/securestore/"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m11-l64-q01",
+          "item": "m11-l64-luong-tao-mo-khoa",
+          "type": "code-lam-gi",
+          "q": "Khi người dùng bấm nút Khóa ứng dụng, hàm `lockApp` này làm gì?",
+          "code": "const lockApp = () => {\n  setPin('');\n  setIsUnlocked(false);\n  setStep('unlock');\n};",
+          "options": [
+            "Xóa luôn PIN trong SecureStore và quay về bước tạo mới",
+            "Xóa pin đang gõ, khóa app và chuyển về bước unlock",
+            "Chỉ ẩn màn hình chính, giữ nguyên pin đang gõ dở",
+            "Đổi nhãn nút bấm nhưng vẫn mở màn hình chính"
+          ],
+          "answer": 1,
+          "explain_vi": "lockApp xóa sạch chuỗi pin trong state, đặt isUnlocked = false để ẩn nội dung và chuyển step về 'unlock'. Nó không xóa dữ liệu PIN đã lưu trong SecureStore."
+        },
+        {
+          "id": "m11-l64-q02",
+          "item": "m11-l64-luong-tao-mo-khoa",
+          "type": "code-dien-cho-trong",
+          "q": "Ở bước `'create'`, sau khi lưu tạm PIN lần 1 vào `firstPin` và xóa `pin`, chuyển `step` sang bước nào?",
+          "code": "if (step === 'create') {\n  setFirstPin(pin);\n  setPin('');\n  setStep('____');\n}",
+          "options": [
+            "unlock",
+            "create",
+            "confirm",
+            "verified"
+          ],
+          "answer": 2,
+          "explain_vi": "Sau lần nhập PIN đầu tiên, app chuyển sang 'confirm' để người dùng nhập lại và đối chiếu với firstPin, tránh gõ nhầm khi số đang bị che."
+        },
+        {
+          "id": "m11-l64-q03",
+          "item": "m11-l64-luong-tao-mo-khoa",
+          "type": "luong-thu-tu",
+          "q": "Mở app lần đầu (chưa có PIN), luồng trạng thái nào đúng thứ tự từ lúc khởi động đến lúc mở khóa?",
+          "options": [
+            "đọc null → create → confirm → mở khóa",
+            "đọc null → unlock → confirm → tạo PIN mới",
+            "đọc null → confirm → create → lưu xuống máy",
+            "create → unlock → confirm → lưu"
+          ],
+          "answer": 0,
+          "explain_vi": "Đọc SecureStore trả null thì vào bước 'create' tạo PIN lần 1, qua 'confirm' nhập lại đối chiếu rồi mới lưu và mở khóa."
+        },
+        {
+          "id": "m11-l64-q04",
+          "item": "m11-l64-keyboard-type",
+          "type": "code-dien-cho-trong",
+          "q": "Điền prop để `TextInput` mở bàn phím chỉ gồm các chữ số 0–9.",
+          "code": "<TextInput\n  value={pin}\n  onChangeText={setPin}\n  ____=\"number-pad\"\n/>",
+          "options": [
+            "autoFocus",
+            "returnKeyType",
+            "textContentType",
+            "keyboardType"
+          ],
+          "answer": 3,
+          "explain_vi": "keyboardType=\"number-pad\" mở bàn phím chỉ có chữ số 0–9. returnKeyType đổi nhãn phím Enter, còn textContentType gợi ý tự điền trên iOS."
+        },
+        {
+          "id": "m11-l64-q05",
+          "item": "m11-l64-keyboard-type",
+          "type": "code-lam-gi",
+          "q": "Đã có `keyboardType=\"number-pad\"`, vì sao `onChangeText` vẫn gọi `.replace(/\\D/g, '')`?",
+          "code": "<TextInput\n  value={pin}\n  keyboardType=\"number-pad\"\n  onChangeText={(t) => setPin(t.replace(/\\D/g, ''))}\n/>",
+          "options": [
+            "Lọc ký tự không phải số khi người dùng dán",
+            "Giới hạn tối đa 6 chữ số thay cho prop maxLength",
+            "Ẩn các chữ số vừa nhập thành dấu chấm tròn để bảo mật",
+            "Tự động mã hóa chuỗi PIN thành chuỗi hex trước khi lưu"
+          ],
+          "answer": 0,
+          "explain_vi": "keyboardType=\"number-pad\" chỉ chọn bàn phím số, không chặn người dùng dán chữ từ clipboard; replace(/\\D/g, '') lọc sạch ký tự không phải số."
+        },
+        {
+          "id": "m11-l64-q06",
+          "item": "m11-l64-secure-text-entry",
+          "type": "code-dien-cho-trong",
+          "q": "Điền prop của `TextInput` để che chữ số mã PIN thành dấu chấm.",
+          "code": "<TextInput\n  value={pin}\n  onChangeText={setPin}\n  keyboardType=\"number-pad\"\n  ____\n/>",
+          "options": [
+            "editable={false}",
+            "autoFocus",
+            "secureTextEntry",
+            "contextMenuHidden"
+          ],
+          "answer": 2,
+          "explain_vi": "secureTextEntry che ký tự đã gõ thành dấu chấm để tránh bị nhìn trộm. editable={false} khóa không cho nhập, còn contextMenuHidden ẩn menu sao chép/dán."
+        },
+        {
+          "id": "m11-l64-q07",
+          "item": "m11-l64-secure-text-entry",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn ký tự người dùng gõ vào `TextInput` hiển thị thành dấu chấm để tránh bị nhìn trộm, bật prop nào?",
+          "options": [
+            "editable",
+            "secureTextEntry",
+            "contextMenuHidden",
+            "selectTextOnFocus"
+          ],
+          "answer": 1,
+          "explain_vi": "secureTextEntry ẩn nội dung TextInput thành dấu chấm trên màn hình. editable điều khiển cho sửa hay không, selectTextOnFocus tự bôi đen chữ khi focus."
+        },
+        {
+          "id": "m11-l64-q08",
+          "item": "m11-l64-max-length",
+          "type": "code-dien-cho-trong",
+          "q": "Điền prop để chặn người dùng nhập quá 6 ký tự ngay ở tầng native.",
+          "code": "<TextInput\n  value={pin}\n  onChangeText={setPin}\n  ____={6}\n/>",
+          "options": [
+            "numberOfLines",
+            "cursorColor",
+            "selectionColor",
+            "maxLength"
+          ],
+          "answer": 3,
+          "explain_vi": "maxLength={6} chặn nhập vượt quá 6 ký tự ngay ở tầng native nên không bị nháy chữ. numberOfLines chỉ quy định số dòng hiển thị."
+        },
+        {
+          "id": "m11-l64-q09",
+          "item": "m11-l64-max-length",
+          "type": "code-lam-gi",
+          "q": "Khi người dùng đã gõ `'123456'` và bấm thêm số `'7'`, `TextInput` này xử lý thế nào?",
+          "code": "<TextInput\n  value={pin}\n  onChangeText={setPin}\n  maxLength={6}\n/>",
+          "options": [
+            "Chặn số '7' ngay ở tầng native, không bị nháy chữ",
+            "Nhận số '7' rồi xóa số '1' ở đầu chuỗi đang nhập",
+            "Tự động hiện hộp thoại Alert.alert khi gõ vượt quá 6 số",
+            "Xóa sạch ô nhập và bắt gõ lại từ đầu"
+          ],
+          "answer": 0,
+          "explain_vi": "maxLength={6} chặn ký tự thừa trực tiếp trên ô nhập native nên mượt hơn việc tự cắt chuỗi bằng slice trong JavaScript."
+        },
+        {
+          "id": "m11-l64-q10",
+          "item": "m11-l64-button-disabled",
+          "type": "code-dien-cho-trong",
+          "q": "Điền prop của `Button` để không cho bấm khi mã PIN chưa đủ 6 số.",
+          "code": "<Button\n  title=\"Tiếp tục\"\n  onPress={handleContinue}\n  ____={pin.length !== 6}\n/>",
+          "options": [
+            "editable",
+            "disabled",
+            "accessible",
+            "touchSoundDisabled"
+          ],
+          "answer": 1,
+          "explain_vi": "Button dùng prop disabled (boolean) để làm mờ nút và bỏ qua onPress. editable là prop của TextInput, không phải của Button."
+        },
+        {
+          "id": "m11-l64-q11",
+          "item": "m11-l64-button-disabled",
+          "type": "code-lam-gi",
+          "q": "Khi `pin` đang là `'1234'`, nút `Button` này ở trạng thái nào?",
+          "code": "<Button\n  title=\"Mở khóa\"\n  onPress={handleContinue}\n  disabled={pin.length !== 6}\n/>",
+          "options": [
+            "Ẩn hoàn toàn khỏi màn hình cho tới khi nhập đủ 6 chữ số",
+            "Vẫn bấm được nhưng tự chèn thêm số 0",
+            "Bị mờ và không gọi handleContinue khi bấm",
+            "Chỉ bị khóa trên iOS, Android vẫn gọi hàm bình thường"
+          ],
+          "answer": 2,
+          "explain_vi": "Vì 4 !== 6 là true nên disabled nhận true: nút vẫn hiển thị ở trạng thái mờ và bỏ qua mọi lần nhấn trên cả iOS lẫn Android."
+        },
+        {
+          "id": "m11-l64-q12",
+          "item": "m11-l64-alert-alert",
+          "type": "code-lam-gi",
+          "q": "Dòng code này hiển thị gì khi chạy trên điện thoại?",
+          "code": "Alert.alert('PIN không khớp', 'Vui lòng nhập lại.');",
+          "options": [
+            "Hộp thoại có sẵn hai nút Hủy và Đồng ý",
+            "Ném lỗi TypeError vì thiếu tham số thứ ba là mảng nút",
+            "Chỉ in cảnh báo vào console, không hiện hộp thoại nào",
+            "Hộp thoại native có tiêu đề, nội dung và nút OK"
+          ],
+          "answer": 3,
+          "explain_vi": "Tham số thứ ba (mảng nút) của Alert.alert là tùy chọn; khi bỏ qua, cả Android và iOS đều hiện hộp thoại native kèm một nút OK mặc định."
+        },
+        {
+          "id": "m11-l64-q13",
+          "item": "m11-l64-alert-alert",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn hiện hộp thoại native báo lỗi kèm lời nhắn trên cả Android và iOS, gọi hàm nào?",
+          "options": [
+            "Alert.alert(title, msg)",
+            "Alert.prompt(title, msg)",
+            "console.warn(title)",
+            "ToastAndroid.show(msg, 0)"
+          ],
+          "answer": 0,
+          "explain_vi": "Alert.alert(title, msg) mở hộp thoại thông báo gốc trên cả Android và iOS. Alert.prompt chỉ có trên iOS để nhập chữ, còn ToastAndroid chỉ chạy trên Android."
+        },
+        {
+          "id": "m11-l64-q14",
+          "item": "m11-l64-secure-store-get",
+          "type": "code-lam-gi",
+          "q": "Khi người dùng mở app lần đầu (chưa lưu Passcode), `initialStep` có giá trị là gì?",
+          "code": "const saved = await SecureStore.getItemAsync('secure-notes.passcode');\nconst initialStep = saved === null ? 'create' : 'unlock';",
+          "options": [
+            "'unlock' vì getItemAsync trả chuỗi rỗng '' khi chưa có key",
+            "'create' vì getItemAsync trả về null khi chưa có key",
+            "Ném lỗi ngay ở dòng 1 vì chưa từng gọi setItemAsync",
+            "'confirm' vì cần xác nhận lại trước khi mở"
+          ],
+          "answer": 1,
+          "explain_vi": "SecureStore.getItemAsync trả về null khi key chưa tồn tại (không ném lỗi và không trả chuỗi rỗng), giúp app biết phải mở bước 'create'."
+        },
+        {
+          "id": "m11-l64-q15",
+          "item": "m11-l64-secure-store-get",
+          "type": "cong-dung-ra-ten",
+          "q": "Khi khởi động app, muốn đọc bất đồng bộ Passcode đã mã hóa từ `expo-secure-store`, gọi hàm nào?",
+          "options": [
+            "SecureStore.getItem(key)",
+            "SecureStore.deleteItemAsync(key)",
+            "SecureStore.getItemAsync(key)",
+            "SecureStore.setItemAsync(key, val)"
+          ],
+          "answer": 2,
+          "explain_vi": "SecureStore.getItemAsync(key) đọc bất đồng bộ, trả về Promise<string | null>. getItem chạy đồng bộ chặn JS thread, setItemAsync để ghi và deleteItemAsync để xóa."
+        },
+        {
+          "id": "m11-l64-q16",
+          "item": "m11-l64-secure-store-get",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tên key hợp lệ cho `expo-secure-store` (chỉ được gồm chữ cái, chữ số và `.`, `-`, `_`).",
+          "code": "const saved = await SecureStore.getItemAsync('____');",
+          "options": [
+            "secure notes passcode 1",
+            "secure-notes:passcode:1",
+            "secure-notes/passcode@v1",
+            "secure-notes.passcode"
+          ],
+          "answer": 3,
+          "explain_vi": "Key của expo-secure-store chỉ cho phép chữ cái, chữ số và '.', '-', '_'. Khoảng trắng, dấu ':', '/' hay '@' đều khiến thư viện báo lỗi Invalid key."
+        }
+      ]
+    },
+    {
+      "lesson": 65,
+      "title": "Passcode Auth: Xác thực Passcode - Phần 2",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Lưu trực tiếp mã PIN thô trong storage là rủi ro bảo mật lớn nếu thiết bị bị xâm nhập. Bài này hướng dẫn cách sinh salt ngẫu nhiên bằng expo-crypto, dẫn xuất mã băm một chiều (verifier) bằng thuật toán scrypt bất đồng bộ trong @noble/hashes, lưu bản ghi { salt, verifier } vào SecureStore và xác minh mã PIN người dùng nhập.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Nhớ thuộc đoạn này là tạo được bản ghi `{ salt, verifier }` an toàn bằng `expo-crypto` + `@noble/hashes` và xác minh mã PIN mà không lưu PIN gốc:\n\n```tsx\nimport * as Crypto from 'expo-crypto';\nimport * as SecureStore from 'expo-secure-store';\nimport { scryptAsync, type ScryptOpts } from '@noble/hashes/scrypt.js';\nimport { bytesToHex, hexToBytes, utf8ToBytes } from '@noble/hashes/utils.js';\n\n// 1. Cấu hình độ khó scrypt: N là lũy thừa của 2, dkLen là số byte đầu ra\nconst OPTS: ScryptOpts = { N: 2 ** 14, r: 8, p: 1, dkLen: 32 };\n\n// 2. Tạo bản ghi { salt, verifier } và lưu JSON vào SecureStore\nconst saltBytes = await Crypto.getRandomBytesAsync(16);          // sinh 16 byte salt ngẫu nhiên (CSPRNG)\nconst salt = bytesToHex(saltBytes);                              // Uint8Array → chuỗi hex để lưu JSON\nconst raw = await scryptAsync(utf8ToBytes(pin), saltBytes, OPTS); // băm PIN bất đồng bộ (không đơ UI)\nconst verifier = bytesToHex(raw);                                // đổi mã băm sang hex\nawait SecureStore.setItemAsync('secure-notes.passcode.v2', JSON.stringify({ salt, verifier }));\n\n// 3. Xác minh PIN: đọc bản ghi, băm lại bằng salt cũ rồi so khớp verifier\nconst saved = await SecureStore.getItemAsync('secure-notes.passcode.v2');\nconst record = saved ? JSON.parse(saved) : null;\nconst checkBytes = await scryptAsync(\n  utf8ToBytes(enteredPin), // đổi PIN mới nhập sang Uint8Array (UTF-8)\n  hexToBytes(record.salt), // đổi chuỗi hex salt đã lưu về lại Uint8Array gốc\n  OPTS\n);\nconst isCorrect = bytesToHex(checkBytes) === record.verifier;\n```\n\n- Ở `@noble/hashes` v2, bắt buộc import đường dẫn con có đuôi `.js` (`@noble/hashes/scrypt.js`, `@noble/hashes/utils.js`).\n- Dùng `scryptAsync` thay vì `scrypt` đồng bộ để không treo giao diện, và không dùng `Math.random()` hay SHA-256 đơn thuần cho PIN 6 số.\n- Salt không cần giữ bí mật — lưu chung cùng `verifier` để băm lại lúc mở khóa; luôn gọi `hexToBytes(record.salt)` để khôi phục đúng mảng byte gốc."
+          },
+          {
+            "id": "s1",
+            "title": "Vì sao hàm băm nhanh như SHA-256 không đủ cho mã PIN",
+            "md": "Một mã PIN 6 chữ số chỉ có đúng 1.000.000 tổ hợp (`000000` đến `999999`). Nếu chỉ băm PIN bằng hàm băm mật mã thông thường như SHA-256 thông qua `Crypto.digestStringAsync` (gói `expo-crypto`), kẻ tấn công có thể dò hết toàn bộ 1 triệu khả năng trong chưa tới một giây:\n\n```tsx\nimport * as Crypto from 'expo-crypto';\n\n// SHA-256 chạy rất nhanh — phù hợp kiểm tra toàn vẹn dữ liệu, không đủ cho PIN ngắn\nconst fastHash = await Crypto.digestStringAsync(\n  Crypto.CryptoDigestAlgorithm.SHA256,\n  '123456'\n);\n```\n\n- `digestStringAsync(algorithm, data, options?)` trả về `Promise<string>` (mặc định định dạng `HEX`) bằng các thuật toán băm nhanh (`SHA256`, `SHA512`...). Hàm băm nhanh được thiết kế cho checksum và chữ ký số, không dùng riêng lẻ để lưu mật khẩu hay PIN.\n- Với PIN ngắn, chuẩn bảo mật yêu cầu dùng **KDF (Key Derivation Function)** cố tình chậm và tốn bộ nhớ (memory-hard) như **scrypt**, kết hợp với **salt ngẫu nhiên** để làm chi phí dò brute-force tăng vọt."
+          },
+          {
+            "id": "s2",
+            "title": "Sinh salt ngẫu nhiên bằng Crypto.getRandomBytesAsync",
+            "md": "**Salt** là một chuỗi byte ngẫu nhiên (thường 16 byte = 128 bit) được sinh mới cho mỗi lần tạo hoặc đổi Passcode. Nhờ có salt, hai người dùng đặt cùng mã PIN `'123456'` vẫn sinh ra hai mã băm hoàn toàn khác nhau, vô hiệu hóa bảng tra băm tính sẵn (rainbow table).\n\n```tsx\nimport * as Crypto from 'expo-crypto';\nimport { bytesToHex } from '@noble/hashes/utils.js';\n\nconst SALT_LENGTH = 16;\nconst saltBytes = await Crypto.getRandomBytesAsync(SALT_LENGTH);\nconst salt = bytesToHex(saltBytes);\n```\n\n- `getRandomBytesAsync(byteCount)` (gói `expo-crypto`) dùng bộ sinh số ngẫu nhiên an toàn mật mã (CSPRNG) của hệ điều hành, trả về `Promise<Uint8Array>`. Tham số `byteCount` phải nằm trong khoảng `0` đến `1024`, nếu vượt ngoài khoảng này hàm ném `TypeError`.\n- Không dùng `Math.random()` để tạo salt vì `Math.random()` không an toàn mật mã và có thể bị dự đoán.\n- Khác với mã PIN gốc, **salt không cần giữ bí mật**: nó chỉ cần ngẫu nhiên và duy nhất, rồi được lưu chung cùng `verifier` để dùng lại mỗi khi xác minh."
+          },
+          {
+            "id": "s3",
+            "title": "Băm PIN bất đồng bộ với scryptAsync của @noble/hashes",
+            "md": "Dự án dùng gói `@noble/hashes` (phiên bản 2.4) để chạy thuật toán **scrypt** chuẩn RFC 7914 hoàn toàn trong JavaScript/TypeScript mà không cần thêm native module. Ở `@noble/hashes` v2, bắt buộc import theo đường dẫn con có đuôi `.js` (không import trực tiếp từ gốc gói):\n\n```tsx\nimport { scryptAsync } from '@noble/hashes/scrypt.js';\nimport { bytesToHex, hexToBytes, utf8ToBytes } from '@noble/hashes/utils.js';\n\nconst verifierBytes = await scryptAsync(\n  utf8ToBytes(passcode),\n  hexToBytes(salt),\n  { N: 2 ** 14, r: 8, p: 1, dkLen: 32 }\n);\nconst verifier = bytesToHex(verifierBytes);\n```\n\n- `scryptAsync(password, salt, opts)` tính toán khóa dẫn xuất theo kiểu **bất đồng bộ** và trả về `Promise<Uint8Array>`.\n- Phân biệt `scryptAsync` và `scrypt`: bản đồng bộ `scrypt` chiếm trọn JS thread suốt quá trình tính nặng nên làm treo nút bấm và đứng hoạt ảnh; ngược lại `scryptAsync` định kỳ nhường quyền về cho event loop (mặc định mỗi 10 ms theo `asyncTick`), giữ giao diện mượt trong khi băm."
+          },
+          {
+            "id": "s4",
+            "title": "Bộ tham số chi phí ScryptOpts (N, r, p, dkLen)",
+            "md": "Tham số thứ ba của `scryptAsync` có kiểu `ScryptOpts` (gói `@noble/hashes`), quyết định độ khó tính toán và lượng bộ nhớ cần dùng:\n\n```tsx\nimport type { ScryptOpts } from '@noble/hashes/scrypt.js';\n\nconst SCRYPT_OPTIONS: ScryptOpts = {\n  N: 2 ** 14,\n  r: 8,\n  p: 1,\n  dkLen: 32,\n};\n```\n\n- `N`: hệ số chi phí CPU và bộ nhớ, **bắt buộc là lũy thừa của 2** (`2 ** 1` đến `2 ** 32`). Tăng bậc `N` thêm 1 sẽ gấp đôi cả thời gian chạy lẫn RAM tiêu thụ. Giá trị quá nhỏ (như `N: 2 ** 2` = 4 hay `16`) chỉ dùng để test nhanh lúc học; trong ứng dụng thật cần `N` đủ lớn (OWASP khuyến nghị `N >= 2 ** 17` với `r: 8, p: 1` khi phần cứng đáp ứng được; trên điện thoại chạy JS có thể cân đối như `2 ** 14`–`2 ** 16` sao cho độ trễ mở khóa vẫn chấp nhận được).\n- `r`: kích thước khối bộ nhớ (block size), giá trị chuẩn phổ biến là `8`.\n- `p`: hệ số song song (parallelization), thường giữ là `1` vì JavaScript đơn luồng không tận dụng song song hóa đa nhân cho phía phòng thủ.\n- `dkLen`: độ dài mảng byte đầu ra (mặc định `32` byte = 256 bit).\n- Tùy chọn bổ sung: `asyncTick` (ms tối đa mỗi lát chạy trước khi nhường event loop, mặc định `10`), `maxmem` (giới hạn RAM tối đa chống tràn bộ nhớ) và `onProgress` (callback theo dõi tiến độ từ `0` đến `1`)."
+          },
+          {
+            "id": "s5",
+            "title": "Chuyển đổi chuỗi và byte với utf8ToBytes, bytesToHex, hexToBytes",
+            "md": "Các hàm mật mã trong `expo-crypto` và `@noble/hashes` làm việc với `Uint8Array` (mảng byte), trong khi `expo-secure-store` chỉ nhận và trả về chuỗi `string`. Module `@noble/hashes/utils.js` cung cấp ba hàm chuyển đổi cốt lõi:\n\n```tsx\nimport { bytesToHex, hexToBytes, utf8ToBytes } from '@noble/hashes/utils.js';\n\nconst pinBytes = utf8ToBytes('123456');   // string → Uint8Array (UTF-8)\nconst saltHex = bytesToHex(saltBytes);    // Uint8Array → chuỗi hex viết thường\nconst restored = hexToBytes(saltHex);     // chuỗi hex → Uint8Array gốc\n```\n\n- `utf8ToBytes(str)`: mã hóa chuỗi văn bản (như PIN người dùng nhập) thành `Uint8Array` theo chuẩn UTF-8.\n- `bytesToHex(bytes)`: chuyển `Uint8Array` (như 16 byte salt hay 32 byte verifier) sang chuỗi thập lục phân viết thường để ghép vào JSON lưu xuống `SecureStore`.\n- `hexToBytes(hex)`: giải mã ngược chuỗi hex lấy từ storage về đúng mảng byte `Uint8Array` ban đầu.\n\nChỗ rất dễ nhầm: `scryptAsync` bản 2.4 vẫn chấp nhận `string` bằng cách tự mã hóa UTF-8. Nếu bạn truyền thẳng chuỗi `record.salt` dạng hex vào `scryptAsync` mà quên gọi `hexToBytes`, thuật toán sẽ băm 32 ký tự ASCII của chuỗi hex thay vì 16 byte salt gốc, gây sai lệch nếu lúc tạo và lúc kiểm tra không thống nhất."
+          },
+          {
+            "id": "s6",
+            "title": "Lưu bản ghi { salt, verifier } và luồng xác minh Passcode",
+            "md": "Khi người dùng xác nhận tạo PIN xong, ta tạo một object bản ghi gồm hai chuỗi hex `{ salt, verifier }`, tuần tự hóa bằng `JSON.stringify` rồi lưu vào `expo-secure-store` (có thể nâng tên key sang `'secure-notes.passcode.v2'` để tách bạch với định dạng PIN thô cũ):\n\n```tsx\ntype PasscodeRecord = { salt: string; verifier: string };\n\n// Lưu bản ghi\nawait SecureStore.setItemAsync(\n  'secure-notes.passcode.v2',\n  JSON.stringify({ salt, verifier })\n);\n```\n\n**Luồng tạo bản ghi:**\n1. Sinh 16 byte ngẫu nhiên bằng `Crypto.getRandomBytesAsync(16)`.\n2. Đổi sang chuỗi hex bằng `bytesToHex` làm `salt`.\n3. Chạy `await scryptAsync(utf8ToBytes(pin), hexToBytes(salt), opts)` và đổi sang hex làm `verifier`.\n4. Gọi `JSON.stringify({ salt, verifier })` rồi lưu bằng `SecureStore.setItemAsync`.\n\n**Luồng xác minh (verify) khi mở khóa:**\n1. Đọc chuỗi JSON từ `SecureStore.getItemAsync` rồi `JSON.parse` để lấy `record.salt` và `record.verifier` (nếu `null` thì trả `false`).\n2. Chạy `await scryptAsync(utf8ToBytes(enteredPin), hexToBytes(record.salt), opts)` với **đúng bộ `ScryptOpts`** đã dùng lúc tạo.\n3. Đổi mảng byte mới tính sang hex bằng `bytesToHex`.\n4. So sánh chuỗi verifier mới với `record.verifier`: khớp thì đúng mã PIN. Vì `scrypt` là hàm một chiều, app không bao giờ giải mã ngược để lấy lại PIN."
+          }
+        ],
+        "recap_vi": [
+          "Sinh 16 byte salt ngẫu nhiên bằng Crypto.getRandomBytesAsync(16), không dùng Math.random().",
+          "Ở @noble/hashes v2, phải import đường dẫn con có đuôi .js như @noble/hashes/scrypt.js và @noble/hashes/utils.js.",
+          "Dùng scryptAsync thay vì scrypt đồng bộ để nhường event loop, giữ giao diện không bị đơ.",
+          "ScryptOpts cấu hình độ khó với N (lũy thừa của 2), r (8), p (1) và dkLen (32 byte đầu ra).",
+          "Dùng utf8ToBytes cho chuỗi PIN, bytesToHex để lưu JSON vào SecureStore và hexToBytes để khôi phục salt gốc.",
+          "Xác minh PIN bằng cách băm lại PIN mới nhập cùng record.salt rồi so sánh bytesToHex(checkBytes) === record.verifier."
+        ],
+        "sources": [
+          "https://docs.expo.dev/versions/v57.0.0/sdk/crypto/",
+          "https://docs.expo.dev/versions/v57.0.0/sdk/securestore/",
+          "https://github.com/paulmillr/noble-hashes",
+          "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html",
+          "E:\\ReactNative\\Passcode\\secure-notes\\src\\security\\passcodeCrypto.ts",
+          "E:\\ReactNative\\Passcode\\secure-notes\\src\\security\\passcodeStorage.ts"
+        ]
+      },
+      "items": [
+        {
+          "id": "m11-l65-get-random-bytes-async",
+          "section": "cot-loi",
+          "name": "getRandomBytesAsync",
+          "kind": "function",
+          "pkg": "expo-crypto",
+          "purpose_vi": "Sinh bất đồng bộ mảng byte ngẫu nhiên an toàn mật mã (CSPRNG) để làm salt.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/crypto/"
+        },
+        {
+          "id": "m11-l65-scrypt-async",
+          "section": "cot-loi",
+          "name": "scryptAsync",
+          "kind": "function",
+          "pkg": "@noble/hashes",
+          "purpose_vi": "Băm PIN bất đồng bộ bằng thuật toán scrypt tốn CPU/RAM nhưng không làm đơ UI.",
+          "source": "docs:https://github.com/paulmillr/noble-hashes"
+        },
+        {
+          "id": "m11-l65-scrypt-opts",
+          "section": "cot-loi",
+          "name": "ScryptOpts",
+          "kind": "type",
+          "pkg": "@noble/hashes",
+          "purpose_vi": "Kiểu cấu hình tham số độ khó cho scrypt gồm N, r, p và dkLen.",
+          "source": "docs:https://github.com/paulmillr/noble-hashes"
+        },
+        {
+          "id": "m11-l65-utf8-to-bytes",
+          "section": "cot-loi",
+          "name": "utf8ToBytes",
+          "kind": "function",
+          "pkg": "@noble/hashes",
+          "purpose_vi": "Chuyển chuỗi văn bản (như mã PIN) sang mảng byte Uint8Array theo chuẩn UTF-8.",
+          "source": "docs:https://github.com/paulmillr/noble-hashes"
+        },
+        {
+          "id": "m11-l65-bytes-to-hex",
+          "section": "cot-loi",
+          "name": "bytesToHex",
+          "kind": "function",
+          "pkg": "@noble/hashes",
+          "purpose_vi": "Đổi Uint8Array (salt, verifier) sang chuỗi hex viết thường để lưu JSON vào SecureStore.",
+          "source": "docs:https://github.com/paulmillr/noble-hashes"
+        },
+        {
+          "id": "m11-l65-hex-to-bytes",
+          "section": "cot-loi",
+          "name": "hexToBytes",
+          "kind": "function",
+          "pkg": "@noble/hashes",
+          "purpose_vi": "Đổi chuỗi hex (như record.salt đọc từ SecureStore) về lại mảng Uint8Array gốc.",
+          "source": "docs:https://github.com/paulmillr/noble-hashes"
+        },
+        {
+          "id": "m11-l65-luong-xac-minh-pin",
+          "section": "cot-loi",
+          "name": "Luồng xác minh Passcode",
+          "kind": "flow",
+          "pkg": "",
+          "purpose_vi": "Đọc { salt, verifier } từ SecureStore, băm lại PIN vừa nhập với salt cũ rồi so khớp.",
+          "source": "code:Passcode/secure-notes/src/security/passcodeStorage.ts"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m11-l65-q01",
+          "item": "m11-l65-get-random-bytes-async",
+          "type": "code-dien-cho-trong",
+          "q": "Điền lệnh `expo-crypto` bất đồng bộ để sinh 16 byte salt ngẫu nhiên an toàn mật mã.",
+          "code": "import * as Crypto from 'expo-crypto';\n\nconst saltBytes = await ____;\nconst salt = bytesToHex(saltBytes);",
+          "options": [
+            "Crypto.randomUUID()",
+            "Crypto.getRandomBytesAsync(16)",
+            "Crypto.getRandomBytes(16)",
+            "Crypto.getRandomValues(new Uint8Array(16))"
+          ],
+          "answer": 1,
+          "explain_vi": "Crypto.getRandomBytesAsync(16) sinh bất đồng bộ 16 byte ngẫu nhiên (Uint8Array) bằng CSPRNG native. getRandomBytes chạy đồng bộ, còn randomUUID tạo chuỗi UUID."
+        },
+        {
+          "id": "m11-l65-q02",
+          "item": "m11-l65-get-random-bytes-async",
+          "type": "code-lam-gi",
+          "q": "Hai dòng code này tạo ra giá trị gì cho biến `salt`?",
+          "code": "const saltBytes = await Crypto.getRandomBytesAsync(16);\nconst salt = bytesToHex(saltBytes);",
+          "options": [
+            "Chuỗi hex từ 16 byte ngẫu nhiên",
+            "Chuỗi gồm đúng 16 chữ số làm PIN mặc định",
+            "Mã băm SHA-256 dài 16 ký tự từ PIN người dùng",
+            "Mảng Uint8Array 16 byte chưa chuyển sang chuỗi"
+          ],
+          "answer": 0,
+          "explain_vi": "getRandomBytesAsync(16) sinh 16 byte ngẫu nhiên dạng Uint8Array, rồi bytesToHex đổi mảng byte đó sang chuỗi thập lục phân để lưu được trong JSON."
+        },
+        {
+          "id": "m11-l65-q03",
+          "item": "m11-l65-scrypt-async",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm bất đồng bộ của `@noble/hashes/scrypt.js` để băm PIN với salt.",
+          "code": "import { scryptAsync } from '@noble/hashes/scrypt.js';\n\nconst raw = await ____(\n  utf8ToBytes(pin),\n  saltBytes,\n  { N: 2 ** 14, r: 8, p: 1, dkLen: 32 }\n);",
+          "options": [
+            "argon2id",
+            "pbkdf2Async",
+            "scryptAsync",
+            "digestStringAsync"
+          ],
+          "answer": 2,
+          "explain_vi": "scryptAsync nhận password, salt và bộ tham số { N, r, p, dkLen } rồi trả về Promise<Uint8Array>. digestStringAsync là hàm băm nhanh của expo-crypto, không dùng cho PIN."
+        },
+        {
+          "id": "m11-l65-q04",
+          "item": "m11-l65-scrypt-async",
+          "type": "phan-biet",
+          "q": "Trong React Native, vì sao nên dùng `scryptAsync` thay cho hàm `scrypt` đồng bộ?",
+          "options": [
+            "scrypt đồng bộ chỉ chạy trên iOS",
+            "scryptAsync tạo mã băm dài gấp đôi nên bảo mật cao hơn hẳn",
+            "scrypt đồng bộ không nhận salt nên chỉ băm được mỗi PIN thô",
+            "scryptAsync nhường event loop, tránh làm đơ UI"
+          ],
+          "answer": 3,
+          "explain_vi": "scrypt đồng bộ chiếm trọn JS thread suốt lúc băm khiến màn hình bị đứng; scryptAsync định kỳ nhường quyền cho event loop nên giao diện vẫn mượt."
+        },
+        {
+          "id": "m11-l65-q05",
+          "item": "m11-l65-scrypt-async",
+          "type": "cong-dung-ra-ten",
+          "q": "Ở `@noble/hashes` v2, viết lệnh import `scryptAsync` thế nào cho đúng chuẩn?",
+          "options": [
+            "import { scryptAsync } from '@noble/hashes/scrypt.js'",
+            "import { scryptAsync } from '@noble/hashes'",
+            "import scryptAsync from '@noble/hashes/scrypt.js'",
+            "import { scryptAsync } from '@noble/hashes/dist/scrypt.js'"
+          ],
+          "answer": 0,
+          "explain_vi": "@noble/hashes v2 dùng named export và bắt buộc import từ đường dẫn con có đuôi .js (@noble/hashes/scrypt.js), không import trực tiếp từ gốc gói."
+        },
+        {
+          "id": "m11-l65-q06",
+          "item": "m11-l65-scrypt-opts",
+          "type": "code-lam-gi",
+          "q": "Trong cấu hình `ScryptOpts` này, `N` và `dkLen` quy định điều gì?",
+          "code": "const OPTS: ScryptOpts = {\n  N: 2 ** 14,\n  r: 8,\n  p: 1,\n  dkLen: 32,\n};",
+          "options": [
+            "N là số lần nhập sai tối đa; dkLen là số giây bị khóa ứng dụng",
+            "N là độ khó CPU/RAM (lũy thừa 2); dkLen là byte đầu ra",
+            "N là độ dài mảng salt; dkLen là số luồng chạy song song",
+            "N là độ dài đầu ra; dkLen là hệ số song song"
+          ],
+          "answer": 1,
+          "explain_vi": "N là hệ số chi phí CPU/RAM (bắt buộc là lũy thừa của 2), còn dkLen là độ dài mảng byte đầu ra (32 byte = 256 bit). Hệ số song song là p."
+        },
+        {
+          "id": "m11-l65-q07",
+          "item": "m11-l65-scrypt-opts",
+          "type": "cong-dung-ra-ten",
+          "q": "Trong `ScryptOpts`, thuộc tính nào quy định số byte độ dài của mã băm đầu ra (ví dụ `32`)?",
+          "options": [
+            "asyncTick",
+            "maxmem",
+            "dkLen",
+            "onProgress"
+          ],
+          "answer": 2,
+          "explain_vi": "dkLen (derived key length) đặt độ dài mảng byte đầu ra của scryptAsync. asyncTick chỉnh thời gian nhường event loop, còn maxmem giới hạn RAM tối đa."
+        },
+        {
+          "id": "m11-l65-q08",
+          "item": "m11-l65-utf8-to-bytes",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm của `@noble/hashes/utils.js` để đổi chuỗi PIN người dùng nhập sang `Uint8Array` (UTF-8).",
+          "code": "import { utf8ToBytes, bytesToHex, hexToBytes } from '@noble/hashes/utils.js';\n\nconst pinBytes = ____('123456');",
+          "options": [
+            "hexToBytes",
+            "bytesToHex",
+            "JSON.stringify",
+            "utf8ToBytes"
+          ],
+          "answer": 3,
+          "explain_vi": "utf8ToBytes chuyển chuỗi văn bản sang Uint8Array theo chuẩn UTF-8. hexToBytes dùng cho chuỗi đã ở dạng thập lục phân, còn bytesToHex đi chiều ngược lại."
+        },
+        {
+          "id": "m11-l65-q09",
+          "item": "m11-l65-utf8-to-bytes",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn chuyển chuỗi văn bản `pin` sang mảng byte `Uint8Array` theo chuẩn UTF-8 trước khi băm, viết thế nào?",
+          "options": [
+            "utf8ToBytes(pin)",
+            "hexToBytes(pin)",
+            "bytesToHex(pin)",
+            "JSON.stringify(pin)"
+          ],
+          "answer": 0,
+          "explain_vi": "utf8ToBytes(pin) mã hóa chuỗi thành Uint8Array theo UTF-8 để truyền vào scryptAsync. hexToBytes chỉ giải mã chuỗi hex, còn JSON.stringify trả về chuỗi."
+        },
+        {
+          "id": "m11-l65-q10",
+          "item": "m11-l65-bytes-to-hex",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm chuyển `Uint8Array` trả về từ `scryptAsync` sang chuỗi hex để lưu vào `SecureStore`.",
+          "code": "const raw = await scryptAsync(utf8ToBytes(pin), saltBytes, OPTS);\nconst verifier = ____(raw);",
+          "options": [
+            "utf8ToBytes",
+            "bytesToHex",
+            "concatBytes",
+            "JSON.stringify"
+          ],
+          "answer": 1,
+          "explain_vi": "bytesToHex đổi Uint8Array sang chuỗi thập lục phân viết thường để ghép vào JSON lưu trong SecureStore. utf8ToBytes nhận string, concatBytes ghép mảng byte."
+        },
+        {
+          "id": "m11-l65-q11",
+          "item": "m11-l65-bytes-to-hex",
+          "type": "code-lam-gi",
+          "q": "Sau hai dòng code này, biến `verifier` có kiểu và giá trị dạng gì?",
+          "code": "const raw = await scryptAsync(utf8ToBytes(pin), saltBytes, OPTS);\nconst verifier = bytesToHex(raw);",
+          "options": [
+            "Mảng Uint8Array 32 phần tử số",
+            "Object JSON chứa cả hai trường salt và verifier sẵn để lưu",
+            "Chuỗi thập lục phân viết thường của mã băm scrypt",
+            "Chuỗi PIN 6 số gốc đã giải mã từ mảng byte"
+          ],
+          "answer": 2,
+          "explain_vi": "scryptAsync trả về Uint8Array (32 byte khi dkLen = 32), và bytesToHex chuyển mảng byte đó thành chuỗi thập lục phân viết thường (64 ký tự hex)."
+        },
+        {
+          "id": "m11-l65-q12",
+          "item": "m11-l65-hex-to-bytes",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm chuyển chuỗi `record.salt` dạng hex đọc từ `SecureStore` về lại mảng byte `Uint8Array`.",
+          "code": "const checkBytes = await scryptAsync(\n  utf8ToBytes(enteredPin),\n  ____(record.salt),\n  OPTS\n);",
+          "options": [
+            "utf8ToBytes",
+            "concatBytes",
+            "randomBytes",
+            "hexToBytes"
+          ],
+          "answer": 3,
+          "explain_vi": "record.salt được lưu ở dạng chuỗi hex nên cần gọi hexToBytes để khôi phục đúng mảng Uint8Array gốc. Dùng utf8ToBytes sẽ băm nhầm ký tự ASCII của chuỗi hex."
+        },
+        {
+          "id": "m11-l65-q13",
+          "item": "m11-l65-hex-to-bytes",
+          "type": "code-lam-gi",
+          "q": "Trong đoạn xác minh PIN này, vì sao cần gọi `hexToBytes(record.salt)` thay vì truyền thẳng chuỗi `record.salt`?",
+          "code": "const checkBytes = await scryptAsync(\n  utf8ToBytes(enteredPin),\n  hexToBytes(record.salt),\n  OPTS\n);",
+          "options": [
+            "Để khôi phục đúng 16 byte salt gốc thay vì băm ký tự ASCII",
+            "Vì scryptAsync luôn báo lỗi nếu truyền chuỗi",
+            "Để giải mã ngược chuỗi salt về lại mã PIN 6 số gốc đã lưu lúc đầu",
+            "Vì SecureStore lưu salt ở dạng số nguyên nên cần ép sang byte"
+          ],
+          "answer": 0,
+          "explain_vi": "Nếu truyền thẳng chuỗi hex vào scryptAsync, thư viện tự mã hóa nó theo UTF-8 (32 byte ASCII) thay vì 16 byte salt gốc lúc tạo, làm verifier không khớp."
+        },
+        {
+          "id": "m11-l65-q14",
+          "item": "m11-l65-luong-xac-minh-pin",
+          "type": "code-lam-gi",
+          "q": "Đoạn code này lưu gì xuống `expo-secure-store`?",
+          "code": "await SecureStore.setItemAsync(\n  'secure-notes.passcode.v2',\n  JSON.stringify({ salt, verifier })\n);",
+          "options": [
+            "Chỉ lưu verifier, còn salt tự lưu ở AsyncStorage",
+            "Chuỗi JSON gồm salt và verifier, không có PIN gốc",
+            "Chuỗi PIN 6 số đã mã hóa hai chiều để giải mã lại khi mở khóa",
+            "Object JS chứa mảng Uint8Array gốc"
+          ],
+          "answer": 1,
+          "explain_vi": "JSON.stringify đóng gói cặp chuỗi hex { salt, verifier } thành chuỗi JSON để SecureStore lưu trữ. App không bao giờ lưu mã PIN gốc xuống máy."
+        },
+        {
+          "id": "m11-l65-q15",
+          "item": "m11-l65-luong-xac-minh-pin",
+          "type": "code-dien-cho-trong",
+          "q": "Điền biểu thức đúng để kiểm tra mã PIN người dùng vừa nhập có khớp với bản ghi đã lưu không.",
+          "code": "const checkBytes = await scryptAsync(utf8ToBytes(enteredPin), hexToBytes(record.salt), OPTS);\nconst isCorrect = ____;",
+          "options": [
+            "enteredPin === record.salt",
+            "checkBytes === record.verifier",
+            "bytesToHex(checkBytes) === record.verifier",
+            "JSON.stringify(checkBytes) === record.verifier"
+          ],
+          "answer": 2,
+          "explain_vi": "checkBytes là Uint8Array còn record.verifier là chuỗi hex, nên phải đổi checkBytes qua bytesToHex trước khi so sánh bằng ===."
+        },
+        {
+          "id": "m11-l65-q16",
+          "item": "m11-l65-luong-xac-minh-pin",
+          "type": "phan-biet",
+          "q": "Khi xác minh mã PIN vừa nhập ở bước mở khóa, ứng dụng kiểm tra đúng hay sai bằng cách nào?",
+          "options": [
+            "Giải mã verifier ngược về PIN gốc để đối chiếu",
+            "Sinh một salt ngẫu nhiên mới rồi băm lại PIN để so với verifier cũ",
+            "Gửi mã PIN lên server xác thực để so khớp với bản sao lưu đám mây",
+            "Băm lại PIN vừa nhập cùng salt đã lưu rồi so với verifier"
+          ],
+          "answer": 3,
+          "explain_vi": "scrypt là hàm băm một chiều nên không thể giải mã verifier; app dùng lại chính salt đã lưu để băm PIN mới nhập và đối chiếu. Sinh salt mới sẽ luôn cho kết quả khác."
+        }
+      ]
+    },
+    {
+      "lesson": 66,
+      "title": "Passcode Auth: Xác thực Passcode - Phần 3",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Sau khi mở khóa bằng Passcode, nếu người dùng chuyển sang ứng dụng khác hoặc khóa màn hình điện thoại thì ứng dụng vẫn nằm trong RAM ở trạng thái đã mở. Bài này hướng dẫn dùng AppState của react-native để theo dõi vòng đời tiền cảnh – hậu cảnh, tự động khóa ứng dụng khi xuống nền, dọn dẹp listener đúng chuẩn và tránh bẫy trạng thái inactive trên iOS.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Nhớ thuộc đoạn này là biết dùng `AppState` để tự động khóa Passcode khi app xuống nền và dọn dẹp listener đúng chuẩn:\n\n```tsx\nimport { useEffect, useRef } from 'react';\nimport { AppState, type AppStateStatus } from 'react-native';\n\n// 1. Lưu trạng thái trước đó bằng useRef (không gây re-render)\nconst appState = useRef<AppStateStatus>(AppState.currentState); // đọc đồng bộ trạng thái lúc mở\n\nuseEffect(() => {\n  // 2. Lắng nghe sự kiện 'change' mỗi khi app chuyển tiền cảnh ↔ hậu cảnh\n  const subscription = AppState.addEventListener('change', (nextState) => {\n    if (nextState === 'background') {\n      setPin('');            // xóa PIN đang gõ dở\n      setIsUnlocked(false);  // khóa app ngay khi xuống nền\n    }\n    // 3. Chỉ đồng bộ lại khi quay về 'active' từ 'background'\n    if (appState.current === 'background' && nextState === 'active') {\n      syncLockState();       // đọc lại trạng thái PIN & mốc khóa từ SecureStore\n    }\n    appState.current = nextState; // cập nhật trạng thái vừa nhận\n  });\n  // 4. Hủy listener khi unmount để tránh rò rỉ bộ nhớ và chạy trùng\n  return () => subscription.remove();\n}, []);\n```\n\n- Trên iOS, `'inactive'` chỉ là trạng thái chuyển tiếp ngắn (cuộc gọi đến, hộp thoại xin quyền, Face ID, kéo thông báo), không phải `'background'` — đừng khóa app ở `'inactive'`.\n- Luôn gọi `subscription.remove()` trong cleanup của `useEffect`; hàm cũ `AppState.removeEventListener` đã bị gỡ khỏi React Native.\n- Khi quay về `'active'`, đọc lại trạng thái từ `SecureStore` vì `setTimeout` có thể bị hệ điều hành tạm dừng lúc app chạy nền."
+          },
+          {
+            "id": "s1",
+            "title": "Vì sao phải tự động khóa ứng dụng khi xuống nền",
+            "md": "Khi người dùng mở khóa Passcode xong rồi bấm nút Home, chuyển sang app khác hoặc khóa màn hình, hệ điều hành thường giữ tiến trình ứng dụng trong RAM để mở lại nhanh hơn. Vì vậy state `isUnlocked` vẫn mang giá trị `true` nếu ứng dụng không chủ động xử lý.\n\nNếu không có cơ chế **tự động khóa khi xuống nền (auto-lock on background)**, bất kỳ ai cầm máy sau đó mở lại app từ danh sách đa nhiệm đều thấy thẳng dữ liệu nhạy cảm mà không cần nhập PIN.\n\nKhi chuyển sang chế độ khóa lúc rời app, cần thực hiện đồng thời:\n- Đặt `isUnlocked` về `false` và đưa màn hình về bước `'unlock'` (nếu đã thiết lập PIN).\n- Xóa sạch chuỗi mã PIN đang gõ dở bằng `setPin('')` để tránh lộ ký tự đang nhập và tránh trạng thái lệch khi người dùng quay lại."
+          },
+          {
+            "id": "s2",
+            "title": "Module AppState và các giá trị của AppStateStatus",
+            "md": "`AppState` (gói `react-native`) cho biết ứng dụng đang hiển thị ở tiền cảnh (foreground) hay chạy ở hậu cảnh (background), đồng thời thông báo mỗi khi trạng thái đó thay đổi.\n\nKiểu `AppStateStatus` gồm các giá trị sau:\n- `'active'`: ứng dụng đang chạy ở tiền cảnh và người dùng đang tương tác trực tiếp.\n- `'background'`: ứng dụng đã chuyển xuống nền — người dùng vừa đổi sang app khác, quay về màn hình chính (Home), hoặc khóa màn hình thiết bị.\n- `'inactive'` *(chỉ có trên iOS)*: trạng thái chuyển tiếp ngắn khi có gián đoạn hệ thống như cuộc gọi đến, kéo Trung tâm thông báo / Control Center, hộp thoại xin quyền, hoặc đang mở giao diện đa nhiệm (app switcher).\n- `'unknown'` *(chỉ có trên iOS)*: giá trị khởi đầu tạm thời trước khi hệ thống xác định xong trạng thái hiện tại.\n- `'extension'` *(chỉ có trên iOS)*: ứng dụng đang chạy dưới dạng app extension."
+          },
+          {
+            "id": "s3",
+            "title": "Đọc AppState.currentState và đăng ký AppState.addEventListener",
+            "md": "`AppState` cung cấp thuộc tính đọc đồng bộ và phương thức đăng ký lắng nghe sự kiện:\n\n```tsx\nimport { AppState, type AppStateStatus } from 'react-native';\n\n// Đọc trạng thái hiện tại ngay lập tức (đồng bộ)\nconst initialStatus: AppStateStatus = AppState.currentState;\n\n// Lắng nghe mỗi khi trạng thái thay đổi\nconst subscription = AppState.addEventListener('change', (nextState) => {\n  if (nextState === 'background') {\n    lockApp();\n  }\n});\n```\n\n- `AppState.currentState`: trả về giá trị `AppStateStatus` ngay tại thời điểm truy cập, không cần `await`. Thường dùng để khởi tạo giá trị ban đầu cho ref theo dõi vòng đời.\n- `AppState.addEventListener(type, listener)`: đăng ký callback nhận `nextState: AppStateStatus` khi xảy ra sự kiện có kiểu `AppStateEvent`.\n- Kiểu `AppStateEvent` hỗ trợ 4 tên sự kiện:\n  - `'change'`: chạy trên cả Android và iOS mỗi khi `AppStateStatus` đổi.\n  - `'memoryWarning'`: cảnh báo hệ thống sắp thiếu bộ nhớ RAM.\n  - `'focus'` và `'blur'` *(chỉ trên Android)*: báo khi ứng dụng nhận hoặc mất tiêu điểm tương tác (ví dụ khi kéo thanh trạng thái hoặc hiện hộp thoại hệ thống đè lên)."
+          },
+          {
+            "id": "s4",
+            "title": "Dọn dẹp subscription bằng subscription.remove() trong useEffect",
+            "md": "`AppState.addEventListener` trả về một đối tượng `NativeEventSubscription` có phương thức `remove()`. Luôn đăng ký listener bên trong `useEffect` và gọi `subscription.remove()` ở hàm cleanup:\n\n```tsx\nuseEffect(() => {\n  const subscription = AppState.addEventListener('change', (nextState) => {\n    if (nextState === 'background') {\n      setPin('');\n      setIsUnlocked(false);\n    }\n  });\n\n  return () => {\n    subscription.remove();\n  };\n}, []);\n```\n\n- Quên gọi `subscription.remove()` sẽ gây **rò rỉ bộ nhớ (memory leak)** và khiến nhiều listener chạy trùng lặp sau mỗi lần component mount lại (như khi điều hướng qua lại hoặc lúc Fast Refresh).\n- Không dùng `AppState.removeEventListener`: API cũ này đã bị gỡ bỏ từ các phiên bản React Native trước và không còn tồn tại trên React Native 0.86."
+          },
+          {
+            "id": "s5",
+            "title": "Theo dõi chuyển trạng thái với useRef và bẫy inactive trên iOS",
+            "md": "Theo hướng dẫn chính thức của React Native, nên dùng hook `useRef` (gói `react`) lưu trạng thái trước đó để nhận biết đúng **hướng chuyển** giữa hai trạng thái mà không gây re-render màn hình:\n\n```tsx\nconst appState = useRef<AppStateStatus>(AppState.currentState);\n\nuseEffect(() => {\n  const subscription = AppState.addEventListener('change', (nextState) => {\n    if (appState.current === 'background' && nextState === 'active') {\n      syncLockState();\n    }\n    if (nextState === 'background') {\n      lockApp();\n    }\n    appState.current = nextState;\n  });\n  return () => subscription.remove();\n}, []);\n```\n\nVì sao phải **phân biệt `'inactive'` (iOS) và `'background'`**?\n- Trên iOS, mỗi khi hiện hộp thoại xin quyền hệ thống, mở hộp thoại Face ID/Touch ID hay người dùng vô tình vuốt nhẹ Trung tâm thông báo, iOS chuyển `'active' → 'inactive' → 'active'` mà không vào `'background'`.\n- Nếu gộp chung `'inactive'` để khóa app ngay lập tức, người dùng vừa xác thực sinh trắc học xong hoặc vừa kéo thanh thông báo đã bị khóa ngược lại rất khó chịu. Do đó thường chỉ khóa chắc chắn khi vào `'background'` (hoặc kiểm tra thời gian rời app đã vượt ngưỡng cho phép)."
+          },
+          {
+            "id": "s6",
+            "title": "Luồng khóa khi xuống nền và đồng bộ lại khi quay về active",
+            "md": "Khi kết hợp `AppState` với màn hình Passcode, vòng đời bảo mật chạy theo chu trình khép kín:\n\n1. Người dùng đang sử dụng app (`isUnlocked === true`), sau đó rời app sang nền.\n2. Listener `'change'` nhận `nextState === 'background'`: lập tức xóa `pin` đang gõ (`setPin('')`), đặt `isUnlocked = false` và chuyển về bước `'unlock'` (nếu đã có Passcode).\n3. Khi người dùng quay lại app, listener nhận `nextState === 'active'`.\n4. App chạy lại hàm đồng bộ trạng thái từ `expo-secure-store`: kiểm tra xem bản ghi Passcode có tồn tại không và kiểm tra xem có đang trong thời gian khóa tạm thời do nhập sai nhiều lần hay không.\n5. Hiển thị màn hình nhập PIN (hoặc trạng thái chờ hết khóa tạm thời nếu còn hạn).\n\nBước đồng bộ lại từ `SecureStore` khi quay về `'active'` cực kỳ quan trọng vì bộ hẹn giờ `setTimeout` trong JavaScript có thể bị hệ điều hành tạm dừng khi app chạy nền — ta sẽ khai thác điểm này ở Phần 4."
+          }
+        ],
+        "recap_vi": [
+          "AppStateStatus gồm 'active' (tiền cảnh), 'background' (chạy nền) và các trạng thái riêng của iOS như 'inactive'.",
+          "AppState.currentState đọc đồng bộ trạng thái hiện tại, dùng để khởi tạo useRef.",
+          "AppState.addEventListener('change', listener) theo dõi thay đổi vòng đời app trên cả Android và iOS.",
+          "Luôn gọi subscription.remove() trong cleanup của useEffect để tránh rò rỉ bộ nhớ; hàm cũ removeEventListener đã bị gỡ.",
+          "Dùng useRef(AppState.currentState) để giữ trạng thái trước đó và bắt đúng hướng background → active mà không re-render.",
+          "Không khóa app ở trạng thái 'inactive' trên iOS để tránh bị khóa nhầm khi hiện Face ID, xin quyền hay kéo thông báo."
+        ],
+        "sources": [
+          "https://reactnative.dev/docs/appstate",
+          "https://react.dev/reference/react/useRef",
+          "E:\\ReactNative\\Passcode\\secure-notes\\src\\app\\index.tsx"
+        ]
+      },
+      "items": [
+        {
+          "id": "m11-l66-app-state-status",
+          "section": "cot-loi",
+          "name": "AppStateStatus",
+          "kind": "type",
+          "pkg": "react-native",
+          "purpose_vi": "Kiểu trạng thái vòng đời app gồm 'active', 'background' và các giá trị riêng của iOS như 'inactive'.",
+          "source": "docs:https://reactnative.dev/docs/appstate#app-states"
+        },
+        {
+          "id": "m11-l66-app-state-current-state",
+          "section": "cot-loi",
+          "name": "AppState.currentState",
+          "kind": "prop",
+          "pkg": "react-native",
+          "purpose_vi": "Đọc đồng bộ trạng thái AppStateStatus hiện tại của ứng dụng mà không cần await.",
+          "source": "docs:https://reactnative.dev/docs/appstate#currentstate"
+        },
+        {
+          "id": "m11-l66-app-state-add-listener",
+          "section": "cot-loi",
+          "name": "AppState.addEventListener",
+          "kind": "function",
+          "pkg": "react-native",
+          "purpose_vi": "Đăng ký lắng nghe sự kiện 'change' khi app chuyển tiền cảnh/hậu cảnh, trả về subscription.",
+          "source": "docs:https://reactnative.dev/docs/appstate#addeventlistener"
+        },
+        {
+          "id": "m11-l66-subscription-remove",
+          "section": "cot-loi",
+          "name": "subscription.remove",
+          "kind": "function",
+          "pkg": "react-native",
+          "purpose_vi": "Hủy đăng ký listener AppState trong cleanup của useEffect để tránh rò rỉ bộ nhớ.",
+          "source": "docs:https://reactnative.dev/docs/appstate#addeventlistener"
+        },
+        {
+          "id": "m11-l66-use-ref-app-state",
+          "section": "cot-loi",
+          "name": "useRef",
+          "kind": "hook",
+          "pkg": "react",
+          "purpose_vi": "Lưu trạng thái AppState trước đó để so sánh hướng chuyển trong listener mà không gây re-render.",
+          "source": "docs:https://reactnative.dev/docs/appstate"
+        },
+        {
+          "id": "m11-l66-inactive-vs-background",
+          "section": "cot-loi",
+          "name": "Phân biệt inactive (iOS) và background",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Không khóa app khi iOS tạm sang 'inactive' (cuộc gọi, xin quyền, Face ID) mà chỉ khóa ở 'background'.",
+          "source": "docs:https://reactnative.dev/docs/appstate#app-states"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m11-l66-q01",
+          "item": "m11-l66-app-state-status",
+          "type": "cong-dung-ra-ten",
+          "q": "Khi người dùng đang mở app ở tiền cảnh và tương tác trực tiếp, giá trị `AppStateStatus` là gì?",
+          "options": [
+            "'active'",
+            "'background'",
+            "'inactive'",
+            "'extension'"
+          ],
+          "answer": 0,
+          "explain_vi": "'active' biểu thị ứng dụng đang chạy ở tiền cảnh và nhận tương tác. 'background' là chạy nền, còn 'inactive' và 'extension' là trạng thái riêng của iOS."
+        },
+        {
+          "id": "m11-l66-q02",
+          "item": "m11-l66-app-state-status",
+          "type": "code-dien-cho-trong",
+          "q": "Điền giá trị `AppStateStatus` vào chỗ trống để khóa ứng dụng khi người dùng rời app hoặc tắt màn hình.",
+          "code": "AppState.addEventListener('change', (nextState) => {\n  if (nextState === '____') {\n    setPin('');\n    setIsUnlocked(false);\n  }\n});",
+          "options": [
+            "active",
+            "inactive",
+            "background",
+            "memoryWarning"
+          ],
+          "answer": 2,
+          "explain_vi": "'background' là trạng thái app đã xuống nền (đổi app, về Home, tắt màn hình). 'inactive' chỉ là chuyển tiếp ngắn trên iOS, còn 'memoryWarning' là tên sự kiện thiếu RAM."
+        },
+        {
+          "id": "m11-l66-q03",
+          "item": "m11-l66-app-state-status",
+          "type": "code-lam-gi",
+          "q": "Người dùng đang mở app rồi bấm nút Home về màn hình chính. Đoạn code này làm gì?",
+          "code": "if (nextState === 'background') {\n  setPin('');\n  setIsUnlocked(false);\n}",
+          "options": [
+            "Nhận 'inactive' rồi giữ nguyên phiên mở",
+            "Nhận 'background', xóa pin đang gõ và khóa app",
+            "Nhận 'background' rồi xóa luôn bản ghi PIN trong SecureStore",
+            "Nhận 'unknown' và yêu cầu người dùng tạo lại mã PIN mới"
+          ],
+          "answer": 1,
+          "explain_vi": "Khi về Home, nextState nhận 'background': app lập tức xóa rỗng chuỗi pin đang gõ dở và đặt isUnlocked = false để khóa màn hình."
+        },
+        {
+          "id": "m11-l66-q04",
+          "item": "m11-l66-app-state-current-state",
+          "type": "code-dien-cho-trong",
+          "q": "Điền thuộc tính đọc đồng bộ trạng thái hiện tại của `AppState` để khởi tạo `useRef`.",
+          "code": "const appState = useRef<AppStateStatus>(AppState.____);",
+          "options": [
+            "isActive",
+            "isAvailable",
+            "addEventListener",
+            "currentState"
+          ],
+          "answer": 3,
+          "explain_vi": "AppState.currentState trả về đồng bộ giá trị AppStateStatus ngay lúc gọi. isAvailable chỉ là boolean kiểm tra module khả dụng, còn addEventListener để đăng ký sự kiện."
+        },
+        {
+          "id": "m11-l66-q05",
+          "item": "m11-l66-app-state-current-state",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn đọc ngay trạng thái tiền cảnh/hậu cảnh hiện tại của app mà không cần `await`, dùng cú pháp nào?",
+          "options": [
+            "AppState.currentState",
+            "AppState.getState()",
+            "AppState.isAvailable",
+            "AppState.addEventListener('change')"
+          ],
+          "answer": 0,
+          "explain_vi": "AppState.currentState là thuộc tính đọc đồng bộ trạng thái AppStateStatus hiện tại. AppState không có hàm getState()."
+        },
+        {
+          "id": "m11-l66-q06",
+          "item": "m11-l66-app-state-add-listener",
+          "type": "code-dien-cho-trong",
+          "q": "Điền phương thức của `AppState` để đăng ký lắng nghe mỗi khi trạng thái ứng dụng đổi.",
+          "code": "useEffect(() => {\n  const sub = AppState.____('change', (nextState) => {\n    if (nextState === 'background') lockApp();\n  });\n  return () => sub.remove();\n}, []);",
+          "options": [
+            "onChange",
+            "addEventListener",
+            "currentState",
+            "removeEventListener"
+          ],
+          "answer": 1,
+          "explain_vi": "AppState.addEventListener('change', listener) đăng ký lắng nghe thay đổi trạng thái và trả về subscription có hàm remove(). removeEventListener cũ đã bị gỡ."
+        },
+        {
+          "id": "m11-l66-q07",
+          "item": "m11-l66-app-state-add-listener",
+          "type": "cong-dung-ra-ten",
+          "q": "Truyền tên sự kiện nào vào `AppState.addEventListener` để theo dõi đổi trạng thái trên cả Android và iOS?",
+          "options": [
+            "'background'",
+            "'inactive'",
+            "'change'",
+            "'memoryWarning'"
+          ],
+          "answer": 2,
+          "explain_vi": "'change' là sự kiện đa nền tảng phát ra mỗi khi AppStateStatus đổi. 'background' và 'inactive' là giá trị trạng thái truyền vào callback, còn 'memoryWarning' báo thiếu RAM."
+        },
+        {
+          "id": "m11-l66-q08",
+          "item": "m11-l66-app-state-add-listener",
+          "type": "code-lam-gi",
+          "q": "Khi người dùng quay lại app từ nền, đoạn code này gọi `syncLockState()` để làm gì?",
+          "code": "if (appState.current === 'background' && nextState === 'active') {\n  syncLockState();\n}",
+          "options": [
+            "Mở khóa thẳng vào màn hình chính không cần nhập PIN",
+            "Tắt hẳn listener AppState khi vừa quay lại",
+            "Xóa toàn bộ bản ghi Passcode trong SecureStore rồi tạo lại PIN mới",
+            "Đọc lại trạng thái PIN và mốc khóa từ SecureStore"
+          ],
+          "answer": 3,
+          "explain_vi": "Khi quay về 'active', app đọc lại SecureStore để đồng bộ trạng thái PIN và thời gian khóa tạm thời còn lại vì setTimeout có thể bị dừng lúc chạy nền."
+        },
+        {
+          "id": "m11-l66-q09",
+          "item": "m11-l66-subscription-remove",
+          "type": "code-dien-cho-trong",
+          "q": "Điền lệnh dọn dẹp listener `AppState` đúng chuẩn React Native 0.86 trong cleanup của `useEffect`.",
+          "code": "useEffect(() => {\n  const subscription = AppState.addEventListener('change', onAppChange);\n  return () => {\n    ____();\n  };\n}, []);",
+          "options": [
+            "subscription.remove",
+            "subscription.unsubscribe",
+            "subscription.disconnect",
+            "AppState.removeEventListener"
+          ],
+          "answer": 0,
+          "explain_vi": "Đối tượng NativeEventSubscription trả về từ AppState.addEventListener có phương thức remove() để hủy lắng nghe. AppState.removeEventListener đã bị gỡ."
+        },
+        {
+          "id": "m11-l66-q10",
+          "item": "m11-l66-subscription-remove",
+          "type": "code-lam-gi",
+          "q": "Nếu bỏ quên dòng `return () => subscription.remove()` trong `useEffect` này, vấn đề gì xảy ra?",
+          "code": "useEffect(() => {\n  const subscription = AppState.addEventListener('change', onChange);\n  // quên gọi subscription.remove()\n}, []);",
+          "options": [
+            "AppState không nhận sự kiện 'change' lần nào",
+            "Gây rò rỉ bộ nhớ và nhiều listener chạy trùng nhau",
+            "App tự động xóa bản ghi PIN khỏi SecureStore khi unmount",
+            "TypeScript báo lỗi biên dịch ngay vì thiếu hàm dọn dẹp"
+          ],
+          "answer": 1,
+          "explain_vi": "Không gọi subscription.remove() khiến listener cũ vẫn sống sau khi component unmount hoặc Fast Refresh, gây rò rỉ bộ nhớ và callback bị chạy lặp nhiều lần."
+        },
+        {
+          "id": "m11-l66-q11",
+          "item": "m11-l66-subscription-remove",
+          "type": "phan-biet",
+          "q": "Giữa `subscription.remove()` và `AppState.removeEventListener()`, cách nào dùng ở React Native 0.86?",
+          "options": [
+            "Chỉ dùng removeEventListener() trên iOS",
+            "Cả hai cách đều chạy bình thường như nhau trên React Native 0.86",
+            "Dùng subscription.remove(); removeEventListener đã bị gỡ",
+            "Không cần hủy vì useEffect tự gỡ mọi native listener"
+          ],
+          "answer": 2,
+          "explain_vi": "AppState.removeEventListener là API cũ đã bị gỡ khỏi React Native; hiện tại bắt buộc lưu đối tượng trả về từ addEventListener rồi gọi subscription.remove()."
+        },
+        {
+          "id": "m11-l66-q12",
+          "item": "m11-l66-use-ref-app-state",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hook của React để giữ trạng thái `AppState` trước đó mà không gây re-render màn hình.",
+          "code": "const appState = ____<AppStateStatus>(AppState.currentState);",
+          "options": [
+            "useState",
+            "useEffect",
+            "useCallback",
+            "useRef"
+          ],
+          "answer": 3,
+          "explain_vi": "useRef giữ giá trị trạng thái trước đó giữa các lần callback chạy mà không làm component render lại. useState sẽ gây re-render và dễ dính closure cũ trong useEffect []."
+        },
+        {
+          "id": "m11-l66-q13",
+          "item": "m11-l66-use-ref-app-state",
+          "type": "code-lam-gi",
+          "q": "Điều kiện `if` trong đoạn code này chỉ gọi `syncLockState()` ở tình huống nào?",
+          "code": "const appState = useRef(AppState.currentState);\n// trong listener 'change':\nif (appState.current === 'background' && nextState === 'active') {\n  syncLockState();\n}\nappState.current = nextState;",
+          "options": [
+            "Khi app vừa chuyển từ 'background' quay lại 'active'",
+            "Mỗi khi app vừa chuyển xuống 'background'",
+            "Khi app tạm chuyển từ 'active' sang 'inactive' do hộp thoại iOS",
+            "Chỉ một lần duy nhất ngay lúc màn hình Passcode vừa mount lần đầu"
+          ],
+          "answer": 0,
+          "explain_vi": "appState.current giữ trạng thái ngay trước đó nên điều kiện chỉ đúng khi app vừa quay lại 'active' từ 'background', bỏ qua lần chuyển từ 'inactive'."
+        },
+        {
+          "id": "m11-l66-q14",
+          "item": "m11-l66-use-ref-app-state",
+          "type": "phan-biet",
+          "q": "Vì sao lưu trạng thái `AppState` trước đó vào `useRef` thay vì `useState`?",
+          "options": [
+            "Vì useState không lưu được chuỗi",
+            "Đọc được giá trị mới nhất trong listener mà không re-render",
+            "Vì useRef tự lưu bền giá trị vào SecureStore khi người dùng tắt app",
+            "Vì AppState.addEventListener chỉ nhận tham số tạo từ hook useRef"
+          ],
+          "answer": 1,
+          "explain_vi": "useRef cho phép đọc và cập nhật appState.current mới nhất ngay trong listener đăng ký một lần với useEffect([]), đồng thời không gây re-render thừa."
+        },
+        {
+          "id": "m11-l66-q15",
+          "item": "m11-l66-inactive-vs-background",
+          "type": "code-lam-gi",
+          "q": "Nếu viết điều kiện khóa app như đoạn code này, lỗi trải nghiệm gì hay gặp trên iOS?",
+          "code": "AppState.addEventListener('change', (nextState) => {\n  if (nextState === 'background' || nextState === 'inactive') {\n    lockApp();\n  }\n});",
+          "options": [
+            "App không bao giờ khóa khi người dùng về Home",
+            "App xóa luôn mã PIN khỏi Keychain ngay khi hiện hộp thoại xin quyền",
+            "Hiện hộp thoại xin quyền, Face ID hay kéo thông báo là bị khóa",
+            "Listener tự dừng chạy ngay sau lần chuyển sang 'inactive' đầu tiên"
+          ],
+          "answer": 2,
+          "explain_vi": "Trên iOS, hộp thoại xin quyền, Face ID hay vuốt thanh thông báo đẩy app tạm vào 'inactive' rồi về 'active'; khóa ở 'inactive' sẽ làm người dùng bị đá ra màn hình PIN liên tục."
+        },
+        {
+          "id": "m11-l66-q16",
+          "item": "m11-l66-inactive-vs-background",
+          "type": "phan-biet",
+          "q": "Trên iOS, trạng thái `'inactive'` khác `'background'` ở điểm nào?",
+          "options": [
+            "'inactive' chỉ có trên Android, còn 'background' trên iOS",
+            "'inactive' là khi app bị tắt hẳn khỏi RAM",
+            "'inactive' xảy ra lúc khóa 30 giây, còn 'background' khi đã mở khóa",
+            "'inactive' là chuyển tiếp ngắn (cuộc gọi, xin quyền, Face ID)"
+          ],
+          "answer": 3,
+          "explain_vi": "'inactive' là trạng thái chuyển tiếp tạm thời trên iOS khi có gián đoạn hệ thống, còn 'background' là khi ứng dụng thật sự đã đi xuống nền."
+        }
+      ]
+    },
+    {
+      "lesson": 67,
+      "title": "Passcode Auth: Xác thực Passcode - Phần 4",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Mã PIN 6 chữ số có không gian tổ hợp nhỏ nên ngoài việc băm bằng scrypt, ứng dụng cần chặn hành vi dò thử liên tiếp ngay trên giao diện. Bài này hoàn thiện hệ thống Passcode bằng cơ chế khóa tạm thời lưu bền mốc lockUntil trong SecureStore, quản lý timer an toàn với useRef, luồng đặt lại PIN và các tùy chọn bảo mật nâng cao trong SecureStoreOptions.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Nhớ thuộc đoạn này là làm được cơ chế khóa tạm thời sau khi nhập sai nhiều lần, khôi phục thời gian khóa bằng `Date.now()` và đặt lại Passcode sạch sẽ:\n\n```tsx\nconst timerRef = useRef<ReturnType<typeof setTimeout> | null>(null); // giữ ID timer\n\n// 1. Nhập sai PIN: dùng nextAttempts (tránh đọc state cũ), đủ 5 lần thì lưu mốc khóa\nconst nextAttempts = failedAttempts + 1;\nsetFailedAttempts(nextAttempts);\nif (nextAttempts >= 5) {\n  const lockUntil = Date.now() + 30_000; // mốc hết khóa (ms)\n  await SecureStore.setItemAsync('secure-notes.lock-until', String(lockUntil));\n  startBlockTimer(30_000);\n}\n\n// 2. Hẹn giờ mở khóa: hủy timer cũ bằng clearTimeout trước khi tạo timer mới\nconst startBlockTimer = (ms: number) => {\n  if (timerRef.current) clearTimeout(timerRef.current);\n  setIsBlocked(true);\n  timerRef.current = setTimeout(async () => {\n    await SecureStore.deleteItemAsync('secure-notes.lock-until'); // xóa mốc khóa\n    setFailedAttempts(0); setIsBlocked(false);\n  }, ms);\n};\n\n// 3. Khi mở app / quay về active: tính thời gian còn lại bằng Date.now()\nconst raw = await SecureStore.getItemAsync('secure-notes.lock-until');\nconst remaining = raw ? Number(raw) - Date.now() : 0;\nif (remaining > 0) startBlockTimer(remaining);\n```\n\n- Khi nhập **đúng** PIN, luôn reset `failedAttempts` về `0`; lúc bị khóa, vô hiệu hóa nút bằng `disabled={pin.length !== 6 || isBlocked}`.\n- Luôn gọi `clearTimeout(timerRef.current)` trong cleanup của `useEffect` khi component unmount.\n- Khi đặt lại (reset) Passcode: hỏi xác nhận trước, gọi `SecureStore.deleteItemAsync` xóa **cả bản ghi PIN lẫn `lock-until`**, hủy timer, reset state rồi về bước `'create'`."
+          },
+          {
+            "id": "s1",
+            "title": "Giới hạn số lần nhập sai (Lockout) và cập nhật bộ đếm an toàn",
+            "md": "Ngay cả khi mã PIN đã được bảo vệ bằng `scrypt` + `salt` dưới storage, kẻ cầm máy vẫn có thể dò thử liên tiếp ngay trên màn hình mở khóa (online brute-force). Biện pháp chuẩn là đếm số lần nhập sai liên tiếp (`failedAttempts`) và khóa tạm thời khi đạt ngưỡng (ví dụ `MAX_ATTEMPTS = 5`, khóa `LOCK_DURATION = 30000` ms = 30 giây):\n\n```tsx\nconst nextAttempts = failedAttempts + 1;\nsetFailedAttempts(nextAttempts);\nif (nextAttempts >= MAX_ATTEMPTS) {\n  const lockUntil = Date.now() + LOCK_DURATION;\n  await SecureStore.setItemAsync(LOCK_UNTIL_KEY, String(lockUntil));\n  startBlockTimer(LOCK_DURATION);\n  return;\n}\n```\n\n- **Tránh lỗi đọc state cũ**: `setFailedAttempts` cập nhật bất đồng bộ ở lần render kế tiếp. Nếu kiểm tra `if (failedAttempts >= MAX_ATTEMPTS)` ngay sau `setFailedAttempts(failedAttempts + 1)`, điều kiện vẫn đọc giá trị cũ khiến người dùng bị trễ 1 lượt (nhập sai tới lần thứ 6 mới khóa). Luôn tính `const nextAttempts = failedAttempts + 1` rồi kiểm tra trên `nextAttempts`.\n- **Reset khi đúng**: hễ xác minh đúng mã PIN (`isCorrect === true`), bắt buộc gọi `setFailedAttempts(0)` để xóa lịch sử sai trước đó.\n- Khi đang bị khóa (`isBlocked === true`), vô hiệu hóa nút xác nhận bằng `disabled={pin.length !== PIN_LENGTH || isBlocked}`."
+          },
+          {
+            "id": "s2",
+            "title": "Lưu bền mốc lockUntil (timestamp) bằng SecureStore.setItemAsync",
+            "md": "Nếu chỉ giữ `isBlocked` và `setTimeout` trong RAM (React state), kẻ tấn công chỉ cần tắt hẳn app rồi mở lại là xóa sạch bộ đếm và thử tiếp ngay lập tức (lỗ hổng vượt khóa).\n\nCách xử lý chuẩn là lưu **mốc thời điểm hết khóa (`lockUntil`)** bằng `Date.now() + LOCK_DURATION` xuống `expo-secure-store` qua `setItemAsync`:\n\n```tsx\nconst LOCK_UNTIL_KEY = 'secure-notes.lock-until';\n\nconst lockUntil = Date.now() + 30_000;\nawait SecureStore.setItemAsync(LOCK_UNTIL_KEY, String(lockUntil));\n```\n\n- **Vì sao lưu mốc kết thúc (`lockUntil`) thay vì lưu `30` giây?** Khi app bị tắt hoặc ở nền, bộ đếm JS không chạy nhưng thời gian thực vẫn trôi; lúc mở lại app chỉ cần trừ `Date.now()` là biết chính xác còn phải chờ bao lâu.\n- **Chuyển sang chuỗi**: `SecureStore.setItemAsync` chỉ chấp nhận giá trị kiểu `string`, nên phải chuyển số mili-giây bằng `String(lockUntil)`.\n- **Quy tắc đặt tên key**: key của `expo-secure-store` chỉ được chứa chữ cái, chữ số và `.`, `-`, `_` (ví dụ `'secure-notes.lock-until'` hợp lệ; `'lock:until'` hay có khoảng trắng sẽ ném lỗi)."
+          },
+          {
+            "id": "s3",
+            "title": "Khôi phục thời gian khóa còn lại bằng Date.now()",
+            "md": "Mỗi khi app mới mở (mount) hoặc quay về tiền cảnh (`AppState` chuyển sang `'active'`), app đọc lại mốc khóa đã lưu để đồng bộ chính xác với đồng hồ thực:\n\n```tsx\nconst raw = await SecureStore.getItemAsync(LOCK_UNTIL_KEY);\nif (raw !== null) {\n  const lockUntil = Number(raw);\n  const remaining = lockUntil - Date.now();\n  if (remaining > 0) {\n    startBlockTimer(remaining);\n  } else {\n    await SecureStore.deleteItemAsync(LOCK_UNTIL_KEY);\n    setFailedAttempts(0);\n    setIsBlocked(false);\n  }\n}\n```\n\nLuồng khôi phục gồm 4 bước:\n1. Đọc chuỗi timestamp từ `SecureStore.getItemAsync(LOCK_UNTIL_KEY)` và ép kiểu sang số (`Number(raw)`).\n2. Tính thời gian còn lại: `const remaining = lockUntil - Date.now()`.\n3. Nếu `remaining > 0`: giữ trạng thái khóa (`isBlocked = true`) và đặt bộ hẹn giờ **đúng bằng `remaining`** mili-giây còn lại (không kéo dài lại cả 30 giây).\n4. Nếu `remaining <= 0` (đã hết hạn khóa trong lúc app tắt/ở nền): xóa khóa `LOCK_UNTIL_KEY` khỏi `SecureStore`, reset `failedAttempts = 0` và `isBlocked = false`."
+          },
+          {
+            "id": "s4",
+            "title": "Quản lý setTimeout và clearTimeout an toàn bằng useRef",
+            "md": "Bộ hẹn giờ mở khóa bằng `setTimeout` cần được lưu ID trong `useRef` để hủy sạch trước khi tạo timer mới và khi component unmount:\n\n```tsx\nconst timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);\n\nconst startBlockTimer = (duration: number) => {\n  if (timerRef.current) clearTimeout(timerRef.current);\n  setIsBlocked(true);\n  timerRef.current = setTimeout(async () => {\n    await SecureStore.deleteItemAsync(LOCK_UNTIL_KEY);\n    setFailedAttempts(0);\n    setIsBlocked(false);\n    timerRef.current = null;\n  }, duration);\n};\n\nuseEffect(() => {\n  return () => {\n    if (timerRef.current) clearTimeout(timerRef.current);\n  };\n}, []);\n```\n\n- Nếu không gọi `clearTimeout` trước khi gán timer mới, việc app quay về `'active'` nhiều lần trong lúc đang khóa sẽ sinh **nhiều timer chạy chồng lên nhau**.\n- Gọi `clearTimeout` trong cleanup của `useEffect` giúp tránh cập nhật state sau khi màn hình đã unmount."
+          },
+          {
+            "id": "s5",
+            "title": "Luồng đặt lại (reset) Passcode an toàn với deleteItemAsync",
+            "md": "Khi người dùng muốn xóa hoặc đặt lại Passcode (hoặc khi đăng xuất hoàn toàn), cần dùng `SecureStore.deleteItemAsync` xóa sạch mọi khóa liên quan:\n\n```tsx\nawait SecureStore.deleteItemAsync(PASSCODE_RECORD_KEY);\nawait SecureStore.deleteItemAsync(LOCK_UNTIL_KEY);\n```\n\nLuồng reset chuẩn cho ứng dụng thật gồm 4 bước:\n1. **Xác nhận trước khi xóa**: không bao giờ đặt nút \"Xóa PIN\" bấm một chạm không cần xác thực ngay trên màn hình khóa, vì người lạ cầm máy sẽ xóa luôn PIN để vượt qua lớp bảo vệ. Trong app thật cần hộp thoại xác nhận `Alert.alert` (hoặc yêu cầu nhập lại mật khẩu tài khoản / xác thực sinh trắc học).\n2. **Xóa cả hai khóa bằng `deleteItemAsync`**: xóa bản ghi `{ salt, verifier }` **và cả `LOCK_UNTIL_KEY`** — nếu quên xóa `LOCK_UNTIL_KEY`, người dùng có thể bị kẹt trạng thái khóa cũ sau khi đặt lại.\n3. **Dọn timer và toàn bộ state**: hủy `timerRef.current` bằng `clearTimeout`, xóa rỗng `pin`, `firstPin`, đặt `failedAttempts = 0`, `isBlocked = false`, `isUnlocked = false`.\n4. **Đưa về bước `'create'`** để người dùng thiết lập mã PIN mới."
+          },
+          {
+            "id": "s6",
+            "title": "Bảo mật nâng cao với SecureStoreOptions và bước sang Biometric",
+            "md": "Các hàm `setItemAsync`, `getItemAsync`, `deleteItemAsync` đều nhận tham số tùy chọn thứ ba có kiểu `SecureStoreOptions` (gói `expo-secure-store`) để tăng cường bảo vệ ở tầng hệ điều hành:\n\n```tsx\nawait SecureStore.setItemAsync(PASSCODE_RECORD_KEY, JSON.stringify(record), {\n  keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,\n});\n```\n\n- `keychainAccessible` *(iOS, mặc định `SecureStore.WHEN_UNLOCKED`)*: quy định khi nào mục Keychain được đọc và có được sao lưu sang máy mới hay không. Ví dụ `WHEN_UNLOCKED_THIS_DEVICE_ONLY` chỉ cho đọc khi máy đang mở khóa và **không sao lưu sang thiết bị khác**; `WHEN_PASSCODE_SET_THIS_DEVICE_ONLY` yêu cầu máy có đặt mật khẩu thiết bị (nếu gỡ mật khẩu máy, mục bị xóa).\n- `requireAuthentication`: khi đặt bằng `true` (kèm `authenticationPrompt` tùy biến lời nhắc), hệ điều hành yêu cầu xác thực sinh trắc học hoặc khóa máy khi truy cập mục trong `SecureStore`. Lưu ý sự khác biệt giữa hai nền tảng ở SDK 57: trên **Android** áp dụng cho mọi thao tác, còn trên **iOS** chỉ hỏi khi đọc hoặc cập nhật mục đã có (không hỏi lúc tạo mới); tùy chọn này không chạy trên Expo Go khi có sinh trắc học mà cần development build kèm plugin `expo-secure-store`.\n\nTrong ứng dụng hoàn chỉnh, Passcode còn là phương án dự phòng (fallback) cho xác thực sinh trắc học (vân tay / Face ID với `expo-local-authentication`) ở Module 12."
+          }
+        ],
+        "recap_vi": [
+          "Tính biến cục bộ nextAttempts = failedAttempts + 1 trước khi so với ngưỡng khóa để tránh đọc state cũ; reset về 0 khi đúng PIN.",
+          "Lưu bền mốc hết khóa String(Date.now() + 30_000) bằng SecureStore.setItemAsync để tắt mở lại app không vượt được khóa.",
+          "Khi mở app hoặc quay về active, tính remaining = Number(raw) - Date.now(): > 0 thì khóa nốt phần còn lại, <= 0 thì xóa mốc khóa.",
+          "Lưu ID của setTimeout vào useRef và gọi clearTimeout trước khi tạo timer mới cũng như trong cleanup của useEffect.",
+          "Dùng SecureStore.deleteItemAsync để xóa mốc khóa khi hết hạn và xóa cả bản ghi PIN lẫn lock-until khi reset.",
+          "Luồng reset an toàn: hỏi xác nhận trước, xóa cả 2 khóa trong SecureStore, dọn timer/state rồi chuyển về bước create."
+        ],
+        "sources": [
+          "https://docs.expo.dev/versions/v57.0.0/sdk/securestore/",
+          "https://react.dev/reference/react/useRef",
+          "https://react.dev/reference/react/useState#ive-updated-the-state-but-logging-gives-me-the-old-value",
+          "E:\\ReactNative\\Passcode\\secure-notes\\src\\app\\index.tsx",
+          "E:\\ReactNative\\Passcode\\secure-notes\\src\\security\\passcodeStorage.ts"
+        ]
+      },
+      "items": [
+        {
+          "id": "m11-l67-next-attempts-state",
+          "section": "cot-loi",
+          "name": "Cập nhật bộ đếm nhập sai an toàn",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Tính nextAttempts = failedAttempts + 1 trước khi so ngưỡng khóa và reset về 0 khi đúng PIN.",
+          "source": "docs:https://react.dev/reference/react/useState#ive-updated-the-state-but-logging-gives-me-the-old-value"
+        },
+        {
+          "id": "m11-l67-set-item-async-lock",
+          "section": "cot-loi",
+          "name": "setItemAsync",
+          "kind": "function",
+          "pkg": "expo-secure-store",
+          "purpose_vi": "Lưu bất đồng bộ mốc hết khóa dạng chuỗi vào SecureStore để tắt mở app không vượt khóa.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/securestore/"
+        },
+        {
+          "id": "m11-l67-luong-khoi-phuc-lockout",
+          "section": "cot-loi",
+          "name": "Khôi phục thời gian khóa bằng Date.now()",
+          "kind": "flow",
+          "pkg": "",
+          "purpose_vi": "Đọc mốc lockUntil, tính remaining = Number(raw) - Date.now() rồi khóa tiếp hoặc xóa khóa hết hạn.",
+          "source": "code:Passcode/secure-notes/src/app/index.tsx"
+        },
+        {
+          "id": "m11-l67-clear-timeout-ref",
+          "section": "cot-loi",
+          "name": "Quản lý setTimeout và clearTimeout bằng useRef",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Lưu ID timer vào useRef và gọi clearTimeout trước khi tạo timer mới cũng như lúc unmount.",
+          "source": "docs:https://react.dev/reference/react/useRef"
+        },
+        {
+          "id": "m11-l67-delete-item-async-reset",
+          "section": "cot-loi",
+          "name": "deleteItemAsync",
+          "kind": "function",
+          "pkg": "expo-secure-store",
+          "purpose_vi": "Xóa bất đồng bộ khóa đã lưu trong SecureStore khi hết giờ khóa hoặc khi đặt lại Passcode.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/securestore/"
+        },
+        {
+          "id": "m11-l67-luong-reset-passcode",
+          "section": "cot-loi",
+          "name": "Luồng đặt lại (reset) Passcode",
+          "kind": "flow",
+          "pkg": "",
+          "purpose_vi": "Xác nhận trước, xóa cả bản ghi PIN lẫn lock-until, dọn timer/state rồi về bước create.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/securestore/"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m11-l67-q01",
+          "item": "m11-l67-next-attempts-state",
+          "type": "code-lam-gi",
+          "q": "Vì sao đoạn code này so sánh `nextAttempts >= 5` thay vì kiểm tra `failedAttempts >= 5` ngay sau `setFailedAttempts`?",
+          "code": "const nextAttempts = failedAttempts + 1;\nsetFailedAttempts(nextAttempts);\nif (nextAttempts >= 5) {\n  await triggerLockout();\n}",
+          "options": [
+            "Vì TypeScript cấm đọc state trong lệnh if",
+            "Vì setState cập nhật chậm, failedAttempts còn giữ số cũ",
+            "Vì đọc failedAttempts lần nữa sẽ làm React render lại thêm hai lượt",
+            "Vì biến state luôn ở dạng chuỗi nên không so sánh lớn hơn được"
+          ],
+          "answer": 1,
+          "explain_vi": "setFailedAttempts chỉ cập nhật ở lần render sau, nên biến failedAttempts trong hàm hiện tại vẫn giữ giá trị cũ; kiểm tra trực tiếp nó sẽ bị trễ 1 lần sai."
+        },
+        {
+          "id": "m11-l67-q02",
+          "item": "m11-l67-next-attempts-state",
+          "type": "code-dien-cho-trong",
+          "q": "Điền biểu thức cho prop `disabled` để vừa khóa nút khi chưa đủ 6 số, vừa khóa khi đang bị chặn (`isBlocked`).",
+          "code": "<Button\n  title=\"Mở khóa\"\n  onPress={handleContinue}\n  disabled={____}\n/>",
+          "options": [
+            "pin.length !== 6 || isBlocked",
+            "pin.length < 6 && isBlocked",
+            "pin.length === 6 || !isBlocked",
+            "pin.length !== 6 && failedAttempts > 0"
+          ],
+          "answer": 0,
+          "explain_vi": "Dùng toán tử || để chỉ cần 1 trong 2 điều kiện đúng (chưa đủ 6 số HOẶC đang bị khóa) là nút bị vô hiệu hóa. Dùng && sẽ chỉ khóa khi cả hai cùng xảy ra."
+        },
+        {
+          "id": "m11-l67-q03",
+          "item": "m11-l67-next-attempts-state",
+          "type": "phan-biet",
+          "q": "Sau khi nhập sai 2 lần rồi lần thứ 3 nhập ĐÚNG mã PIN, cần làm gì với biến `failedAttempts`?",
+          "options": [
+            "Giữ nguyên giá trị 2 để lần mở sau đếm cộng dồn tiếp",
+            "Lưu số 2 vào SecureStore tới khi người dùng đặt lại PIN",
+            "Reset failedAttempts về 0 ngay lập tức",
+            "Tăng lên 3 và kích hoạt khóa 30 giây để an toàn hơn"
+          ],
+          "answer": 2,
+          "explain_vi": "Khi người dùng xác minh đúng PIN, bắt buộc gọi setFailedAttempts(0) để xóa lịch sử sai cũ, tránh cộng dồn sang những lần mở khóa sau."
+        },
+        {
+          "id": "m11-l67-q04",
+          "item": "m11-l67-set-item-async-lock",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm bất đồng bộ của `expo-secure-store` để lưu mốc thời điểm hết khóa `lockUntil`.",
+          "code": "const lockUntil = Date.now() + 30_000;\nawait SecureStore.____('secure-notes.lock-until', String(lockUntil));",
+          "options": [
+            "setItem",
+            "getItemAsync",
+            "deleteItemAsync",
+            "setItemAsync"
+          ],
+          "answer": 3,
+          "explain_vi": "SecureStore.setItemAsync(key, value) mã hóa và ghi bất đồng bộ xuống bộ nhớ bảo mật. setItem chạy đồng bộ chặn JS thread, getItemAsync để đọc và deleteItemAsync để xóa."
+        },
+        {
+          "id": "m11-l67-q05",
+          "item": "m11-l67-set-item-async-lock",
+          "type": "code-lam-gi",
+          "q": "Vì sao phải bọc `lockUntil` trong `String(lockUntil)` khi truyền vào `SecureStore.setItemAsync`?",
+          "code": "const lockUntil = Date.now() + 30_000;\nawait SecureStore.setItemAsync('secure-notes.lock-until', String(lockUntil));",
+          "options": [
+            "Vì SecureStore.setItemAsync chỉ nhận value kiểu chuỗi",
+            "Để đổi mili-giây sang định dạng giờ:phút:giây",
+            "Vì Date.now() trả về object Date nên không lưu được thành số",
+            "Để tự động băm mốc thời gian bằng scrypt trước khi ghi xuống máy"
+          ],
+          "answer": 0,
+          "explain_vi": "Date.now() trả về kiểu number (mili-giây), còn SecureStore.setItemAsync chỉ chấp nhận value là string nên bắt buộc chuyển bằng String(lockUntil)."
+        },
+        {
+          "id": "m11-l67-q06",
+          "item": "m11-l67-set-item-async-lock",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn lưu mốc hết khóa 30 giây tới xuống `SecureStore` để tắt mở lại app không vượt được khóa, viết dòng nào?",
+          "options": [
+            "await SecureStore.setItemAsync(KEY, '30')",
+            "await SecureStore.setItemAsync(KEY, String(Date.now() + 30_000))",
+            "await SecureStore.setItemAsync(KEY, Date.now() + 30_000)",
+            "await SecureStore.setItemAsync('lock:until', String(Date.now() + 30_000))"
+          ],
+          "answer": 1,
+          "explain_vi": "Phải lưu mốc thời điểm kết thúc (Date.now() + 30_000) đã chuyển sang String(...) với key hợp lệ. Lưu '30' không tính được thời gian đã trôi, còn key chứa dấu ':' không hợp lệ."
+        },
+        {
+          "id": "m11-l67-q07",
+          "item": "m11-l67-luong-khoi-phuc-lockout",
+          "type": "code-dien-cho-trong",
+          "q": "Khi mở lại app, điền biểu thức tính số mili-giây khóa còn lại từ chuỗi `raw` đọc trong `SecureStore`.",
+          "code": "const raw = await SecureStore.getItemAsync('secure-notes.lock-until');\nconst remaining = raw ? ____ : 0;\nif (remaining > 0) startBlockTimer(remaining);",
+          "options": [
+            "Number(raw) - 30_000",
+            "Date.now() + Number(raw)",
+            "Number(raw) - Date.now()",
+            "Date.now() - Number(raw) + 30_000"
+          ],
+          "answer": 2,
+          "explain_vi": "Mốc hết khóa nằm ở tương lai nên lấy Number(raw) - Date.now() sẽ ra số mili-giây còn phải chờ. Cộng thêm Date.now() hay trừ ngược sẽ cho kết quả sai."
+        },
+        {
+          "id": "m11-l67-q08",
+          "item": "m11-l67-luong-khoi-phuc-lockout",
+          "type": "code-lam-gi",
+          "q": "Nếu người dùng quay lại app khi thời gian khóa đã trôi qua hết (`remaining <= 0`), đoạn code này làm gì?",
+          "code": "if (remaining > 0) {\n  startBlockTimer(remaining);\n} else {\n  await SecureStore.deleteItemAsync('secure-notes.lock-until');\n  setFailedAttempts(0);\n  setIsBlocked(false);\n}",
+          "options": [
+            "Tiếp tục khóa thêm đủ 30 giây nữa để đảm bảo an toàn",
+            "Xóa luôn bản ghi PIN và bắt người dùng tạo Passcode mới",
+            "Giữ nguyên mốc khóa cũ trong SecureStore nhưng tắt isBlocked",
+            "Xóa mốc khóa, reset bộ đếm và mở khóa nút bấm"
+          ],
+          "answer": 3,
+          "explain_vi": "Khi remaining <= 0 nghĩa là đã hết hạn khóa, nhánh else xóa khóa lock-until cũ trong SecureStore, đưa failedAttempts về 0 và mở lại nút nhập PIN."
+        },
+        {
+          "id": "m11-l67-q09",
+          "item": "m11-l67-luong-khoi-phuc-lockout",
+          "type": "phan-biet",
+          "q": "Vì sao nên lưu mốc thời điểm kết thúc (`Date.now() + 30_000`) thay vì chỉ lưu số giây `30`?",
+          "options": [
+            "Mở lại app vẫn trừ Date.now() ra đúng thời gian còn lại",
+            "Vì SecureStore không lưu được chuỗi ngắn",
+            "Vì Date.now() gọi máy chủ giờ internet để chống chỉnh đồng hồ máy",
+            "Vì lưu số 30 làm setTimeout chạy lặp vô hạn mỗi 30 mili-giây"
+          ],
+          "answer": 0,
+          "explain_vi": "Bộ đếm JS dừng khi app tắt hoặc chạy nền, nhưng thời gian thực vẫn trôi; lưu mốc kết thúc giúp tính đúng phần thời gian còn lại khi người dùng quay lại."
+        },
+        {
+          "id": "m11-l67-q10",
+          "item": "m11-l67-clear-timeout-ref",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm chuẩn của JavaScript vào chỗ trống để hủy bộ hẹn giờ khóa khi component unmount.",
+          "code": "const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);\n\nuseEffect(() => {\n  return () => {\n    if (timerRef.current) ____(timerRef.current);\n  };\n}, []);",
+          "options": [
+            "setTimeout",
+            "clearTimeout",
+            "clearInterval",
+            "cancelAnimationFrame"
+          ],
+          "answer": 1,
+          "explain_vi": "clearTimeout hủy bộ hẹn giờ tạo bởi setTimeout, tránh cập nhật state sau khi component unmount. clearInterval dùng cho setInterval, không phải setTimeout."
+        },
+        {
+          "id": "m11-l67-q11",
+          "item": "m11-l67-clear-timeout-ref",
+          "type": "code-lam-gi",
+          "q": "Dòng `if (timerRef.current) clearTimeout(timerRef.current)` ở đầu hàm `startBlockTimer` dùng để tránh lỗi nào?",
+          "code": "const startBlockTimer = (ms: number) => {\n  if (timerRef.current) clearTimeout(timerRef.current);\n  setIsBlocked(true);\n  timerRef.current = setTimeout(unlockAfterBlock, ms);\n};",
+          "options": [
+            "Tránh setTimeout không chạy trên Android",
+            "Tránh setIsBlocked bị gọi ngay lập tức trước khi hết 30 giây",
+            "Tránh nhiều timer chạy chồng nhau khi app active lại",
+            "Tránh SecureStore tự xóa bản ghi mã PIN gốc khi hết thời gian chờ"
+          ],
+          "answer": 2,
+          "explain_vi": "Mỗi lần app quay về 'active' trong lúc đang khóa, hàm startBlockTimer có thể được gọi lại; hủy timer cũ trước giúp không sinh nhiều timer chạy chồng lên nhau."
+        },
+        {
+          "id": "m11-l67-q12",
+          "item": "m11-l67-delete-item-async-reset",
+          "type": "cong-dung-ra-ten",
+          "q": "Khi hết giờ khóa hoặc khi đặt lại Passcode, gọi hàm nào của `expo-secure-store` để xóa một key đã lưu?",
+          "options": [
+            "SecureStore.setItemAsync(key, '')",
+            "SecureStore.setItemAsync(key, 'null')",
+            "SecureStore.getItemAsync(key, {})",
+            "SecureStore.deleteItemAsync(key)"
+          ],
+          "answer": 3,
+          "explain_vi": "SecureStore.deleteItemAsync(key) xóa hẳn key khỏi kho bảo mật. Ghi chuỗi '' hay 'null' bằng setItemAsync sẽ khiến getItemAsync trả về chuỗi khác null, gây lỗi logic."
+        },
+        {
+          "id": "m11-l67-q13",
+          "item": "m11-l67-delete-item-async-reset",
+          "type": "code-lam-gi",
+          "q": "Khi đặt lại Passcode, vì sao cần gọi `deleteItemAsync` cho cả `LOCK_UNTIL_KEY` thay vì chỉ xóa `PASSCODE_RECORD_KEY`?",
+          "code": "await SecureStore.deleteItemAsync(PASSCODE_RECORD_KEY);\nawait SecureStore.deleteItemAsync(LOCK_UNTIL_KEY);",
+          "options": [
+            "Để tránh bị kẹt trạng thái khóa cũ sau khi đặt lại PIN",
+            "Vì SecureStore bắt buộc xóa hai key cùng lúc",
+            "Vì không xóa LOCK_UNTIL_KEY thì bản ghi PIN cũ sẽ tự khôi phục",
+            "Vì LOCK_UNTIL_KEY chứa trực tiếp chuỗi mã băm verifier của người dùng"
+          ],
+          "answer": 0,
+          "explain_vi": "Nếu quên xóa LOCK_UNTIL_KEY, mốc khóa cũ vẫn còn trong SecureStore và có thể tiếp tục khóa nút bấm sau khi người dùng đã đặt lại Passcode."
+        },
+        {
+          "id": "m11-l67-q14",
+          "item": "m11-l67-delete-item-async-reset",
+          "type": "code-dien-cho-trong",
+          "q": "Khi timer hết thời gian khóa 30 giây, điền lệnh xóa mốc khóa đã hết hạn khỏi `SecureStore`.",
+          "code": "timerRef.current = setTimeout(async () => {\n  await ____;\n  setFailedAttempts(0);\n  setIsBlocked(false);\n}, ms);",
+          "options": [
+            "SecureStore.setItemAsync(LOCK_KEY, '')",
+            "SecureStore.deleteItemAsync(LOCK_KEY)",
+            "SecureStore.setItemAsync(LOCK_KEY, '0')",
+            "SecureStore.setItem(LOCK_KEY, 'expired')"
+          ],
+          "answer": 1,
+          "explain_vi": "Dùng SecureStore.deleteItemAsync(LOCK_KEY) để xóa hẳn mốc khóa hết hạn, đảm bảo lần sau getItemAsync trả về null thay vì một chuỗi rác."
+        },
+        {
+          "id": "m11-l67-q15",
+          "item": "m11-l67-luong-reset-passcode",
+          "type": "luong-thu-tu",
+          "q": "Sắp xếp đúng thứ tự đặt lại (reset) Passcode an toàn trong ứng dụng thực tế.",
+          "options": [
+            "xóa PIN → hỏi xác nhận → dọn state",
+            "về bước create → xóa bản ghi PIN và lockUntil → hỏi xác nhận",
+            "xác nhận → xóa PIN & lockUntil → dọn state → về create",
+            "dọn timer và state → xóa PIN → về bước create → mới hỏi xác nhận"
+          ],
+          "answer": 2,
+          "explain_vi": "Luôn hỏi xác nhận/xác thực trước, rồi xóa cả bản ghi PIN lẫn lockUntil trong SecureStore, dọn sạch timer cùng state, cuối cùng mới chuyển về bước 'create'."
+        },
+        {
+          "id": "m11-l67-q16",
+          "item": "m11-l67-luong-reset-passcode",
+          "type": "code-lam-gi",
+          "q": "Khi người dùng xác nhận đặt lại Passcode, hàm `handleReset` này làm thiếu bước quan trọng nào?",
+          "code": "const handleReset = async () => {\n  await SecureStore.deleteItemAsync(PASSCODE_KEY);\n  setPin('');\n  setIsUnlocked(false);\n  setStep('create');\n};",
+          "options": [
+            "Quên gọi setStep('unlock') ở cuối hàm",
+            "Quên gọi scryptAsync để băm chuỗi rỗng rồi lưu đè vào SecureStore",
+            "Quên đăng ký lại AppState.addEventListener ngay bên trong hàm",
+            "Quên xóa lock-until, hủy timer và reset failedAttempts"
+          ],
+          "answer": 3,
+          "explain_vi": "Nếu không xóa khóa lock-until, không hủy timerRef.current và không reset failedAttempts/isBlocked, trạng thái khóa cũ vẫn có thể sót lại sau khi reset."
+        }
+      ]
+    }
+  ]
+}

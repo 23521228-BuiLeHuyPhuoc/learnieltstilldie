@@ -1,0 +1,815 @@
+{
+  "note": "Chiến thuật làm 6 dạng câu Listening và 11 dạng câu Reading IELTS Academic (cộng 2 bài tổng quan) do Trạm học soạn (16/12/2026). Mọi ví dụ minh họa đều tự viết, không chép đề sách Cambridge.",
+  "strategies": [
+    {
+      "id": "l-tong-quan", "noLevel": "Dạng câu này có trong mọi đề, thí sinh band nào cũng gặp. ielts.org không xếp độ khó riêng cho từng dạng.",
+      "skill": "listening",
+      "type": "",
+      "title": "Listening tổng quan: 4 Part, paraphrase và bẫy đổi ý",
+      "lead": "IELTS Listening gồm 40 câu trong khoảng 30 phút nghe (chỉ nghe một lần). Part 1–2 là ngữ cảnh đời sống hằng ngày, Part 3–4 là ngữ cảnh học thuật (thảo luận sinh viên và bài giảng đại học). Giọng đọc gồm Anh, Úc, New Zealand và Bắc Mỹ (ielts.org). Theo ielts.org, khoảng 35/40 câu đúng tương ứng band 8; yếu tố quyết định là đọc trước câu hỏi thông minh, bắt paraphrase và không sập bẫy người nói tự sửa lại ý.",
+      "steps": [
+        "Tận dụng khoảng 30 giây đọc trước mỗi phần (và 20–30 giây giữa Part 1–3): gạch từ khóa cố định (tên riêng, số, thời gian) và đoán loại từ cần điền (danh từ số ít/nhiều, số, địa điểm).",
+        "Theo dõi đồng thời hai câu liền kề (câu đang làm và câu kế tiếp): nếu lỡ trượt câu hiện tại, bạn nhận ra ngay khi băng bước sang câu sau để không mất dây chuyền.",
+        "Nghe trọn cả câu của người nói trước khi chốt đáp án, đặc biệt khi có các từ báo đổi ý như actually, wait, sorry, on second thoughts.",
+        "Thi trên máy có 2 phút soát bài ở cuối: dùng để kiểm chính tả, số nhiều (-s/-es) và giới hạn số từ (NO MORE THAN TWO WORDS AND/OR A NUMBER)."
+      ],
+      "traps": [
+        "Bẫy đổi ý (self-correction): người nói đọc một thông tin trước rồi tự sửa ngay sau đó (ví dụ hẹn thứ Ba rồi đổi sang thứ Năm).",
+        "Bẫy lặp nguyên từ (exact word trap): phương án sai thường nhắc đúng y từ trong băng nhưng sai nghĩa hoặc bị phủ định; đáp án đúng lại dùng từ đồng nghĩa.",
+        "Mất điểm oan vì thiếu 's' số nhiều, sai chính tả tên tháng/ngày, hoặc viết thừa quá số từ quy định."
+      ],
+      "signals": [
+        "Chuyển ý / đổi thông tin: Actually, ... / Oh, sorry, I meant ... / We used to ..., but now ... / Hang on, let me check.",
+        "Chuyển đoạn trong Part 4: Moving on to ..., Turning now to ..., Another key factor is ..., Finally, ..."
+      ],
+      "example": {
+        "context_label": "Hội thoại mẫu (tự viết)",
+        "source": "Receptionist: We have a yoga class on Tuesday at six. Caller: Oh, I finish work at six thirty. Receptionist: Right, then Thursday at seven would suit you better. Caller: Great, put me down for that one.",
+        "question": "Chosen class day and time: ________",
+        "answer": "Thursday at 7 / 7 pm",
+        "why_vi": "Tuesday at 6 là bẫy nêu trước rồi bị loại do người gọi tan làm lúc 6h30; phải nghe đến câu chốt mới lấy đáp án."
+      },
+      "checklist": [
+        "Đã kiểm giới hạn số từ cho từng nhóm câu điền khuyết?",
+        "Danh từ số nhiều và chính tả đã soát lại chưa?",
+        "Mất một câu có lập tức bỏ qua để bám câu tiếp theo không?"
+      ],
+      "sources": [
+        {
+          "label": "ielts.org: định dạng bài Listening",
+          "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-listening"
+        },
+        {
+          "label": "Cambridge English: IELTS Academic FAQs (thời gian đọc trước câu hỏi Listening)",
+          "url": "https://www.cambridgeenglish.org/Images/269898-ielts-academic-faqs.pdf"
+        },
+        {
+          "label": "British Council: IELTS trên máy và trên giấy (2 phút soát bài Listening khi thi trên máy)",
+          "url": "https://takeielts.britishcouncil.org/blog/ielts-on-paper-vs-computer-how-to-choose"
+        }
+      ]
+    },
+    {
+      "id": "l-form", "noLevel": "Dạng câu này có trong mọi đề, thí sinh band nào cũng gặp. ielts.org không xếp độ khó riêng cho từng dạng.",
+      "skill": "listening",
+      "type": "form",
+      "title": "Listening · Form / Note / Table / Flow-chart / Summary completion",
+      "lead": "Điền vào form, ghi chú, bảng hoặc sơ đồ quy trình. Câu hỏi đi theo thứ tự của bài nghe (ielts.org).",
+      "steps": [
+        "Đọc kỹ yêu cầu giới hạn từ ở đầu bài (ONE WORD ONLY hay NO MORE THAN TWO WORDS AND/OR A NUMBER).",
+        "Nhìn chữ đứng ngay trước và sau chỗ trống để xác định từ loại (danh từ, tính từ, số tiền, mã bưu điện) và kiểm xem đã có mạo từ a/an/the hay đơn vị (%, $, km) sẵn chưa.",
+        "Đọc tiêu đề cột/hàng (với Table) hoặc tiêu đề mục nhỏ (với Note/Flow-chart) để định vị người nói đang đi tới dòng nào.",
+        "Ghi nguyên từ nghe được trong băng (không tự đổi sang từ đồng nghĩa khác) và kiểm tra khớp ngữ pháp khi ghép vào câu."
+      ],
+      "traps": [
+        "Viết vượt giới hạn số từ thì mất điểm câu đó. Từ có gạch nối tính là một từ; dạng rút gọn như they're không được dùng làm đáp án (ielts.org).",
+        "Nghe nhầm chữ cái đánh vần (A/E/I, G/J, B/P, M/N, double letters) hoặc nhầm số đuôi -teen (15) với -ty (50).",
+        "Thiếu đuôi số nhiều -s khi câu trước đó dùng động từ số nhiều hoặc từ như 'several / many / various'."
+      ],
+      "signals": [
+        "Đánh vần tên riêng / địa chỉ: That's spelt ..., double L, capital B.",
+        "Chuyển bước Flow-chart: First, ... / Once that is done, ... / The next stage involves ..."
+      ],
+      "example": {
+        "context_label": "Ghi chú bài giảng mẫu (tự viết)",
+        "source": "Lecturer: Early bridges in the valley collapsed mainly because heavy winter floods washed away their timber supports.",
+        "question": "Write ONE WORD ONLY: Main cause of collapse: winter ________ damaged wooden supports.",
+        "answer": "floods",
+        "why_vi": "Đề yêu cầu ONE WORD ONLY; 'winter' đã in sẵn nên chỉ điền 'floods' (số nhiều đúng theo băng và khớp 'damaged'). 'timber' được paraphrase thành 'wooden'."
+      },
+      "checklist": [
+        "Có bị vượt quá giới hạn số từ không?",
+        "Có viết lặp lại từ hoặc đơn vị đã in sẵn không?",
+        "Từ điền vào có đúng số ít/số nhiều và ngữ pháp không?"
+      ],
+      "sources": [
+        {
+          "label": "ielts.org: định dạng bài Listening",
+          "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-listening"
+        },
+        {
+          "label": "Cambridge English: IELTS Academic FAQs (thời gian đọc trước câu hỏi Listening)",
+          "url": "https://www.cambridgeenglish.org/Images/269898-ielts-academic-faqs.pdf"
+        }
+      ]
+    },
+    {
+      "id": "l-mcq", "noLevel": "Dạng câu này có trong mọi đề, thí sinh band nào cũng gặp. ielts.org không xếp độ khó riêng cho từng dạng.",
+      "skill": "listening",
+      "type": "mcq",
+      "title": "Listening · Multiple choice (trắc nghiệm 1 hoặc nhiều đáp án)",
+      "lead": "Trắc nghiệm chọn một đáp án hoặc chọn nhiều đáp án. Bài nghe có thể nhắc tới cả các phương án sai, nên nghe lướt từ khóa rất dễ chọn nhầm.",
+      "steps": [
+        "Đọc kỹ thân câu hỏi trước (câu hỏi hỏi điều gì: lý do, thái độ, điểm đồng tình của cả hai người hay riêng một người?).",
+        "Gạch phần KHÁC NHAU giữa các phương án A, B, C thay vì cố thuộc hết từng chữ dài.",
+        "Trong lúc nghe, chủ động loại trừ từng phương án khi thấy lý do bị bác bỏ (too expensive, already booked, we did that last year) thay vì chọn ngay phương án đầu tiên nghe thấy.",
+        "Với dạng chọn 2 trong 5 (Choose TWO letters A–E), nghe xem cả hai người có thực sự thống nhất chọn điểm đó hay chỉ một người đề xuất rồi bị gạt đi."
+      ],
+      "traps": [
+        "Phương án nhiễu xuất hiện nguyên văn trong băng nhưng thuộc quá khứ ('used to'), giả định ('if we had more time') hoặc bị người kia phản đối.",
+        "Nhầm nhân vật trong Part 3: câu hỏi hỏi ý kiến của Anna nhưng bạn lại chọn ý của Ben.",
+        "Đáp án đúng thường ngắn gọn về mặt ý nghĩa nhưng được paraphrase hoàn toàn khác chữ trên giấy."
+      ],
+      "signals": [
+        "Phản đối lịch sự trong Part 3: That's true, although ... / I see your point, but ... / Wouldn't it be better to ...?",
+        "Chốt đồng thuận: Fair enough, let's go with that / Good call / Yes, that makes more sense."
+      ],
+      "example": {
+        "context_label": "Thảo luận sinh viên mẫu (tự viết)",
+        "source": "Mia: Should we interview local shop owners for our survey? Leo: That might take too long to arrange. What about analysing council data instead? Mia: Actually, council reports are outdated. Maybe we could run a quick online questionnaire with residents. Leo: Good idea, we'll get plenty of replies quickly.",
+        "question": "What research method do both students agree to use? A. Shop interviews  B. Council statistics  C. An online survey",
+        "answer": "C",
+        "why_vi": "Cả A (quá lâu) và B (lỗi thời) đều được nhắc trước nhưng bị bác; chỉ C ('online questionnaire' = 'online survey') được cả hai chốt."
+      },
+      "checklist": [
+        "Đã gạch rõ câu hỏi đang hỏi ai (cả hai hay một người)?",
+        "Đã loại trừ các phương án bị phủ định thay vì bắt chữ trùng?",
+        "Với câu chọn 2 đáp án, đã ghi đúng 2 chữ cái vào 2 ô câu riêng chưa?"
+      ],
+      "sources": [
+        {
+          "label": "ielts.org: định dạng bài Listening",
+          "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-listening"
+        }
+      ]
+    },
+    {
+      "id": "l-matching", "noLevel": "Dạng câu này có trong mọi đề, thí sinh band nào cũng gặp. ielts.org không xếp độ khó riêng cho từng dạng.",
+      "skill": "listening",
+      "type": "matching",
+      "title": "Listening · Matching (nối danh sách với nhận xét / hạng mục)",
+      "lead": "Dạng Matching yêu cầu nối từng câu hỏi (theo đúng thứ tự nghe) với một lựa chọn trong khung A–F hoặc A–G. Cần nắm ý chính của khung lựa chọn trước khi băng chạy.",
+      "steps": [
+        "Phân biệt bên nào chạy theo thứ tự băng: danh sách đánh số 15–20 luôn xuất hiện lần lượt theo thứ tự; khung chữ cái A–F sẽ bị xáo trộn.",
+        "Đọc khung A–F trước và tóm gọn mỗi lựa chọn trong đầu thành 1–2 ý ngắn (ví dụ A = thiếu tiền, B = đổi vị trí, C = lỗi thời) và nghĩ nhanh từ đồng nghĩa.",
+        "Khi nghe thấy tên mục đánh số (ví dụ tên sách, tên khóa học), tập trung nghe lời nhận xét đi kèm rồi đối chiếu ngay sang khung A–F.",
+        "Kiểm xem đề có ghi 'You may choose any letter more than once' không: nếu có, đừng loại một chữ cái chỉ vì đã dùng rồi."
+      ],
+      "traps": [
+        "Chờ nghe đúng chữ trong khung A–F mà bỏ qua câu giải thích bằng nghĩa tương đương (ví dụ 'needs updating' thay cho 'out of date').",
+        "Mải nhìn danh sách dài mà không nghe thấy băng đã chuyển sang tên mục tiếp theo.",
+        "Tưởng mỗi chữ cái chỉ dùng một lần dù đề cho phép lặp lại."
+      ],
+      "signals": [
+        "Chuyển mục trong danh sách đánh số: As for ..., Next on the list is ..., What about ...?",
+        "Đánh giá: The trouble with that one is ..., Its main strength is ..., It's been relocated to ..."
+      ],
+      "example": {
+        "context_label": "Thảo luận mẫu (tự viết)",
+        "source": "Tutor: How about the Coastal Atlas? Student: The maps are clear, though several ports closed five years ago so it really needs revising.",
+        "question": "Match 'Coastal Atlas' with: A. Too technical  B. Contains outdated details  C. Missing illustrations",
+        "answer": "B",
+        "why_vi": "'closed five years ago' và 'needs revising' diễn đạt lại ý 'outdated details' (B)."
+      },
+      "checklist": [
+        "Đã tóm gọn ý từng chữ cái A–F trước khi nghe?",
+        "Đã xem kỹ đề có cho dùng lặp chữ cái hay không?",
+        "Có bám theo thứ tự câu đánh số để không bị trôi nhịp?"
+      ],
+      "sources": [
+        {
+          "label": "ielts.org: định dạng bài Listening",
+          "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-listening"
+        }
+      ]
+    },
+    {
+      "id": "l-map", "noLevel": "Dạng câu này có trong mọi đề, thí sinh band nào cũng gặp. ielts.org không xếp độ khó riêng cho từng dạng.",
+      "skill": "listening",
+      "type": "map",
+      "title": "Listening · Plan / Map / Diagram labelling",
+      "lead": "Gắn nhãn bản đồ, mặt bằng hoặc sơ đồ (công viên, bảo tàng, khuôn viên). Thuộc cụm từ chỉ phương hướng và xác định đúng điểm xuất phát là phần lớn công việc.",
+      "steps": [
+        "Tìm điểm xuất phát ngay lập tức (Main Entrance, Reception, You are here) và xác định 4 hướng Đông–Tây–Nam–Bắc nếu có mũi tên la bàn (N/E/S/W).",
+        "Đọc trước tất cả các địa danh đã in sẵn trên bản đồ (làm mốc định vị) và nhìn xem các chữ cái A–H nằm ở đâu so với các mốc đó.",
+        "Di chuyển đầu bút hoặc ngón tay theo đúng lời hướng dẫn của người nói từ điểm xuất phát; mỗi câu hỏi sẽ dẫn tới một vị trí riêng.",
+        "Chú ý khi người nói quay ngược lại điểm xuất phát ('Going back to the main gate, if you head east...')."
+      ],
+      "traps": [
+        "Nhầm trái/phải khi hướng đi trên bản đồ quay xuống dưới thay vì hướng lên trên.",
+        "Nhầm 'opposite' (đối diện bên kia đường) với 'next to / adjacent to' (sát bên cạnh cùng phía).",
+        "Lạc mất mốc vì quên để ý lúc người nói nhắc 'right in the corner' hay 'just beyond the bridge'."
+      ],
+      "signals": [
+        "Phương hướng: head north, to the west of, in the far right-hand corner, straight ahead, take the second turning on the left.",
+        "Vị trí tương đối: opposite, facing, adjacent to, tucked behind, just past, halfway along, where the path bends / forks."
+      ],
+      "example": {
+        "context_label": "Hướng dẫn bản đồ mẫu (tự viết)",
+        "source": "Guide: Walk straight north from the main gate past the fountain. Just before the lake, take the footpath on your right; the café is the first building facing the water.",
+        "question": "Locate 'Café' on the map (A: west of fountain, B: south-east corner, C: north-east facing the lake).",
+        "answer": "C",
+        "why_vi": "Đi thẳng lên Bắc qua đài phun nước, trước hồ thì rẽ phải (hướng Đông) và tòa đầu tiên nhìn ra mặt hồ là vị trí C."
+      },
+      "checklist": [
+        "Đã khoanh điểm xuất phát và mũi tên hướng Bắc (nếu có)?",
+        "Đã lướt qua các địa danh mốc đã ghi sẵn trên bản đồ?",
+        "Ghi chữ cái (A–H) hay ghi từ khóa đúng theo yêu cầu đề?"
+      ],
+      "sources": [
+        {
+          "label": "ielts.org: định dạng bài Listening",
+          "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-listening"
+        }
+      ]
+    },
+    {
+      "id": "l-sentence", "noLevel": "Dạng câu này có trong mọi đề, thí sinh band nào cũng gặp. ielts.org không xếp độ khó riêng cho từng dạng.",
+      "skill": "listening",
+      "type": "sentence",
+      "title": "Listening · Sentence completion",
+      "lead": "Giống Note completion nhưng nằm trong câu hoàn chỉnh. Bạn phải đảm bảo từ điền vào vừa đúng thông tin vừa chuẩn ngữ pháp của cả câu.",
+      "steps": [
+        "Đọc giới hạn số từ và đọc trọn câu để nắm quan hệ logic (nguyên nhân, tương phản, điều kiện, mục đích).",
+        "Xác định từ loại và cấu trúc ngữ pháp của chỗ trống (ví dụ sau 'to' là động từ nguyên mẫu, sau 'of' là danh từ/V-ing, trước danh từ là tính từ).",
+        "Gạch từ neo (anchor words) đứng gần chỗ trống để nhận ra khi băng đọc tới vị trí đó (thường được paraphrase).",
+        "Nghe và ghi chính xác từ trong băng, sau đó đọc nhẩm lại cả câu để kiểm lỗi số ít/số nhiều hoặc chia thì."
+      ],
+      "traps": [
+        "Cấu trúc câu trên giấy đổi từ chủ động sang bị động (hoặc đổi trật tự vế) so với lời nói trong băng nên dễ điền nhầm từ.",
+        "Nghe thấy từ khóa đúng nhưng ghi nhầm dạng từ (ví dụ điền tính từ khi chỗ trống cần danh từ).",
+        "Quên kiểm tra giới hạn số từ."
+      ],
+      "signals": [
+        "Quan hệ nguyên nhân – kết quả: because of, due to, led to, resulted in, was triggered by.",
+        "Tương phản: whereas, despite, rather than, unlike."
+      ],
+      "example": {
+        "context_label": "Bài giảng mẫu (tự viết)",
+        "source": "Speaker: Although the team initially blamed poor soil, laboratory tests revealed that a lack of sunlight had stunted the seedlings.",
+        "question": "Complete with ONE WORD ONLY: Tests showed the seedlings grew poorly because they did not receive enough ________.",
+        "answer": "sunlight",
+        "why_vi": "'poor soil' là giả thuyết ban đầu bị bác bỏ; 'a lack of sunlight' được paraphrase thành 'did not receive enough ____'."
+      },
+      "checklist": [
+        "Từ điền vào ghép với phần trước và sau có đúng ngữ pháp không?",
+        "Đã đúng giới hạn số từ và chính tả chưa?"
+      ],
+      "sources": [
+        {
+          "label": "ielts.org: định dạng bài Listening",
+          "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-listening"
+        }
+      ]
+    },
+    {
+      "id": "l-short", "noLevel": "Dạng câu này có trong mọi đề, thí sinh band nào cũng gặp. ielts.org không xếp độ khó riêng cho từng dạng.",
+      "skill": "listening",
+      "type": "short",
+      "title": "Listening · Short-answer questions",
+      "lead": "Câu hỏi mở dạng Wh- (What, Where, Who, When, How many, Which TWO...) yêu cầu trả lời cực ngắn gọn theo đúng giới hạn từ của đề.",
+      "steps": [
+        "Khoanh tròn từ để hỏi (What / Where / Who / When / Why / How) để biết chính xác loại thông tin phải bắt (người, vật, địa điểm, lý do, con số).",
+        "Gạch điều kiện giới hạn trong câu hỏi (ví dụ: 'What TWO facilities are FREE?' — đừng ghi cơ sở phải trả phí).",
+        "Nghe và ghi thẳng từ gốc trong băng, lược bỏ mạo từ không cần thiết nếu gần chạm trần số từ.",
+        "Nếu hỏi danh sách 2 hoặc 3 mục, luôn ghi mỗi mục vào một dòng câu riêng theo đúng số câu trên phiếu."
+      ],
+      "traps": [
+        "Trả lời thừa dài dòng làm vượt giới hạn số từ (ví dụ viết cả mệnh đề thay vì 2 từ chính).",
+        "Bỏ sót điều kiện phụ trong câu hỏi (như 'at night', 'free of charge', 'before 1990')."
+      ],
+      "signals": [
+        "Liệt kê 2–3 mục: First of all ..., in addition to that ..., and finally ... / Both ... and ... are included."
+      ],
+      "example": {
+        "context_label": "Thông báo mẫu (tự viết)",
+        "source": "Announcer: Visitors can borrow audio guides at no cost from the desk, while printed maps cost two pounds. Guided garden walks are also complimentary.",
+        "question": "Write NO MORE THAN TWO WORDS: Which TWO services are free for visitors?",
+        "answer": "audio guides ; garden walks",
+        "why_vi": "'at no cost' và 'complimentary' đều paraphrase 'free'; 'printed maps' tốn 2 bảng nên loại. Mỗi đáp án ≤ 2 từ."
+      },
+      "checklist": [
+        "Đã trả lời đúng từ để hỏi (Where/Who/What...)?",
+        "Đáp án đã thỏa mãn mọi điều kiện phụ trong câu hỏi và không quá số từ?"
+      ],
+      "sources": [
+        {
+          "label": "ielts.org: định dạng bài Listening",
+          "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-listening"
+        }
+      ]
+    },
+    {
+      "id": "r-tong-quan", "noLevel": "Dạng câu này có trong mọi đề, thí sinh band nào cũng gặp. ielts.org không xếp độ khó riêng cho từng dạng.",
+      "skill": "reading",
+      "type": "",
+      "title": "Reading Academic tổng quan: Skim, Scan và phân bổ 60 phút",
+      "lead": "IELTS Academic Reading có 3 bài đọc dài (tổng khoảng 2.150–2.750 chữ), 40 câu trong đúng 60 phút (đã gồm thời gian ghi đáp án, không có giờ chép thêm). Theo ielts.org, khoảng 35/40 câu đúng tương ứng band 8; bạn cần chiến thuật đọc có mục tiêu thay vì dịch từng câu từ đầu tới cuối.",
+      "steps": [
+        "Chia thời gian: khoảng 20 phút mỗi bài đọc, không có thêm giờ chép đáp án.",
+        "Đọc tiêu đề và tiêu đề phụ (15 giây) để nắm chủ đề lớn, rồi đọc ngay nhóm câu hỏi đầu tiên trước khi đọc sâu bài khóa.",
+        "Ưu tiên làm các dạng câu theo thứ tự bài đọc trước (True/False/NG, Completion, MCQ) để vừa lấy điểm nhanh vừa tự động nắm bố cục bài cho các dạng đảo thứ tự (Matching Info, Headings).",
+        "Dùng kỹ thuật Scan tìm từ neo khó paraphrase (tên riêng, năm, số liệu, thuật ngữ chuyên ngành) rồi đọc kỹ cả câu trước + câu chứa thông tin + câu sau để đối chiếu nghĩa thật."
+      ],
+      "traps": [
+        "Đọc hết cả bài 900 chữ từ đầu tới cuối trước khi xem câu hỏi: vừa tốn thời gian vừa quên chi tiết khi vào làm.",
+        "Bẫy khớp từ mặt chữ (word-spotting): chọn vội vì thấy cùng một từ xuất hiện mà không đọc kỹ ngữ cảnh phủ định hay so sánh.",
+        "Cố níu kéo một câu khó quá 3 phút khiến Passage 3 bị thiếu giờ và phải đánh lụi 5–6 câu cuối."
+      ],
+      "signals": [
+        "Cấu trúc đoạn học thuật: câu đầu thường nêu ý chính (topic sentence), từ nối tương phản (however, yet, whereas, conversely) thường đánh dấu quan điểm thật của tác giả.",
+        "Thứ tự câu hỏi: TFNG, YNNG, Completion, Sentence Endings, Short Answer, MCQ thường theo thứ tự bài; Headings, Matching Information, Matching Features thường KHÔNG theo thứ tự."
+      ],
+      "example": {
+        "context_label": "Mẹo quản lý thời gian (tự viết)",
+        "source": "Nếu câu 23 khiến bạn đọc đi đọc lại hơn 90 giây vẫn phân vân giữa hai đoạn, hãy ghi tạm dự đoán lên phiếu, đánh dấu lại và chuyển sang câu 24.",
+        "question": "Khi nào nên quay lại câu bỏ dở?",
+        "answer": "Sau khi hoàn thành các câu dễ ăn điểm hơn trong cùng Passage hoặc ở 3 phút cuối.",
+        "why_vi": "Mỗi câu Reading đều đáng 1 điểm như nhau; bỏ lỡ 4 câu dễ ở cuối bài vì cố giải 1 câu khó sẽ làm tụt 0.5–1.0 band."
+      },
+      "checklist": [
+        "Có canh mốc 17 phút (hết P1) và 37 phút (hết P2) không?",
+        "Đã gõ đáp án thẳng vào phiếu trong lúc làm (không đợi cuối giờ)?",
+        "Với mỗi câu trả lời, có chỉ ra được đúng câu dẫn chứng trong bài không?"
+      ],
+      "sources": [
+        {
+          "label": "ielts.org: định dạng bài Reading Academic",
+          "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-reading"
+        },
+        {
+          "label": "British Council: hướng dẫn bài Reading",
+          "url": "https://takeielts.britishcouncil.org/en-gb/what-is-ielts/how-it-works/test-format/reading"
+        },
+        {
+          "label": "IDP: các dạng câu Reading",
+          "url": "https://ielts.idp.com/prepare/article-ielts-reading-question-types"
+        }
+      ]
+    },
+    {
+      "id": "r-tfng", "noLevel": "Dạng câu này có trong mọi đề, thí sinh band nào cũng gặp. ielts.org không xếp độ khó riêng cho từng dạng.",
+      "skill": "reading",
+      "type": "tfng",
+      "title": "Reading · True / False / Not Given",
+      "lead": "Kiểm tra phát biểu có khớp thông tin trong bài không. Câu hỏi đi theo thứ tự của bài đọc. FALSE là bài nói ngược lại; NOT GIVEN là bài không xác nhận cũng không phủ nhận (IDP).",
+      "steps": [
+        "Gạch hai phần trong phát biểu: (1) Chủ đề/từ neo để định vị đoạn văn, (2) Phần trọng tâm cần kiểm chứng (từ chỉ mức độ: only, all, first, more than, most, always, cause).",
+        "Định vị chính xác đoạn chứa thông tin (dựa vào thứ tự giữa câu trước và câu sau).",
+        "Đọc kỹ câu dẫn chứng và đặt câu hỏi: bài đọc có ĐỒNG Ý hoàn toàn (TRUE), nói TRÁI NGƯỢC trực tiếp (FALSE), hay KHÔNG ĐỦ căn cứ để kết luận đúng hay sai (NOT GIVEN)?",
+        "Tuyệt đối chỉ dựa vào chữ trong bài đọc, không dùng kiến thức đời sống ngoài bài để suy diễn."
+      ],
+      "traps": [
+        "Nhầm NOT GIVEN thành FALSE khi không thấy thông tin: muốn là FALSE thì phải có câu trong bài MÂU THUẪN rõ ràng (đổi phát biểu thành phủ định thì khớp bài đọc).",
+        "Từ cực đoan (only, solely, every, never, the first): bài viết nói 'mainly' hoặc 'one of the earliest' mà đề viết 'only' hoặc 'the first' → FALSE.",
+        "So sánh không có trong bài: bài nhắc cả A và B nhưng không so sánh cái nào nhiều/tốt hơn → NOT GIVEN."
+      ],
+      "signals": [
+        "Từ hay tạo bẫy FALSE: only, exclusively, all, never, always, more/less than, before/after, caused by.",
+        "Từ hay tạo bẫy NOT GIVEN: so sánh giữa hai nhóm không được đối chiếu, động cơ ẩn bên trong không được nhắc tới."
+      ],
+      "example": {
+        "context_label": "Đoạn đọc mẫu (tự viết)",
+        "source": "The town library opened in 1924 with a donation of three thousand books from local merchants. Several neighbouring towns also established reading rooms during the same decade.",
+        "question": "Statement 1: The library was the first public reading room in the region.  Statement 2: Local businesspeople supplied the library's initial book collection.",
+        "answer": "Statement 1: NOT GIVEN ; Statement 2: TRUE",
+        "why_vi": "Câu 1: bài nói các thị trấn lân cận cũng mở trong cùng thập kỷ nhưng không nói ai mở ĐẦU TIÊN → NOT GIVEN. Câu 2: 'local merchants' = 'local businesspeople', 'donation of 3,000 books' = 'initial book collection' → TRUE."
+      },
+      "checklist": [
+        "Nếu chọn FALSE, đã chỉ ra được câu mâu thuẫn trực tiếp trong bài chưa?",
+        "Đã kiểm các từ lượng từ/so sánh (only, most, first, more than)?",
+        "Có viết đúng TRUE/FALSE/NOT GIVEN (không nhầm sang YES/NO)?"
+      ],
+      "sources": [
+        {
+          "label": "ielts.org: định dạng bài Reading Academic",
+          "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-reading"
+        },
+        {
+          "label": "IDP: các dạng câu Reading",
+          "url": "https://ielts.idp.com/prepare/article-ielts-reading-question-types"
+        }
+      ]
+    },
+    {
+      "id": "r-ynng", "noLevel": "Dạng câu này có trong mọi đề, thí sinh band nào cũng gặp. ielts.org không xếp độ khó riêng cho từng dạng.",
+      "skill": "reading",
+      "type": "ynng",
+      "title": "Reading · Yes / No / Not Given",
+      "lead": "Dùng với bài có quan điểm của người viết. Khác với TFNG kiểm tra dữ kiện, YNNG kiểm tra QUAN ĐIỂM và THÁI ĐỘ của chính tác giả bài viết.",
+      "steps": [
+        "Xác định rõ câu hỏi đang hỏi quan điểm của tác giả (writer's views/claims), không phải ý kiến của một nhà nghiên cứu bị tác giả trích dẫn rồi bác bỏ.",
+        "Tìm câu văn chứa chủ đề theo thứ tự bài đọc và chú ý các từ bộc lộ thái độ (unfortunately, surprisingly, dubious, convincing, overstated, merely, fail to).",
+        "So sánh: quan điểm tác giả trùng khớp (YES), trái ngược (NO), hay tác giả chỉ nêu sự việc/trích người khác mà không tỏ thái độ đồng tình hay phản đối (NOT GIVEN).",
+        "Ghi đúng YES / NO / NOT GIVEN (tránh viết nhầm thành TRUE / FALSE)."
+      ],
+      "traps": [
+        "Nhầm ý của nhân vật được trích dẫn ('Some economists argue that...') với quan điểm của tác giả (ngay câu sau tác giả viết 'However, this view overlooks...').",
+        "Bỏ qua trạng từ/tính từ thái độ tinh tế như 'hardly convincing', 'overly optimistic', 'scarcely surprising'.",
+        "Tự suy luận quan điểm tác giả khi bài chỉ trình bày trung lập hai chiều."
+      ],
+      "signals": [
+        "Tác giả đồng tình: convincingly, rightly, crucially, there is little doubt that, clearly demonstrates.",
+        "Tác giả nghi ngờ / bác bỏ: questionable, flawed, overstated, fails to account for, however, yet, mistakenly assumes."
+      ],
+      "example": {
+        "context_label": "Đoạn bình luận mẫu (tự viết)",
+        "source": "Many tech founders predict that robot tutors will replace classroom teachers within twenty years. Yet such forecasts overlook the emotional nuance required to motivate struggling children.",
+        "question": "The writer believes robot tutors are likely to replace human teachers within two decades.",
+        "answer": "NO",
+        "why_vi": "Dự đoán đó là của 'tech founders', còn tác giả dùng 'Yet such forecasts overlook...' để bác bỏ → NO."
+      },
+      "checklist": [
+        "Đã phân biệt ý người được trích dẫn với ý thật của tác giả chưa?",
+        "Đã đọc các tính từ/trạng từ bộc lộ thái độ ở câu dẫn chứng chưa?",
+        "Đã ghi đúng YES/NO/NOT GIVEN?"
+      ],
+      "sources": [
+        {
+          "label": "ielts.org: định dạng bài Reading Academic",
+          "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-reading"
+        },
+        {
+          "label": "IDP: các dạng câu Reading",
+          "url": "https://ielts.idp.com/prepare/article-ielts-reading-question-types"
+        }
+      ]
+    },
+    {
+      "id": "r-headings", "noLevel": "Dạng câu này có trong mọi đề, thí sinh band nào cũng gặp. ielts.org không xếp độ khó riêng cho từng dạng.",
+      "skill": "reading",
+      "type": "headings",
+      "title": "Reading · Matching headings (chọn tiêu đề cho từng đoạn)",
+      "lead": "Yêu cầu nắm Ý CHÍNH bao trùm cả đoạn văn (A, B, C...), không phải một chi tiết nhỏ xuất hiện thoáng qua. Luôn có nhiều tiêu đề hơn số đoạn để gây nhiễu.",
+      "steps": [
+        "Làm dạng này SAU khi đọc lướt tiêu đề bài; đọc danh sách tiêu đề i–ix trước và gạch từ khóa thể hiện trọng tâm (nguyên nhân, giải pháp, phản đối, lịch sử, so sánh).",
+        "Đọc đoạn văn ngắn nhất trước để dễ chốt và gạch bỏ dần tiêu đề đã dùng, thu hẹp lựa chọn cho các đoạn dài hơn.",
+        "Với mỗi đoạn, đọc kỹ 2 câu đầu + câu cuối + các câu chuyển ý bắt đầu bằng However/But/Yet, rồi tự tóm gọn đoạn đó thành 1 câu ngắn TRƯỚC khi quay lại nhìn danh sách tiêu đề.",
+        "So khớp tóm tắt của bạn với danh sách tiêu đề; nếu phân vân 2 tiêu đề, ghi tạm cả hai (vd ii/v) rồi loại sau khi làm xong các đoạn khác."
+      ],
+      "traps": [
+        "Bẫy trùng từ ở một ví dụ phụ: một từ xuất hiện trong câu ví dụ nhỏ giữa đoạn trùng với 1 tiêu đề nhưng không phải chủ đề cả đoạn.",
+        "Bẫy quá hẹp hoặc quá rộng: tiêu đề chỉ nhắc 1 câu của đoạn thay vì bao quát phần lớn đoạn.",
+        "Đọc mỗi câu đầu tiên rồi bỏ qua phần sau 'However' — trong bài học thuật, ý chính thật hay nằm ngay sau câu chuyển ý."
+      ],
+      "signals": [
+        "Tiêu đề chứa danh từ khái quát cần ánh xạ ra ví dụ trong đoạn: 'financial obstacles' → lack of funding / high cost; 'early origins' → in the 18th century / initially."
+      ],
+      "example": {
+        "context_label": "Đoạn đọc mẫu (tự viết)",
+        "source": "Paragraph B: For decades, engineers assumed concrete seawalls were the safest barrier against rising tides. However, recent coastal trials show that restoring mangrove swamps absorbs wave energy at a fraction of the cost while also sheltering juvenile fish.",
+        "question": "Choose the best heading: i. The history of concrete construction  ii. A natural and cost-effective alternative to built barriers  iii. Why fish populations are declining",
+        "answer": "ii",
+        "why_vi": "Câu đầu chỉ là nền; sau 'However' cả đoạn nói về lợi ích rẻ và tự nhiên của rừng ngập mặn so với đê bê tông → ii. i và iii chỉ bám vào từ lẻ."
+      },
+      "checklist": [
+        "Tiêu đề chọn có bao trùm ý chính cả đoạn chứ không chỉ 1 ví dụ lẻ?",
+        "Đã đọc kỹ phần sau từ nối tương phản (However/But) trong đoạn chưa?",
+        "Đã ghi đúng chữ số La Mã (i, ii, iii, iv...)?"
+      ],
+      "sources": [
+        {
+          "label": "ielts.org: định dạng bài Reading Academic",
+          "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-reading"
+        },
+        {
+          "label": "British Council: bài luyện Matching headings",
+          "url": "https://takeielts.britishcouncil.org/sites/default/files/reading_matching_headings_.pdf"
+        },
+        {
+          "label": "IDP: các dạng câu Reading",
+          "url": "https://ielts.idp.com/prepare/article-ielts-reading-question-types"
+        }
+      ]
+    },
+    {
+      "id": "r-match-info", "noLevel": "Dạng câu này có trong mọi đề, thí sinh band nào cũng gặp. ielts.org không xếp độ khó riêng cho từng dạng.",
+      "skill": "reading",
+      "type": "match-info",
+      "title": "Reading · Matching information (tìm đoạn chứa thông tin cụ thể)",
+      "lead": "KHÔNG theo thứ tự bài đọc; nếu đề ghi \"You may use any letter more than once\" thì một đoạn có thể chứa hơn một đáp án. Đề hỏi thông tin chi tiết cụ thể (một ví dụ, một con số, một lý do, một sự so sánh) nằm ở đoạn nào.",
+      "steps": [
+        "Nên làm SAU các dạng câu khác trong cùng Passage: lúc đó bạn đã quen mặt chữ và nhớ sơ nội dung từng đoạn A–G rồi.",
+        "Đọc hết tất cả các câu hỏi của nhóm này, gạch rõ danh từ chỉ loại thông tin (a comparison, an explanation, a contrast, a reference to cost, an example of failure).",
+        "Tìm câu hỏi có manh mối dễ thấy nhất trước (con số, thời gian, phạm vi địa lý, danh từ cụ thể).",
+        "Khi đọc từng đoạn A, B, C..., giữ trong đầu 3–4 câu hỏi ngắn cùng lúc để quét một lượt đoạn nào là gom hết đáp án ở đoạn đó."
+      ],
+      "traps": [
+        "Đọc từ khóa quá cụ thể trong khi bài đọc diễn đạt bằng ví dụ thực tế (ví dụ câu hỏi ghi 'a financial incentive' còn đoạn văn nói 'offered a 20% tax discount').",
+        "Tưởng mỗi đoạn chỉ dùng một lần dù đề có dòng 'NB You may use any letter more than once'.",
+        "Nhầm với Matching Headings: dạng này thường nằm ở MỘT câu cụ thể trong đoạn, không cần là ý chính cả đoạn."
+      ],
+      "signals": [
+        "Danh từ trừu tượng trong câu hỏi → chi tiết cụ thể trong đoạn: 'a drawback' → problem/issue; 'a prediction' → will/expected to; 'a contradiction' → disagreed/clashed."
+      ],
+      "example": {
+        "context_label": "Đoạn đọc mẫu (tự viết)",
+        "source": "Paragraph D: Although the prototype battery doubled driving range, manufacturing each cell required rare cobalt mined under hazardous conditions, prompting regulators to delay approval.",
+        "question": "Which paragraph contains a mention of an ethical or safety obstacle in producing a new component?",
+        "answer": "D",
+        "why_vi": "'rare cobalt mined under hazardous conditions' chính là 'safety obstacle in producing a new component'."
+      },
+      "checklist": [
+        "Đã để dạng này làm sau các dạng theo thứ tự trong cùng Passage chưa?",
+        "Đã kiểm xem cụm trừu tượng trong câu hỏi được cụ thể hóa bằng ví dụ nào trong đoạn?",
+        "Chú ý dòng 'NB You may use any letter more than once' chưa?"
+      ],
+      "sources": [
+        {
+          "label": "ielts.org: định dạng bài Reading Academic",
+          "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-reading"
+        },
+        {
+          "label": "IDP: các dạng câu Reading",
+          "url": "https://ielts.idp.com/prepare/article-ielts-reading-question-types"
+        }
+      ]
+    },
+    {
+      "id": "r-match-features", "noLevel": "Dạng câu này có trong mọi đề, thí sinh band nào cũng gặp. ielts.org không xếp độ khó riêng cho từng dạng.",
+      "skill": "reading",
+      "type": "match-features",
+      "title": "Reading · Matching features (nối phát biểu với tên người / thời kỳ / địa điểm)",
+      "lead": "Đề cho một khung gồm các tên riêng (nhà nghiên cứu, quốc gia, giai đoạn lịch sử) A–E và yêu cầu nối từng phát biểu đánh số với đúng chủ thể. Không đi theo thứ tự bài đọc; tên riêng giúp định vị.",
+      "steps": [
+        "Scan toàn bài khoanh tròn TẤT CẢ các lần xuất hiện của từng tên riêng trong khung A–E (lưu ý một nhà nghiên cứu có thể xuất hiện ở 2–3 đoạn khác nhau!).",
+        "Đọc kỹ các câu gắn với từng tên riêng (đặc biệt là tên xuất hiện ít lần nhất trước) rồi đối chiếu sang danh sách câu hỏi để chốt nhanh.",
+        "Phân biệt cẩn thận giữa phát biểu CỦA chính nhà nghiên cứu đó và phát biểu của người khác mà họ đang phản biện.",
+        "Kiểm tra xem có dòng 'NB You may use any letter more than once' không."
+      ],
+      "traps": [
+        "Chỉ đọc lần xuất hiện đầu tiên của một tên riêng mà bỏ sót lần nhắc thứ hai ở đoạn sau.",
+        "Nhầm đại từ (he, she, they, the former, the latter) khi hai nhà nghiên cứu đứng sát nhau trong cùng một đoạn.",
+        "Gán nhầm quan điểm bị chỉ trích cho người đang chỉ trích."
+      ],
+      "signals": [
+        "Động từ tường thuật quan điểm: argues, contends, found that, doubts, challenges, echoes, disagrees with, points out."
+      ],
+      "example": {
+        "context_label": "Đoạn đọc mẫu (tự viết)",
+        "source": "While Dr Patel attributes early urban growth to river trade, Professor Okafor argues that shared defensive walls played a far greater role.",
+        "question": "Who believes security needs mattered more than commerce in early city growth? A. Dr Patel  B. Professor Okafor",
+        "answer": "B",
+        "why_vi": "'shared defensive walls' = 'security needs', 'played a far greater role' = 'mattered more than commerce' → Professor Okafor (B)."
+      },
+      "checklist": [
+        "Đã khoanh ĐỦ mọi chỗ mỗi tên riêng xuất hiện trong bài?",
+        "Đã kiểm kỹ đại từ thay thế (he/she/they/the former) ở đoạn có nhiều tên gần nhau?"
+      ],
+      "sources": [
+        {
+          "label": "ielts.org: định dạng bài Reading Academic",
+          "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-reading"
+        },
+        {
+          "label": "British Council: bài luyện Matching features",
+          "url": "https://takeielts.britishcouncil.org/sites/default/files/reading_matching_features_.pdf"
+        },
+        {
+          "label": "IDP: các dạng câu Reading",
+          "url": "https://ielts.idp.com/prepare/article-ielts-reading-question-types"
+        }
+      ]
+    },
+    {
+      "id": "r-endings", "noLevel": "Dạng câu này có trong mọi đề, thí sinh band nào cũng gặp. ielts.org không xếp độ khó riêng cho từng dạng.",
+      "skill": "reading",
+      "type": "endings",
+      "title": "Reading · Matching sentence endings (nối nửa đầu và nửa cuối câu)",
+      "lead": "Bạn cần nối vế đầu câu (theo đúng thứ tự bài đọc) với một vế cuối phù hợp trong khung A–G. Đáp án phải đúng cả NGỮ NGHĨA theo bài đọc lẫn NGỮ PHÁP khi ghép thành câu hoàn chỉnh.",
+      "steps": [
+        "Đọc vế đầu câu trước, gạch từ khóa và dự đoán sơ loại ý sẽ nối tiếp (nguyên nhân, kết quả, đối tượng...).",
+        "Scan tìm vị trí câu đó trong bài đọc (đi theo thứ tự từ câu đầu tới câu cuối) và đọc hiểu trọn ý trong bài.",
+        "Quay lại khung A–G để chọn vế cuối diễn đạt lại đúng ý bài đọc — kiểm tra nhanh sự hòa hợp ngữ pháp (chủ ngữ–động từ, thì, giới từ) để loại bớt lựa chọn vô lý.",
+        "Không dùng lại một chữ cái trừ khi đề cho phép (thông thường mỗi vế cuối dùng tối đa một lần)."
+      ],
+      "traps": [
+        "Chọn theo cảm tính 'nghe hợp lý' ngoài đời mà không kiểm chứng với bài đọc.",
+        "Chọn vế cuối chứa từ giống y hệt trong bài nhưng đảo ngược mối quan hệ nhân–quả."
+      ],
+      "signals": [
+        "Kiểm tra cấu trúc ghép câu: vế đầu kết thúc bằng 'because of' thì vế sau phải là cụm danh từ; kết thúc bằng 'led researchers to' thì vế sau phải là động từ nguyên mẫu."
+      ],
+      "example": {
+        "context_label": "Đoạn đọc mẫu (tự viết)",
+        "source": "Because saltwater corroded the bronze sensors within weeks, the marine team switched to ceramic casings for the second expedition.",
+        "question": "Damage from seawater prompted the engineers to ... A. cancel the second trip  B. adopt a different protective material  C. test deeper ocean currents",
+        "answer": "B",
+        "why_vi": "'switched to ceramic casings' = 'adopt a different protective material' (B)."
+      },
+      "checklist": [
+        "Câu sau khi ghép có đúng ngữ pháp và khớp chính xác ý bài đọc không?",
+        "Đã tìm câu dẫn chứng theo đúng thứ tự trong bài chưa?"
+      ],
+      "sources": [
+        {
+          "label": "ielts.org: định dạng bài Reading Academic",
+          "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-reading"
+        },
+        {
+          "label": "IDP: các dạng câu Reading",
+          "url": "https://ielts.idp.com/prepare/article-ielts-reading-question-types"
+        }
+      ]
+    },
+    {
+      "id": "r-mcq", "noLevel": "Dạng câu này có trong mọi đề, thí sinh band nào cũng gặp. ielts.org không xếp độ khó riêng cho từng dạng.",
+      "skill": "reading",
+      "type": "mcq",
+      "title": "Reading · Multiple choice (trắc nghiệm 4 phương án A–D)",
+      "lead": "Kiểm tra khả năng đọc hiểu sâu (ý chính đoạn, suy luận có căn cứ, mục đích tác giả khi đưa một ví dụ). Các câu hỏi đi theo đúng thứ tự trong bài đọc.",
+      "steps": [
+        "Đọc thân câu hỏi trước (chưa vội đọc kỹ 4 phương án để tránh bị nhiễu); xác định đoạn chứa thông tin.",
+        "Đọc thật kỹ đoạn đó và tự trả lời câu hỏi bằng lời của mình.",
+        "Đối chiếu câu trả lời tự nghĩ với 4 phương án A, B, C, D và chủ động TÌM LỖI SAI của 3 phương án còn lại (sai chi tiết, quá cực đoan, không có trong bài, sai mục đích).",
+        "Với câu cuối cùng hay hỏi 'What is the best title / writer's overall purpose?', tổng hợp ý chung toàn bài (đọc lại mở bài + câu chốt mỗi đoạn + kết bài)."
+      ],
+      "traps": [
+        "Phương án chứa từ giống hệt bài đọc nhưng ghép sai hai vế khác nhau thành một ý sai.",
+        "Phương án đúng một nửa: nửa đầu rất sát bài đọc nhưng nửa sau thêm một chi tiết bịa hoặc ngược ý.",
+        "Bẫy 'Why does the writer mention X?': phải đọc câu TRƯỚC hoặc câu SAU ví dụ X để thấy luận điểm mà X đang minh họa."
+      ],
+      "signals": [
+        "Câu hỏi mục đích ('Why does the author refer to...?'): tìm từ nối minh họa như 'for instance', 'to illustrate', 'similarly', 'in contrast' ngay trước ví dụ đó."
+      ],
+      "example": {
+        "context_label": "Đoạn đọc mẫu (tự viết)",
+        "source": "Early mapmakers left blank regions labelled 'unknown lands' not out of modesty, but because inaccurate coastlines could cost merchant fleets entire cargoes.",
+        "question": "Why does the writer mention 'blank regions' on old maps? A. To show mapmakers were modest  B. To highlight the financial risk of guessing geography  C. To criticise merchant fleets",
+        "answer": "B",
+        "why_vi": "A bị bác bằng 'not out of modesty'; lý do thật là 'cost merchant fleets entire cargoes' = rủi ro tài chính nếu vẽ bừa → B."
+      },
+      "checklist": [
+        "Đã tự trả lời trước khi so 4 phương án chưa?",
+        "Đã kiểm đủ cả HAI nửa của phương án chọn (tránh phương án đúng nửa đầu, sai nửa sau)?",
+        "Đã chỉ ra được lý do loại 3 phương án còn lại?"
+      ],
+      "sources": [
+        {
+          "label": "ielts.org: định dạng bài Reading Academic",
+          "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-reading"
+        },
+        {
+          "label": "IDP: các dạng câu Reading",
+          "url": "https://ielts.idp.com/prepare/article-ielts-reading-question-types"
+        }
+      ]
+    },
+    {
+      "id": "r-sentence", "noLevel": "Dạng câu này có trong mọi đề, thí sinh band nào cũng gặp. ielts.org không xếp độ khó riêng cho từng dạng.",
+      "skill": "reading",
+      "type": "sentence",
+      "title": "Reading · Sentence completion",
+      "lead": "Điền trực tiếp từ lấy nguyên văn từ bài đọc vào chỗ trống của câu hỏi. Câu hỏi luôn theo đúng thứ tự xuất hiện trong bài.",
+      "steps": [
+        "Kiểm giới hạn số từ (ONE WORD ONLY / NO MORE THAN TWO WORDS) — đây là quy tắc tuyệt đối.",
+        "Phân tích chỗ trống cần từ loại gì (danh từ số ít/nhiều, động từ, tính từ) và gạch từ neo gần chỗ trống.",
+        "Scan tìm câu chứa ý tương ứng trong bài đọc (nhớ rằng các từ xung quanh chỗ trống trên đề thường là paraphrase của câu gốc).",
+        "Chép CHÍNH XÁC từ trong bài đọc (giữ nguyên chính tả và dạng từ), rồi đọc lại cả câu xem có trôi chảy ngữ pháp không."
+      ],
+      "traps": [
+        "Tự đổi dạng từ (vd bài viết 'efficient' mà tự sửa thành 'efficiency') — IELTS yêu cầu lấy nguyên từ trong bài không biến đổi.",
+        "Lấy nhầm từ gần nghĩa hoặc viết thừa mạo từ/tính từ làm vượt giới hạn từ.",
+        "Chép sai chính tả dù từ nằm ngay trước mắt."
+      ],
+      "signals": [
+        "Định vị nhanh: từ đứng ngay trước chỗ trống (giới từ, động từ, a/an) là bộ lọc ngữ pháp giúp chọn đúng 1 từ duy nhất trong câu gốc."
+      ],
+      "example": {
+        "context_label": "Đoạn đọc mẫu (tự viết)",
+        "source": "During dry spells, desert beetles collect morning moisture by tilting their textured shells towards coastal fog.",
+        "question": "Write ONE WORD ONLY: Desert beetles angle their rough ________ towards fog to gather water.",
+        "answer": "shells",
+        "why_vi": "'tilting' = 'angle', 'textured' = 'rough', 'collect moisture' = 'gather water' → từ nguyên văn còn thiếu là 'shells'."
+      },
+      "checklist": [
+        "Từ điền có lấy nguyên văn từ bài đọc (không tự biến đổi)?",
+        "Không vượt giới hạn số từ và chép đúng chính tả từng chữ cái?"
+      ],
+      "sources": [
+        {
+          "label": "ielts.org: định dạng bài Reading Academic",
+          "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-reading"
+        },
+        {
+          "label": "IDP: các dạng câu Reading",
+          "url": "https://ielts.idp.com/prepare/article-ielts-reading-question-types"
+        }
+      ]
+    },
+    {
+      "id": "r-summary", "noLevel": "Dạng câu này có trong mọi đề, thí sinh band nào cũng gặp. ielts.org không xếp độ khó riêng cho từng dạng.",
+      "skill": "reading",
+      "type": "summary",
+      "title": "Reading · Summary / Note / Table / Flow-chart completion",
+      "lead": "Có hai biến thể: (1) Điền từ nguyên văn lấy từ bài đọc (có giới hạn số từ), (2) Chọn chữ cái A–H từ khung từ gợi ý cho sẵn (thường là từ đồng nghĩa của từ trong bài).",
+      "steps": [
+        "Đọc tiêu đề đoạn tóm tắt (nếu có) và 2–3 danh từ đặc trưng ở câu đầu để định vị nhanh phần bài đọc tương ứng.",
+        "Đọc trọn câu chứa chỗ trống để đoán từ loại và ý nghĩa (tích cực hay tiêu cực, vật hay người, nguyên nhân hay kết quả).",
+        "Nếu là dạng chọn từ trong khung A–H: tìm ý gốc trong bài đọc trước, sau đó chọn từ trong khung có cùng nghĩa và ĐÚNG từ loại (nhớ ghi CHỮ CÁI A–H chứ không ghi từ!).",
+        "Đừng mặc định mọi chỗ trống theo đúng thứ tự từng câu trong bài; kiểm lại cả phần bài liên quan."
+      ],
+      "traps": [
+        "Dạng chọn khung A–H nhưng lại gõ nguyên từ tiếng Anh vào phiếu thay vì chữ cái A–H.",
+        "Bị dụ bởi một từ trong khung giống từ trong bài nhưng sai từ loại hoặc sai nghĩa ngữ cảnh.",
+        "Bỏ qua tiêu đề của bảng/sơ đồ nên mất thời gian tìm sai vùng bài đọc."
+      ],
+      "signals": [
+        "Trong Flow-chart / Table: các mốc thời gian, tên vật liệu, tên giai đoạn giúp nhảy thẳng tới đúng đoạn văn trong 5 giây."
+      ],
+      "example": {
+        "context_label": "Đoạn đọc mẫu (tự viết)",
+        "source": "After harvesting, cacao pods are split open and the wet beans are piled under banana leaves for six days so natural microbes can develop flavour.",
+        "question": "Flow-chart (ONE WORD ONLY): Beans covered with banana ________ for six days to build taste.",
+        "answer": "leaves",
+        "why_vi": "'piled under banana leaves' khớp trực tiếp với 'covered with banana ____'; 'develop flavour' = 'build taste'."
+      },
+      "checklist": [
+        "Đã kiểm rõ dạng bài yêu cầu ghi TỪ từ bài đọc hay CHỮ CÁI A–H từ khung?",
+        "Từ điền vào khớp cả nghĩa lẫn từ loại của câu tóm tắt chưa?"
+      ],
+      "sources": [
+        {
+          "label": "ielts.org: định dạng bài Reading Academic",
+          "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-reading"
+        },
+        {
+          "label": "IDP: các dạng câu Reading",
+          "url": "https://ielts.idp.com/prepare/article-ielts-reading-question-types"
+        }
+      ]
+    },
+    {
+      "id": "r-diagram", "noLevel": "Dạng câu này có trong mọi đề, thí sinh band nào cũng gặp. ielts.org không xếp độ khó riêng cho từng dạng.",
+      "skill": "reading",
+      "type": "diagram",
+      "title": "Reading · Diagram label completion (điền nhãn sơ đồ kỹ thuật)",
+      "lead": "Thường mô tả cấu tạo máy móc, công trình hoặc quá trình sinh học. Đừng sợ thuật ngữ kỹ thuật — nhãn cần điền thường nằm trong phần bài mô tả hình vẽ.",
+      "steps": [
+        "Quan sát nhanh hình vẽ và đọc hết các nhãn ĐÃ CÓ SẴN trên sơ đồ: chính các nhãn có sẵn này là từ khóa để Scan tìm đúng đoạn văn mô tả.",
+        "Chú ý mũi tên chỉ hướng chuyển động (vào/ra, lên/xuống) và vị trí tương đối (ở đỉnh, bên dưới, nối giữa A và B).",
+        "Đọc kỹ giới hạn số từ và dự đoán mỗi chỗ trống là tên bộ phận (danh từ), vật liệu (tính từ/danh từ) hay kích thước (con số).",
+        "Đọc kỹ đoạn văn tương ứng, đối chiếu từng bộ phận theo hình vẽ rồi chép nguyên văn từ trong bài."
+      ],
+      "traps": [
+        "Hoảng vì không hiểu kiến thức chuyên ngành kỹ thuật, trong khi bài đọc giải thích rõ từng bộ phận bằng ngôn ngữ trực quan.",
+        "Ghi sai số ít/số nhiều hoặc chép sót từ ghép (ví dụ 'copper coil' khi đề cho phép TWO WORDS)."
+      ],
+      "signals": [
+        "Từ mô tả cấu tạo trong bài: consists of, attached to, positioned beneath, flows through, drives, rotates, channels into."
+      ],
+      "example": {
+        "context_label": "Mô tả thiết bị mẫu (tự viết)",
+        "source": "Rainwater enters the roof gutter, passes through a fine metal mesh that traps fallen leaves, and flows down into an underground storage tank.",
+        "question": "Diagram label (NO MORE THAN TWO WORDS): Filter trapping leaves: ________",
+        "answer": "metal mesh",
+        "why_vi": "Nhãn có sẵn như 'roof gutter' và 'storage tank' dẫn ngay tới câu này; bộ phận chặn lá là 'metal mesh' (2 từ, vừa giới hạn)."
+      },
+      "checklist": [
+        "Đã dùng các nhãn có sẵn trên hình để tìm đúng đoạn mô tả?",
+        "Từ điền là nguyên văn từ bài và đúng giới hạn số từ?"
+      ],
+      "sources": [
+        {
+          "label": "ielts.org: định dạng bài Reading Academic",
+          "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-reading"
+        },
+        {
+          "label": "IDP: các dạng câu Reading",
+          "url": "https://ielts.idp.com/prepare/article-ielts-reading-question-types"
+        }
+      ]
+    },
+    {
+      "id": "r-short", "noLevel": "Dạng câu này có trong mọi đề, thí sinh band nào cũng gặp. ielts.org không xếp độ khó riêng cho từng dạng.",
+      "skill": "reading",
+      "type": "short",
+      "title": "Reading · Short-answer questions",
+      "lead": "Trả lời ngắn bằng chính từ trong bài đọc (theo giới hạn số từ). Các câu hỏi đi theo đúng thứ tự trong bài và thường tập trung vào dữ kiện rõ ràng.",
+      "steps": [
+        "Đọc kỹ giới hạn từ (ví dụ NO MORE THAN THREE WORDS AND/OR A NUMBER).",
+        "Khoanh từ để hỏi (What, Who, When, Where, Which, How many) và từ neo để xác định chính xác dạng đáp án cần tìm.",
+        "Scan theo thứ tự bài đọc để định vị câu chứa thông tin, chú ý paraphrase ở động từ/tính từ.",
+        "Trích đúng cụm từ ngắn gọn nhất trả lời trực tiếp câu hỏi (không viết cả câu dài)."
+      ],
+      "traps": [
+        "Đưa thêm từ không cần thiết làm vượt quá giới hạn số từ quy định.",
+        "Nhầm đối tượng khi câu gốc nhắc 2 mốc thời gian hoặc 2 vật liệu khác nhau."
+      ],
+      "signals": [
+        "Kiểm tra từ ghép có dấu gạch nối: trong quy tắc chấm IELTS, từ có gạch nối (như 'low-cost', 'twenty-five') được tính là 1 từ; con số như '1995' hay '40%' tính là 1 số."
+      ],
+      "example": {
+        "context_label": "Đoạn đọc mẫu (tự viết)",
+        "source": "Originally woven from hemp fibres in northern villages, the traditional rain capes were later made using dried palm leaves because they shed heavy monsoon rain faster.",
+        "question": "Write NO MORE THAN TWO WORDS: What material was used to make the later version of the capes?",
+        "answer": "palm leaves",
+        "why_vi": "'hemp fibres' là vật liệu ban đầu (bẫy); phiên bản sau dùng 'dried palm leaves', rút gọn còn 'palm leaves' đúng giới hạn tối đa 2 từ."
+      },
+      "checklist": [
+        "Đáp án có trả lời đúng trọng tâm từ để hỏi không?",
+        "Chép đúng chính tả nguyên văn từ bài và không quá giới hạn từ?"
+      ],
+      "sources": [
+        {
+          "label": "ielts.org: định dạng bài Reading Academic",
+          "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-reading"
+        },
+        {
+          "label": "IDP: các dạng câu Reading",
+          "url": "https://ielts.idp.com/prepare/article-ielts-reading-question-types"
+        }
+      ]
+    }
+  ]
+}

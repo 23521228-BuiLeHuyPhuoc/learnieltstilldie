@@ -1,0 +1,413 @@
+{
+ "id": "cv-express",
+ "part": "cv-be",
+ "title": "Express.js & Bảo vệ API: Middleware, Router, Error Handler, Helmet, CORS, Rate-limit",
+ "minutes": 30,
+ "hook": "Hiểu Node.js rồi, giờ tới Express — bộ khung nhận request và trả phản hồi của cả 2 dự án. Nắm chắc bài này (nhất là Middleware, CORS và Cookie) rồi qua bài JWT/SameSite phía sau sẽ thông suốt cực nhanh!",
+ "goals": [
+  "Hiểu trước hết các thuật ngữ: Middleware, Router, params/query/body, asyncHandler, Helmet, CORS, credentials, Rate-limit, Session/Flash",
+  "Hình dung đường đi của 1 request qua các trạm soát vé (Middleware) theo đúng thứ tự",
+  "Nắm cách gom lỗi tập trung 4 tham số, bảo vệ API bằng Helmet/CORS/Rate-limit và mã HTTP REST",
+  "Phân biệt MVC (Travel Booking) với MVC + Service Layer (CopyPro)"
+ ],
+ "sections": [
+  {
+   "type": "table",
+   "title": "Từ điển đầu bài: các chữ tiếng Anh sẽ gặp",
+   "head": [
+    "Thuật ngữ",
+    "Nói tiếng Việt siêu dễ hiểu",
+    "Gặp ở đâu trong dự án?"
+   ],
+   "rows": [
+    [
+     "**Middleware**",
+     "Một trạm kiểm tra đứng dọc đường đi của request, kiểm xong thì bấm `next()` cho đi tiếp",
+     "Mọi route trong Express"
+    ],
+    [
+     "**Router**",
+     "Bảng chia làn đường gom các URL chung chủ đề (vd toàn bộ đường dẫn `/api/auth/*`)",
+     "Tách thư mục `routes/`"
+    ],
+    [
+     "**CORS**",
+     "Luật trình duyệt hỏi server: *\"Trang web ở địa chỉ A có được gọi API của server B không?\"*",
+     "Next.js (3000) gọi Express (4000)"
+    ],
+    [
+     "**credentials: true**",
+     "Bật cho phép gửi kèm **cookie đăng nhập** qua CORS (cấm đi chung với `origin: \"*\"`)",
+     "`cors()` của CopyPro"
+    ],
+    [
+     "**Helmet**",
+     "Thư viện tự gắn sẵn mũ bảo hiểm (các HTTP header bảo mật chống tấn công web cơ bản)",
+     "Đầu `app.js` của CopyPro"
+    ],
+    [
+     "**Rate-limit**",
+     "Chặn 1 người/IP bấm quá nhiều lần trong ít phút (vd thử mật khẩu 20 lần/15 phút)",
+     "`loginLimiter`, `otpLimiter`"
+    ],
+    [
+     "**asyncHandler**",
+     "Vỏ bọc bắt lỗi trong hàm `async` của Express 4 để request không bị treo im lìm",
+     "Mọi controller CopyPro"
+    ],
+    [
+     "**Session & Flash**",
+     "Nhớ tạm 1 câu thông báo trên server để hiện đúng 1 lần sau khi chuyển trang rồi xóa",
+     "Travel Booking (báo đặt tour xong)"
+    ]
+   ]
+  },
+  {
+   "type": "text",
+   "title": "Hình dung đời thường: Đi qua 5 cổng an ninh sân bay",
+   "md": "Một request gửi lên server Express giống **hành khách đi qua các cổng ở sân bay** từ trên xuống dưới:\n\n1. **Cổng bảo vệ ngoài cùng (`helmet`, `cors`, `morgan`):** Đeo mũ bảo hiểm, kiểm tra xem bạn có đi từ đúng cửa frontend cho phép không, ghi sổ nhật ký.\n2. **Cổng mở hành lý (`express.json`, `cookie-parser`):** Mở vali JSON (tối đa 1 MB) và đọc mẩu giấy cookie mang theo.\n3. **Cổng soát vé & kiểm đồ (`rate-limit`, `protect`, `Joi`):** Chặn người spam quá nhanh, kiểm vé đăng nhập, kiểm dữ liệu gửi lên có hợp lệ không.\n4. **Quầy phục vụ chính (`Controller → Service`):** Xử lý nghiệp vụ (tạo bài AI, đặt tour…) rồi trả kết quả.\n5. **Phòng giải quyết sự cố ở cuối hành lang (`notFound 404` & `errorHandler`):** Bất kỳ cổng nào phía trên báo lỗi `next(err)` đều dồn hết về phòng này để trả JSON lỗi gọn gàng!\n\n→ **Vì sao thứ tự cực kỳ quan trọng?** Nếu bạn đặt cổng mở hành lý (`express.json()`) **sau** quầy phục vụ thì vào Controller `req.body` sẽ bị `undefined`! Còn đặt phòng sự cố (`errorHandler`) lên đầu thì không bắt được lỗi phía sau."
+  },
+  {
+   "type": "sodo",
+   "title": "Sơ đồ đường đi của Request qua chuỗi Middleware",
+   "w": 680,
+   "h": 250,
+   "groups": [
+    {
+     "x": 14,
+     "y": 24,
+     "w": 652,
+     "h": 206,
+     "tone": "be"
+    }
+   ],
+   "nodes": [
+    {
+     "x": 28,
+     "y": 66,
+     "w": 114,
+     "h": 66,
+     "title": "1. Bảo vệ đầu",
+     "lines": [
+      "helmet, cors",
+      "morgan"
+     ]
+    },
+    {
+     "x": 164,
+     "y": 66,
+     "w": 114,
+     "h": 66,
+     "title": "2. Mở hành lý",
+     "lines": [
+      "json (1MB)",
+      "cookie-parser"
+     ]
+    },
+    {
+     "x": 300,
+     "y": 66,
+     "w": 114,
+     "h": 66,
+     "title": "3. Soát vé",
+     "lines": [
+      "rate-limit,",
+      "protect, Joi"
+     ]
+    },
+    {
+     "x": 436,
+     "y": 66,
+     "w": 104,
+     "h": 66,
+     "title": "4. Xử lý",
+     "lines": [
+      "Controller",
+      "→ Service"
+     ]
+    },
+    {
+     "x": 560,
+     "y": 66,
+     "w": 94,
+     "h": 66,
+     "title": "5. Trả về",
+     "lines": [
+      "200 / 201"
+     ]
+    },
+    {
+     "x": 300,
+     "y": 158,
+     "w": 354,
+     "h": 54,
+     "title": "6. Phòng sự cố cuối: notFound (404) → errorHandler(err, req, res, next)",
+     "lines": [
+      "Mọi lỗi ném bằng next(err) dồn về đây trả JSON thống nhất"
+     ]
+    }
+   ],
+   "edges": [
+    {
+     "pts": [
+      [
+       142,
+       99
+      ],
+      [
+       162,
+       99
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       278,
+       99
+      ],
+      [
+       298,
+       99
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       414,
+       99
+      ],
+      [
+       434,
+       99
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       540,
+       99
+      ],
+      [
+       558,
+       99
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       357,
+       132
+      ],
+      [
+       357,
+       156
+      ]
+     ],
+     "dashed": true
+    },
+    {
+     "pts": [
+      [
+       488,
+       132
+      ],
+      [
+       488,
+       156
+      ]
+     ],
+     "dashed": true
+    }
+   ],
+   "texts": [
+    {
+     "x": 28,
+     "y": 44,
+     "t": "Thứ tự đăng ký trong app.js (từ trái sang phải)",
+     "bold": true
+    },
+    {
+     "x": 422,
+     "y": 146,
+     "t": "có lỗi → next(err)",
+     "anchor": "middle"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "title": "1. Router và 3 chỗ lấy dữ liệu: params, query, body",
+   "md": "- **`express.Router()`:** gom route theo từng mảng cho dễ bảo trì (CopyPro: `/api/auth/admin`, `/api/admin/users`; Travel Booking: nhánh khách `/` và nhánh admin theo `pathAdmin`).\n- **`req.params`:** phần động nằm ngay trong đường dẫn — vd `/tour/detail/:slug` → `req.params.slug`.\n- **`req.query`:** phần sau dấu `?` dùng để lọc/phân trang — vd `?page=2&sort=price`.\n- **`req.body`:** dữ liệu gửi lên trong thân POST/PATCH. Cần `express.json({ limit: \"1mb\" })` (CopyPro chặn payload > 1MB chống tràn RAM) hoặc `express.urlencoded()` đứng trước. `morgan(\"dev\")` in log mỗi request (method, URL, status, thời gian)."
+  },
+  {
+   "type": "example",
+   "title": "2. asyncHandler (Express 4) & Error Handler 4 tham số (CopyPro)",
+   "lang": "js",
+   "run": false,
+   "code": "// Express 4 KHÔNG tự bắt lỗi Promise trong hàm async → phải bọc asyncHandler\n// (Lưu ý: Travel Booking dùng Express 5 đã tự động đẩy lỗi async sang next)\nconst asyncHandler = (fn) => (req, res, next) =>\n  Promise.resolve(fn(req, res, next)).catch(next);\n\n// Đặt CUỐI CÙNG trong app.js — BẮT BUỘC đủ 4 tham số (err, req, res, next)\nfunction errorHandler(err, req, res, next) {\n  if (err.type === 'entity.parse.failed') {\n    return res.status(400).json({ success: false, message: 'Invalid JSON payload' });\n  }\n  res.status(err.statusCode || 500).json({\n    success: false,\n    message: err.message || 'Internal Server Error',\n    ...(err.errors ? { errors: err.errors } : {}),\n  });\n}"
+  },
+  {
+   "type": "table",
+   "title": "3. Bộ 3 bảo vệ API: Helmet, CORS & Express-rate-limit",
+   "head": [
+    "Thư viện",
+    "Chặn mối nguy nào?",
+    "Cấu hình thật trong CopyPro"
+   ],
+   "rows": [
+    [
+     "**helmet**",
+     "Gắn loạt header bảo mật (CSP, `X-Content-Type-Options`, chống nhúng iframe clickjacking)",
+     "Gọi `app.use(helmet())` ngay đầu `app.js`"
+    ],
+    [
+     "**cors**",
+     "Chỉ cho đúng domain frontend được trình duyệt cho phép gọi API",
+     "`origin: FRONTEND_URL` kèm `credentials: true`. **Nhớ:** đã bật `credentials: true` thì **cấm dùng `origin: \"*\"`**!"
+    ],
+    [
+     "**express-rate-limit**",
+     "Chống dò mật khẩu brute-force & spam gửi mã OTP",
+     "`loginLimiter`: 20 req/15 phút · `otpLimiter`: 10 req/10 phút → vượt trả **429**. Sau proxy nhớ bật `trust proxy`; nhiều server thì dùng store Redis."
+    ]
+   ]
+  },
+  {
+   "type": "table",
+   "title": "4. Mã HTTP REST hay dùng & Session/Flash (Travel Booking)",
+   "head": [
+    "Mã HTTP",
+    "Nghĩa dễ nhớ",
+    "Ví dụ thật trong 2 dự án"
+   ],
+   "rows": [
+    [
+     "**200 / 201**",
+     "Thành công / Tạo mới xong",
+     "Xem danh sách (200), đăng ký hoặc tạo bài (201)"
+    ],
+    [
+     "**400**",
+     "Dữ liệu gửi lên bị sai",
+     "Sai email ở Joi, gửi JSON bị lỗi cú pháp"
+    ],
+    [
+     "**401 / 403**",
+     "Chưa đăng nhập / Không đủ quyền",
+     "Thiếu JWT (401), gói Free gọi model Pro hoặc sai vai trò (403)"
+    ],
+    [
+     "**404 / 409**",
+     "Không tìm thấy / Xung đột dữ liệu",
+     "Sai slug tour (404), trùng email hoặc mua lại đúng gói đang dùng (409)"
+    ],
+    [
+     "**429 / 502**",
+     "Gọi quá giới hạn / Dịch vụ ngoài chết",
+     "Hết quota token hoặc spam OTP (429), AI provider lỗi (502)"
+    ]
+   ],
+   "note": "**express-session + express-flash** trong Travel Booking: cookie đã ký (`resave: false, saveUninitialized: false`, sống 1 giờ) **chỉ dùng để hiện thông báo 1 lần sau khi redirect** (vd *\"Đặt tour thành công\"*), không dùng để đăng nhập."
+  },
+  {
+   "type": "compare",
+   "title": "5. Kiến trúc thư mục: MVC (Travel Booking) vs MVC + Service Layer (CopyPro)",
+   "leftLabel": "Travel Booking (MVC + SSR)",
+   "rightLabel": "CopyPro (REST + Service Layer)",
+   "left": "Route (/tour/detail/:slug)\n  → Middleware (Joi, auth)\n  → Controller (xử lý + gọi Model)\n  → Model (Mongoose)\n  → View (res.render file .pug → HTML)",
+   "right": "Route (/api/contents/generate)\n  → Middleware (protect, Joi, rate-limit)\n  → Controller (mỏng: lấy req, trả JSON)\n  → Service (nghiệp vụ: quota, AI, đạo văn)\n  → Model (Mongoose) → trả JSON cho Next.js",
+   "note": "Tách thêm lớp **Service** giúp Controller gọn, nghiệp vụ phức tạp dễ tái dùng và viết test riêng mà không cần giả lập `req/res`."
+  },
+  {
+   "type": "say",
+   "title": "Đi phỏng vấn: CORS với cookie hoạt động sao? Sao không để origin \"*\"?",
+   "en": "When the browser sends cookies across origins using withCredentials: true, the CORS specification forbids a wildcard origin \"*\". So in CopyPro I allow only FRONTEND_URL with credentials: true. I also place helmet, a 1MB JSON limit, cookie-parser, and rate limiting before my routes, and put a four-parameter error handler at the very end.",
+   "vi": "Khi trình duyệt gửi cookie giữa hai địa chỉ khác nhau bằng withCredentials: true, chuẩn CORS cấm dùng origin \"*\". Nên ở CopyPro em chỉ cho đúng FRONTEND_URL kèm credentials: true. Em cũng đặt helmet, giới hạn JSON 1MB, cookie-parser và rate-limit trước các route, còn cuối cùng là bộ bắt lỗi 4 tham số tập trung."
+  },
+  {
+   "type": "warn",
+   "title": "Bẫy hay bị hỏi vặn",
+   "md": "- **Viết `errorHandler(err, req, res)` thiếu tham số `next`:** Express chỉ nhận diện bộ bắt lỗi khi hàm khai báo **đủ 4 tham số** `(err, req, res, next)`!\n- **Middleware quên gọi `next()` mà cũng không trả `res.json()`:** Request sẽ bị treo đứng im cho tới khi timeout."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Vì sao Express biết một hàm middleware là bộ xử lý lỗi tập trung (error-handling middleware)?",
+   "options": [
+    "Vì tên hàm bắt buộc là errorHandler",
+    "Vì nó khai báo đúng 4 tham số (err, req, res, next) và đặt sau các route",
+    "Vì nó dùng từ khóa try/catch bên trong",
+    "Vì nó đặt ở dòng đầu tiên của app.js"
+   ],
+   "answer": 1,
+   "explain": "Express kiểm tra số lượng tham số (function.length === 4) để phân biệt middleware lỗi với middleware thường."
+  },
+  {
+   "q": "CopyPro bật `credentials: true` trong CORS để frontend gửi được cookie JWT. Nếu đặt `origin: \"*\"` thì điều gì xảy ra?",
+   "options": [
+    "Chạy bình thường cho mọi trang web",
+    "Trình duyệt chặn request vì chuẩn CORS cấm dùng wildcard \"*\" khi bật credentials",
+    "Server Express không khởi động được",
+    "Cookie tự chuyển sang localStorage"
+   ],
+   "answer": 1,
+   "explain": "Vì lý do bảo mật, trình duyệt bắt buộc server phải ghi rõ origin cụ thể (vd FRONTEND_URL) khi Access-Control-Allow-Credentials là true."
+  },
+  {
+   "q": "Vì sao CopyPro (Express 4) phải bọc mọi controller `async` trong hàm `asyncHandler`?",
+   "options": [
+    "Để controller chạy nhanh gấp đôi",
+    "Vì Express 4 không tự bắt Promise bị reject trong hàm async nên request sẽ treo nếu không gọi next(err)",
+    "Vì JavaScript không hỗ trợ async trong Express",
+    "Để tự động ghi log vào MongoDB"
+   ],
+   "answer": 1,
+   "explain": "Trong Express 4, lỗi ném trong hàm async không tự chuyển tới errorHandler; asyncHandler bắt .catch(next) để đẩy lỗi xuống. Express 5 đã tự xử lý việc này."
+  },
+  {
+   "q": "Trong CopyPro, nếu người dùng mua lại đúng gói dịch vụ mình đang sử dụng, API trả mã HTTP nào?",
+   "options": [
+    "200 OK",
+    "401 Unauthorized",
+    "409 Conflict",
+    "502 Bad Gateway"
+   ],
+   "answer": 2,
+   "explain": "409 Conflict dùng cho tình huống xung đột trạng thái tài nguyên hiện tại (vd trùng email khi đăng ký, mua lại gói đang kích hoạt)."
+  },
+  {
+   "q": "Trong Travel Booking, `express-session` và `express-flash` được dùng để làm gì?",
+   "options": [
+    "Thay thế JWT để xác thực đăng nhập",
+    "Lưu thông báo tạm hiện một lần sau khi chuyển trang (redirect)",
+    "Lưu danh sách tour gợi ý",
+    "Giới hạn số request đăng nhập"
+   ],
+   "answer": 1,
+   "explain": "Travel Booking đăng nhập bằng JWT cookie HttpOnly; express-session + flash chỉ dùng để hiện thông báo 1 lần sau redirect."
+  }
+ ],
+ "cards": [
+  "cvt-express-middleware",
+  "cvt-express-routing",
+  "cvt-express-error-handling",
+  "cvt-express-async-handler",
+  "cvt-express-helmet-cors",
+  "cvt-express-rate-limit",
+  "cvt-express-rest-status",
+  "cvt-express-body-parsing",
+  "cvt-express-session-flash",
+  "cvt-express-mvc"
+ ],
+ "sources": [
+  "https://expressjs.com/en/guide/using-middleware.html",
+  "https://expressjs.com/en/guide/error-handling.html",
+  "https://helmetjs.github.io/",
+  "https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS",
+  "https://developer.mozilla.org/en-US/docs/Web/HTTP/Status"
+ ]
+}

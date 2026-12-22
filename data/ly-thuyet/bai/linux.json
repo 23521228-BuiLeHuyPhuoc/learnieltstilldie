@@ -1,0 +1,156 @@
+{
+ "id": "linux",
+ "part": "sys",
+ "title": "Lệnh Linux hằng ngày, xử lý log, Bash, SSH & Docker cơ bản",
+ "minutes": 30,
+ "hook": "Ứng dụng viễn thông C++ gần như luôn chạy trên server Linux. Phỏng vấn không bắt thuộc từ điển manpage — họ hỏi đúng câu: \"Giờ tìm Call-ID trong đống log, xem port 5060 ai giữ, sửa quyền chạy script thì gõ lệnh gì?\"",
+ "goals": [
+  "Đọc và lọc file log nhanh bằng `tail -f`, `less`, `grep`, `awk`, `sed` và ghép lệnh bằng `|` / `>`",
+  "Tìm file, kiểm tra CPU/RAM/đĩa/tiến trình/port mạng (`find`, `ps`, `pgrep`, `kill`, `ss`, `df`, `du`, `free`)",
+  "Sửa quyền và chủ sở hữu (`chmod`, `chown`), viết Bash script cơ bản (`$1`, `$?`, `&&`, `set -e`), `ssh`/`scp`",
+  "Phân biệt Docker `image` với `container` và các lệnh dựng/chạy/xem log cơ bản"
+ ],
+ "sections": [
+  {
+   "type": "table",
+   "title": "Sổ tay lệnh Linux tra nhanh theo việc",
+   "head": [
+    "Việc cần làm",
+    "Lệnh chuẩn",
+    "Ý nghĩa cờ hay dùng"
+   ],
+   "rows": [
+    [
+     "Xem cuối log & theo dõi trực tiếp",
+     "`tail -n 100 app.log` · `tail -f app.log`",
+     "`-n` số dòng cuối; `-f` theo dõi dòng mới ghi; `less` cuộn tới lui + `/tu_khoa`"
+    ],
+    [
+     "Tìm chuỗi trong log",
+     "`grep -rn \"Call-ID\" /var/log/ims`",
+     "`-r` đệ quy thư mục; `-n` hiện số dòng; `-i` không phân biệt hoa thường"
+    ],
+    [
+     "Tìm file theo tên/ngày/cỡ",
+     "`find /var/log -name \"*.log\" -mtime -1 -size +10M`",
+     "`-name` mẫu tên; `-mtime -1` sửa trong 1 ngày qua; `-size +10M` lớn hơn 10 MB"
+    ],
+    [
+     "Xem tiến trình & dừng",
+     "`ps aux | grep myapp` · `pgrep -a myapp` · `kill -15 PID`",
+     "`-15` (SIGTERM) xin tắt tử tế; chỉ dùng `kill -9` (SIGKILL) khi bị treo cứng"
+    ],
+    [
+     "Kiểm port đang mở",
+     "`ss -tulnp`",
+     "`-t` TCP, `-u` UDP, `-l` listening, `-n` hiện số port, `-p` hiện tên tiến trình"
+    ],
+    [
+     "Kiểm đĩa & RAM",
+     "`df -h` · `du -sh /var/log/*` · `free -h`",
+     "`df` dung lượng ổ đĩa; `du -sh` cỡ thư mục; `free -h` RAM + swap dạng MB/GB"
+    ],
+    [
+     "Tách cột & thay chữ",
+     "`awk -F, '{print $1, $3}'` · `sed -i.bak 's/5060/5070/g' sip.conf`",
+     "Nháy đơn `'...'` tránh shell tự thay `$1`; chạy `sed` không `-i` để xem thử trước!"
+    ]
+   ]
+  },
+  {
+   "type": "cmd",
+   "title": "Quyền file (chmod, chown), chuyển hướng & đường ống (|, >)",
+   "code": "# Chmod: r=4, w=2, x=1 (User / Group / Others)\nchmod +x run.sh              # cấp quyền chạy\nchmod 755 app                # rwxr-xr-x: chủ sửa+chạy, người khác đọc+chạy\nsudo chown -R app:app /var/log/myapp   # đổi chủ sở hữu & nhóm đệ quy\n\n# Redirection & Pipe\n./app > out.log 2>&1         # gộp cả stdout (1) và stderr (2) vào file out.log\ngrep \"ERROR\" app.log | wc -l # nối stdout lệnh trước làm stdin lệnh sau -> đếm số dòng lỗi"
+  },
+  {
+   "type": "cmd",
+   "title": "Bash script, làm việc từ xa (ssh/scp) & Docker cơ bản",
+   "code": "#!/usr/bin/env bash\nset -e                       # dừng ngay nếu có lệnh nào trả exit code != 0\necho \"Tham so 1 = $1, exit code lenh truoc = $?\"\ng++ -std=c++17 main.cpp -o app && ./app   # chỉ chạy ./app nếu biên dịch thành công (exit 0)\n\n# Từ xa & Docker (Image = khuôn chỉ đọc từ Dockerfile; Container = bản đang chạy)\nssh user@10.0.0.5\nscp -r user@10.0.0.5:/var/log/call.pcap ./\ndocker build -t myapp .\ndocker run -d -p 8080:8080 --name c1 myapp\ndocker ps && docker logs c1 && docker exec -it c1 sh",
+   "note": "Container dùng chung nhân (kernel) hệ điều hành máy chủ nên nhẹ và khởi động nhanh trong tích tắc, khác hẳn máy ảo VM phải chạy cả một OS riêng."
+  },
+  {
+   "type": "say",
+   "title": "Nói khi phỏng vấn",
+   "en": "To check logs on Linux, I use tail -f to watch live output, grep -rn to find an ID in many folders, and awk or sed to pick out fields. I check processes with ps or pgrep, open ports with ss -tulnp, and disk and memory with df -h, du -sh and free -h. A Docker image is a read-only template built from a Dockerfile; a container is a running copy that shares the host kernel.",
+   "vi": "Để xem log trên Linux, tôi dùng tail -f để theo dõi trực tiếp, grep -rn để tìm ID trong nhiều thư mục, và awk hoặc sed để lấy trường. Tôi kiểm tiến trình bằng ps hoặc pgrep, cổng đang mở bằng ss -tulnp, và ổ đĩa, RAM bằng df -h, du -sh, free -h. Docker image là khuôn chỉ đọc build từ Dockerfile; container là một bản đang chạy dùng chung kernel máy chủ."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Để xem cổng TCP/UDP nào đang lắng nghe cùng tên tiến trình đang giữ cổng đó, nên chạy lệnh nào?",
+   "options": [
+    "`df -h`",
+    "`ss -tulnp`",
+    "`du -sh`",
+    "`chmod +x`"
+   ],
+   "answer": 1,
+   "explain": "`ss -tulnp` liệt kê các socket listening (`-l`) TCP/UDP (`-t -u`), số port (`-n`) và tiến trình (`-p`)."
+  },
+  {
+   "q": "Khi chạy `awk '{print $3}' app.log`, vì sao phải bọc lệnh `awk` trong dấu nháy đơn `'...'` thay vì nháy kép?",
+   "options": [
+    "Vì nháy kép bị lỗi font",
+    "Để shell Bash không diễn giải nhầm `$3` thành tham số thứ 3 của script hiện tại",
+    "Để chạy nhanh hơn",
+    "`awk` không nhận dấu nháy kép"
+   ],
+   "answer": 1,
+   "explain": "Trong dấu nháy đơn mọi ký tự kể cả `$` được giữ nguyên giao cho `awk`."
+  },
+  {
+   "q": "Khác nhau giữa `kill PID` (SIGTERM 15) và `kill -9 PID` (SIGKILL 9) là?",
+   "options": [
+    "Giống nhau",
+    "`kill PID` gửi tín hiệu yêu cầu dừng để app kịp dọn dẹp/lưu log; `kill -9` ép nhân OS chấm dứt ngay lập tức không dọn gì",
+    "`kill -9` chỉ tạm dừng tiến trình",
+    "`kill PID` xóa file thực thi"
+   ],
+   "answer": 1,
+   "explain": "Luôn thử `SIGTERM` trước; `SIGKILL` dễ để lại file tạm hoặc hỏng trạng thái chưa flush."
+  },
+  {
+   "q": "`chmod` và `chown` khác nhau thế nào?",
+   "options": [
+    "`chmod` đổi quyền (r/w/x), `chown` đổi người/nhóm sở hữu file",
+    "Ngược lại",
+    "Cả hai đều chỉ đổi quyền đọc",
+    "Chỉ dùng cho thư mục"
+   ],
+   "answer": 0,
+   "explain": "Nhớ nhanh: `mod` = mode (quyền hạn), `own` = owner (chủ sở hữu)."
+  },
+  {
+   "q": "Sự khác biệt cốt lõi giữa Docker image và Docker container là?",
+   "options": [
+    "Image là khuôn chỉ đọc (template), container là một phiên bản đang chạy (instance) tạo từ image đó",
+    "Image chỉ chạy trên Linux, container chỉ trên Windows",
+    "Mỗi image chỉ tạo tối đa 1 container",
+    "Container chứa cả kernel riêng như máy ảo"
+   ],
+   "answer": 0,
+   "explain": "Từ một image có thể chạy đồng thời nhiều container cô lập dùng chung kernel của host."
+  }
+ ],
+ "cards": [
+  "jd-linux-tail-log",
+  "jd-linux-grep-logs",
+  "jd-linux-find-files",
+  "jd-linux-process",
+  "jd-linux-ports",
+  "jd-linux-disk-mem",
+  "jd-linux-permissions",
+  "jd-linux-chown",
+  "jd-linux-pipes",
+  "jd-linux-script",
+  "jd-linux-ssh-scp",
+  "jd-linux-awk-sed",
+  "jd-linux-docker"
+ ],
+ "sources": [
+  "https://man7.org/linux/man-pages/man1/grep.1.html",
+  "https://man7.org/linux/man-pages/man8/ss.8.html",
+  "https://www.gnu.org/software/gawk/manual/gawk.html",
+  "https://docs.docker.com/get-started/docker-overview/"
+ ]
+}

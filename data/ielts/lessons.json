@@ -1,0 +1,468 @@
+{
+  "note": "Bài học phương pháp IELTS do Trạm học soạn (16/12/2026). Câu ví dụ tự viết, không chép sách. Tiêu chí chấm tóm tắt theo band descriptors công khai trên ielts.org. Đợt 6.0 (18/12/2026): đối chiếu với trang định dạng bài thi và band descriptors công khai của ielts.org (Writing bản 05/2023), sửa câu sai, bỏ câu không kiểm được, mỗi bài có danh sách nguồn.",
+  "lessons": [
+    {
+      "id": "w1-tong-quan", "level": {"cefr":"C1","band":[7,7],"why":"Tiêu chí TA band 7: có overview rõ ràng"}, "sources": [{ "label": "ielts.org: định dạng bài Writing Academic", "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-writing" }, { "label": "ielts.org: Writing band descriptors (bản 05/2023)", "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf" }, { "label": "British Council: viết overview Task 1", "url": "https://takeielts.britishcouncil.org/sites/default/files/academic_writing_task_1_writing_the_overview.pdf" }, { "label": "IDP: overview trong Task 1 Academic", "url": "https://ielts.idp.com/pakistan/prepare/article-overview-task-1-ielts-academic-writing" }],
+      "skill": "writing", "task": 1, "type": "",
+      "title": "Task 1: bố cục 4 đoạn và cách viết overview",
+      "lead": "Task 1 chấm 4 tiêu chí như Task 2, nhưng tiêu chí đầu là Task Achievement: có overview rõ ràng, chọn đúng đặc điểm chính và so sánh. Không nêu ý kiến riêng, không giải thích nguyên nhân. Viết tối thiểu 150 chữ trong khoảng 20 phút.",
+      "sections": [
+        {
+          "h": "Bố cục 4 đoạn",
+          "items": [
+            "Mở bài (1 câu): paraphrase đề. Đổi cấu trúc và từ, giữ đủ: biểu đồ gì, đo cái gì, ở đâu, thời gian nào.",
+            "Overview (1–2 câu): xu hướng lớn nhất và điểm nổi bật nhất (cao nhất, thấp nhất, thay đổi mạnh nhất). Không đưa số liệu chi tiết. Theo band descriptors, band 6 cần ít nhất một overview phù hợp, band 7 cần overview rõ ràng.",
+            "Thân bài 1 và 2: chia số liệu thành 2 nhóm hợp lý (theo xu hướng tăng/giảm, theo nhóm đối tượng, theo giai đoạn). Mỗi ý có số liệu dẫn chứng và so sánh.",
+            "Task 1 không cần kết bài (IDP). Nên đặt overview ngay sau mở bài để không bị thiếu khi hết giờ."
+          ],
+          "examples": [
+            "Đề: The graph below shows the number of visitors to three museums in London between 2010 and 2020.",
+            "Mở bài: The line graph compares how many people visited three London museums over a ten-year period starting in 2010.",
+            "Overview: Overall, visitor numbers rose at the Science Museum and the British Museum, while the Natural History Museum saw a decline. The British Museum remained the most popular attraction throughout the period."
+          ]
+        },
+        {
+          "h": "Cách chọn số liệu",
+          "items": [
+            "Mỗi đoạn thân bài 3–4 câu, mỗi câu có ít nhất một so sánh (higher than, twice as many as, the same as).",
+            "Lấy điểm đầu, điểm cuối, đỉnh, đáy, điểm giao nhau. Không liệt kê hết từng con số.",
+            "Ghi đúng đơn vị (%, million, tonnes) và đúng năm. Sai số liệu làm mất điểm Task Achievement."
+          ]
+        }
+      ],
+      "phrases": [
+        { "group": "Paraphrase từ trong đề", "list": ["shows → illustrates / compares / gives information about", "the number of → how many", "the percentage of → the proportion of", "between 2010 and 2020 → over a ten-year period starting in 2010"] },
+        { "group": "Mở overview", "list": ["Overall, ...", "In general, ...", "It is clear that ...", "The most striking feature is that ..."] },
+        { "group": "So sánh", "list": ["considerably higher than", "slightly lower than", "twice as many as", "the highest/lowest figure", "by contrast", "whereas", "compared with"] },
+        { "group": "Số xấp xỉ", "list": ["just over 20%", "almost a third", "roughly half", "nearly 5 million", "approximately"] }
+      ],
+      "mistakes": [
+        "Chép nguyên câu đề làm mở bài: phần chép từ đề bị loại khi chấm, và dựa nhiều vào chữ của đề làm thấp điểm Lexical Resource (band descriptors).",
+        "Không có overview hoặc overview chứa số liệu chi tiết.",
+        "Giải thích nguyên nhân (\"because people became richer\") hoặc nêu ý kiến riêng.",
+        "Liệt kê số liệu từng năm mà không so sánh."
+      ],
+      "checklist": [
+        "Mở bài đã paraphrase, không chép đề?",
+        "Có overview 1–2 câu, không có số?",
+        "Mỗi thân bài có số liệu và so sánh?",
+        "Đơn vị, năm, tên đối tượng đúng với biểu đồ?",
+        "Đủ 150 chữ?"
+      ]
+    },
+    {
+      "id": "w1-line", "level": {"cefr":"B2","band":[6,6.5],"why":"Tiêu chí TA band 6: đủ đặc điểm chính và có số liệu phù hợp"}, "sources": [{ "label": "ielts.org: định dạng bài Writing Academic", "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-writing" }, { "label": "ielts.org: Writing band descriptors (bản 05/2023)", "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf" }, { "label": "British Council: viết overview Task 1", "url": "https://takeielts.britishcouncil.org/sites/default/files/academic_writing_task_1_writing_the_overview.pdf" }],
+      "skill": "writing", "task": 1, "type": "line",
+      "title": "Task 1: Line graph (biểu đồ đường)",
+      "lead": "Line graph cho thấy thay đổi theo thời gian. Trọng tâm là xu hướng: tăng, giảm, dao động, ổn định, điểm đỉnh và điểm giao nhau.",
+      "sections": [
+        {
+          "h": "Cách chia thân bài",
+          "items": [
+            "Cách 1: nhóm các đường cùng xu hướng (các đường tăng một đoạn, các đường giảm một đoạn).",
+            "Cách 2: chia theo giai đoạn (trước và sau một mốc năm có thay đổi lớn).",
+            "Thì: quá khứ đơn cho năm đã qua; dự báo dùng is expected to / is predicted to / will."
+          ],
+          "examples": [
+            "Car ownership rose steadily from 30% in 2000 to a peak of 55% in 2015, before levelling off.",
+            "There was a sharp fall in the number of cinema visits, which dropped to just 12 million in 2010.",
+            "The two lines crossed in 2012, when both countries recorded around 40,000 tourists."
+          ]
+        }
+      ],
+      "phrases": [
+        { "group": "Động từ xu hướng", "list": ["rise / increase / grow / climb", "fall / decrease / decline / drop", "fluctuate", "remain stable / level off / plateau", "peak at / reach a peak of", "hit a low of / bottom out"] },
+        { "group": "Mức độ", "list": ["sharply / dramatically / significantly", "steadily / gradually", "slightly / marginally"] },
+        { "group": "Danh từ (đổi cấu trúc câu)", "list": ["a sharp rise in ...", "a gradual decline in ...", "a slight fluctuation"] }
+      ],
+      "mistakes": [
+        "Dùng \"increase\" cho mọi câu; nên đổi động từ, danh từ và trạng từ.",
+        "Viết \"increased to 20% to 30%\": phải là \"increased from 20% to 30%\" hoặc \"increased by 10 percentage points\".",
+        "Nhầm percentage và percentage point."
+      ],
+      "checklist": ["Overview nêu xu hướng chung của từng nhóm đường?", "Có nhắc điểm đỉnh/đáy hoặc điểm giao?", "Dùng ít nhất 3 cách diễn đạt xu hướng khác nhau?"]
+    },
+    {
+      "id": "w1-bar", "level": {"cefr":"B2","band":[6,6.5],"why":"Tiêu chí TA band 6: đủ đặc điểm chính và có số liệu phù hợp"}, "sources": [{ "label": "ielts.org: định dạng bài Writing Academic", "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-writing" }, { "label": "ielts.org: Writing band descriptors (bản 05/2023)", "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf" }, { "label": "British Council: viết overview Task 1", "url": "https://takeielts.britishcouncil.org/sites/default/files/academic_writing_task_1_writing_the_overview.pdf" }],
+      "skill": "writing", "task": 1, "type": "bar",
+      "title": "Task 1: Bar chart (biểu đồ cột)",
+      "lead": "Bar chart có thể theo thời gian (giống line graph) hoặc so sánh các nhóm tại một thời điểm. Đọc trục trước để biết bạn cần mô tả xu hướng hay so sánh.",
+      "sections": [
+        {
+          "h": "Hai kiểu bar chart",
+          "items": [
+            "Có trục thời gian: viết như line graph (tăng, giảm, đỉnh).",
+            "Không có thời gian: so sánh lớn nhất, nhỏ nhất, chênh lệch, xếp hạng. Không dùng động từ tăng/giảm.",
+            "Chia thân bài theo nhóm có điểm chung (các nhóm cao và các nhóm thấp, hoặc theo từng hạng mục)."
+          ],
+          "examples": [
+            "Men spent considerably more time on sport than women, at 6 hours per week compared with 3.5 hours.",
+            "Spending on housing was the largest category in all three countries, ranging from 28% in Italy to 35% in Japan."
+          ]
+        }
+      ],
+      "phrases": [
+        { "group": "So sánh nhóm", "list": ["the largest share", "ranked second", "a similar proportion", "the gap between A and B", "A was double the figure for B"] },
+        { "group": "Khoảng giá trị", "list": ["ranging from ... to ...", "between ... and ...", "at around ..."] }
+      ],
+      "mistakes": ["Dùng rise/fall cho biểu đồ không có thời gian.", "Mô tả từng cột một mà không gom nhóm."],
+      "checklist": ["Đã xác định có trục thời gian hay không?", "Overview nêu nhóm cao nhất và thấp nhất?"]
+    },
+    {
+      "id": "w1-pie", "level": {"cefr":"B2","band":[6,6.5],"why":"Tiêu chí TA band 6: đủ đặc điểm chính và có số liệu phù hợp"}, "sources": [{ "label": "ielts.org: định dạng bài Writing Academic", "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-writing" }, { "label": "ielts.org: Writing band descriptors (bản 05/2023)", "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf" }, { "label": "British Council: viết overview Task 1", "url": "https://takeielts.britishcouncil.org/sites/default/files/academic_writing_task_1_writing_the_overview.pdf" }],
+      "skill": "writing", "task": 1, "type": "pie",
+      "title": "Task 1: Pie chart (biểu đồ tròn)",
+      "lead": "Pie chart cho thấy tỉ lệ các phần trong một tổng. Hai pie ở hai năm thì so sánh sự thay đổi tỉ lệ.",
+      "sections": [
+        {
+          "h": "Cách viết",
+          "items": [
+            "Overview: phần lớn nhất, phần nhỏ nhất, hoặc thay đổi lớn nhất giữa hai pie.",
+            "Thân bài 1: các phần lớn. Thân bài 2: các phần nhỏ hoặc các phần thay đổi.",
+            "Dùng phân số và cách nói tỉ lệ để tránh lặp \"percent\"."
+          ],
+          "examples": [
+            "Just over half of household waste was food, while plastic accounted for roughly a fifth.",
+            "The proportion of energy from coal halved, falling from 40% to 20%."
+          ]
+        }
+      ],
+      "phrases": [
+        { "group": "Tỉ lệ", "list": ["account for / make up / constitute", "a quarter / a third / half / two-thirds", "the majority of / a minority of", "the smallest proportion"] }
+      ],
+      "mistakes": ["Viết \"the percent of\" (đúng: the percentage of / the proportion of).", "Cộng tỉ lệ sai hoặc mô tả phần nhỏ quá chi tiết."],
+      "checklist": ["Overview có phần lớn nhất?", "Có dùng ít nhất 2 cách nói tỉ lệ khác \"%\"?"]
+    },
+    {
+      "id": "w1-table", "level": {"cefr":"B2","band":[6,6.5],"why":"Tiêu chí TA band 6: đủ đặc điểm chính và có số liệu phù hợp"}, "sources": [{ "label": "ielts.org: định dạng bài Writing Academic", "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-writing" }, { "label": "ielts.org: Writing band descriptors (bản 05/2023)", "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf" }, { "label": "British Council: viết overview Task 1", "url": "https://takeielts.britishcouncil.org/sites/default/files/academic_writing_task_1_writing_the_overview.pdf" }],
+      "skill": "writing", "task": 1, "type": "table",
+      "title": "Task 1: Table (bảng số liệu)",
+      "lead": "Bảng có nhiều số nhất nên dễ sa vào liệt kê. Việc chính là chọn: tìm hàng/cột cao nhất, thấp nhất, và xu hướng chung trước khi viết.",
+      "sections": [
+        {
+          "h": "Cách đọc bảng trong 3 phút",
+          "items": [
+            "Khoanh số lớn nhất và nhỏ nhất của cả bảng.",
+            "Xem từng cột (hoặc hàng) tăng hay giảm, hàng nào khác biệt so với phần còn lại.",
+            "Gom 2 nhóm cho 2 thân bài; mỗi nhóm chỉ lấy 4–6 con số."
+          ],
+          "examples": ["Of the five cities, Tokyo had by far the highest number of daily metro users, at almost 8 million."]
+        }
+      ],
+      "phrases": [{ "group": "Nhấn mạnh", "list": ["by far the highest", "noticeably lower", "the only city to ...", "followed by"] }],
+      "mistakes": ["Viết mỗi hàng một đoạn.", "Không có so sánh giữa các hàng."],
+      "checklist": ["Chỉ chọn số quan trọng?", "Có so sánh giữa các hàng và giữa các cột?"]
+    },
+    {
+      "id": "w1-mixed", "level": {"cefr":"C1","band":[7,7],"why":"Tiêu chí TA band 7: số liệu được phân nhóm hợp lý, nêu được khác biệt chính"}, "sources": [{ "label": "ielts.org: định dạng bài Writing Academic", "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-writing" }, { "label": "ielts.org: Writing band descriptors (bản 05/2023)", "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf" }, { "label": "British Council: viết overview Task 1", "url": "https://takeielts.britishcouncil.org/sites/default/files/academic_writing_task_1_writing_the_overview.pdf" }],
+      "skill": "writing", "task": 1, "type": "mixed",
+      "title": "Task 1: Hai biểu đồ (mixed)",
+      "lead": "Đề có hai biểu đồ (ví dụ line + pie). Mở bài giới thiệu cả hai, overview nêu ý chính của từng biểu đồ, mỗi thân bài viết về một biểu đồ.",
+      "sections": [
+        {
+          "h": "Cách viết",
+          "items": [
+            "Mở bài: The line graph shows ..., while the pie chart illustrates ...",
+            "Overview: 1 câu cho mỗi biểu đồ, nếu được thì nối ý giữa hai biểu đồ.",
+            "Thời gian gợi ý cho Task 1 chỉ khoảng 20 phút nên viết gọn, mỗi thân bài khoảng 3 câu."
+          ]
+        }
+      ],
+      "phrases": [{ "group": "Nối hai biểu đồ", "list": ["while the pie chart ...", "turning to the table, ...", "as for ..."] }],
+      "mistakes": ["Bỏ quên một biểu đồ trong overview."],
+      "checklist": ["Overview có ý của cả hai biểu đồ?"]
+    },
+    {
+      "id": "w1-map", "level": {"cefr":"B2","band":[6,6.5],"why":"Tiêu chí TA band 6: đủ đặc điểm chính và có số liệu phù hợp"}, "sources": [{ "label": "ielts.org: định dạng bài Writing Academic", "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-writing" }, { "label": "ielts.org: Writing band descriptors (bản 05/2023)", "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf" }, { "label": "British Council: viết overview Task 1", "url": "https://takeielts.britishcouncil.org/sites/default/files/academic_writing_task_1_writing_the_overview.pdf" }],
+      "skill": "writing", "task": 1, "type": "map",
+      "title": "Task 1: Map (bản đồ thay đổi)",
+      "lead": "Map thường là hai bản đồ một nơi ở hai thời điểm. Mô tả những gì được xây thêm, bỏ đi, mở rộng, chuyển chỗ. Dùng bị động và giới từ vị trí.",
+      "sections": [
+        {
+          "h": "Cách viết",
+          "items": [
+            "Overview: thay đổi lớn nhất (ví dụ: khu làng thành thị trấn, nhiều nhà ở hơn, cây xanh bị thu hẹp).",
+            "Thân bài chia theo khu vực (phía bắc/nam) hoặc theo loại thay đổi (xây mới / bị bỏ).",
+            "Bị động quá khứ: was built, were demolished, was replaced by, was extended."
+          ],
+          "examples": ["The farmland to the north of the river was replaced by a housing estate.", "A new road was built, linking the station to the town centre."]
+        }
+      ],
+      "phrases": [
+        { "group": "Thay đổi", "list": ["was constructed / was built", "was demolished / was removed", "was converted into", "was extended / was expanded", "was relocated to"] },
+        { "group": "Vị trí", "list": ["to the north of", "in the south-west corner", "next to / opposite", "along the river", "in the centre"] }
+      ],
+      "mistakes": ["Dùng chủ động \"they built\".", "Mô tả từng chi tiết theo thứ tự lộn xộn, không theo khu vực."],
+      "checklist": ["Overview nêu thay đổi chung?", "Dùng bị động đúng thì?"]
+    },
+    {
+      "id": "w1-process", "level": {"cefr":"B2","band":[6,6.5],"why":"Tiêu chí TA band 6: đủ đặc điểm chính và có số liệu phù hợp"}, "sources": [{ "label": "ielts.org: định dạng bài Writing Academic", "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-writing" }, { "label": "ielts.org: Writing band descriptors (bản 05/2023)", "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf" }, { "label": "British Council: viết overview Task 1", "url": "https://takeielts.britishcouncil.org/sites/default/files/academic_writing_task_1_writing_the_overview.pdf" }],
+      "skill": "writing", "task": 1, "type": "process",
+      "title": "Task 1: Process (quy trình)",
+      "lead": "Process mô tả các bước của một quy trình sản xuất hoặc tự nhiên. Thì hiện tại đơn, nhiều câu bị động, từ nối thứ tự.",
+      "sections": [
+        {
+          "h": "Cách viết",
+          "items": [
+            "Overview: quy trình có bao nhiêu bước, bắt đầu từ đâu và kết thúc ở đâu; là quy trình tuyến tính hay chu trình.",
+            "Thân bài chia đôi số bước (giai đoạn đầu, giai đoạn sau).",
+            "Không bỏ bước nào; có thể gộp 2 bước nhỏ trong một câu."
+          ],
+          "examples": ["First, the raw clay is dug from the ground before it is passed through a metal grid.", "Once the bricks have been dried, they are heated in a kiln at a high temperature."]
+        }
+      ],
+      "phrases": [{ "group": "Thứ tự", "list": ["first / to begin with", "next / then / after that", "once / after + V3", "subsequently", "finally / in the final stage"] }],
+      "mistakes": ["Dùng quá khứ.", "Câu chủ động thiếu chủ ngữ hợp lý."],
+      "checklist": ["Overview nêu số bước và điểm đầu/cuối?", "Đủ mọi bước?", "Bị động hiện tại đúng?"]
+    },
+    {
+      "id": "w2-tong-quan", "level": {"cefr":"B2","band":[6,6.5],"why":"Tiêu chí TR band 6: trả lời đúng đề và có lập trường liên quan"}, "sources": [{ "label": "ielts.org: định dạng bài Writing Academic", "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-writing" }, { "label": "ielts.org: Writing band descriptors (bản 05/2023)", "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf" }],
+      "skill": "writing", "task": 2, "type": "",
+      "title": "Task 2: phân tích đề, lập dàn ý và bố cục 4–5 đoạn",
+      "lead": "Task 2 tính gấp đôi Task 1 trong điểm Writing (ielts.org). Theo band descriptors bản 05/2023, band 7 Task Response cần: trả lời đúng các phần chính của đề, có quan điểm rõ và được phát triển, ý chính được mở rộng và có dẫn chứng. Dành vài phút phân tích đề và lập dàn ý trước khi viết.",
+      "sections": [
+        {
+          "h": "Trước khi viết: phân tích đề",
+          "items": [
+            "Gạch chân chủ đề và phạm vi (ví dụ: không phải \"technology\" mà \"online learning for university students\").",
+            "Xác định dạng đề và đề hỏi mấy phần. Two-part question phải trả lời cả hai câu.",
+            "Chọn quan điểm và 2 ý chính. Mỗi ý: một lý do + giải thích + ví dụ cụ thể."
+          ]
+        },
+        {
+          "h": "Bố cục",
+          "items": [
+            "Mở bài (2 câu): paraphrase vấn đề + thesis (trả lời thẳng câu hỏi của đề).",
+            "Thân bài 1 và 2: câu chủ đề nêu ý chính → giải thích vì sao → ví dụ → câu chốt nối về đề.",
+            "Kết bài (2 câu): nhắc lại quan điểm và tóm 2 ý chính bằng từ khác. Không thêm ý mới.",
+            "Tối thiểu 250 chữ. Bài ngắn hơn có thể không đủ bằng chứng ngôn ngữ để chấm band cao (ielts.org); band descriptors không có điểm cộng cho bài dài."
+          ],
+          "examples": [
+            "Đề: Some people think that university students should pay the full cost of their studies. To what extent do you agree or disagree?",
+            "Thesis: I largely disagree with this view, as free or subsidised higher education benefits society as a whole and gives talented students from poor families a fair chance.",
+            "Câu chủ đề: The main reason why governments should fund university education is that society as a whole gains from a highly educated workforce.",
+            "Ví dụ: For instance, countries such as Finland, where tuition is free, consistently produce skilled engineers and teachers who drive economic growth."
+          ]
+        },
+        {
+          "h": "Liên kết mà không máy móc",
+          "items": [
+            "Đừng mở mọi câu bằng Firstly/Moreover/Furthermore: band 6 được mô tả là liên kết có thể \"máy móc\" do lạm dụng, dùng sai hoặc thiếu từ nối. Band 7 dùng linh hoạt nhiều cách liên kết, gồm cả quy chiếu và thay thế (this policy, such measures, đại từ).",
+            "Mỗi đoạn một ý trung tâm. Đổi ý thì xuống đoạn."
+          ]
+        }
+      ],
+      "phrases": [
+        { "group": "Nêu quan điểm", "list": ["I firmly believe that ...", "I largely agree that ..., although ...", "In my view, the advantages clearly outweigh ..."] },
+        { "group": "Giải thích và ví dụ", "list": ["This is because ...", "As a result, ...", "For instance, ...", "A clear example of this is ...", "This means that ..."] },
+        { "group": "Nhượng bộ", "list": ["Admittedly, ...", "Although it is true that ..., ...", "While some argue that ..., ..."] },
+        { "group": "Kết bài", "list": ["In conclusion, ...", "To sum up, while ..., I believe ..."] }
+      ],
+      "mistakes": [
+        "Không trả lời đúng câu hỏi (viết chung chung về chủ đề).",
+        "Đổi quan điểm giữa bài hoặc kết bài khác mở bài.",
+        "Ý chính không có giải thích hay ví dụ, chỉ liệt kê.",
+        "Ví dụ quá chung (\"many people say\") hoặc số liệu bịa quá cụ thể.",
+        "Câu ghép bằng dấu phẩy (comma splice): \"Technology is useful, it saves time.\""
+      ],
+      "checklist": [
+        "Thesis trả lời đúng câu hỏi và nói rõ mức độ đồng ý?",
+        "Mỗi thân bài có câu chủ đề, giải thích, ví dụ?",
+        "Kết bài khớp quan điểm mở bài?",
+        "Đủ 250 chữ, không chép đề?",
+        "Đã soát mạo từ, số ít/số nhiều, dấu phẩy?"
+      ]
+    },
+    {
+      "id": "w2-opinion", "level": {"cefr":"B2","band":[6,6.5],"why":"Tiêu chí TR band 6: trả lời đúng đề và có lập trường liên quan"}, "sources": [{ "label": "ielts.org: định dạng bài Writing Academic", "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-writing" }, { "label": "ielts.org: Writing band descriptors (bản 05/2023)", "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf" }],
+      "skill": "writing", "task": 2, "type": "opinion",
+      "title": "Task 2: Opinion (To what extent do you agree or disagree?)",
+      "lead": "Chọn một mức độ rõ ràng: đồng ý hoàn toàn, phản đối hoàn toàn, hoặc đồng ý phần lớn. Cả bài phải bảo vệ đúng mức độ đó.",
+      "sections": [
+        {
+          "h": "Hai dàn ý an toàn",
+          "items": [
+            "Một phía: thân bài 1 và 2 là hai lý do ủng hộ quan điểm của bạn.",
+            "Đồng ý phần lớn: thân bài 1 nhượng bộ phía kia (ngắn hơn), thân bài 2 là lý do chính của bạn (dài hơn, mạnh hơn).",
+            "Thesis phải có mức độ: completely agree / largely agree / disagree."
+          ],
+          "examples": ["While banning cars from city centres would reduce pollution, I believe this measure is too extreme because it would harm local businesses and people with limited mobility."]
+        }
+      ],
+      "phrases": [{ "group": "Mức độ", "list": ["I completely agree", "I agree to a large extent", "I only partly agree", "I strongly disagree"] }],
+      "mistakes": ["Viết như dạng discussion (trình bày hai phía ngang nhau rồi mới nêu ý kiến ở kết bài)."],
+      "checklist": ["Mức độ đồng ý xuất hiện ở mở bài và kết bài?"]
+    },
+    {
+      "id": "w2-discussion", "level": {"cefr":"B2","band":[6,6.5],"why":"Tiêu chí TR band 6: trả lời đúng đề và có lập trường liên quan"}, "sources": [{ "label": "ielts.org: định dạng bài Writing Academic", "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-writing" }, { "label": "ielts.org: Writing band descriptors (bản 05/2023)", "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf" }],
+      "skill": "writing", "task": 2, "type": "discussion",
+      "title": "Task 2: Discuss both views and give your own opinion",
+      "lead": "Đề có hai phần bắt buộc: thảo luận cả hai quan điểm VÀ nêu ý kiến riêng. Thiếu ý kiến riêng thì Task Response bị giới hạn.",
+      "sections": [
+        {
+          "h": "Dàn ý",
+          "items": [
+            "Mở bài: giới thiệu hai quan điểm + ý kiến của bạn (nên nêu ngay ở mở bài).",
+            "Thân bài 1: quan điểm A (vì sao một số người nghĩ vậy, ví dụ).",
+            "Thân bài 2: quan điểm B, thường là quan điểm bạn ủng hộ, kèm lý do bạn nghiêng về nó.",
+            "Kết bài: nhắc lại ý kiến riêng."
+          ],
+          "examples": ["Some people believe that ..., whereas others argue that .... Although both views have merit, I believe ..."]
+        }
+      ],
+      "phrases": [{ "group": "Trình bày quan điểm người khác", "list": ["Proponents of ... argue that ...", "Those who oppose ... point out that ...", "On the one hand, ... On the other hand, ..."] }],
+      "mistakes": ["Quên ý kiến riêng.", "Viết \"I think\" ở cả hai thân bài làm lẫn quan điểm."],
+      "checklist": ["Có ý kiến riêng rõ ràng?", "Hai quan điểm đều được giải thích?"]
+    },
+    {
+      "id": "w2-problem", "level": {"cefr":"B2","band":[6,6.5],"why":"Tiêu chí TR band 6: trả lời đúng đề và có lập trường liên quan"}, "sources": [{ "label": "ielts.org: định dạng bài Writing Academic", "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-writing" }, { "label": "ielts.org: Writing band descriptors (bản 05/2023)", "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf" }],
+      "skill": "writing", "task": 2, "type": "problem",
+      "title": "Task 2: Problem / cause – solution",
+      "lead": "Đề hỏi nguyên nhân (hoặc vấn đề) và giải pháp. Mỗi giải pháp nên khớp với một nguyên nhân bạn đã nêu.",
+      "sections": [
+        {
+          "h": "Dàn ý",
+          "items": [
+            "Mở bài: paraphrase + nói bài sẽ bàn nguyên nhân/vấn đề và giải pháp.",
+            "Thân bài 1: 2 nguyên nhân hoặc vấn đề, mỗi cái có giải thích và ví dụ.",
+            "Thân bài 2: 2 giải pháp tương ứng, nói ai làm (chính phủ, trường học, cá nhân) và vì sao hiệu quả.",
+            "Giải pháp phải cụ thể: không viết \"the government should solve this problem\"."
+          ],
+          "examples": ["One effective solution would be for local authorities to offer tax incentives to companies that allow staff to work from home, which would reduce traffic during rush hour."]
+        }
+      ],
+      "phrases": [
+        { "group": "Nguyên nhân", "list": ["This problem stems from ...", "A major cause of ... is ...", "is largely due to ..."] },
+        { "group": "Giải pháp", "list": ["One effective measure would be to ...", "Governments could address this by ...", "This would help to ..."] }
+      ],
+      "mistakes": ["Giải pháp chung chung, không nối với nguyên nhân."],
+      "checklist": ["Mỗi giải pháp trả lời một nguyên nhân?", "Có nói ai thực hiện?"]
+    },
+    {
+      "id": "w2-advdis", "level": {"cefr":"B2","band":[6,6.5],"why":"Tiêu chí TR band 6: trả lời đúng đề và có lập trường liên quan"}, "sources": [{ "label": "ielts.org: định dạng bài Writing Academic", "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-writing" }, { "label": "ielts.org: Writing band descriptors (bản 05/2023)", "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf" }],
+      "skill": "writing", "task": 2, "type": "advdis",
+      "title": "Task 2: Advantages – disadvantages",
+      "lead": "Nếu đề hỏi \"Do the advantages outweigh the disadvantages?\" thì phải nêu bên nào nặng hơn. Nếu đề chỉ bảo \"Discuss the advantages and disadvantages\" thì trình bày cả hai, nhưng vẫn nên có quan điểm rõ: band descriptors yêu cầu \"a clear and developed position\" cho band 7.",
+      "sections": [
+        {
+          "h": "Dàn ý cho đề outweigh",
+          "items": [
+            "Mở bài: nói rõ bên nào nặng hơn.",
+            "Thân bài 1: phía yếu hơn (nhượng bộ). Thân bài 2: phía mạnh hơn, giải thích vì sao quan trọng hơn.",
+            "Kết bài: nhắc lại bên nào nặng hơn và vì sao."
+          ]
+        }
+      ],
+      "phrases": [{ "group": "Cân nhắc", "list": ["the benefits far outweigh the drawbacks", "a significant downside is ...", "this is offset by ...", "on balance, ..."] }],
+      "mistakes": ["Đề hỏi outweigh nhưng không trả lời bên nào nặng hơn."],
+      "checklist": ["Đã đọc kỹ đề hỏi outweigh hay chỉ discuss?"]
+    },
+    {
+      "id": "w2-two-part", "level": {"cefr":"B2","band":[6,6.5],"why":"Tiêu chí TR band 6: trả lời đúng đề và có lập trường liên quan"}, "sources": [{ "label": "ielts.org: định dạng bài Writing Academic", "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-writing" }, { "label": "ielts.org: Writing band descriptors (bản 05/2023)", "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf" }],
+      "skill": "writing", "task": 2, "type": "two-part",
+      "title": "Task 2: Two-part question (đề hai câu hỏi)",
+      "lead": "Đề có hai câu hỏi trực tiếp (Why is this happening? Is this a positive or negative development?). Mỗi thân bài trả lời một câu, trả lời thẳng và đủ.",
+      "sections": [
+        {
+          "h": "Dàn ý",
+          "items": [
+            "Mở bài: paraphrase + trả lời ngắn cho cả hai câu hỏi.",
+            "Thân bài 1 trả lời câu 1, thân bài 2 trả lời câu 2.",
+            "Câu hỏi dạng positive/negative cũng cần quan điểm rõ."
+          ]
+        }
+      ],
+      "phrases": [{ "group": "Trả lời thẳng", "list": ["There are several reasons why ...", "I believe this is largely a positive development because ..."] }],
+      "mistakes": ["Trả lời một câu kỹ, câu kia vài dòng."],
+      "checklist": ["Hai câu hỏi đều có câu trả lời trong mở bài và thân bài?"]
+    },
+    {
+      "id": "s-p1", "level": {"cefr":"B2","band":[6,6.5],"why":"Tiêu chí FC band 6: nói tiếp được và sẵn sàng nói dài hơn"}, "sources": [{ "label": "ielts.org: định dạng bài Speaking", "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-speaking" }, { "label": "ielts.org: Speaking band descriptors", "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-speaking-band-descriptors.pdf" }, { "label": "IDP: chuẩn bị cho bài Speaking", "url": "https://ielts.idp.com/turkey/prepare/speaking/en-gb" }, { "label": "IDP: những điều nên tránh trong Speaking", "url": "https://www.idp.com/singapore/blog/ielts-speaking-topics-to-avoid/" }],
+      "skill": "speaking", "part": 1,
+      "title": "Speaking Part 1: trả lời ngắn mà vẫn có nội dung",
+      "lead": "Part 1 kéo dài 4–5 phút, giám khảo hỏi về bản thân bạn và một số chủ đề quen thuộc như nhà, gia đình, công việc, việc học, sở thích (ielts.org). Mỗi câu nên trả lời 2–4 câu: trả lời thẳng, thêm lý do hoặc chi tiết, có thể thêm ví dụ.",
+      "sections": [
+        {
+          "h": "Công thức A + R + E",
+          "items": [
+            "Answer: trả lời thẳng câu hỏi.",
+            "Reason: vì sao.",
+            "Example/Extra: ví dụ, so sánh trước và nay, hoặc chi tiết riêng của bạn.",
+            "Trả lời gọn mà đủ ý; trả lời cụt thì giám khảo sẽ hỏi thêm \"Why?\" (IDP). Không học thuộc câu trả lời: IDP nói đọc lại câu học thuộc có thể làm giảm điểm."
+          ],
+          "examples": [
+            "Q: Do you like cooking?",
+            "A: Yes, quite a lot, actually. It helps me switch off after a long day at university, and I enjoy experimenting with simple Vietnamese dishes. Last weekend, for example, I made bánh xèo for my flatmates for the first time."
+          ]
+        }
+      ],
+      "phrases": [
+        { "group": "Mở câu tự nhiên", "list": ["Actually, ...", "To be honest, ...", "It depends, really. ...", "Not really, because ..."] },
+        { "group": "Thói quen và sở thích", "list": ["I'm really into ...", "I tend to ...", "I'm not a big fan of ...", "I used to ..., but these days ..."] }
+      ],
+      "mistakes": ["Trả lời một chữ \"Yes\".", "Lặp lại nguyên câu hỏi.", "Dùng từ quá trang trọng như viết luận."],
+      "checklist": ["Mỗi câu có lý do hoặc chi tiết?", "Có dùng thì quá khứ/so sánh trước và nay ít nhất một lần?"]
+    },
+    {
+      "id": "s-p2", "level": {"cefr":"C1","band":[7,7],"why":"Tiêu chí FC band 7: nói lượt dài mà không thấy gắng sức"}, "sources": [{ "label": "ielts.org: định dạng bài Speaking", "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-speaking" }, { "label": "ielts.org: Speaking band descriptors", "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-speaking-band-descriptors.pdf" }, { "label": "IDP: chuẩn bị cho bài Speaking", "url": "https://ielts.idp.com/turkey/prepare/speaking/en-gb" }, { "label": "British Council: dùng idiom trong Speaking", "url": "https://takeielts.britishcouncil.org/blog/top-english-idioms" }],
+      "skill": "speaking", "part": 2,
+      "title": "Speaking Part 2: cue card, 1 phút chuẩn bị và nói 2 phút",
+      "lead": "Bạn nhận cue card, có 1 phút chuẩn bị (được phát bút chì và giấy để ghi chú) rồi nói tới 2 phút; giám khảo sẽ dừng bạn khi hết giờ (ielts.org). Band 7 Fluency and Coherence: nói được lượt dài mà không thấy gắng sức, phát triển ý mạch lạc (Speaking band descriptors).",
+      "sections": [
+        {
+          "h": "Ghi chú 1 phút",
+          "items": [
+            "Viết từ khóa, không viết câu. Mỗi gạch đầu dòng trên thẻ 2–3 từ khóa.",
+            "Chọn câu chuyện có thật hoặc gần thật để dễ kể chi tiết.",
+            "Ghi 2–3 từ vựng chủ đề bạn chắc cách dùng; không cố chèn idiom (British Council)."
+          ]
+        },
+        {
+          "h": "Khung nói 2 phút",
+          "items": [
+            "Mở (10 giây): giới thiệu bạn sẽ nói về cái gì.",
+            "Đi qua từng gạch đầu dòng, mỗi ý thêm chi tiết: khi nào, ở đâu, ai, cảm giác.",
+            "Đừng bỏ dòng \"and explain …\" cuối thẻ: phủ đủ các ý trên thẻ.",
+            "Còn giờ thì nói thêm hiện tại/tương lai: bây giờ bạn nghĩ gì, có muốn làm lại không."
+          ],
+          "examples": ["I'd like to talk about a time when I helped a friend prepare for an important exam. It was about two years ago, just before our final exams at high school ..."]
+        }
+      ],
+      "phrases": [
+        { "group": "Nối mạch kể", "list": ["What I remember most is ...", "The reason it was so memorable is that ...", "Looking back, ...", "As for why ..., well, ..."] },
+        { "group": "Cảm xúc", "list": ["I was over the moon", "it was a bit nerve-racking", "I felt a real sense of achievement"] }
+      ],
+      "mistakes": ["Dừng sau 1 phút.", "Nói lạc khỏi cue card.", "Đọc lại ghi chú, không nhìn giám khảo."],
+      "checklist": ["Phủ hết các gạch đầu dòng?", "Phần explain có lý do rõ?", "Nói đủ khoảng 2 phút?"]
+    },
+    {
+      "id": "s-p3", "level": {"cefr":"C1","band":[7,7],"why":"Tiêu chí LR band 7: vốn từ đủ linh hoạt cho nhiều chủ đề"}, "sources": [{ "label": "ielts.org: định dạng bài Speaking", "url": "https://ielts.org/take-a-test/test-types/ielts-academic-test/ielts-academic-format-speaking" }, { "label": "ielts.org: Speaking band descriptors", "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-speaking-band-descriptors.pdf" }, { "label": "British Council: định dạng bài Speaking", "url": "https://takeielts.britishcouncil.org/what-is-ielts/how-it-works/test-format/speaking" }],
+      "skill": "speaking", "part": 3,
+      "title": "Speaking Part 3: thảo luận ý tưởng trừu tượng",
+      "lead": "Part 3 hỏi về xã hội và ý tưởng liên quan chủ đề Part 2 (so sánh, đánh giá, dự đoán). Câu trả lời dài hơn Part 1: 4–6 câu, có quan điểm, giải thích, ví dụ và có thể xét phía kia.",
+      "sections": [
+        {
+          "h": "Công thức O + E + E + C",
+          "items": [
+            "Opinion: nêu quan điểm rõ.",
+            "Explanation: vì sao.",
+            "Example: ví dụ ở Việt Nam hoặc trên thế giới.",
+            "Contrast/Consequence: phía kia, ngoại lệ, hoặc hệ quả trong tương lai.",
+            "Nói về \"people\", \"society\", không kể chuyện riêng như Part 1."
+          ],
+          "examples": [
+            "Q: Why do some people prefer to live in big cities?",
+            "A: I think the main reason is job opportunities. Big cities like Ho Chi Minh City attract most foreign companies, so young graduates naturally move there to start their careers. On top of that, cities offer better healthcare and education. That said, the cost of living is rising fast, so I suspect more people will move back to smaller towns once remote work becomes more common."
+          ]
+        }
+      ],
+      "phrases": [
+        { "group": "Quan điểm có mức độ", "list": ["I'd say that ...", "It's probably fair to say that ...", "I'm not entirely convinced that ..."] },
+        { "group": "So sánh và dự đoán", "list": ["compared with my parents' generation, ...", "in the long run, ...", "I suspect that ... will ...", "it's likely that ..."] },
+        { "group": "Câu hỏi khó", "list": ["That's an interesting question. I've never really thought about it, but I suppose ...", "There are a few reasons for that. ..."] }
+      ],
+      "mistakes": ["Trả lời 1–2 câu như Part 1.", "Kể chuyện cá nhân thay vì bàn chung.", "Nói \"I don't know\" rồi dừng."],
+      "checklist": ["Có quan điểm rõ ở câu đầu?", "Có ví dụ thật?", "Có xét phía kia hoặc tương lai?"]
+    }
+  ]
+}

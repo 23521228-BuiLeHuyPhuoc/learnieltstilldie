@@ -1,0 +1,155 @@
+{ "lessons": [
+{
+ "id": "tuong-thuat-cau-ke",
+ "topics": ["tuong-thuat-cau-ke-reported-statements","quy-tac-lui-thi-cac-ngoai-le-khong-lui-thi"],
+ "title": "Tường thuật câu kể và quy tắc lùi thì",
+ "lead": "Kể lại lời người khác bằng said hoặc told thì động từ thường lùi một bậc về quá khứ. Điều vẫn còn đúng thì có thể giữ nguyên.",
+ "level": {"cefr": "B1", "why": "English Grammar Profile: kể lại lời nói, đổi đại từ và lùi thì ở B1"},
+ "sections": [
+  { "h": "Say và tell", "blocks": [
+    {"table":{"head":["Động từ","Mẫu","Ví dụ"],"rows":[["**say**","say (that) + câu","She **said** (that) she was tired."],["**tell**","tell + người + (that) + câu","He **told me** (that) the shop was closed."]]}},
+    {"wrong":[{"wrong":"She said me that she was tired.","right":"She told me that she was tired.","why":"Có người nghe đứng ngay sau thì dùng tell."}]}
+  ] },
+  { "h": "Bảng lùi thì", "blocks": [
+    {"table":{"head":["Lời gốc","Khi kể lại"],"rows":[["hiện tại đơn | I **live** here.","quá khứ đơn | She said she **lived** there."],["hiện tại tiếp diễn | I **am working**.","quá khứ tiếp diễn | He said he **was working**."],["hiện tại hoàn thành | I **have finished**.","quá khứ hoàn thành | She said she **had finished**."],["quá khứ đơn | I **lost** my key.","thường thành quá khứ hoàn thành | He said he **had lost** his key."],["quá khứ hoàn thành | I **had left**.","giữ nguyên | She said she **had left**."],["will, can | I **will** call.","would, could | He said he **would** call."]]}}
+  ] },
+  { "h": "Khi nào không cần lùi", "blocks": [
+    {"p":"Điều được kể vẫn đúng hoặc vẫn còn liên quan tới bây giờ thì lùi hay không đều được."},
+    {"ex":[{"en":"He said that the museum **is** free on Sundays.","vi":"Giờ vẫn miễn phí."},{"en":"The teacher said that water **boils** at 100 degrees.","vi":"Sự thật chung."}]}
+  ] },
+  { "h": "Đổi ngôi và từ chỉ thời gian, nơi chốn", "blocks": [
+    {"p":"Đại từ thường đổi theo người đang kể. Từ chỉ thời gian, nơi chốn chỉ đổi khi không còn đúng nữa."},
+    {"table":{"head":["Lời gốc","Khi kể lại"],"rows":[["today","that day"],["yesterday","the day before"],["tomorrow","the next day, the following day"],["here","there"],["this","that"],["two days ago","two days before"]]}}
+  ] }
+ ],
+ "practice": [
+  {"type":"gap","q":"Lùi thì: “I am hungry.” → He said that he ___ hungry.","answer":["was"],"why":"Hiện tại đơn lùi thành quá khứ đơn."},
+  {"type":"mcq","q":"Lan ___ me that the lift was broken.","options":["said","told","spoke"],"answer":["told"],"why":"Ngay sau chỗ trống là me (người nghe): told."},
+  {"type":"gap","q":"Lùi thì: “I have sold my bike.” → She said that she ___ her bike.","answer":["had sold"],"why":"Hiện tại hoàn thành lùi thành quá khứ hoàn thành."},
+  {"type":"mcq","q":"“We will help you.” → Last month they said that they ___ me, but nobody came.","options":["will help","would help","helped"],"answer":["would help"],"why":"Lời hứa đã qua và không thành, nên will lùi thành would."},
+  {"type":"fix","q":"He said me that the train was late.","answer":["He told me that the train was late.","He told me the train was late.","He said that the train was late.","He said the train was late.","He said to me that the train was late."],"why":"Say không đi thẳng với người nghe."},
+  {"type":"mcq","q":"Kể lại vào tuần sau: “I arrived yesterday.” → She said that she had arrived ___.","options":["tomorrow","the day before","the next day"],"answer":["the day before"],"why":"Yesterday không còn đúng nên đổi thành the day before."},
+  {"type":"gap","q":"Lùi thì: “I can’t find my glasses.” → Grandpa said that he ___ his glasses.","answer":["couldn't find"],"why":"Can lùi thành could, my đổi thành his."},
+  {"type":"mcq","q":"Câu nào cho người nghe biết là bây giờ cô ấy vẫn sống ở Huế?","options":["She said she lived in Hue.","She said she lives in Hue."],"answer":["She said she lives in Hue."],"why":"Giữ hiện tại cho biết điều đó vẫn đúng. Lived thì để ngỏ, có thể còn hoặc không."},
+  {"type":"gap","q":"Lùi thì: “I am waiting for the bus.” → He told me he ___ for the bus.","answer":["was waiting"],"why":"Hiện tại tiếp diễn lùi thành quá khứ tiếp diễn."}
+ ],
+ "sources": [
+  {"label":"British Council: Reported speech: statements","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/reported-speech-statements"},
+  {"label":"British Council Teens: Reported speech","url":"https://learnenglishteens.britishcouncil.org/grammar/b1-b2-grammar/reported-speech"},
+  {"label":"British Council: Reporting verbs with 'that', 'wh-' and 'if' clauses","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/reporting-verbs-wh-if-clauses"}
+ ]
+},
+{
+ "id": "tuong-thuat-cau-hoi",
+ "topics": ["tuong-thuat-cau-hoi-yes-no","tuong-thuat-cau-hoi-wh"],
+ "title": "Tường thuật câu hỏi",
+ "lead": "Khi kể lại, câu hỏi thành câu thường: chủ ngữ đứng trước động từ, không còn do, does, did để hỏi, không có dấu hỏi.",
+ "level": {"cefr": "B1", "why": "English Grammar Profile: kể lại câu hỏi ở B1"},
+ "sections": [
+  { "h": "Câu hỏi Yes/No: thêm if hoặc whether", "blocks": [
+    {"ex":[{"en":"“Are you ready?” → She asked **if I was** ready."},{"en":"“Do you live here?” → He asked **whether I lived** there.","vi":"Bỏ do, động từ lùi thì."}]},
+    {"p":"If và whether đều đúng, **if** phổ biến hơn."}
+  ] },
+  { "h": "Câu hỏi có từ để hỏi: giữ nguyên từ đó", "blocks": [
+    {"ex":[{"en":"“Where do you work?” → He asked **where I worked**."},{"en":"“What are you doing?” → She asked **what I was doing**."}]}
+  ] },
+  { "h": "Trật tự từ là chỗ cần để ý nhất", "blocks": [
+    {"wrong":[{"wrong":"He asked where did I live.","right":"He asked where I lived.","why":"Bỏ did, chia động từ live."},{"wrong":"She asked me what was my name.","right":"She asked me what my name was.","why":"Chủ ngữ my name đứng trước was."},{"wrong":"They asked that I was ready.","right":"They asked if I was ready.","why":"Câu hỏi Yes/No nối bằng if hoặc whether."}]}
+  ] },
+  { "h": "Động từ khác ngoài ask", "blocks": [
+    {"p":"Có thể dùng **wonder**, **want to know**, **enquire** với cùng trật tự từ."},
+    {"ex":[{"en":"I **wondered** why the road was closed."},{"en":"The tourist **wanted to know** how much the ticket cost."}]}
+  ] },
+  { "h": "Câu hỏi mang ý đề nghị", "blocks": [
+    {"p":"Lời nhờ, lời đề nghị có thể kể bằng mẫu động từ thay cho if."},
+    {"table":{"head":["Lời gốc","Khi kể lại"],"rows":[["Can you help me?","He **asked me to help** him."],["Shall I carry that?","She **offered to carry** it."],["Shall we take a taxi?","He **suggested taking** a taxi."]]}}
+  ] }
+ ],
+ "practice": [
+  {"type":"gap","q":"“Do you like jazz?” → She asked me ___ I liked jazz.","answer":["if","whether"],"why":"Câu hỏi Yes/No: if hoặc whether."},
+  {"type":"mcq","q":"“Where is the station?” → He asked where ___.","options":["was the station","the station was","did the station"],"answer":["the station was"],"why":"Chủ ngữ the station đứng trước was."},
+  {"type":"fix","q":"She asked me where did I buy the coat.","answer":["She asked me where I bought the coat.","She asked me where I had bought the coat."],"why":"Bỏ did, chia động từ: bought hoặc had bought."},
+  {"type":"gap","q":"“What time does the film start?” → I asked what time the film ___.","answer":["started","starts","would start"],"why":"Bỏ does, động từ lùi thành started. Lịch chiếu vẫn đúng thì starts cũng được."},
+  {"type":"fix","q":"He wanted to know where was the exit.","answer":["He wanted to know where the exit was."],"why":"The exit là chủ ngữ, đứng trước was."},
+  {"type":"mcq","q":"“Shall I open the window?” → She ___ the window.","options":["asked to open me","offered to open","suggested me to open"],"answer":["offered to open"],"why":"Đề nghị tự mình làm giúp: offer + to + động từ."},
+  {"type":"fix","q":"They asked did I have a ticket.","answer":["They asked if I had a ticket.","They asked whether I had a ticket.","They asked me if I had a ticket.","They asked me whether I had a ticket.","They asked whether or not I had a ticket."],"why":"Thêm if hoặc whether, bỏ did."},
+  {"type":"mcq","q":"The reporter asked how many people ___ in the building.","options":["were there","there were","did there"],"answer":["there were"],"why":"Trật tự câu kể: there đứng trước were."},
+  {"type":"gap","q":"Lùi thì: “Have you finished?” → The waiter asked if we ___.","answer":["had finished"],"why":"Hiện tại hoàn thành lùi thành quá khứ hoàn thành, you đổi thành we."}
+ ],
+ "sources": [
+  {"label":"British Council: Reported speech: questions","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/reported-speech-questions"},
+  {"label":"British Council Teens: Reported speech","url":"https://learnenglishteens.britishcouncil.org/grammar/b1-b2-grammar/reported-speech"}
+ ]
+},
+{
+ "id": "tuong-thuat-menh-lenh",
+ "topics": ["tuong-thuat-cau-menh-lenh-de-nghi"],
+ "title": "Tường thuật mệnh lệnh, lời khuyên, lời nhờ",
+ "lead": "Dùng động từ + người + to + động từ. Phủ định thì đặt not trước to.",
+ "level": {"cefr": "B1", "why": "English Grammar Profile: kể lại lời nhờ, mệnh lệnh ở B1; dạng phủ định ở B2"},
+ "sections": [
+  { "h": "Công thức", "blocks": [
+    {"p":"**tell / ask / order / advise / remind / warn + người + (not) to + động từ**"},
+    {"ex":[{"en":"“Wait here.” → She **told me to wait** there."},{"en":"“Please send me the file.” → He **asked me to send** him the file."},{"en":"“Don’t touch the wire.” → The guide **warned us not to touch** the wire."}]}
+  ] },
+  { "h": "Chọn động từ theo ý của câu", "blocks": [
+    {"table":{"head":["Động từ","Ý"],"rows":[["**tell**","bảo"],["**ask**","nhờ"],["**order**","ra lệnh"],["**advise**","khuyên"],["**remind**","nhắc"],["**warn**","cảnh báo"],["**encourage**","khuyến khích"],["**invite**","mời"]]}}
+  ] },
+  { "h": "Suggest không theo mẫu này", "blocks": [
+    {"p":"**Suggest** đi với V-ing hoặc that + câu, không đi với người + to."},
+    {"wrong":[{"wrong":"He suggested me to rest.","right":"He suggested that I rest.","why":"Muốn giữ người + to thì đổi động từ: He advised me to rest."},{"wrong":"He asked to me to help.","right":"He asked me to help.","why":"Ask đi thẳng với người, không có to ở giữa."}]}
+  ] }
+ ],
+ "practice": [
+  {"type":"gap","q":"“Turn off your phones.” → The teacher told us ___ (turn) off our phones.","answer":["to turn"],"why":"Tell + người + to + động từ."},
+  {"type":"gap","q":"“Don’t be late.” → My boss warned me ___ (not be) late.","answer":["not to be"],"why":"Phủ định: not đứng trước to."},
+  {"type":"mcq","q":"“You should see a dentist.” → She ___ me to see a dentist.","options":["suggested","advised","said"],"answer":["advised"],"why":"Có người + to nên chọn advised. Suggest và say không theo mẫu này."},
+  {"type":"mcq","q":"“Don’t forget to lock the door.” → Mum ___ me to lock the door.","options":["reminded","offered","refused"],"answer":["reminded"],"why":"Dặn đừng quên tức là nhắc."},
+  {"type":"fix","q":"The guard ordered us don’t enter the building.","answer":["The guard ordered us not to enter the building."],"why":"Don’t đổi thành not to."},
+  {"type":"fix","q":"She asked to me to close the window.","answer":["She asked me to close the window."],"why":"Bỏ to ngay sau asked."},
+  {"type":"mcq","q":"My friend suggested ___ a different route.","options":["to take","me to take","taking"],"answer":["taking"],"why":"Suggest + V-ing."},
+  {"type":"gap","q":"“Would you like to stay for dinner?” → They invited us ___ (stay) for dinner.","answer":["to stay"],"why":"Invite + người + to + động từ."}
+ ],
+ "sources": [
+  {"label":"British Council: Reported speech: reporting verbs","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/reported-speech-reporting-verbs"},
+  {"label":"British Council: Patterns with reporting verbs","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/c1/patterns-reporting-verbs"},
+  {"label":"British Council Teens: Reported speech","url":"https://learnenglishteens.britishcouncil.org/grammar/b1-b2-grammar/reported-speech"}
+ ]
+},
+{
+ "id": "dong-tu-tuong-thuat",
+ "topics": ["cac-dong-tu-tuong-thuat-dac-biet"],
+ "title": "Động từ tường thuật: promise, deny, apologise for…",
+ "lead": "Một động từ đúng ý thay được cả câu dài với said. Cần nhớ mẫu đi sau từng động từ.",
+ "level": {"cefr": "C1", "why": "British Council xếp ở C1 (trang mẫu câu của động từ tường thuật)"},
+ "sections": [
+  { "h": "Bốn nhóm mẫu", "blocks": [
+    {"table":{"head":["Mẫu","Động từ","Ví dụ"],"rows":[["**+ to + động từ**","agree, claim, demand, offer, promise, refuse, threaten","She **promised to call**."],["**+ người + to + động từ**","advise, encourage, invite, remind, urge, warn","He **urged me to apply**."],["**+ V-ing**","admit, deny, mention, recommend, suggest","He **denied taking** the money."],["**+ giới từ + V-ing**","apologise **for**, complain **about**, confess **to**, insist **on**, object **to**","She **apologised for being** late."]]}}
+  ] },
+  { "h": "Có thêm người trước giới từ", "blocks": [
+    {"ex":[{"en":"They **accused him of lying**.","vi":"buộc tội ai về việc gì"},{"en":"I **congratulated her on passing** the test.","vi":"chúc mừng ai về việc gì"},{"en":"He **blamed me for losing** the map.","vi":"đổ lỗi cho ai"}]}
+  ] },
+  { "h": "Nhiều động từ cũng nhận that + câu", "blocks": [
+    {"ex":[{"en":"He admitted **that he had copied** the answers."},{"en":"She promised **that she would call**."}]}
+  ] },
+  { "h": "Lỗi cần tránh", "blocks": [
+    {"wrong":[{"wrong":"He denied to steal the bike.","right":"He denied stealing the bike.","why":"Deny + V-ing."},{"wrong":"She insisted to pay.","right":"She insisted on paying.","why":"Insist on + V-ing."},{"wrong":"He apologised to be late.","right":"He apologised for being late.","why":"Apologise for + V-ing."}]}
+  ] }
+ ],
+ "practice": [
+  {"type":"gap","q":"He admitted ___ (break) the window.","answer":["breaking","having broken","to breaking"],"why":"Admit + V-ing."},
+  {"type":"mcq","q":"She accused me ___ reading her messages.","options":["for","of","on"],"answer":["of"],"why":"Accuse + người + of + V-ing."},
+  {"type":"gap","q":"The company refused ___ (pay) for the damage.","answer":["to pay"],"why":"Refuse + to + động từ."},
+  {"type":"mcq","q":"They insisted ___ us to the airport.","options":["to drive","on driving","driving"],"answer":["on driving"],"why":"Insist on + V-ing."},
+  {"type":"fix","q":"He apologised for forget her name.","answer":["He apologised for forgetting her name.","He apologised for having forgotten her name."],"why":"Sau giới từ for là V-ing."},
+  {"type":"fix","q":"The minister denied to receive any money.","answer":["The minister denied receiving any money.","The minister denied having received any money.","The minister denied that he had received any money.","The minister denied that she had received any money."],"why":"Deny + V-ing."},
+  {"type":"mcq","q":"“Well done! You won the race!” → He ___ the race.","options":["accused me of winning","congratulated me on winning","complained about winning"],"answer":["congratulated me on winning"],"why":"Khen vì thắng: congratulate + người + on + V-ing."},
+  {"type":"mcq","q":"“I’ll call the police if you don’t leave.” → She ___ the police.","options":["offered to call","suggested calling","threatened to call"],"answer":["threatened to call"],"why":"Đây là lời dọa: threaten + to + động từ."},
+  {"type":"gap","q":"My parents encouraged me ___ (study) abroad.","answer":["to study"],"why":"Encourage + người + to + động từ."}
+ ],
+ "sources": [
+  {"label":"British Council: Patterns with reporting verbs","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/c1/patterns-reporting-verbs"},
+  {"label":"British Council: Reported speech: reporting verbs","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/reported-speech-reporting-verbs"}
+ ]
+}
+] }

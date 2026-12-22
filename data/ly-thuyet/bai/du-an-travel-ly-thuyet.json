@@ -1,0 +1,952 @@
+{
+ "id": "du-an-travel-ly-thuyet",
+ "part": "du-an",
+ "title": "Dự án 1 · Lý thuyết xoáy: hệ gợi ý, ALS, JWT, phân quyền, thanh toán",
+ "minutes": 45,
+ "hook": "CV ghi \"hybrid recommendation engine\", \"ALS matrix factorization\", \"JWT\", \"role-based access control\"… thì người ta có quyền hỏi \"ALS là gì, giải thích coi\". Bài này giảng từng chữ đó bằng lời dễ hiểu, có ví dụ tính tay và câu trả lời mẫu. Phần nào ghi [CV] là chữ nằm trong CV của bạn, phải nói được.",
+ "goals": [
+  "Giải thích được từng thuật ngữ ghi trong CV của dự án Travel Booking bằng 2–3 câu dễ hiểu",
+  "Tính tay được cosine, điểm dự đoán của ALS và điểm lai (hybrid)",
+  "Nói được JWT, phân quyền theo vai trò và chữ ký HMAC hoạt động thế nào",
+  "Trả lời thật lòng các câu hỏi xoáy: model có được train không, đo chất lượng thế nào, điểm yếu ở đâu"
+ ],
+ "sections": [
+  {
+   "type": "table",
+   "title": "Từng chữ trong CV: nghĩa là gì, code làm gì",
+   "head": [
+    "Chữ trong CV",
+    "Nói dễ hiểu",
+    "Trong code của bạn"
+   ],
+   "rows": [
+    [
+     "**server-rendered**",
+     "Server dựng xong trang HTML rồi mới gửi cho trình duyệt",
+     "`res.render()` + file Pug"
+    ],
+    [
+     "**MVC architecture**",
+     "Chia code thành 3 phần: dữ liệu, giao diện, xử lý",
+     "Model = schema Mongoose, View = file Pug, Controller = hàm xử lý"
+    ],
+    [
+     "**JWT-based authentication**",
+     "Đăng nhập xong được phát một \"tấm vé\" có chữ ký của server",
+     "Vé nằm trong cookie `HttpOnly`; khách và admin dùng hai cookie khác nhau"
+    ],
+    [
+     "**role-based access control**",
+     "Quyền gắn vào vai trò, không gắn cho từng người",
+     "Bảng Role giữ danh sách mã quyền; `authorizeByPath` chặn ở mọi trang admin"
+    ],
+    [
+     "**VNPay / ZaloPay integrations**",
+     "Chuyển khách sang cổng thanh toán, nhận kết quả có chữ ký",
+     "Ký và kiểm bằng HMAC-SHA512 (VNPay), HMAC-SHA256 (ZaloPay)"
+    ],
+    [
+     "**content-based filtering**",
+     "Bạn thích tour biển → gợi ý tour giống tour biển đó",
+     "Đổi tour thành dãy số, so bằng cosine"
+    ],
+    [
+     "**collaborative filtering**",
+     "Người có gu giống bạn thích gì → gợi ý cho bạn cái đó",
+     "Bảng điểm người × tour"
+    ],
+    [
+     "**ALS matrix factorization**",
+     "Cách đoán các ô còn trống trong bảng điểm đó",
+     "Tự viết bằng JavaScript: 10 số ẩn, tối đa 20 vòng"
+    ],
+    [
+     "**hybrid recommendation engine**",
+     "Trộn mấy điểm trên thành một điểm cuối",
+     "`hybrid-engine.js`, trọng số đổi theo từng loại người dùng"
+    ],
+    [
+     "**TensorFlow.js to re-rank**",
+     "Xếp lại danh sách ngay trên trình duyệt theo giờ, thiết bị…",
+     "Model tuyến tính 8 đầu vào, 1 đầu ra"
+    ]
+   ],
+   "note": "Trong bài này, tên phần có chữ **[CV]** là thứ ghi trong CV nên phải nói được. **[Ngoài CV]** là phần hỏi thêm."
+  },
+  {
+   "type": "sodo",
+   "title": "Sơ đồ hệ gợi ý: từ lượt xem tới danh sách tour",
+   "w": 680,
+   "h": 850,
+   "groups": [
+    {
+     "x": 18,
+     "y": 206,
+     "w": 652,
+     "h": 404,
+     "tone": "be"
+    }
+   ],
+   "nodes": [
+    {
+     "x": 230,
+     "y": 20,
+     "w": 220,
+     "h": 56,
+     "title": "Khách dùng web",
+     "lines": [
+      "xem, lưu, thêm giỏ, mua, chấm sao"
+     ]
+    },
+    {
+     "x": 230,
+     "y": 116,
+     "w": 220,
+     "h": 64,
+     "title": "Dữ liệu hành vi",
+     "lines": [
+      "MongoDB: user-interactions,",
+      "favorites, orders, reviews"
+     ],
+     "tone": "data"
+    },
+    {
+     "x": 30,
+     "y": 250,
+     "w": 195,
+     "h": 104,
+     "title": "Content-based",
+     "lines": [
+      "Tour → dãy số;",
+      "so cosine với gu",
+      "của người đó"
+     ]
+    },
+    {
+     "x": 242,
+     "y": 250,
+     "w": 195,
+     "h": 104,
+     "title": "Collaborative + ALS",
+     "lines": [
+      "Bảng người × tour;",
+      "đoán ô còn trống từ",
+      "người có gu giống"
+     ]
+    },
+    {
+     "x": 454,
+     "y": 250,
+     "w": 205,
+     "h": 104,
+     "title": "Độ phổ biến",
+     "lines": [
+      "Số sao, lượt mua,",
+      "lượt lưu, lượt xem",
+      "của từng tour"
+     ]
+    },
+    {
+     "x": 230,
+     "y": 414,
+     "w": 220,
+     "h": 84,
+     "title": "Hybrid: trộn điểm",
+     "lines": [
+      "Khách mới → phổ biến;",
+      "khách quen → ALS"
+     ]
+    },
+    {
+     "x": 230,
+     "y": 536,
+     "w": 220,
+     "h": 56,
+     "title": "Cache 20 phút",
+     "lines": [
+      "khỏi tính lại mỗi lần mở trang"
+     ]
+    },
+    {
+     "x": 230,
+     "y": 650,
+     "w": 220,
+     "h": 84,
+     "title": "TensorFlow.js",
+     "lines": [
+      "Xếp lại theo giờ trong",
+      "ngày, thiết bị, loại tour",
+      "vừa xem"
+     ]
+    },
+    {
+     "x": 230,
+     "y": 776,
+     "w": 220,
+     "h": 56,
+     "title": "Danh sách tour gợi ý",
+     "lines": [
+      "khách bấm, hoặc bỏ qua"
+     ]
+    }
+   ],
+   "edges": [
+    {
+     "pts": [
+      [
+       340,
+       76
+      ],
+      [
+       340,
+       114
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       340,
+       180
+      ],
+      [
+       340,
+       248
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       340,
+       180
+      ],
+      [
+       340,
+       222
+      ],
+      [
+       127,
+       222
+      ],
+      [
+       127,
+       248
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       340,
+       180
+      ],
+      [
+       340,
+       222
+      ],
+      [
+       556,
+       222
+      ],
+      [
+       556,
+       248
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       127,
+       354
+      ],
+      [
+       127,
+       384
+      ],
+      [
+       290,
+       384
+      ],
+      [
+       290,
+       412
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       340,
+       354
+      ],
+      [
+       340,
+       412
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       556,
+       354
+      ],
+      [
+       556,
+       384
+      ],
+      [
+       390,
+       384
+      ],
+      [
+       390,
+       412
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       340,
+       498
+      ],
+      [
+       340,
+       534
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       340,
+       592
+      ],
+      [
+       340,
+       648
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       340,
+       734
+      ],
+      [
+       340,
+       774
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       230,
+       804
+      ],
+      [
+       8,
+       804
+      ],
+      [
+       8,
+       148
+      ],
+      [
+       228,
+       148
+      ]
+     ]
+    }
+   ],
+   "texts": [
+    {
+     "x": 655,
+     "y": 440,
+     "t": "Chạy trên server",
+     "anchor": "end",
+     "bold": true
+    },
+    {
+     "x": 655,
+     "y": 458,
+     "t": "Node.js, tự viết, không thư viện",
+     "anchor": "end"
+    },
+    {
+     "x": 655,
+     "y": 685,
+     "t": "Chạy trên trình duyệt",
+     "anchor": "end",
+     "bold": true
+    },
+    {
+     "x": 655,
+     "y": 703,
+     "t": "không tải được TF.js thì",
+     "anchor": "end"
+    },
+    {
+     "x": 655,
+     "y": 719,
+     "t": "dùng bộ chấm bằng JS",
+     "anchor": "end"
+    },
+    {
+     "x": 16,
+     "y": 795,
+     "t": "phản hồi: bấm / bỏ qua"
+    }
+   ],
+   "md": "Ba cách chấm chạy **song song** (`Promise.all`), mỗi cách cho một điểm từ 0 đến 1, rồi Hybrid trộn lại. Trình duyệt chỉ xếp lại danh sách đã có sẵn."
+  },
+  {
+   "type": "text",
+   "title": "[CV] Hệ gợi ý là gì? Hai cách gợi ý",
+   "md": "Hệ gợi ý trả lời một câu: **\"trong mấy trăm tour, đưa cho người này xem tour nào trước?\"**. Có hai cách nghĩ:\n\n- **Content-based** (dựa vào món hàng): bạn vừa xem tour Nha Trang. Tour Phú Quốc cũng là biển, giá cũng cỡ đó → gợi ý Phú Quốc. Chỉ nhìn **tour**, không cần biết người khác.\n- **Collaborative** (dựa vào đám đông): bạn và An cùng thích Nha Trang, Phú Quốc. An còn thích Côn Đảo → gợi ý Côn Đảo cho bạn. Chỉ nhìn **hành vi**, không cần biết Côn Đảo là biển hay núi.\n\nMỗi cách có chỗ yếu, nên dự án **trộn cả hai** (hybrid)."
+  },
+  {
+   "type": "table",
+   "title": "So hai cách: ưu, nhược",
+   "head": [
+    "So sánh",
+    "Content-based",
+    "Collaborative"
+   ],
+   "rows": [
+    [
+     "**Nhìn vào**",
+     "Đặc điểm của tour",
+     "Hành vi của nhiều người"
+    ],
+    [
+     "**Ưu điểm**",
+     "Tour mới đăng vẫn gợi ý được ngay",
+     "Gợi ý được thứ bất ngờ, khác loại bạn hay xem"
+    ],
+    [
+     "**Nhược điểm**",
+     "Gợi ý quanh quẩn một kiểu",
+     "Cần nhiều dữ liệu; người mới, tour mới thì bó tay (**cold start**)"
+    ],
+    [
+     "**Trong dự án**",
+     "Dãy số + cosine",
+     "Bảng điểm + ALS"
+    ]
+   ]
+  },
+  {
+   "type": "table",
+   "title": "[CV] Điểm lấy từ đâu? Hành vi đổi thành số",
+   "head": [
+    "Hành vi",
+    "Điểm",
+    "Loại phản hồi"
+   ],
+   "rows": [
+    [
+     "Xem tour",
+     "1",
+     "Ngầm (implicit): mình tự đoán là họ quan tâm"
+    ],
+    [
+     "Yêu thích",
+     "2",
+     "Ngầm"
+    ],
+    [
+     "Bấm vào tour được gợi ý",
+     "2,5",
+     "Ngầm"
+    ],
+    [
+     "Thêm vào giỏ",
+     "3",
+     "Ngầm"
+    ],
+    [
+     "Mua",
+     "5",
+     "Ngầm (rất mạnh)"
+    ],
+    [
+     "Chấm sao",
+     "1–5",
+     "Rõ ràng (explicit): họ nói thẳng"
+    ]
+   ],
+   "note": "Một người làm nhiều việc với một tour thì bảng điểm chỉ giữ **tín hiệu mạnh nhất**: đánh giá sao > đã mua > yêu thích > các hành vi còn lại. Vì vậy chấm 1 sao rồi xem lại tour đó vẫn là 1 điểm."
+  },
+  {
+   "type": "text",
+   "title": "[CV] Content-based filtering: so tour bằng cosine",
+   "md": "**Bước 1: đổi tour thành dãy số (vector).** Máy không hiểu chữ \"biển\", nên mỗi đặc điểm thành một con số từ 0 đến 1: danh mục, giá, số ngày, phương tiện, mùa khởi hành, điểm sao, số lượt đánh giá.\n\n- Danh mục kiểu **one-hot**: có thì 1, không thì 0.\n- Giá kiểu **min-max**: tour rẻ nhất = 0, đắt nhất = 1. Không làm vậy thì con số 5.000.000 sẽ đè bẹp mọi đặc điểm khác.\n\n**Bước 2: dựng gu của khách.** Lấy **trung bình có trọng số** các tour họ từng đụng tới. Xem Nha Trang (1 điểm), mua Phú Quốc (5 điểm) → gu = (1 × Nha Trang + 5 × Phú Quốc) / 6, tức nghiêng hẳn về Phú Quốc.\n\n**Bước 3: so gu với từng tour bằng cosine.** Cosine đo hai dãy số có **cùng hướng** không: 1 = giống hệt hướng, 0 = chẳng liên quan.\n\nĐiểm hay của dự án: có cả **gu ghét**. Tour bị chấm 1–2 sao hoặc bị bỏ qua tạo thành dãy số riêng. Điểm cuối = giống gu thích − giống gu ghét."
+  },
+  {
+   "type": "example",
+   "title": "Tính tay cosine (dễ bị hỏi)",
+   "lang": "js",
+   "run": false,
+   "code": "// cosine = (nhân từng cặp rồi cộng) / (độ dài a × độ dài b)\nfunction cosine(a, b) {\n  let dot = 0, lenA = 0, lenB = 0;\n  for (let i = 0; i < a.length; i++) {\n    dot  += a[i] * b[i];\n    lenA += a[i] * a[i];\n    lenB += b[i] * b[i];\n  }\n  return dot / (Math.sqrt(lenA) * Math.sqrt(lenB));\n}\n\n//                  biển  núi  giá\nconst guCuaLan   = [0.9,  0.1, 0.8];\nconst nhaTrang   = [1.0,  0.0, 0.7];\nconst saPa       = [0.0,  1.0, 0.6];\n\ncosine(guCuaLan, nhaTrang);  // 0.99  → rất hợp, gợi ý\ncosine(guCuaLan, saPa);      // 0.41  → ít hợp",
+   "note": "Vì sao dùng cosine mà không đo khoảng cách thường (Euclid)? Vì cosine chỉ nhìn **hướng**, tức là \"thích kiểu gì\", không bị ảnh hưởng bởi dãy số to hay nhỏ."
+  },
+  {
+   "type": "table",
+   "title": "[CV] Collaborative filtering: bảng điểm người × tour",
+   "head": [
+    "Khách",
+    "Đà Lạt",
+    "Sa Pa",
+    "Phú Quốc",
+    "Nha Trang"
+   ],
+   "rows": [
+    [
+     "**An**",
+     "5",
+     "4",
+     "1",
+     "**?** → đoán 1,0"
+    ],
+    [
+     "**Bình**",
+     "5",
+     "**?** → đoán 3,6",
+     "1",
+     "1"
+    ],
+    [
+     "**Chi**",
+     "1",
+     "1",
+     "5",
+     "4"
+    ],
+    [
+     "**Dũng**",
+     "**?** → đoán 1,0",
+     "1",
+     "4",
+     "5"
+    ]
+   ],
+   "note": "An và Bình mê núi, Chi và Dũng mê biển. Bình chưa đi Sa Pa, nhưng An (gu giống Bình) chấm 4, nên máy đoán Bình cho khoảng **3,6** → gợi ý Sa Pa cho Bình. Không ai nói cho máy biết \"Sa Pa là núi\". Các số đoán là kết quả chạy thật bằng code ALS của bạn (bản 2 số ẩn cho dễ nhìn)."
+  },
+  {
+   "type": "text",
+   "title": "[CV] Matrix factorization: 10 con số ẩn",
+   "md": "Bảng thật gần như **toàn ô trống** (mỗi khách chỉ xem vài tour). Gọi là **ma trận thưa** (sparse). Muốn đoán ô trống thì làm sao?\n\n**Ý tưởng:** tách bảng to thành hai bảng nhỏ. Mỗi **người** được mô tả bằng 10 con số, mỗi **tour** cũng bằng 10 con số. Nhân hai dãy số với nhau thì ra điểm.\n\nVí dụ với 2 số ẩn (chạy thật từ bảng trên):\n\n- Bình = [1,91; 0,61]\n- Sa Pa = [1,74; 0,49]\n- Điểm đoán = 1,91 × 1,74 + 0,61 × 0,49 ≈ **3,6**\n\n10 số đó nghĩa là gì? **Không ai đặt tên cho nó cả**, máy tự học ra. Có thể số thứ nhất giống như \"mức mê núi\". Vì vậy gọi là **số ẩn** (latent factors).\n\nBảng thưa được lưu kiểu **CSR**: chỉ ghi các ô có điểm, không phí bộ nhớ cho ô trống."
+  },
+  {
+   "type": "steps",
+   "title": "[CV] ALS chạy thế nào? (Alternating Least Squares)",
+   "items": [
+    {
+     "h": "Bắt đầu bừa",
+     "md": "Cho mỗi người và mỗi tour 10 số ngẫu nhiên. Dùng `seed = 42` cố định nên chạy lại vẫn ra y như cũ."
+    },
+    {
+     "h": "Giữ yên tour, sửa người",
+     "md": "Coi số của tour là đúng rồi. Tìm 10 số của từng người sao cho (người × tour) **sát điểm thật nhất**. Đây là bài toán bình phương nhỏ nhất (least squares), giải bằng hệ phương trình 10 ẩn (khử Gauss)."
+    },
+    {
+     "h": "Giữ yên người, sửa tour",
+     "md": "Làm ngược lại. Đổi qua đổi lại như vậy nên gọi là **alternating** (luân phiên)."
+    },
+    {
+     "h": "Lặp tới khi hết tiến bộ",
+     "md": "Tối đa 20 vòng; dừng sớm nếu sai số giảm chưa tới 0,0001. Ở ví dụ trên, sai số giảm 2,26 → 1,11 → 0,65 → 0,41 → 0,35…"
+    },
+    {
+     "h": "Đoán ô trống",
+     "md": "Nhân số của người với số của tour. Tour nào điểm cao mà người đó chưa đụng tới thì gợi ý."
+    }
+   ]
+  },
+  {
+   "type": "tip",
+   "title": "Vì sao phải luân phiên? Regularization là gì?",
+   "md": "- **Vì sao luân phiên:** tìm cả hai bảng cùng lúc thì khó, vì hai thứ chưa biết nhân với nhau. Giữ yên một bên thì bên kia thành bài toán dễ, có lời giải chính xác.\n- **Regularization = 0,1:** \"phạt\" các con số quá lớn để máy không **học vẹt** (overfitting). Học vẹt là thuộc lòng điểm cũ nhưng đoán ô mới thì trật.\n- **Dự án tự viết ALS bằng JavaScript** (`matrix-factorization.js`), không dùng thư viện Python hay Spark. Đây là điểm cộng, nhớ nói ra."
+  },
+  {
+   "type": "table",
+   "title": "[CV] Hybrid: trộn điểm theo loại khách (đơn vị %)",
+   "head": [
+    "Loại khách",
+    "Sở thích đã khai",
+    "Content",
+    "Collaborative",
+    "Phổ biến"
+   ],
+   "rows": [
+    [
+     "Chưa đăng nhập",
+     "0",
+     "10",
+     "0",
+     "**90**"
+    ],
+    [
+     "Mới (dưới 5 tương tác), không khai",
+     "0",
+     "20",
+     "10",
+     "**70**"
+    ],
+    [
+     "Mới, có khai sở thích",
+     "30",
+     "30",
+     "10",
+     "30"
+    ],
+    [
+     "Đang dùng (5–19), không khai",
+     "0",
+     "**40**",
+     "**40**",
+     "20"
+    ],
+    [
+     "Đang dùng (5–19), có khai",
+     "20",
+     "20",
+     "**40**",
+     "20"
+    ],
+    [
+     "Lâu năm (từ 20), không khai",
+     "0",
+     "20",
+     "**70**",
+     "10"
+    ],
+    [
+     "Lâu năm (từ 20), có khai",
+     "10",
+     "10",
+     "**70**",
+     "10"
+    ]
+   ],
+   "note": "**Ví dụ:** khách đang dùng, không khai sở thích. Tour Nha Trang: content 0,9; ALS đoán 4/5 = 0,8; phổ biến 0,5. Điểm = 0,4 × 0,9 + 0,4 × 0,8 + 0,2 × 0,5 = **0,78**. Đang nằm trong yêu thích thì cộng thêm 0,12, trong giỏ thì cộng 0,2."
+  },
+  {
+   "type": "text",
+   "title": "[CV] TensorFlow.js xếp lại (re-rank) thế nào?",
+   "md": "Server gửi về danh sách đã xếp. Trình duyệt **chấm lại** từng tour bằng 8 con số nhân 8 trọng số rồi cộng:\n\n- điểm từ server × **0,72**\n- hợp loại tour vừa xem trong phiên × **0,22**\n- tour ngoài trời và đang buổi sáng × 0,10\n- tour thành phố và đang buổi tối × 0,10\n- tour ngắn ngày và đang dùng điện thoại × 0,08\n- tour dài ngày và đang dùng máy tính × 0,04\n- độ phổ biến × 0,08\n- điểm sao × 0,05\n\n**Ví dụ:** 8 giờ tối, mở bằng điện thoại, tour Hội An 3 ngày: 0,72 × 0,78 + 0,22 × 0,5 + 0,10 + 0,08 + 0,08 × 0,5 + 0,05 × 0,9 ≈ **0,94** → được đẩy lên đầu.\n\nNói thật khi bị hỏi: đây là **model tuyến tính một lớp**, trọng số **do bạn đặt tay**, chưa train. Không phải deep learning."
+  },
+  {
+   "type": "table",
+   "title": "[Ngoài CV] Làm sao biết gợi ý tốt hay dở?",
+   "head": [
+    "Thước đo",
+    "Nghĩa",
+    "Càng … càng tốt"
+   ],
+   "rows": [
+    [
+     "**RMSE**",
+     "Đoán lệch trung bình bao nhiêu điểm, lệch to bị phạt nặng",
+     "thấp"
+    ],
+    [
+     "**MAE**",
+     "Đoán lệch trung bình bao nhiêu điểm, không phạt thêm",
+     "thấp"
+    ],
+    [
+     "**Precision@10**",
+     "Trong 10 tour gợi ý, mấy tour người đó thích thật (từ 4 điểm)",
+     "cao"
+    ],
+    [
+     "**CTR**",
+     "Số lần bấm / (bấm + bỏ qua)",
+     "cao"
+    ]
+   ],
+   "note": "Điểm yếu phải biết: code đo RMSE, MAE, Precision@10 **trên chính dữ liệu đã train**, nên số đẹp hơn thực tế. Cách đúng: giấu đi khoảng 20% dữ liệu, train trên phần còn lại, rồi đoán phần bị giấu."
+  },
+  {
+   "type": "table",
+   "title": "[CV] Server-rendered (SSR) khác React (CSR) chỗ nào?",
+   "head": [
+    "So sánh",
+    "SSR (Travel Booking, Pug)",
+    "CSR (React thường)"
+   ],
+   "rows": [
+    [
+     "**Ai dựng HTML**",
+     "Server dựng xong rồi gửi",
+     "Trình duyệt tải JavaScript về rồi tự dựng"
+    ],
+    [
+     "**Mở trang lần đầu**",
+     "Thấy nội dung ngay",
+     "Trang trắng một chút rồi mới hiện"
+    ],
+    [
+     "**Google đọc trang (SEO)**",
+     "Dễ, vì HTML có sẵn chữ",
+     "Khó hơn"
+    ],
+    [
+     "**Chuyển trang**",
+     "Tải lại cả trang",
+     "Mượt, không tải lại"
+    ],
+    [
+     "**Hợp với**",
+     "Web bán hàng, tin tức",
+     "App nhiều thao tác như Gmail"
+    ]
+   ]
+  },
+  {
+   "type": "text",
+   "title": "[CV] JWT là gì? Đăng nhập bằng JWT",
+   "md": "JWT (JSON Web Token) giống **vé vào cổng có đóng dấu**. Đăng nhập đúng thì server phát vé, lần sau chỉ cần đưa vé. Vé gồm 3 phần nối bằng dấu chấm:\n\n```\nheader . payload . signature\n```\n\n- **header**: dùng thuật toán ký nào.\n- **payload**: nội dung vé. Trong dự án là `id`, `email`, hạn dùng; vé admin có thêm `purpose: \"admin-session\"`.\n- **signature**: con dấu. Server lấy header + payload ký bằng `JWT_SECRET` mà chỉ server biết.\n\n**Vì sao không sửa vé được?** Ai cũng **đọc** được payload (nó chỉ được mã hóa kiểu base64, không bí mật), nhưng sửa một chữ là con dấu sai ngay. Không có `JWT_SECRET` thì không đóng lại dấu được.\n\n**Trong dự án:** vé nằm trong cookie `HttpOnly` (JavaScript trên trang không đọc được, đỡ bị trộm khi dính XSS). Khách: 1 ngày, hoặc 30 ngày nếu chọn \"ghi nhớ\". Mỗi request server còn hỏi lại database xem tài khoản **còn hoạt động không**, nên khóa tài khoản là có tác dụng ngay."
+  },
+  {
+   "type": "table",
+   "title": "JWT khác session chỗ nào? (câu hỏi kinh điển)",
+   "head": [
+    "So sánh",
+    "JWT",
+    "Session"
+   ],
+   "rows": [
+    [
+     "**Thông tin nằm ở**",
+     "Trong vé, trình duyệt giữ",
+     "Trên server, trình duyệt chỉ giữ mã số"
+    ],
+    [
+     "**Server phải nhớ gì**",
+     "Không cần (stateless)",
+     "Phải lưu từng phiên"
+    ],
+    [
+     "**Nhiều server**",
+     "Dễ, server nào cũng kiểm được dấu",
+     "Phải có chỗ lưu chung (Redis)"
+    ],
+    [
+     "**Đuổi người dùng ngay**",
+     "Khó hơn: vé còn hạn là còn dùng được",
+     "Dễ: xóa phiên là xong"
+    ]
+   ],
+   "note": "Dự án chạy serverless trên Vercel (nhiều bản chạy song song, không nhớ gì chung) nên JWT hợp hơn. `express-session` trong dự án chỉ dùng cho thông báo hiện một lần (flash), không dùng để đăng nhập."
+  },
+  {
+   "type": "text",
+   "title": "[CV] Role-based access control (RBAC)",
+   "md": "Phân biệt hai chữ hay bị hỏi:\n\n- **Authentication (xác thực)**: bạn **là ai**? Sai thì trả **401**. JWT lo phần này.\n- **Authorization (phân quyền)**: bạn **được làm gì**? Không được thì trả **403**. RBAC lo phần này.\n\n**RBAC** = người → vai trò → quyền. Không gán quyền cho từng người. Ví dụ tạo vai trò \"Biên tập viên\" có quyền sửa bài viết. 10 nhân viên mới chỉ cần gán vai trò đó. Đổi quyền thì sửa một chỗ.\n\n**Trong dự án, mỗi request vào /admin:**\n\n1. `verifyToken`: kiểm vé, đọc tài khoản, đọc vai trò, lấy danh sách mã quyền.\n2. `authorizeByPath`: lấy đường dẫn + method (GET, POST…) đem dò trong bảng Permission. Nhiều luật cùng khớp thì chọn luật **cụ thể nhất**.\n3. Có mã quyền đó thì cho qua, không thì 403.\n\nQuyền nằm trong **database** nên thêm vai trò mới không cần sửa code."
+  },
+  {
+   "type": "text",
+   "title": "[CV] VNPay / ZaloPay: chữ ký HMAC là gì?",
+   "md": "Kết quả thanh toán đi qua Internet, kẻ gian có thể gửi bừa \"đơn này trả tiền rồi nha\". Làm sao biết thật? **Chữ ký.**\n\n- **Hash** (SHA-256, SHA-512): xay dữ liệu thành một chuỗi cố định, không xay ngược lại được. Nhưng **ai cũng xay được**, nên kẻ gian sửa số tiền rồi xay lại là xong.\n- **HMAC** = hash **trộn thêm khóa bí mật**. Chỉ cổng thanh toán và server của bạn có khóa, nên người ngoài không tạo được chữ ký đúng.\n- **Mã hóa** (encryption): giấu nội dung, có khóa thì giải ra được. HMAC **không giấu** gì, chỉ chứng minh \"đúng người gửi, chưa bị sửa\".\n\nNhận kết quả về, server tự tính lại chữ ký rồi so. Khớp chữ ký, khớp **số tiền**, đơn còn **chưa trả** thì mới đổi thành đã thanh toán."
+  },
+  {
+   "type": "table",
+   "title": "VNPay và ZaloPay khác nhau thế nào trong dự án?",
+   "head": [
+    "So sánh",
+    "VNPay",
+    "ZaloPay"
+   ],
+   "rows": [
+    [
+     "**Thuật toán ký**",
+     "HMAC-SHA512, một khóa",
+     "HMAC-SHA256, hai khóa"
+    ],
+    [
+     "**Tạo giao dịch**",
+     "Sắp xếp tham số theo bảng chữ cái, ký, ghép thành link rồi chuyển khách sang",
+     "Ký bằng **key1**, gọi API của ZaloPay, nhận `order_url` rồi chuyển khách sang"
+    ],
+    [
+     "**Số tiền gửi đi**",
+     "Phải nhân 100",
+     "Giữ nguyên"
+    ],
+    [
+     "**Báo kết quả**",
+     "Trình duyệt khách quay về **return URL**",
+     "Máy chủ ZaloPay gọi thẳng **callback**, kiểm bằng **key2**"
+    ],
+    [
+     "**Khách tắt trình duyệt?**",
+     "Mất kết quả (dự án chưa làm IPN)",
+     "Vẫn nhận được"
+    ]
+   ],
+   "note": "**IPN** (Instant Payment Notification) là kiểu máy chủ VNPay gọi thẳng máy chủ của bạn. Dự án chưa làm, nên đây là câu trả lời cho \"bạn sẽ cải thiện gì\"."
+  },
+  {
+   "type": "say",
+   "title": "Hỏi xoáy: ALS là gì, giải thích đơn giản?",
+   "en": "Imagine a table. Each row is a user, each column is a tour, and each cell is a score. Most cells are empty, and ALS guesses them. It gives each user and each tour ten hidden numbers. First, it keeps the tour numbers fixed and calculates the user numbers. Then it does the opposite. It repeats this up to twenty times, until the error stops going down. Finally, I multiply a user and a tour to predict the missing score.",
+   "vi": "Hãy tưởng tượng một cái bảng: mỗi dòng là một người, mỗi cột là một tour, mỗi ô là một điểm. Phần lớn ô bị trống và ALS đoán các ô đó. Nó cho mỗi người và mỗi tour mười con số ẩn. Đầu tiên nó giữ yên số của tour và tính số của người, rồi làm ngược lại. Lặp tối đa hai mươi vòng, tới khi sai số không giảm nữa. Cuối cùng nhân số của người với số của tour để đoán điểm còn thiếu."
+  },
+  {
+   "type": "say",
+   "title": "Hỏi xoáy: Content-based khác collaborative thế nào?",
+   "en": "Content-based filtering looks at the tours. If you liked a beach tour, it suggests other beach tours. It works for new tours, but it keeps suggesting the same kind. Collaborative filtering looks at people. If people like you booked a mountain tour, it suggests that tour to you. It can suggest something new, but it needs a lot of data. So I combine both in a hybrid engine.",
+   "vi": "Content-based nhìn vào tour: bạn thích tour biển thì nó gợi ý tour biển khác. Nó gợi ý được tour mới đăng, nhưng cứ quanh quẩn một kiểu. Collaborative nhìn vào con người: những người giống bạn đặt tour núi thì nó gợi ý tour đó cho bạn. Nó gợi ý được thứ mới lạ nhưng cần nhiều dữ liệu. Nên tôi trộn cả hai."
+  },
+  {
+   "type": "say",
+   "title": "Hỏi xoáy: Vì sao dùng ALS mà không dùng SGD?",
+   "en": "Both methods learn the hidden numbers. SGD changes them a little bit, many times, so I must choose a good learning rate. ALS solves each step exactly, so there is no learning rate. It is also easy to write by hand. My data is small, so ALS in plain JavaScript is enough.",
+   "vi": "Cả hai đều học ra các con số ẩn. SGD sửa từng chút một, nhiều lần, nên phải chọn tốc độ học cho khéo. ALS giải chính xác từng bước nên không cần tốc độ học, lại dễ tự viết. Dữ liệu của tôi nhỏ nên ALS bằng JavaScript thuần là đủ."
+  },
+  {
+   "type": "say",
+   "title": "Hỏi xoáy: Model TensorFlow.js có được train không? Sao không viết JavaScript thường?",
+   "en": "It is not trained yet, and it is not deep learning. It is a small linear model with eight inputs, and I set the weights by hand. For eight weights, plain JavaScript is enough. In fact, my app uses plain JavaScript when TensorFlow.js does not load. I chose TensorFlow.js so I can put in a trained model later without changing the page code. The app already saves clicks, so I have data to train it.",
+   "vi": "Model chưa được train và không phải deep learning. Nó là model tuyến tính nhỏ có tám đầu vào, trọng số do tôi đặt tay. Với tám trọng số thì JavaScript thường là đủ, và thật ra app của tôi dùng JavaScript thường khi TensorFlow.js không tải được. Tôi chọn TensorFlow.js để sau này thay bằng model đã train mà không phải sửa code trang. App đã lưu lượt bấm nên có dữ liệu để train."
+  },
+  {
+   "type": "say",
+   "title": "Hỏi xoáy: Làm sao biết hệ gợi ý của bạn tốt?",
+   "en": "After each training, I measure RMSE, MAE and Precision at ten. RMSE and MAE show how far the guesses are from the real scores. Precision at ten shows how many of the top ten tours the user really likes. But to be honest, I measure on the same data I train on, so the numbers look too good. The next step is to hide twenty percent of the data and test on that part. I also track how often users click the suggestions.",
+   "vi": "Sau mỗi lần train, tôi đo RMSE, MAE và Precision@10. RMSE và MAE cho biết đoán lệch bao nhiêu so với điểm thật. Precision@10 cho biết trong mười tour đầu có mấy tour người dùng thích thật. Nhưng nói thật là tôi đo trên chính dữ liệu đã train nên số đẹp quá mức. Bước tiếp theo là giấu hai mươi phần trăm dữ liệu để kiểm tra. Tôi cũng theo dõi người dùng bấm vào gợi ý nhiều hay ít."
+  },
+  {
+   "type": "say",
+   "title": "Hỏi xoáy: Người dùng sửa JWT để thành admin được không?",
+   "en": "No. A JWT has three parts: a header, a payload and a signature. The payload is only encoded, not encrypted, so anyone can read it. A user can change it, but then the signature is wrong, because only my server has the secret key. The admin token also has a purpose field, so a customer token does not work on the admin site. And the server checks the account in the database on every request.",
+   "vi": "Không. JWT có ba phần: header, payload và chữ ký. Payload chỉ được mã hóa kiểu base64 chứ không bí mật, nên ai cũng đọc được. Người dùng sửa được nhưng chữ ký sẽ sai, vì chỉ server có khóa bí mật. Vé admin còn có trường purpose nên vé của khách không dùng được ở trang admin. Và mỗi request server đều kiểm lại tài khoản trong database."
+  },
+  {
+   "type": "say",
+   "title": "Hỏi xoáy: Authentication khác authorization thế nào?",
+   "en": "Authentication asks: who are you? Authorization asks: what can you do? In my admin site, the JWT answers the first question. Role-based access control answers the second one. Each admin has a role, and each role has a list of permissions. If you are not logged in, the API returns 401. If you are logged in but not allowed, it returns 403.",
+   "vi": "Authentication hỏi: bạn là ai? Authorization hỏi: bạn được làm gì? Ở trang admin, JWT trả lời câu thứ nhất, phân quyền theo vai trò trả lời câu thứ hai. Mỗi admin có một vai trò, mỗi vai trò có danh sách quyền. Chưa đăng nhập thì API trả 401. Đăng nhập rồi mà không được phép thì trả 403."
+  },
+  {
+   "type": "say",
+   "title": "Hỏi xoáy: Đường dẫn admin chưa có trong bảng quyền thì sao?",
+   "en": "Right now, any logged-in admin can open it. This is called fail-open, and it is a weak point in my code. A safer way is fail-closed: block every admin URL by default, and only allow the URLs in the permission list.",
+   "vi": "Hiện tại admin nào đăng nhập rồi cũng vào được. Cái này gọi là fail-open và là điểm yếu trong code của tôi. Cách an toàn hơn là fail-closed: mặc định chặn hết, chỉ cho qua những đường dẫn có trong danh sách quyền."
+  },
+  {
+   "type": "say",
+   "title": "Hỏi xoáy: Vì sao dùng HMAC mà không dùng hash thường?",
+   "en": "Anyone can calculate a normal hash. An attacker could change the amount and calculate a new hash. HMAC mixes a secret key into the hash, so only the payment gateway and my server can make the correct signature. It proves who sent the data and that nobody changed it. But it does not hide the data.",
+   "vi": "Hash thường thì ai cũng tính được. Kẻ tấn công có thể sửa số tiền rồi tính lại hash. HMAC trộn thêm khóa bí mật, nên chỉ cổng thanh toán và server của tôi tạo được chữ ký đúng. Nó chứng minh ai gửi và dữ liệu chưa bị sửa, nhưng không giấu dữ liệu."
+  },
+  {
+   "type": "warn",
+   "title": "Bẫy hay bị hỏi vặn",
+   "md": "- Đừng nói \"em dùng **AI / deep learning** để gợi ý\". Nói đúng: content-based + ALS + trộn điểm; TF.js chỉ là một lớp tuyến tính đặt trọng số tay.\n- **JWT không mã hóa payload.** Nói \"JWT mã hóa dữ liệu nên an toàn\" là sai. An toàn vì có **chữ ký**.\n- **Vector, cosine** xuất hiện ở cả hai dự án: Travel tự làm vector từ đặc điểm tour; CopyPro nhờ Gemini tạo vector (embedding) từ chữ.\n- Danh sách cuối **không chỉ xếp theo điểm lai**: tour trong giỏ / yêu thích lên trước, rồi tới tour hợp sở thích đã khai, rồi mới tới điểm. Tour đã mua hoặc đã chấm sao thì bị loại.\n- Khách chưa đăng nhập gần như chỉ thấy **tour phổ biến**, vì chưa biết gu của họ."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Chữ \"alternating\" trong ALS nghĩa là gì?",
+   "options": [
+    "Giữ yên số của tour để tính số của người, rồi làm ngược lại, lặp nhiều vòng",
+    "Đổi qua đổi lại giữa content-based và collaborative",
+    "Train hôm nay, nghỉ ngày mai",
+    "Đổi dữ liệu train và dữ liệu kiểm tra cho nhau"
+   ],
+   "answer": 0,
+   "explain": "Tìm cả hai bảng số cùng lúc thì khó. Giữ yên một bên thì bên kia thành bài toán bình phương nhỏ nhất, giải được chính xác."
+  },
+  {
+   "q": "Số ẩn của Bình là [2; 1], của tour Sa Pa là [1,5; 1]. ALS đoán Bình cho Sa Pa mấy điểm?",
+   "options": [
+    "3",
+    "4",
+    "5,5",
+    "2,5"
+   ],
+   "answer": 1,
+   "explain": "Nhân từng cặp rồi cộng: 2 × 1,5 + 1 × 1 = 4."
+  },
+  {
+   "q": "Một tour mới đăng hôm nay, chưa ai xem. Cách nào vẫn gợi ý được nó?",
+   "options": [
+    "Collaborative filtering với ALS",
+    "Độ phổ biến",
+    "Content-based, vì chỉ cần đặc điểm của tour",
+    "Không cách nào"
+   ],
+   "answer": 2,
+   "explain": "Content-based nhìn giá, danh mục, số ngày… của tour nên không cần ai xem trước. ALS và độ phổ biến đều cần hành vi của người dùng."
+  },
+  {
+   "q": "Câu nào ĐÚNG về JWT?",
+   "options": [
+    "Payload được mã hóa nên có thể để mật khẩu trong đó",
+    "Server phải lưu mọi JWT đã phát",
+    "Ai cũng đọc được payload, nhưng sửa thì chữ ký sai",
+    "Chữ ký nằm trong cookie riêng, tách khỏi payload"
+   ],
+   "answer": 2,
+   "explain": "Payload chỉ là base64, đọc được dễ dàng. Thứ bảo vệ là chữ ký tạo từ khóa bí mật của server."
+  },
+  {
+   "q": "Nhân viên đã đăng nhập trang admin nhưng không có quyền xóa tour. Bấm xóa thì server trả mã gì?",
+   "options": [
+    "401",
+    "403",
+    "404",
+    "429"
+   ],
+   "answer": 1,
+   "explain": "401 = chưa biết bạn là ai. 403 = biết rồi nhưng không được phép. Nhân viên này đã đăng nhập nên là 403."
+  },
+  {
+   "q": "Model TensorFlow.js trong dự án là gì?",
+   "options": [
+    "Mạng deep learning được train trên dữ liệu khách hàng",
+    "Model tuyến tính 8 đầu vào, trọng số đặt tay, dùng để xếp lại danh sách",
+    "Chính là phần chạy ALS",
+    "Model tải sẵn của Google để nhận diện ảnh tour"
+   ],
+   "answer": 1,
+   "explain": "Chỉ có một lớp Dense(1). ALS chạy trên server bằng JavaScript tự viết. Bị hỏi thì nói thật là chưa train."
+  }
+ ],
+ "cards": [
+  "cv-p1-rec-tracking-weights",
+  "cv-p1-rec-content-based",
+  "cv-p1-rec-collaborative-als",
+  "cv-p1-rec-hybrid-score",
+  "cv-p1-rec-client-tfjs",
+  "cv-p1-jwt-cookie-auth",
+  "cv-p1-rbac-permissions",
+  "cv-p1-vnpay-flow",
+  "cv-p1-zalopay-flow",
+  "cvt-rec-cb-vs-cf",
+  "cvt-rec-cosine",
+  "cvt-rec-matrix-factorization",
+  "cvt-rec-cold-start",
+  "cvt-rec-evaluation"
+ ],
+ "sources": [
+  "https://github.com/23521228-BuiLeHuyPhuoc/Project-Backend",
+  "https://developers.google.com/machine-learning/recommendation",
+  "https://developers.google.com/machine-learning/recommendation/collaborative/matrix",
+  "https://spark.apache.org/docs/latest/ml-collaborative-filtering.html",
+  "https://datatracker.ietf.org/doc/html/rfc7519",
+  "https://datatracker.ietf.org/doc/html/rfc2104",
+  "https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html",
+  "https://docs.zalopay.vn/v2/general/overview.html",
+  "https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/403"
+ ]
+}

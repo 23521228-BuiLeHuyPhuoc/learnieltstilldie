@@ -1,0 +1,143 @@
+{
+ "id": "modern",
+ "part": "oop",
+ "title": "C++ hiện đại (C++11/14/17/20): auto, lambda, optional, string_view",
+ "minutes": 25,
+ "hook": "Hầu hết công việc C++ ngày nay chạy chuẩn C++17 hoặc C++20. Phỏng vấn hay hỏi: các quy tắc của `auto`, lambda bắt biến (capture) thế nào, `optional` và `string_view` giải quyết vấn đề gì.",
+ "goals": [
+  "Dùng đúng `auto` / `const auto&` / range-based `for` mà không copy thừa hoặc giữ tham chiếu hỏng",
+  "Viết lambda với capture theo giá trị (`[=]`, `[x]`), theo tham chiếu (`[&]`, `[&x]`) và hiểu rủi ro dangling capture",
+  "Dùng `std::optional<T>` cho kết quả có thể vắng mặt và `std::string_view` để đọc chuỗi không cấp phát heap (không lưu trỏ chuỗi tạm)",
+  "Điểm qua mốc C++11, C++14, C++17 và C++20 hay gặp"
+ ],
+ "sections": [
+  {
+   "type": "text",
+   "title": "auto & range-based for: đừng bỏ rơi dấu &!",
+   "md": "`auto` suy diễn kiểu từ vế phải **lúc biên dịch** (vẫn static typing 100%, tốc độ không đổi), nhưng **mặc định loại bỏ `const` và `&`**!\n- Sai thường gặp: `for (auto s : vecStr)` → **copy nguyên chuỗi** ở mỗi vòng lặp!\n- Đúng chuẩn: đọc dùng `for (const auto& s : vecStr)`, sửa phần tử dùng `for (auto& s : vecStr)`, kiểu nhỏ (`int`) dùng `for (auto x : nums)`."
+  },
+  {
+   "type": "text",
+   "title": "Lambda & Capture",
+   "md": "Cú pháp: `[capture](params) -> ret { body }`.\n- `[]`: không bắt biến ngoài nào (chuyển được thành function pointer cho API C!).\n- `[x]` hoặc `[=]`: bắt **bản sao (value)** tại lúc tạo lambda. Bên trong mặc định là `const` (muốn sửa bản sao thêm `mutable`).\n- `[&x]` hoặc `[&]`: bắt **tham chiếu** — cực kỳ cẩn thận: nếu lambda sống lâu hơn hàm tạo ra nó (như đẩy vào thread hoặc lưu lại), capture `[&]` sẽ thành **dangling reference**!"
+  },
+  {
+   "type": "compare",
+   "title": "string_view & optional (C++17) vs cách cũ",
+   "leftLabel": "Cũ: const string& tạo string tạm / cặp bool+T",
+   "rightLabel": "C++17: string_view & std::optional",
+   "left": "// Truyền literal \"INVITE\" -> cấp phát heap std::string tạm!\nbool isInvite(const std::string& method);\n\n// Trả về -1 để báo lỗi rất dễ nhầm với kết quả hợp lệ!\nint parsePort(const std::string& s);",
+   "right": "// Zero-copy cho mọi literal, char*, std::string!\nbool isInvite(std::string_view method);\n\n// Tách rạch ròi có/không giá trị:\nstd::optional<int> parsePort(std::string_view s);",
+   "note": "Cảnh báo `std::string_view`: nó chỉ giữ `(con_trỏ, độ_dài)` chứ **không sở hữu dữ liệu** và **không bảo đảm có `\\0`** — đừng trả về `string_view` trỏ vào `std::string` cục bộ sắp bị hủy!"
+  },
+  {
+   "type": "table",
+   "title": "Các mốc Modern C++ ngắn gọn",
+   "head": [
+    "Phiên bản",
+    "Điểm nổi bật hay nhắc khi phỏng vấn"
+   ],
+   "rows": [
+    [
+     "C++11",
+     "`auto`, range-for, lambda, smart pointer (`unique_ptr`/`shared_ptr`), move semantics, `nullptr`, `constexpr`, `std::thread`"
+    ],
+    [
+     "C++14",
+     "`std::make_unique`, generic lambda (`auto` trong tham số), return type deduction"
+    ],
+    [
+     "C++17",
+     "Structured bindings, `std::optional`, `std::variant`, `std::string_view`, guaranteed copy elision, `if constexpr`, inline variables"
+    ],
+    [
+     "C++20",
+     "Concepts (ràng buộc template rõ ràng), ranges, `std::span`, `std::format`, module, coroutine"
+    ]
+   ]
+  },
+  {
+   "type": "example",
+   "title": "Lambda, optional, string_view và range-based for chạy thật",
+   "code": "#include <algorithm>\n#include <iostream>\n#include <optional>\n#include <string_view>\n#include <vector>\n\nstd::optional<int> findAbove(const std::vector<int>& v, int limit) {\n    auto it = std::find_if(v.begin(), v.end(), [limit](int x) { return x > limit; });\n    if (it == v.end()) return std::nullopt;\n    return *it;\n}\n\nbool startsWithSip(std::string_view sv) { return sv.substr(0, 4) == \"sip:\"; }\n\nint main() {\n    std::vector<int> a = {3, 8, 12};\n    if (auto res = findAbove(a, 10)) std::cout << \"Found: \" << *res << \"\\n\";\n    std::cout << \"Fallback: \" << findAbove(a, 50).value_or(-1) << \"\\n\";\n    std::cout << \"Is SIP: \" << startsWithSip(\"sip:bob@endava.com\") << \"\\n\";\n}",
+   "output": "Found: 12\nFallback: -1\nIs SIP: 1"
+  },
+  {
+   "type": "say",
+   "title": "Nói khi phỏng vấn",
+   "en": "Since C++11, auto, range-based for loops, smart pointers, move semantics and lambdas make code safer and easier to read, and still fast. In C++17 I use std::optional for a result that may be missing, instead of a magic number. I use std::string_view to take strings without copying, but I never keep it longer than the real string.",
+   "vi": "Từ C++11, auto, vòng for theo phạm vi, smart pointer, move semantics và lambda giúp code an toàn và dễ đọc hơn mà vẫn nhanh. Trong C++17 tôi dùng std::optional cho kết quả có thể không có, thay vì số ma thuật. Tôi dùng std::string_view để nhận chuỗi mà không copy, nhưng không bao giờ giữ nó lâu hơn chuỗi gốc."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Để duyệt qua `std::vector<std::string>` chỉ để đọc mà không tốn copy, viết vòng for nào đúng chuẩn?",
+   "options": [
+    "`for (auto s : v)`",
+    "`for (const auto& s : v)`",
+    "`for (auto* s : v)`",
+    "`for (const auto s : v)`"
+   ],
+   "answer": 1,
+   "explain": "`auto` bỏ mất `&` nên nếu thiếu `&` sẽ tạo bản copy của từng chuỗi."
+  },
+  {
+   "q": "Lambda bắt biên bằng `[&]` có nguy cơ gì nếu được lưu lại dùng sau khi hàm tạo ra nó đã trả về?",
+   "options": [
+    "Chậm hơn `[=]`",
+    "Dangling reference: lambda giữ tham chiếu tới biến cục bộ đã bị hủy khỏi stack",
+    "Không gọi được lần thứ 2",
+    "Tự chuyển sang `static`"
+   ],
+   "answer": 1,
+   "explain": "Khi hàm thoát, các biến cục bộ bị hủy hết, làm tham chiếu bên trong lambda trở nên không hợp lệ (UB)."
+  },
+  {
+   "q": "Vì sao `std::string_view` không an toàn nếu dùng sai vòng đời?",
+   "options": [
+    "Nó không sở hữu vùng nhớ chuỗi gốc mà chỉ trỏ vào đó",
+    "Nó luôn tự gọi `malloc`",
+    "Nó không so sánh bằng `==` được",
+    "Nó sửa đổi chuỗi gốc"
+   ],
+   "answer": 0,
+   "explain": "Nếu chuỗi gốc là biến tạm hoặc bị resize/xóa, `string_view` sẽ trỏ vào vùng nhớ chết."
+  },
+  {
+   "q": "Khi một hàm phân tích cấu hình có thể không tìm thấy cổng hợp lệ, kiểu trả về rõ nghĩa nhất từ C++17 là?",
+   "options": [
+    "`int*` trả về `0`",
+    "`std::optional<int>` (trả `std::nullopt` khi thiếu)",
+    "`std::string_view`",
+    "`void*`"
+   ],
+   "answer": 1,
+   "explain": "`std::optional<T>` bắt buộc người gọi kiểm tra có giá trị hay không hoặc dùng `.value_or(...)`."
+  },
+  {
+   "q": "Tính năng nào thuộc chuẩn C++17?",
+   "options": [
+    "Concepts",
+    "Structured bindings, `std::optional`, `std::string_view`",
+    "Lambda expressions",
+    "Range-based for"
+   ],
+   "answer": 1,
+   "explain": "Lambda và range-for có từ C++11; Concepts từ C++20; optional, variant, string_view, structured bindings vào từ C++17."
+  }
+ ],
+ "cards": [
+  "cpp-move-auto-decltype",
+  "cpp-move-lambda",
+  "cpp-move-range-for",
+  "cpp-move-cpp17",
+  "cpp-move-string-view",
+  "cpp-move-versions"
+ ],
+ "sources": [
+  "https://en.cppreference.com/w/cpp/language/lambda",
+  "https://en.cppreference.com/w/cpp/utility/optional",
+  "https://en.cppreference.com/w/cpp/string/basic_string_view",
+  "https://en.cppreference.com/w/cpp/language/range-for"
+ ]
+}

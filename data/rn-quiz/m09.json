@@ -1,0 +1,2262 @@
+{
+  "module": 9,
+  "title": "State Management trong React Native",
+  "lessons": [
+    {
+      "lesson": 49,
+      "title": "Global State là gì? Tại sao phải quản lý Global State?",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Global state là dữ liệu mà nhiều màn hình hay nhiều component ở xa nhau cùng cần đọc hoặc sửa, ví dụ người dùng đang đăng nhập hay giỏ hàng. Bài này giải thích vì sao truyền props là chưa đủ, và khi nào nên (hay không nên) đưa state lên global.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "So sánh nhanh local state, prop drilling và global state trong React Native:\n\n```tsx\n// 1. Local state: dữ liệu riêng của 1 component\nfunction Counter() {\n  const [count, setCount] = useState(0); // đổi state thì component render lại\n  return <Button title={`${count}`} onPress={() => setCount(count + 1)} />;\n}\n\n// 2. Prop drilling: cha truyền user qua nhiều tầng không dùng\nfunction App() {\n  const [user, setUser] = useState({ name: 'An' }); // state nâng lên quá cao\n  return <Layout user={user} />;                    // Layout không dùng user\n}\nconst Layout = ({ user }) => <Header user={user} />; // chỉ chuyển tiếp props\nconst Header = ({ user }) => <Avatar user={user} />; // chỉ chuyển tiếp props\nconst Avatar = ({ user }) => <Text>{user.name}</Text>; // tầng sâu mới dùng\n\n// 3. Global state: component sâu tự đọc từ store, bỏ trung gian\nfunction AvatarGlobal() {\n  const user = useUserStore((s) => s.user); // đọc thẳng từ store chung\n  return <Text>{user.name}</Text>;\n}\n```\n\n- Mặc định dùng **local state** (`useState`) cho dữ liệu 1 màn hình (ô nhập, modal); chỉ đưa lên **global state** khi nhiều màn hình cùng cần (user, giỏ hàng, theme).\n- Hai component anh em gần nhau cùng cần dữ liệu thì **nâng state lên** cha chung; chỉ chuyển sang global state khi gặp **prop drilling** qua nhiều tầng.\n- Ba công cụ global state trong khóa: **Context API** (có sẵn trong React), **Redux Toolkit** và **Zustand** (cài thêm). Global state nằm trong RAM nên mất khi tắt app."
+          },
+          {
+            "id": "s1",
+            "title": "State cục bộ và nâng state lên",
+            "md": "State cục bộ (local state) là dữ liệu do một component tự quản lý bằng hook `useState`. Dữ liệu chảy một chiều từ component cha xuống component con qua props. Con muốn báo ngược lên thì cha truyền xuống một hàm để con gọi.\n\n```tsx\nfunction Counter() {\n  const [count, setCount] = useState(0);\n  return <Button title={`Đã bấm ${count}`} onPress={() => setCount(count + 1)} />;\n}\n```\n\nKhi hai component anh em cần dùng chung một giá trị, cách cơ bản là **nâng state lên (lifting state up)**: đưa state lên component cha chung gần nhất, rồi truyền giá trị và hàm cập nhật xuống bằng props. Mỗi dữ liệu chỉ nên có một nơi sở hữu (single source of truth), không sao chép ra nhiều nơi."
+          },
+          {
+            "id": "s2",
+            "title": "Prop drilling",
+            "md": "Khi một component nằm rất sâu trong cây cần dữ liệu, state phải được nâng lên rất cao. Dữ liệu khi đó bị chuyển qua nhiều tầng component trung gian không hề dùng nó, chỉ để tới nơi cần. Tình trạng này gọi là **prop drilling** (khoan props).\n\n```tsx\nfunction App() {\n  const [user, setUser] = useState(null);\n  return <Layout user={user} />;\n}\nconst Layout = ({ user }) => <Header user={user} />; // chỉ chuyển tiếp\nconst Header = ({ user }) => <Avatar user={user} />; // chỉ chuyển tiếp\nconst Avatar = ({ user }) => <Image source={{ uri: user.avatar }} />;\n```\n\nHậu quả của prop drilling:\n- Component trung gian phải khai báo props mà nó không dùng.\n- Thêm hay đổi một giá trị phải sửa cả chuỗi component.\n- Khó tái sử dụng component trung gian vì nó dính vào dữ liệu không liên quan.\n\nCách tránh: đặt dữ liệu ở một nơi chung (global state) để component nào cần thì tự lấy, không đi qua trung gian."
+          },
+          {
+            "id": "s3",
+            "title": "Global state là gì",
+            "md": "**Global state** (state toàn cục) là dữ liệu dùng chung cho nhiều màn hình hay nhiều component ở xa nhau trong cây, không thuộc riêng component nào. Nó nằm ở một nơi chung gọi là **store**. Component nào cần thì đọc trực tiếp từ store, và việc thay đổi dữ liệu đi qua các hàm hay action được định nghĩa rõ ràng. Khi global state đổi, các component đang dùng nó được render lại.\n\nVí dụ điển hình trong app:\n- Thông tin người dùng đang đăng nhập và token.\n- Giỏ hàng, danh sách yêu thích.\n- Giao diện sáng hay tối, ngôn ngữ.\n- Dữ liệu tải từ API mà nhiều màn hình cùng hiển thị.\n\nLợi ích: có một nguồn sự thật duy nhất, hết prop drilling, và logic cập nhật gom về một chỗ nên dễ kiểm tra, dễ gỡ lỗi."
+          },
+          {
+            "id": "s4",
+            "title": "Khi nào dùng local, khi nào dùng global",
+            "md": "Không phải state nào cũng nên là global. Nguyên tắc là đặt state ở mức thấp nhất mà vẫn đủ dùng.\n\n- **Local state** (`useState` trong component): chữ đang gõ trong ô nhập, một modal đang mở hay đóng, tab đang chọn trong một màn hình. Chỉ một component (hoặc vài component gần nhau) quan tâm.\n- **Global state**: dữ liệu cần ở nhiều màn hình xa nhau, cần giữ lại khi chuyển màn hình, hoặc nhiều nơi cùng sửa (người dùng, giỏ hàng, theme).\n\nBỏ mọi thứ vào global khiến store phình to, khó theo dõi và làm component render lại không cần thiết. Quy tắc: bắt đầu bằng local state, chỉ nâng lên global khi thật sự gặp prop drilling hay cần chia sẻ rộng."
+          },
+          {
+            "id": "s5",
+            "title": "Công cụ quản lý global state trong khóa học",
+            "md": "Khóa học dùng ba công cụ cho global state:\n\n- **Context API**: có sẵn trong React, không cần cài thêm. Gồm `createContext`, Provider và `useContext`, thường kết hợp `useReducer` để cập nhật có quy tắc (Bài 50 và 51).\n- **Redux Toolkit**: bộ công cụ chuẩn của Redux, gồm `configureStore`, `createSlice`, `createAsyncThunk` (Bài 52 và 53).\n- **Zustand**: thư viện nhỏ, tạo store bằng `create` và dùng như một hook, không cần Provider (Bài 54).\n\nGlobal state nằm trong bộ nhớ của app nên mất khi app bị tắt hẳn. Muốn giữ dữ liệu giữa các lần mở app thì phải **lưu bền** xuống thiết bị bằng AsyncStorage hoặc SecureStore (Bài 55)."
+          }
+        ],
+        "recap_vi": [
+          "Local state dùng useState trong một component (ô nhập, modal đang mở).",
+          "Hai component anh em dùng chung dữ liệu thì nâng state lên cha chung gần nhất.",
+          "Prop drilling là truyền props qua nhiều tầng trung gian không dùng tới nó.",
+          "Global state gom dữ liệu dùng chung nhiều màn hình vào store để component tự đọc.",
+          "Mặc định dùng local state; chỉ đưa lên global khi cần chia sẻ rộng.",
+          "Context API có sẵn trong React; Redux Toolkit và Zustand là thư viện cài thêm; cả ba đều mất khi tắt app."
+        ],
+        "sources": [
+          "https://react.dev/learn/sharing-state-between-components",
+          "https://react.dev/learn/passing-data-deeply-with-context",
+          "https://react.dev/learn/managing-state"
+        ]
+      },
+      "items": [
+        {
+          "id": "m09-l49-use-state",
+          "section": "cot-loi",
+          "name": "useState",
+          "kind": "hook",
+          "pkg": "react",
+          "purpose_vi": "Tạo local state riêng cho một component, đổi giá trị thì render lại.",
+          "source": "docs:https://react.dev/reference/react/useState"
+        },
+        {
+          "id": "m09-l49-lifting-state-up",
+          "section": "cot-loi",
+          "name": "Nâng state lên (lifting state up)",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Đưa state lên cha chung gần nhất rồi truyền props cho các con anh em.",
+          "source": "docs:https://react.dev/learn/sharing-state-between-components"
+        },
+        {
+          "id": "m09-l49-prop-drilling",
+          "section": "cot-loi",
+          "name": "Prop drilling",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Chuyển tiếp props qua nhiều component trung gian không dùng tới nó.",
+          "source": "docs:https://react.dev/learn/passing-data-deeply-with-context"
+        },
+        {
+          "id": "m09-l49-global-state",
+          "section": "cot-loi",
+          "name": "Global state (store)",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Dữ liệu dùng chung nhiều màn hình, nằm ở store để component tự đọc.",
+          "source": "docs:https://react.dev/learn/managing-state"
+        },
+        {
+          "id": "m09-l49-local-vs-global",
+          "section": "cot-loi",
+          "name": "Chọn local state hay global state",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Bắt đầu bằng local state, chỉ đưa lên global khi nhiều màn hình cùng cần.",
+          "source": "docs:https://react.dev/learn/managing-state"
+        },
+        {
+          "id": "m09-l49-cong-cu",
+          "section": "cot-loi",
+          "name": "Context API, Redux Toolkit, Zustand",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Ba công cụ global state: Context có sẵn, Redux Toolkit và Zustand cài thêm.",
+          "source": "docs:https://react.dev/learn/scaling-up-with-reducer-and-context"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m09-l49-q01",
+          "item": "m09-l49-use-state",
+          "type": "code-lam-gi",
+          "q": "Đoạn code dưới đây tạo loại state nào và làm gì khi bấm nút?",
+          "code": "const [open, setOpen] = useState(false);\n<Button title=\"Đổi\" onPress={() => setOpen(!open)} />",
+          "options": [
+            "Tạo global state dùng chung cho nhiều màn hình khác nhau",
+            "Tạo local state open, bấm nút thì đảo true/false",
+            "Lưu biến open xuống máy để giữ lại khi mở lại app",
+            "Nhận prop open từ component cha truyền xuống"
+          ],
+          "answer": 1,
+          "explain_vi": "useState tạo local state riêng cho component; gọi setOpen(!open) đảo giá trị và render lại. Nó không chia sẻ toàn app và không lưu xuống bộ nhớ máy."
+        },
+        {
+          "id": "m09-l49-q02",
+          "item": "m09-l49-use-state",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hook của React để tạo local state giữ chữ đang gõ trong ô tìm kiếm.",
+          "code": "function SearchBox() {\n  const [keyword, setKeyword] = ____('');\n  return <TextInput value={keyword} onChangeText={setKeyword} />;\n}",
+          "options": [
+            "useState",
+            "useContext",
+            "useSelector",
+            "createContext"
+          ],
+          "answer": 0,
+          "explain_vi": "useState giữ state cục bộ như chữ đang gõ trong ô nhập. useContext và useSelector dùng để đọc global state, còn createContext tạo Context."
+        },
+        {
+          "id": "m09-l49-q03",
+          "item": "m09-l49-lifting-state-up",
+          "type": "code-lam-gi",
+          "q": "Vì sao state count trong đoạn code này được đặt ở Parent thay vì đặt trong Display?",
+          "code": "function Parent() {\n  const [count, setCount] = useState(0);\n  return <View>\n    <Display count={count} />\n    <AddBtn onAdd={() => setCount(count + 1)} />\n  </View>;\n}",
+          "options": [
+            "Để tránh tạo prop cho hai component con bên dưới",
+            "Để tự lưu giá trị count xuống bộ nhớ máy khi thoát app",
+            "Để hai component anh em dùng chung một nguồn count",
+            "Để biến count thành global state của toàn app"
+          ],
+          "answer": 2,
+          "explain_vi": "Đây là nâng state lên (lifting state up): đặt count ở cha chung để cả Display lẫn AddBtn dùng chung một nguồn sự thật. State này vẫn là local của Parent, không phải global."
+        },
+        {
+          "id": "m09-l49-q04",
+          "item": "m09-l49-lifting-state-up",
+          "type": "cong-dung-ra-ten",
+          "q": "Hai component anh em cần dùng chung một state. Kỹ thuật cơ bản nhất trong React (chưa cài thư viện) là gì?",
+          "options": [
+            "Sao chép ra hai useState riêng ở mỗi component con",
+            "Cài ngay Redux Toolkit để tạo store cho toàn ứng dụng",
+            "Truyền trực tiếp state từ component anh sang component em",
+            "Nâng state lên component cha chung gần nhất"
+          ],
+          "answer": 3,
+          "explain_vi": "Cách cơ bản là nâng state lên cha chung gần nhất rồi truyền xuống qua props. Giữ hai useState riêng dễ làm dữ liệu lệch nhau."
+        },
+        {
+          "id": "m09-l49-q05",
+          "item": "m09-l49-prop-drilling",
+          "type": "code-lam-gi",
+          "q": "Đoạn code dưới đây minh họa tình trạng gì?",
+          "code": "const Layout = ({ user }) => <Header user={user} />;\nconst Header = ({ user }) => <Avatar user={user} />;\nconst Avatar = ({ user }) => <Text>{user.name}</Text>;",
+          "options": [
+            "Nâng state lên: Avatar truyền ngược user về Layout",
+            "Prop drilling: Layout và Header chỉ chuyển tiếp user",
+            "Global state: Avatar tự đọc user trực tiếp từ một store",
+            "Local state: mỗi component tự giữ user riêng"
+          ],
+          "answer": 1,
+          "explain_vi": "Layout và Header không dùng user mà chỉ nhận rồi truyền tiếp xuống Avatar — đó là prop drilling. Với global state, Avatar tự lấy từ store mà không qua trung gian."
+        },
+        {
+          "id": "m09-l49-q06",
+          "item": "m09-l49-prop-drilling",
+          "type": "phan-biet",
+          "q": "Để bỏ hẳn prop drilling trong đoạn code sau, ta nên làm gì?",
+          "code": "const App = () => <Layout user={user} />;\nconst Layout = ({ user }) => <Header user={user} />;\nconst Header = ({ user }) => <Avatar user={user} />;",
+          "options": [
+            "Đưa user vào global state để Avatar tự đọc trực tiếp",
+            "Truyền thêm props vào Layout và Header cho đủ bộ dữ liệu",
+            "Tạo state user riêng bên trong từng tầng",
+            "Nâng state user lên cao hơn cả component App"
+          ],
+          "answer": 0,
+          "explain_vi": "Global state giúp Avatar đọc user thẳng từ store, bỏ các tầng trung gian Layout và Header. Tạo state riêng ở từng tầng sẽ làm mất một nguồn sự thật duy nhất."
+        },
+        {
+          "id": "m09-l49-q07",
+          "item": "m09-l49-global-state",
+          "type": "code-lam-gi",
+          "q": "Đoạn code dưới đây giải quyết prop drilling bằng cách nào?",
+          "code": "function Avatar() {\n  const user = useUserStore((s) => s.user);\n  return <Text>{user.name}</Text>;\n}",
+          "options": [
+            "Tạo local state user mới ngay bên trong Avatar",
+            "Nhận user qua props do component cha truyền xuống trực tiếp",
+            "Đọc thẳng user từ global store, không qua trung gian",
+            "Đọc dữ liệu user được lưu sẵn trong bộ nhớ thiết bị"
+          ],
+          "answer": 2,
+          "explain_vi": "Avatar gọi hook đọc trực tiếp user từ global store nên không cần nhận prop từ cha hay trung gian. Đây không phải local state và không phải đọc ổ đĩa."
+        },
+        {
+          "id": "m09-l49-q08",
+          "item": "m09-l49-global-state",
+          "type": "ten-ra-cong-dung",
+          "q": "Khi tắt hẳn app rồi mở lại, dữ liệu trong global state (Context, Redux, Zustand mặc định) sẽ ra sao?",
+          "options": [
+            "Giữ nguyên vì hệ điều hành tự sao lưu",
+            "Chỉ còn khi dùng Redux Toolkit, mất nếu dùng Zustand hay Context",
+            "Chỉ mất dữ liệu kiểu mảng, các chuỗi và số vẫn giữ nguyên",
+            "Mất hết vì global state nằm trong RAM, muốn giữ phải lưu bền"
+          ],
+          "answer": 3,
+          "explain_vi": "Global state nằm trong RAM nên mất hết khi tắt hẳn app, bất kể dùng Context, Redux hay Zustand. Muốn giữ lại phải lưu bền bằng AsyncStorage hoặc SecureStore."
+        },
+        {
+          "id": "m09-l49-q09",
+          "item": "m09-l49-local-vs-global",
+          "type": "code-lam-gi",
+          "q": "Biến nào trong đoạn chú thích sau NÊN giữ làm local state bằng useState thay vì đưa vào global store?",
+          "code": "// 1. keyword: chữ đang gõ trong ô tìm kiếm\n// 2. cart: giỏ hàng dùng ở Home, Detail, Checkout\n// 3. user: tài khoản đăng nhập hiện ở nhiều màn hình\n// 4. theme: giao diện sáng/tối của toàn app",
+          "options": [
+            "keyword (chỉ ô tìm kiếm này dùng)",
+            "cart (cần xem và sửa ở nhiều màn hình)",
+            "user (hiện ở nhiều màn hình khác nhau)",
+            "theme (cả app dùng chung)"
+          ],
+          "answer": 0,
+          "explain_vi": "keyword chỉ phục vụ một ô tìm kiếm nên giữ làm local state cho gọn. cart, user và theme đều cần chia sẻ ở nhiều màn hình nên phù hợp với global state."
+        },
+        {
+          "id": "m09-l49-q10",
+          "item": "m09-l49-local-vs-global",
+          "type": "phan-biet",
+          "q": "Màn hình chỉ cần bật/tắt một modal nhỏ ở ngay màn hình đó. Nên viết theo cách nào?",
+          "code": "// Cách A: const [visible, setVisible] = useState(false);\n// Cách B: đưa visible vào Redux/Zustand store toàn app",
+          "options": [
+            "Cách B, vì mọi cờ boolean nên gom hết vào global store",
+            "Cách A, dùng local state vì chỉ màn hình này cần",
+            "Cách B, để trạng thái modal tự lưu lại sau khi tắt app",
+            "Cả hai cách như nhau vì local state cũng là global state"
+          ],
+          "answer": 1,
+          "explain_vi": "Nguyên tắc là đặt state ở mức thấp nhất đủ dùng: modal chỉ 1 màn hình dùng thì giữ bằng useState. Bỏ vào global store làm store phình to không cần thiết."
+        },
+        {
+          "id": "m09-l49-q11",
+          "item": "m09-l49-cong-cu",
+          "type": "cong-dung-ra-ten",
+          "q": "Hàm tạo global state nào có sẵn trong gói react, không cần cài thư viện ngoài?",
+          "options": [
+            "create()",
+            "configureStore()",
+            "createContext()",
+            "AsyncStorage"
+          ],
+          "answer": 2,
+          "explain_vi": "createContext() thuộc Context API có sẵn trong React. create() là của Zustand, configureStore() của Redux Toolkit, còn AsyncStorage dùng để lưu bền."
+        },
+        {
+          "id": "m09-l49-q12",
+          "item": "m09-l49-cong-cu",
+          "type": "code-lam-gi",
+          "q": "Đoạn code tạo store bên dưới dùng công cụ nào và khác Context API / Redux Toolkit ở điểm gì?",
+          "code": "export const useCounter = create((set) => ({\n  count: 0,\n  inc: () => set((s) => ({ count: s.count + 1 })),\n}));",
+          "options": [
+            "Context API, có sẵn trong React không cần cài",
+            "Redux Toolkit, luôn yêu cầu bọc Provider ở gốc ứng dụng",
+            "AsyncStorage, tự động lưu giá trị count xuống bộ nhớ máy",
+            "Zustand, dùng như một hook và không cần bọc Provider"
+          ],
+          "answer": 3,
+          "explain_vi": "Zustand tạo store bằng create() và trả về hook dùng thẳng ở mọi màn hình mà không cần bọc Provider. Redux Toolkit dùng configureStore/createSlice và cần Provider."
+        }
+      ]
+    },
+    {
+      "lesson": 50,
+      "title": "Context API: State Management Provider",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Context API cho phép chia sẻ dữ liệu xuyên nhiều tầng component mà không cần truyền props thủ công. Bài này hướng dẫn cách tổ chức global state theo mẫu Provider component, đọc dữ liệu an toàn bằng custom hook bọc useContext, cập nhật cú pháp mới ở React 19 và kiểm soát re-render.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Bộ khung chuẩn để làm global state bằng Context API trong React Native:\n\n```tsx\nimport { createContext, useContext, useState } from 'react';\n\ntype AuthValue = { user: string | null; login: (name: string) => void; logout: () => void };\n\n// 1. Tạo Context ở cấp module (truyền null để dễ bắt lỗi quên Provider)\nexport const AuthContext = createContext<AuthValue | null>(null);\n\n// 2. Provider pattern: gom state và hàm cập nhật vào component nhận children\nexport function AuthProvider({ children }: { children: React.ReactNode }) {\n  const [user, setUser] = useState<string | null>(null);\n  const login = (name: string) => setUser(name);\n  const logout = () => setUser(null);\n\n  return (\n    <AuthContext.Provider value={{ user, login, logout }}>\n      {children}\n    </AuthContext.Provider>\n  );\n}\n\n// 3. Custom hook bọc useContext: đọc gọn và báo lỗi ngay nếu thiếu Provider\nexport function useAuth() {\n  const ctx = useContext(AuthContext); // đọc value từ Provider gần nhất phía trên\n  if (!ctx) throw new Error('Thiếu AuthProvider');\n  return ctx;\n}\n```\n\n- Bọc `<AuthProvider>` ở gốc app (`app/_layout.tsx`) để mọi màn hình dùng chung một state; từ React 19 có thể viết gọn `<AuthContext value={...}>` thay cho `Context.Provider`.\n- `defaultValue` trong `createContext(null)` chỉ dùng khi **không có** Provider bọc phía trên; truyền `null` giúp custom hook phát hiện ngay lỗi quên bọc.\n- Khi `value` của `Context.Provider` đổi, **mọi** component đọc Context đó đều render lại; nên tách Context theo từng nhóm (Auth, Theme)."
+          },
+          {
+            "id": "s1",
+            "title": "Tạo Context với createContext và giá trị mặc định",
+            "md": "Hàm `createContext(defaultValue)` từ gói `react` tạo ra một đối tượng Context để các component phía dưới đọc dữ liệu chung. Luôn gọi `createContext` ở cấp module (ngoài thân component) để không bị tạo lại mỗi lần render.\n\n```tsx\nimport { createContext } from 'react';\n\ntype AuthContextValue = {\n  user: string | null;\n  login: (name: string) => void;\n  logout: () => void;\n};\n\nexport const AuthContext = createContext<AuthContextValue | null>(null);\n```\n\nChỗ hay nhầm về `defaultValue`:\n- `defaultValue` **không phải** giá trị khởi tạo của state, và không dùng khi Provider đang truyền `value={undefined}`.\n- React chỉ lấy `defaultValue` khi component đọc Context mà **không có** Provider tương ứng nào bọc phía trên nó trong cây.\n- Khi làm global state bằng TypeScript, truyền `null` làm `defaultValue` là cách chuẩn để dễ phát hiện lỗi quên bọc Provider."
+          },
+          {
+            "id": "s2",
+            "title": "Mẫu Provider component (Provider pattern)",
+            "md": "**Provider pattern** là tách riêng một component (ví dụ `AuthProvider` hay `StoreProvider`) để giữ state, định nghĩa các hàm cập nhật rồi truyền xuống qua prop `value` của `Context.Provider`. Component này nhận prop `children` để bọc quanh phần giao diện bên trong.\n\n```tsx\nexport function AuthProvider({ children }: { children: React.ReactNode }) {\n  const [user, setUser] = useState<string | null>(null);\n  const login = (name: string) => setUser(name);\n  const logout = () => setUser(null);\n\n  return (\n    <AuthContext.Provider value={{ user, login, logout }}>\n      {children}\n    </AuthContext.Provider>\n  );\n}\n```\n\n- Đặt Provider ở tầng cao như root layout (`app/_layout.tsx` của Expo Router) để mọi màn hình dùng chung một state.\n- Từ **React 19** (khóa dùng React 19.2), bạn có thể viết gọn `<AuthContext value={{ user, login, logout }}>` thay cho `<AuthContext.Provider value={...}>`. Cả hai cú pháp đều hoạt động, nhưng nhiều dự án vẫn giữ `Context.Provider` cho dễ nhận diện."
+          },
+          {
+            "id": "s3",
+            "title": "Đọc Context với useContext và API use của React 19",
+            "md": "Hook `useContext(AuthContext)` đọc prop `value` từ **Provider gần nhất phía trên** trong cây component. Khi `value` đó thay đổi, mọi component đang gọi `useContext(AuthContext)` sẽ tự động render lại.\n\n```tsx\nimport { useContext } from 'react';\n\nfunction ProfileHeader() {\n  const auth = useContext(AuthContext);\n  return <Text>{auth?.user ?? 'Khách'}</Text>;\n}\n```\n\n- Nếu có hai Provider cùng một Context lồng nhau, `useContext` luôn nhận giá trị của Provider **gần nhất phía trên**, ghi đè Provider bên ngoài.\n- `useContext` là React Hook nên phải gọi ở cấp cao nhất của component hoặc custom hook, không gọi bên trong `if` hay vòng lặp.\n- Ở **React 19**, API `use` (`import { use } from 'react'`) cũng đọc được Context bằng `use(AuthContext)`. Điểm khác là `use` gọi được bên trong câu lệnh điều kiện `if` hoặc vòng lặp, miễn vẫn nằm trong thân component hoặc hook."
+          },
+          {
+            "id": "s4",
+            "title": "Custom hook bọc useContext",
+            "md": "Thay vì để từng màn hình tự import cả `useContext` lẫn `AuthContext` rồi viết lặp lại đoạn kiểm tra `if (!auth) return`, cách làm chuẩn là tạo một **custom hook** bọc sẵn `useContext`.\n\n```tsx\nexport function useAuth() {\n  const context = useContext(AuthContext);\n  if (!context) {\n    throw new Error('useAuth phải được gọi bên trong AuthProvider');\n  }\n  return context;\n}\n```\n\nBa lợi ích chính:\n- **Gọn gàng và đóng gói**: màn hình chỉ cần gọi `const { user, login } = useAuth()`, không cần biết biến `AuthContext` bên trong.\n- **Bắt lỗi sớm**: nếu quên bọc `AuthProvider`, app báo lỗi rõ ràng ngay thay vì âm thầm nhận `null`.\n- **An toàn kiểu TypeScript**: sau bước kiểm tra `if (!context)`, kiểu trả về tự thu hẹp thành `AuthContextValue` (bỏ `| null`), khỏi phải dùng `?.` khắp nơi."
+          },
+          {
+            "id": "s5",
+            "title": "Cơ chế re-render và tối ưu value",
+            "md": "React so sánh `value` cũ và mới của Provider bằng `Object.is`. Khi `value` đổi tham chiếu, **tất cả** component đang đọc Context đó đều render lại, kể cả component chỉ dùng hàm `logout` hay trường không đổi.\n\nNếu viết `value={{ user, login, logout }}` trực tiếp, mỗi lần Provider render lại sẽ tạo một object mới, kéo theo mọi consumer render theo. Cách tối ưu:\n\n```tsx\nconst value = useMemo(() => ({ user, login, logout }), [user, login, logout]);\nreturn <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;\n```\n\n- Dùng `useMemo` (kèm `useCallback` cho các hàm) để giữ nguyên tham chiếu object `value` khi dữ liệu chưa đổi.\n- **Tách Context theo nhóm nghiệp vụ** (ví dụ `AuthContext` riêng, `ThemeContext` riêng) thay vì dồn toàn bộ app vào một Context khổng lồ, để đổi theme không làm các màn hình chỉ đọc `user` render lại.\n- Truyền cây giao diện qua prop `children` của Provider component giúp các component con không dùng Context tránh bị render thừa khi state trong Provider thay đổi."
+          },
+          {
+            "id": "s6",
+            "title": "Luồng dữ liệu của Context Provider và giới hạn",
+            "md": "Toàn bộ luồng quản lý global state bằng Context Provider gồm bốn bước liên tiếp:\n\n1. Khai báo Context ở cấp module bằng `createContext(null)`.\n2. Tạo Provider component giữ state cùng hàm cập nhật, rồi bọc gốc ứng dụng (như `_layout.tsx`).\n3. Component ở bất kỳ độ sâu nào gọi custom hook (bọc `useContext`) để đọc state và lấy hàm cập nhật.\n4. Khi người dùng thao tác gọi hàm cập nhật, state trong Provider đổi, `value` mới được cấp xuống và các consumer đọc Context tự động render lại.\n\nContext API rất tiện cho dữ liệu ít thay đổi như thông tin đăng nhập, theme hay ngôn ngữ. Khi logic cập nhật có nhiều nhánh phức tạp, ta kết hợp Context với `useReducer` (Bài 51); còn khi state đổi liên tục và nhiều màn hình chỉ cần từng mảnh dữ liệu riêng, các thư viện có selector như Redux Toolkit hay Zustand kiểm soát render hiệu quả hơn."
+          }
+        ],
+        "recap_vi": [
+          "createContext(null) tạo đối tượng Context ở cấp module; defaultValue chỉ dùng khi thiếu Provider phía trên.",
+          "Provider pattern gom state, hàm cập nhật và Context.Provider vào một component nhận children.",
+          "Đặt Provider bọc gốc ứng dụng (app/_layout.tsx) và truyền dữ liệu qua prop value.",
+          "useContext(AuthContext) đọc value từ Provider gần nhất phía trên và tự render lại khi value đổi.",
+          "Viết custom hook bọc useContext kèm kiểm tra if (!ctx) để gọn import, báo lỗi quên Provider và bỏ kiểu | null."
+        ],
+        "sources": [
+          "https://react.dev/reference/react/createContext",
+          "https://react.dev/reference/react/useContext",
+          "https://react.dev/reference/react/use",
+          "https://react.dev/learn/passing-data-deeply-with-context",
+          "E:\\ReactNative\\Project-01\\store\\StoreProvider.tsx",
+          "E:\\ReactNative\\Project-01\\src\\app\\(tab)\\(home)\\index.tsx"
+        ]
+      },
+      "items": [
+        {
+          "id": "m09-l50-create-context",
+          "section": "cot-loi",
+          "name": "createContext",
+          "kind": "function",
+          "pkg": "react",
+          "purpose_vi": "Tạo đối tượng Context ở cấp module để chia sẻ dữ liệu xuyên cây component.",
+          "source": "docs:https://react.dev/reference/react/createContext"
+        },
+        {
+          "id": "m09-l50-context-provider",
+          "section": "cot-loi",
+          "name": "Context.Provider",
+          "kind": "component",
+          "pkg": "react",
+          "purpose_vi": "Cung cấp prop value xuống cho mọi component con đọc Context bên dưới.",
+          "source": "docs:https://react.dev/reference/react/createContext"
+        },
+        {
+          "id": "m09-l50-provider-pattern",
+          "section": "cot-loi",
+          "name": "Provider pattern",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Gom state, hàm cập nhật và Provider vào component riêng nhận children.",
+          "source": "docs:https://react.dev/learn/passing-data-deeply-with-context"
+        },
+        {
+          "id": "m09-l50-use-context",
+          "section": "cot-loi",
+          "name": "useContext",
+          "kind": "hook",
+          "pkg": "react",
+          "purpose_vi": "Đọc value từ Provider gần nhất phía trên và render lại khi value đổi.",
+          "source": "docs:https://react.dev/reference/react/useContext"
+        },
+        {
+          "id": "m09-l50-custom-context-hook",
+          "section": "cot-loi",
+          "name": "Custom hook bọc useContext",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Bọc useContext kèm kiểm tra null để dùng gọn và báo lỗi khi thiếu Provider.",
+          "source": "docs:https://react.dev/reference/react/useContext"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m09-l50-q01",
+          "item": "m09-l50-create-context",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm của gói react vào chỗ trống để tạo AuthContext ở cấp module.",
+          "code": "// File AuthContext.tsx\nexport const AuthContext = ____<AuthValue | null>(null);",
+          "options": [
+            "useContext",
+            "createContext",
+            "configureStore",
+            "useReducer"
+          ],
+          "answer": 1,
+          "explain_vi": "createContext tạo đối tượng Context ở cấp module. useContext dùng để đọc Context chứ không tạo, còn configureStore thuộc Redux Toolkit."
+        },
+        {
+          "id": "m09-l50-q02",
+          "item": "m09-l50-create-context",
+          "type": "code-lam-gi",
+          "q": "Tham số null trong dòng code dưới đây được React dùng khi nào?",
+          "code": "export const AuthContext = createContext<AuthValue | null>(null);",
+          "options": [
+            "Mỗi khi Provider truyền value={undefined}",
+            "Ở lần render đầu tiên của app trước khi state được khởi tạo xong",
+            "Khi component đọc Context mà không có Provider phía trên",
+            "Mỗi khi người dùng gọi hàm logout để xóa user"
+          ],
+          "answer": 2,
+          "explain_vi": "defaultValue chỉ là giá trị dự phòng khi không có Provider nào bọc phía trên component đọc Context. Nếu có Provider truyền value={undefined}, React vẫn trả undefined."
+        },
+        {
+          "id": "m09-l50-q03",
+          "item": "m09-l50-create-context",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn tạo đối tượng Context ở cấp module để chia sẻ dữ liệu xuyên cây component, gọi hàm nào?",
+          "options": [
+            "createContext()",
+            "useContext(Auth)",
+            "createSlice({...})",
+            "configureStore({})"
+          ],
+          "answer": 0,
+          "explain_vi": "createContext() tạo đối tượng Context dùng chung. useContext dùng để đọc, còn createSlice và configureStore thuộc Redux Toolkit."
+        },
+        {
+          "id": "m09-l50-q04",
+          "item": "m09-l50-context-provider",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tên prop đúng của Context.Provider để truyền user và login xuống cây con.",
+          "code": "return (\n  <AuthContext.Provider ____={{ user, login }}>\n    {children}\n  </AuthContext.Provider>\n);",
+          "options": [
+            "params",
+            "initialState",
+            "value",
+            "defaultValue"
+          ],
+          "answer": 2,
+          "explain_vi": "Context.Provider nhận prop bắt buộc tên là value để cấp dữ liệu xuống cây con. defaultValue là tham số của createContext."
+        },
+        {
+          "id": "m09-l50-q05",
+          "item": "m09-l50-context-provider",
+          "type": "code-lam-gi",
+          "q": "Khi state user đổi trong Provider dưới đây, các component con đang gọi useContext(AuthContext) sẽ ra sao?",
+          "code": "<AuthContext.Provider value={{ user, login, logout }}>\n  {children}\n</AuthContext.Provider>",
+          "options": [
+            "Không render lại nếu chưa bấm tải lại trang",
+            "Chỉ component nào đang hiển thị user.name mới render lại, còn lại giữ nguyên",
+            "Tự động lưu giá trị user mới nhất vào AsyncStorage rồi mới render lại",
+            "Tất cả component đọc AuthContext đều tự động render lại"
+          ],
+          "answer": 3,
+          "explain_vi": "Context không có selector lọc từng trường: khi value của Provider đổi tham chiếu, toàn bộ component đang đọc AuthContext đều render lại."
+        },
+        {
+          "id": "m09-l50-q06",
+          "item": "m09-l50-context-provider",
+          "type": "cong-dung-ra-ten",
+          "q": "Từ React 19 (SDK 57 dùng React 19.2), cách viết rút gọn nào tương đương <AuthContext.Provider value={val}>?",
+          "options": [
+            "<AuthContext val={val}>",
+            "<AuthContext value={val}>",
+            "<AuthContext.Provide value={val}>",
+            "<AuthContext.Consumer value={val}>"
+          ],
+          "answer": 1,
+          "explain_vi": "Từ React 19, bạn có thể render thẳng <AuthContext value={val}> thay cho <AuthContext.Provider value={val}>. Consumer là API cũ để đọc, không phải cung cấp dữ liệu."
+        },
+        {
+          "id": "m09-l50-q07",
+          "item": "m09-l50-provider-pattern",
+          "type": "code-lam-gi",
+          "q": "Đặt <AuthProvider> bọc ngoài <Stack /> trong app/_layout.tsx nhằm mục đích gì?",
+          "code": "export default function RootLayout() {\n  return (\n    <AuthProvider>\n      <Stack />\n    </AuthProvider>\n  );\n}",
+          "options": [
+            "Cho mọi màn hình trong Stack dùng chung một state auth",
+            "Chỉ cho màn hình đầu tiên trong Stack đọc được biến user",
+            "Tự lưu state đăng nhập xuống AsyncStorage",
+            "Tạo ra một state đăng nhập mới riêng biệt cho từng màn hình"
+          ],
+          "answer": 0,
+          "explain_vi": "Bọc Provider ở root layout giúp toàn bộ các màn hình bên trong Stack chia sẻ cùng một nguồn state. Context nằm trong RAM nên không tự lưu AsyncStorage."
+        },
+        {
+          "id": "m09-l50-q08",
+          "item": "m09-l50-provider-pattern",
+          "type": "code-dien-cho-trong",
+          "q": "Điền prop chuẩn vào chỗ trống để AuthProvider hiển thị phần giao diện được bọc bên trong nó.",
+          "code": "export function AuthProvider({ children }: { children: React.ReactNode }) {\n  const [user, setUser] = useState<string | null>(null);\n  return (\n    <AuthContext.Provider value={{ user }}>\n      {____}\n    </AuthContext.Provider>\n  );\n}",
+          "options": [
+            "outlet",
+            "component",
+            "childViews",
+            "children"
+          ],
+          "answer": 3,
+          "explain_vi": "Component Provider nhận và render prop {children} để hiển thị toàn bộ cây giao diện được bọc bên trong nó. React không có prop childViews."
+        },
+        {
+          "id": "m09-l50-q09",
+          "item": "m09-l50-use-context",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hook của React để đọc giá trị value từ AuthContext.Provider gần nhất phía trên.",
+          "code": "function ProfileHeader() {\n  const auth = ____(AuthContext);\n  return <Text>{auth?.user ?? 'Khách'}</Text>;\n}",
+          "options": [
+            "useContext",
+            "useState",
+            "createContext",
+            "useSelector"
+          ],
+          "answer": 0,
+          "explain_vi": "useContext(AuthContext) đọc value từ Provider gần nhất phía trên và đăng ký render lại khi value đổi. createContext dùng để tạo Context, còn useSelector thuộc react-redux."
+        },
+        {
+          "id": "m09-l50-q10",
+          "item": "m09-l50-use-context",
+          "type": "code-lam-gi",
+          "q": "Với hai Provider lồng nhau như dưới đây, useContext(ThemeContext) trong ThemeLabel nhận giá trị nào?",
+          "code": "<ThemeContext.Provider value=\"dark\">\n  <ThemeContext.Provider value=\"light\">\n    <ThemeLabel />\n  </ThemeContext.Provider>\n</ThemeContext.Provider>",
+          "options": [
+            "\"dark\" (từ Provider bọc ngoài cùng)",
+            "\"light\" (từ Provider gần nhất)",
+            "\"dark-light\" (gộp cả hai Provider)",
+            "undefined (lỗi do lồng hai Provider)"
+          ],
+          "answer": 1,
+          "explain_vi": "useContext luôn lấy value từ Provider gần nhất phía trên trong cây component, nên ThemeLabel nhận \"light\" và ghi đè \"dark\" ở ngoài."
+        },
+        {
+          "id": "m09-l50-q11",
+          "item": "m09-l50-custom-context-hook",
+          "type": "code-lam-gi",
+          "q": "Dòng if (!ctx) throw ... trong custom hook useAuth dưới đây giúp ích gì?",
+          "code": "export function useAuth() {\n  const ctx = useContext(AuthContext);\n  if (!ctx) throw new Error('Thiếu AuthProvider');\n  return ctx;\n}",
+          "options": [
+            "Tự động bọc AuthProvider quanh app nếu thấy thiếu",
+            "Giữ nguyên tham chiếu object value để ngăn component con render lại thừa",
+            "Báo lỗi rõ khi quên bọc Provider và bỏ kiểu null cho TS",
+            "Đặt lại giá trị user về mặc định mỗi lần mở màn hình"
+          ],
+          "answer": 2,
+          "explain_vi": "Kiểm tra if (!ctx) giúp báo lỗi rõ ngay lúc dev nếu gọi useAuth ngoài AuthProvider, đồng thời giúp TypeScript thu hẹp kiểu trả về không còn | null."
+        },
+        {
+          "id": "m09-l50-q12",
+          "item": "m09-l50-custom-context-hook",
+          "type": "code-dien-cho-trong",
+          "q": "Đã có custom hook useAuth() bọc useContext(AuthContext). Điền lời gọi đúng trong màn hình Home.",
+          "code": "function HomeScreen() {\n  const { user, logout } = ____;\n  return <Button title={user ?? 'Khách'} onPress={logout} />;\n}",
+          "options": [
+            "useAuth",
+            "AuthProvider()",
+            "AuthContext()",
+            "useAuth()"
+          ],
+          "answer": 3,
+          "explain_vi": "Gọi custom hook useAuth() để nhận trực tiếp object { user, logout }. Thiếu dấu () thì useAuth chỉ là tham chiếu hàm chứ chưa chạy hook."
+        }
+      ]
+    },
+    {
+      "lesson": 51,
+      "title": "Context API: State Management useReducer",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Khi global state trong Context có nhiều thao tác cập nhật liên quan nhau, quản lý bằng nhiều hàm useState dễ rời rạc và khó theo dõi. Bài này hướng dẫn dùng hook useReducer để gom toàn bộ logic cập nhật vào một hàm reducer thuần và kết hợp với Context API một cách gọn gàng, hạn chế render thừa.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Kết hợp `useReducer` với Context API khi state có nhiều thao tác cập nhật:\n\n```tsx\nimport { createContext, useReducer, type Dispatch } from 'react';\n\ntype CartState = { items: string[] };\ntype CartAction = { type: 'cart/add'; payload: string } | { type: 'cart/clear' };\n\n// 1. Hàm reducer thuần & bất biến: nhận (state, action), trả state mới\nfunction cartReducer(state: CartState, action: CartAction): CartState {\n  switch (action.type) {\n    case 'cart/add': return { ...state, items: [...state.items, action.payload] }; // không .push()\n    case 'cart/clear': return { ...state, items: [] };\n    default: return state;\n  }\n}\n\n// 2. Kết hợp Context: tách StateContext và DispatchContext\nconst CartStateContext = createContext<CartState | null>(null);\nconst CartDispatchContext = createContext<Dispatch<CartAction> | null>(null);\n\nexport function CartProvider({ children }: { children: React.ReactNode }) {\n  const [state, dispatch] = useReducer(cartReducer, { items: [] }); // trả về [state, dispatch]\n  return (\n    <CartStateContext.Provider value={state}>\n      <CartDispatchContext.Provider value={dispatch}>{children}</CartDispatchContext.Provider>\n    </CartStateContext.Provider>\n  );\n}\n// 3. Component con gửi action: dispatch({ type: 'cart/add', payload: 'Áo' });\n```\n\n- Trong reducer **không sửa trực tiếp** `state` (như `state.items.push(...)`) và không gọi API bất đồng bộ; phải trả object/mảng mới để React render lại.\n- Mỗi `action` gửi vào `dispatch` có `type` (tên sự kiện) và `payload` (dữ liệu kèm, tùy chọn).\n- Tham chiếu hàm `dispatch` luôn ổn định, nên tách riêng `DispatchContext` giúp nút chỉ gọi `dispatch` không render lại khi `state` đổi."
+          },
+          {
+            "id": "s1",
+            "title": "Khi nào dùng useReducer thay cho useState",
+            "md": "`useState` rất gọn khi chỉ cần đổi một vài giá trị độc lập. Tuy nhiên, khi một state là object hoặc mảng có nhiều cách biến đổi (như giỏ hàng: thêm món, xóa món, đổi số lượng, xóa sạch), gọi nhiều hàm setter rải rác trong các sự kiện làm logic khó kiểm soát.\n\n`useReducer` tách biệt **điều gì vừa xảy ra** (component gửi một `action`) khỏi **state thay đổi thế nào** (toàn bộ nhánh cập nhật gom về một hàm `reducer` đặt ngoài component). Nhờ đó:\n- Code UI sạch hơn vì sự kiện chỉ gọi `dispatch(...)`.\n- Logic cập nhật tập trung một chỗ, dễ đọc và dễ viết unit test độc lập không cần render component."
+          },
+          {
+            "id": "s2",
+            "title": "Cú pháp useReducer, dispatch và khởi tạo lười init",
+            "md": "Hook `useReducer` từ gói `react` nhận hàm `reducer` và `initialState`, trả về cặp `[state, dispatch]`.\n\n```tsx\nimport { useReducer } from 'react';\n\nconst [state, dispatch] = useReducer(cartReducer, initialState);\n```\n\n- `state` là giá trị hiện tại; `dispatch(action)` gửi yêu cầu cập nhật state tới `reducer`.\n- React bảo đảm **tham chiếu hàm `dispatch` luôn ổn định** giữa các lần render, không bị tạo mới. Nhờ đó bạn có thể truyền `dispatch` xuống Context riêng hoặc dùng trong `useEffect` mà không lo kích hoạt chạy lại.\n- Tham số thứ ba tùy chọn là hàm khởi tạo lười `init`: `useReducer(reducer, initialArg, init)`. React chỉ gọi `init(initialArg)` **đúng một lần lúc mount** để tính state ban đầu, tránh chạy lại phép tính nặng ở mỗi lần render.\n- Trong TypeScript, gói `react` cung cấp kiểu `Dispatch` (ví dụ `React.Dispatch<CartAction>`) để gán kiểu cho hàm `dispatch` trong Context."
+          },
+          {
+            "id": "s3",
+            "title": "Hàm reducer thuần và quy tắc bất biến",
+            "md": "Hàm reducer có chữ ký `(state, action) => newState`, chịu trách nhiệm tính state kế tiếp từ state hiện tại và `action` nhận được.\n\n```tsx\nfunction cartReducer(state: CartState, action: CartAction): CartState {\n  switch (action.type) {\n    case 'cart/add':\n      return { ...state, items: [...state.items, action.payload] };\n    case 'cart/clear':\n      return { ...state, items: [] };\n    default:\n      return state;\n  }\n}\n```\n\nHai quy tắc bắt buộc:\n- **Hàm thuần (pure function)**: cùng `state` và `action` luôn cho cùng kết quả; không gọi API, không đặt timer hay sửa biến bên ngoài trong reducer.\n- **Bất biến (immutable)**: không sửa trực tiếp `state` như `state.items.push(...)` rồi trả lại chính `state` cũ. React so sánh bằng `Object.is`, nên trả cùng tham chiếu cũ sẽ **không kích hoạt render lại**. Luôn trả object/mảng mới bằng spread, `map` hoặc `filter`, và giữ nhánh `default` trả về `state` (hoặc ném lỗi để bắt sớm action lạ)."
+          },
+          {
+            "id": "s4",
+            "title": "Cấu trúc action và discriminated union trong TypeScript",
+            "md": "Theo quy ước phổ biến, mỗi `action` là một object thuần gồm:\n- `type`: chuỗi mô tả sự kiện vừa xảy ra (ví dụ `'cart/add'`, `'demo/set-message'`).\n- `payload` (tùy chọn): dữ liệu đi kèm để reducer tính state mới.\n\nTrong TypeScript, thay vì khai báo chung chung `{ type: string; payload?: unknown }`, nên dùng **discriminated union** (kiểu hợp phân biệt theo `type`):\n\n```tsx\ntype CartAction =\n  | { type: 'cart/add'; payload: { id: string; qty: number } }\n  | { type: 'cart/remove'; payload: string }\n  | { type: 'cart/clear' };\n```\n\nCách viết này giúp TypeScript tự thu hẹp đúng kiểu của `action.payload` trong từng nhánh `case` của `switch`, đồng thời báo lỗi ngay lúc viết code nếu truyền sai hoặc thiếu `payload` khi gọi `dispatch`."
+          },
+          {
+            "id": "s5",
+            "title": "Kết hợp useReducer với Context API",
+            "md": "Để chia sẻ `state` và `dispatch` cho toàn app, ta gọi `useReducer` bên trong một Provider component rồi đưa xuống Context. Cách làm chuẩn theo tài liệu React là **tách thành hai Context riêng**:\n\n```tsx\nconst CartStateContext = createContext<CartState | null>(null);\nconst CartDispatchContext = createContext<Dispatch<CartAction> | null>(null);\n\nexport function CartProvider({ children }: { children: React.ReactNode }) {\n  const [state, dispatch] = useReducer(cartReducer, initialState);\n  return (\n    <CartStateContext.Provider value={state}>\n      <CartDispatchContext.Provider value={dispatch}>\n        {children}\n      </CartDispatchContext.Provider>\n    </CartStateContext.Provider>\n  );\n}\n```\n\nVì `dispatch` ổn định tham chiếu, tách riêng `CartDispatchContext` giúp các component chỉ bấm nút gửi action (dùng custom hook `useCartDispatch`) **không bị render lại** khi `state` thay đổi. Nếu gộp chung `value={{ state, dispatch }}` vào một Context duy nhất, mỗi lần `state` đổi thì mọi component chỉ dùng `dispatch` cũng render theo."
+          },
+          {
+            "id": "s6",
+            "title": "Luồng cập nhật state của useReducer + Context",
+            "md": "Khi kết hợp `useReducer` với Context, mỗi lần người dùng thao tác sẽ đi qua bốn bước cố định:\n\n1. Người dùng tương tác ở một component con sâu bên dưới (ví dụ bấm nút thêm sản phẩm).\n2. Component con lấy hàm `dispatch` từ `DispatchContext` và gọi `dispatch({ type: 'cart/add', payload })`.\n3. React gọi hàm thuần `reducer(currentState, action)` để tính ra `newState` bất biến.\n4. Provider nhận `newState`, cập nhật `StateContext` và chỉ các component đang đọc `StateContext` render lại theo dữ liệu mới.\n\nMô hình này có kiến trúc rất gần với Redux, giúp bạn chuyển tiếp sang Redux Toolkit ở Bài 52 nhẹ nhàng hơn."
+          }
+        ],
+        "recap_vi": [
+          "const [state, dispatch] = useReducer(reducer, initialState) gom logic cập nhật nhiều nhánh ra ngoài component.",
+          "Hàm reducer phải thuần (không gọi API/async) và bất biến (trả object/mảng mới, không sửa trực tiếp state cũ).",
+          "Action gửi vào dispatch có type (tên sự kiện) và payload (dữ liệu đi kèm, tùy chọn).",
+          "Trong TypeScript, dùng kiểu Dispatch<Action> từ react cho hàm dispatch đặt trong Context.",
+          "Tham chiếu dispatch luôn ổn định, nên tách StateContext và DispatchContext để component chỉ gọi dispatch không render thừa."
+        ],
+        "sources": [
+          "https://react.dev/reference/react/useReducer",
+          "https://react.dev/learn/extracting-state-logic-into-a-reducer",
+          "https://react.dev/learn/scaling-up-with-reducer-and-context",
+          "E:\\ReactNative\\Project-01\\store\\StoreProvider.tsx",
+          "E:\\ReactNative\\Project-01\\store\\reducer.ts"
+        ]
+      },
+      "items": [
+        {
+          "id": "m09-l51-use-reducer",
+          "section": "cot-loi",
+          "name": "useReducer",
+          "kind": "hook",
+          "pkg": "react",
+          "purpose_vi": "Quản lý state nhiều nhánh qua hàm reducer thuần, trả về cặp [state, dispatch].",
+          "source": "docs:https://react.dev/reference/react/useReducer"
+        },
+        {
+          "id": "m09-l51-reducer-thuan",
+          "section": "cot-loi",
+          "name": "Hàm reducer thuần và bất biến",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Hàm (state, action) => newState không gọi API, luôn trả object/mảng mới.",
+          "source": "docs:https://react.dev/reference/react/useReducer"
+        },
+        {
+          "id": "m09-l51-action-type-payload",
+          "section": "cot-loi",
+          "name": "Action (type và payload)",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Object gửi vào dispatch gồm type mô tả sự kiện và payload mang dữ liệu.",
+          "source": "docs:https://react.dev/learn/extracting-state-logic-into-a-reducer"
+        },
+        {
+          "id": "m09-l51-dispatch-type",
+          "section": "cot-loi",
+          "name": "Dispatch",
+          "kind": "type",
+          "pkg": "react",
+          "purpose_vi": "Kiểu TypeScript của hàm dispatch ổn định tham chiếu dùng gửi action.",
+          "source": "docs:https://react.dev/reference/react/useReducer"
+        },
+        {
+          "id": "m09-l51-tach-state-dispatch-context",
+          "section": "cot-loi",
+          "name": "Tách StateContext và DispatchContext",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Tách hai Context để component chỉ gọi dispatch không render lại khi state đổi.",
+          "source": "docs:https://react.dev/learn/scaling-up-with-reducer-and-context"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m09-l51-q01",
+          "item": "m09-l51-use-reducer",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hook của React vào chỗ trống để khởi tạo cặp [state, dispatch] từ cartReducer.",
+          "code": "const [state, dispatch] = ____(cartReducer, { items: [] });",
+          "options": [
+            "useState",
+            "useContext",
+            "useReducer",
+            "createContext"
+          ],
+          "answer": 2,
+          "explain_vi": "useReducer(reducer, initialState) trả về [state, dispatch]. useState không nhận hàm reducer theo cặp (state, action), còn useContext dùng để đọc Context."
+        },
+        {
+          "id": "m09-l51-q02",
+          "item": "m09-l51-use-reducer",
+          "type": "code-lam-gi",
+          "q": "Lời gọi dispatch trong đoạn code dưới đây làm gì?",
+          "code": "const [state, dispatch] = useReducer(counterReducer, { count: 0 });\ndispatch({ type: 'increment', payload: 5 });",
+          "options": [
+            "Gửi action vào counterReducer để tính state mới rồi render lại",
+            "Gán trực tiếp state.count = 5 ngay lập tức",
+            "Tạo một Context Provider mới rồi truyền count = 5 xuống mọi màn hình",
+            "Lưu giá trị count = 5 xuống AsyncStorage của thiết bị"
+          ],
+          "answer": 0,
+          "explain_vi": "dispatch gửi action object vào counterReducer để React tính state kế tiếp và render lại. Nó không gán trực tiếp state.count và không tự lưu AsyncStorage."
+        },
+        {
+          "id": "m09-l51-q03",
+          "item": "m09-l51-use-reducer",
+          "type": "cong-dung-ra-ten",
+          "q": "State giỏ hàng có nhiều thao tác (thêm, xóa, đổi số lượng, xóa sạch) muốn gom vào một hàm ngoài component. Dùng hook nào của React?",
+          "options": [
+            "useSelector",
+            "createContext",
+            "useCallback",
+            "useReducer"
+          ],
+          "answer": 3,
+          "explain_vi": "useReducer gom mọi nhánh biến đổi state vào một hàm reducer thuần ngoài component cho dễ đọc và dễ test. useSelector thuộc react-redux."
+        },
+        {
+          "id": "m09-l51-q04",
+          "item": "m09-l51-reducer-thuan",
+          "type": "code-lam-gi",
+          "q": "Vì sao hàm reducer dưới đây chạy xong nhưng màn hình KHÔNG cập nhật lại?",
+          "code": "function counterReducer(state: State, action: Action) {\n  if (action.type === 'inc') {\n    state.count += 1;\n    return state;\n  }\n  return state;\n}",
+          "options": [
+            "Thiếu từ khóa async trước tên hàm reducer",
+            "Sửa trực tiếp state cũ rồi trả về cùng tham chiếu object",
+            "Không dùng câu lệnh switch thay cho if nên React bỏ qua action",
+            "Quên truyền tham số dispatch vào trong counterReducer"
+          ],
+          "answer": 1,
+          "explain_vi": "Gán state.count += 1 rồi return state trả về chính object cũ; React so sánh bằng Object.is thấy không đổi nên không render lại. Phải trả { ...state, count: state.count + 1 }."
+        },
+        {
+          "id": "m09-l51-q05",
+          "item": "m09-l51-reducer-thuan",
+          "type": "code-dien-cho-trong",
+          "q": "Điền biểu thức cập nhật bất biến đúng vào chỗ trống để thêm action.payload vào mảng items.",
+          "code": "case 'cart/add':\n  return { ...state, items: ____ };",
+          "options": [
+            "[...state.items, action.payload]",
+            "state.items.unshift(action.payload)",
+            "[state.items, action.payload]",
+            "state.items.splice(0, 0, action.payload)"
+          ],
+          "answer": 0,
+          "explain_vi": "[...state.items, action.payload] tạo mảng mới giữ các phần tử cũ rồi thêm phần tử mới. unshift và splice sửa trực tiếp mảng gốc, còn [state.items, ...] làm lồng mảng."
+        },
+        {
+          "id": "m09-l51-q06",
+          "item": "m09-l51-reducer-thuan",
+          "type": "phan-biet",
+          "q": "Vì sao KHÔNG được viết lệnh await fetch(...) bên trong hàm reducer của useReducer?",
+          "code": "function cartReducer(state: CartState, action: CartAction) {\n  // Không gọi fetch() hay setTimeout() ở đây\n}",
+          "options": [
+            "Vì TypeScript không hỗ trợ hàm fetch",
+            "Vì reducer chỉ chạy được trên iOS, không chạy fetch được trên Android",
+            "Vì gọi fetch sẽ tự động xóa hết state cũ trong Context Provider",
+            "Vì reducer phải là hàm thuần, không chạy side effect hay async"
+          ],
+          "answer": 3,
+          "explain_vi": "Hàm reducer phải thuần và đồng bộ: cùng (state, action) luôn ra cùng state mới, không chứa side effect như fetch hay setTimeout."
+        },
+        {
+          "id": "m09-l51-q07",
+          "item": "m09-l51-action-type-payload",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tên thuộc tính chuẩn vào chỗ trống để switch (action.type) trong reducer khớp đúng nhánh.",
+          "code": "dispatch({\n  ____: 'cart/add',\n  payload: 'Áo thun',\n});",
+          "options": [
+            "action",
+            "type",
+            "event",
+            "actionKey"
+          ],
+          "answer": 1,
+          "explain_vi": "Theo quy ước chuẩn, action dùng thuộc tính type làm tên sự kiện để switch trong reducer và payload mang dữ liệu đi kèm."
+        },
+        {
+          "id": "m09-l51-q08",
+          "item": "m09-l51-action-type-payload",
+          "type": "code-lam-gi",
+          "q": "Khi gọi dispatch({ type: 'cart/clear' }) không có payload, nhánh nào chạy và state.items thành gì?",
+          "code": "switch (action.type) {\n  case 'cart/add': return { ...state, items: [...state.items, action.payload] };\n  case 'cart/clear': return { ...state, items: [] };\n  default: return state;\n}",
+          "options": [
+            "Ném lỗi vì mọi action đều bắt buộc phải có trường payload đi kèm",
+            "Chạy nhánh default và giữ nguyên mảng items cũ",
+            "Chạy nhánh 'cart/clear' và đặt state.items thành mảng rỗng",
+            "Chạy nhánh 'cart/add' và thêm undefined vào mảng"
+          ],
+          "answer": 2,
+          "explain_vi": "Trường payload là tùy chọn khi sự kiện không cần dữ liệu kèm. Action khớp nhánh 'cart/clear' và trả state mới với mảng items rỗng."
+        },
+        {
+          "id": "m09-l51-q09",
+          "item": "m09-l51-dispatch-type",
+          "type": "code-dien-cho-trong",
+          "q": "Điền kiểu TypeScript từ gói react để khai báo cho Context chứa hàm dispatch của useReducer.",
+          "code": "const CartDispatchContext = createContext<____<CartAction> | null>(null);",
+          "options": [
+            "Dispatch",
+            "ReducerAction",
+            "PayloadAction",
+            "ActionCreator"
+          ],
+          "answer": 0,
+          "explain_vi": "Dispatch<CartAction> từ gói react là kiểu của hàm dispatch nhận vào CartAction. PayloadAction thuộc Redux Toolkit dùng cho action, không phải hàm dispatch."
+        },
+        {
+          "id": "m09-l51-q10",
+          "item": "m09-l51-dispatch-type",
+          "type": "ten-ra-cong-dung",
+          "q": "Vì sao hàm dispatch do useReducer trả về có thể truyền qua DispatchContext mà không tạo tham chiếu mới mỗi lần render?",
+          "options": [
+            "Vì dispatch không bao giờ thay đổi state",
+            "Vì React tự động lưu hàm dispatch xuống bộ nhớ thiết bị sau lần chạy đầu",
+            "Vì hàm dispatch luôn chạy trên luồng riêng tách biệt với component",
+            "Vì React giữ nguyên tham chiếu dispatch ổn định giữa các lần render"
+          ],
+          "answer": 3,
+          "explain_vi": "React bảo đảm tham chiếu hàm dispatch luôn ổn định trong suốt vòng đời component, nên đặt vào DispatchContext riêng không gây render thừa."
+        },
+        {
+          "id": "m09-l51-q11",
+          "item": "m09-l51-tach-state-dispatch-context",
+          "type": "code-lam-gi",
+          "q": "Tách CartStateContext và CartDispatchContext như dưới đây giúp ích gì cho một nút chỉ gọi dispatch?",
+          "code": "<CartStateContext.Provider value={state}>\n  <CartDispatchContext.Provider value={dispatch}>\n    {children}\n  </CartDispatchContext.Provider>\n</CartStateContext.Provider>",
+          "options": [
+            "Không cần viết hàm reducer thuần nữa",
+            "Nút chỉ dùng dispatch sẽ không bị render lại khi state đổi",
+            "Tự động lưu state giỏ hàng xuống AsyncStorage sau mỗi lần bấm nút",
+            "Cho phép gọi hàm dispatch từ các file ngoài cây component React"
+          ],
+          "answer": 1,
+          "explain_vi": "Do dispatch giữ nguyên tham chiếu, component chỉ đọc CartDispatchContext sẽ không render lại khi state ở CartStateContext thay đổi."
+        },
+        {
+          "id": "m09-l51-q12",
+          "item": "m09-l51-tach-state-dispatch-context",
+          "type": "phan-biet",
+          "q": "Nút ClearButton chỉ cần gọi dispatch({ type: 'cart/clear' }), không hiện danh sách món. Nên đọc Context nào?",
+          "code": "function ClearButton() {\n  const dispatch = useContext(/* chọn Context */);\n  return <Button title=\"Xóa\" onPress={() => dispatch({ type: 'cart/clear' })} />;\n}",
+          "options": [
+            "Chỉ đọc từ CartStateContext",
+            "Đọc từ một Context gộp cả state lẫn dispatch để tiện dùng",
+            "Chỉ đọc từ CartDispatchContext để tránh render thừa",
+            "Tạo một useReducer mới ngay trong nút ClearButton"
+          ],
+          "answer": 2,
+          "explain_vi": "Đọc riêng CartDispatchContext giúp nút chỉ nhận hàm dispatch ổn định, không bị render lại mỗi khi giỏ hàng đổi. Tạo useReducer mới sẽ tách khỏi giỏ hàng chung."
+        }
+      ]
+    },
+    {
+      "lesson": 52,
+      "title": "Redux Tookit: Cấu hình và quản lý Global State",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Redux Toolkit (@reduxjs/toolkit) là cách viết Redux chính thức, gọn nhẹ hơn nhiều so với Redux cũ nhờ tích hợp sẵn Immer, Redux Thunk và DevTools. Bài này hướng dẫn tạo slice, khởi tạo store, kết nối với React Native qua react-redux và khai báo kiểu TypeScript chuẩn.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Bộ khung chuẩn của Redux Toolkit 2 + `react-redux` để tạo slice, store và dùng trong màn hình:\n\n```tsx\nimport { configureStore, createSlice, type PayloadAction } from '@reduxjs/toolkit';\nimport { Provider, useDispatch, useSelector } from 'react-redux';\n\n// 1. Tạo slice (Immer bên trong cho viết state.count += ... mà vẫn bất biến)\nconst counterSlice = createSlice({\n  name: 'counter',                                      // tiền tố sinh 'counter/increment'\n  initialState: { count: 0 },\n  reducers: {\n    increment: (state, action: PayloadAction<number>) => { state.count += action.payload; },\n  },\n});\nexport const { increment } = counterSlice.actions;      // action creator tự sinh từ slice.actions\n\n// 2. Tạo store gốc và suy kiểu RootState\nexport const store = configureStore({ reducer: { counter: counterSlice.reducer } });\nexport type RootState = ReturnType<typeof store.getState>;\n\n// 3. Bọc app ở _layout.tsx bằng Provider (nhận prop store)\n<Provider store={store}><Stack /></Provider>;\n\n// 4. Đọc state bằng useSelector, gửi action bằng useDispatch trong màn hình\nconst count = useSelector((state: RootState) => state.counter.count);\nconst dispatch = useDispatch();\n<Button title=\"+5\" onPress={() => dispatch(increment(5))} />;\n```\n\n- Trong `createSlice` có sẵn **Immer**, nhưng chỉ chọn **một trong hai**: sửa thuộc tính trên `state` hoặc `return` object mới, không làm cả hai cùng lúc.\n- `<Provider>` của `react-redux` nhận prop **`store`** (khác `Context.Provider` dùng prop `value`).\n- `useSelector` so sánh bằng `===`, nên chỉ chọn đúng trường cần dùng, tránh trả về object mới gây render thừa; có thể tạo hook gắn sẵn kiểu bằng `useSelector.withTypes<RootState>()`."
+          },
+          {
+            "id": "s1",
+            "title": "Redux Toolkit và luồng dữ liệu một chiều",
+            "md": "Redux Toolkit (`@reduxjs/toolkit`, kết hợp với `react-redux`) là bộ công cụ chuẩn để quản lý global state trong app vừa và lớn. Nó giảm đáng kể code lặp của Redux truyền thống bằng cách tích hợp sẵn **Immer**, **Redux Thunk** và **Redux DevTools**.\n\nDữ liệu trong Redux luôn chảy theo một chiều cố định:\n1. Người dùng tương tác trên giao diện, component gọi `dispatch(action)`.\n2. Store chuyển action vào reducer của các slice để tính state mới bất biến.\n3. Store lưu state mới và thông báo tới các selector đang đăng ký.\n4. Component dùng `useSelector` thấy mảnh state mình chọn đã đổi nên render lại."
+          },
+          {
+            "id": "s2",
+            "title": "Tạo slice với createSlice, slice.actions và PayloadAction",
+            "md": "Một **slice** gom state ban đầu và các hàm reducer của một tính năng (ví dụ `counter`, `cart`, `auth`) vào cùng một chỗ bằng hàm `createSlice` từ `@reduxjs/toolkit`.\n\n```tsx\nimport { createSlice, PayloadAction } from '@reduxjs/toolkit';\n\nconst counterSlice = createSlice({\n  name: 'counter',\n  initialState: { count: 0 },\n  reducers: {\n    increment: (state, action: PayloadAction<number>) => {\n      state.count += action.payload;\n    },\n  },\n});\n\nexport const { increment } = counterSlice.actions;\nexport default counterSlice.reducer;\n```\n\n- `name` là tiền tố để tự sinh `action.type` dạng `'counter/increment'`.\n- `slice.actions` chứa các **action creator** tự sinh ứng với từng hàm trong `reducers`. Gọi `increment(5)` trả về `{ type: 'counter/increment', payload: 5 }`. Luôn dùng action creator thay vì tự gõ tay object `{ type: '...' }` để tránh sai chính tả và có kiểm tra kiểu.\n- `PayloadAction<T>` định nghĩa kiểu cho `action.payload` trong TypeScript.\n- `slice.reducer` là hàm reducer gộp để đăng ký vào store."
+          },
+          {
+            "id": "s3",
+            "title": "Immer bên trong createSlice",
+            "md": "Reducer của Redux vẫn yêu cầu cập nhật bất biến, nhưng bên trong `createSlice`, Redux Toolkit đã bọc sẵn thư viện **Immer**. Bạn có thể viết cú pháp trông như sửa trực tiếp (`state.count += action.payload` hay `state.items.push(item)`), còn Immer theo dõi thay đổi trên bản nháp rồi tự sinh ra một state mới bất biến.\n\nHai lỗi hay gặp với Immer:\n- **Không vừa sửa `state` vừa `return` state mới** trong cùng một reducer (Immer sẽ báo lỗi). Hãy chọn một trong hai: hoặc sửa thuộc tính trên `state`, hoặc `return` hẳn object state mới.\n- **Không gán lại biến `state = { count: 0 }` mà thiếu `return`**: cách viết đó chỉ đổi biến tham số cục bộ chứ không cập nhật bản nháp; muốn thay toàn bộ state phải `return { count: 0 }`."
+          },
+          {
+            "id": "s4",
+            "title": "Khởi tạo store với configureStore",
+            "md": "Hàm `configureStore` từ `@reduxjs/toolkit` tạo store duy nhất của ứng dụng và thay thế `createStore` cũ.\n\n```tsx\nimport { configureStore } from '@reduxjs/toolkit';\nimport counterReducer from './slice/counter';\nimport cartReducer from './slice/cart';\n\nexport const store = configureStore({\n  reducer: {\n    counter: counterReducer,\n    cart: cartReducer,\n  },\n});\n```\n\n- Khi truyền object vào tùy chọn `reducer`, `configureStore` tự gọi `combineReducers` để ghép các slice thành root state dạng `{ counter: ..., cart: ... }`.\n- `configureStore` đồng thời gắn sẵn middleware mặc định (gồm `redux-thunk` và các kiểm tra dev về bất biến, tuần tự hóa) và bật Redux DevTools."
+          },
+          {
+            "id": "s5",
+            "title": "Bọc ứng dụng bằng Provider của react-redux",
+            "md": "Để mọi màn hình trong app truy cập được Redux store qua hook, ta bọc gốc ứng dụng (như file `app/_layout.tsx` trong Expo Router) bằng component `Provider` từ gói `react-redux`.\n\n```tsx\nimport { Provider } from 'react-redux';\nimport { Stack } from 'expo-router';\nimport { store } from '../store';\n\nexport default function RootLayout() {\n  return (\n    <Provider store={store}>\n      <Stack />\n    </Provider>\n  );\n}\n```\n\nLưu ý phân biệt: `Provider` của `react-redux` nhận prop tên là `store`, còn `Context.Provider` của React nhận prop `value`."
+          },
+          {
+            "id": "s6",
+            "title": "Đọc state với useSelector và gửi action với useDispatch",
+            "md": "Trong component màn hình, ta tương tác với store qua hai hook của `react-redux`:\n\n```tsx\nimport { useSelector, useDispatch } from 'react-redux';\nimport { increment } from '../store/slice/counter';\n\nconst count = useSelector((state: RootState) => state.counter.count);\nconst dispatch = useDispatch();\n// Khi bấm nút:\ndispatch(increment(5));\n```\n\n- `useSelector(selector)` lấy đúng mảnh state cần thiết. Mỗi khi store đổi, `useSelector` so sánh kết quả cũ và mới bằng **`===`**; chỉ khi khác nhau component mới render lại.\n- **Tránh trả về object mới trong selector** như `useSelector((s) => ({ a: s.a, b: s.b }))`: mỗi lần chạy tạo tham chiếu mới nên `===` luôn là `false`, gây render lại liên tục. Thay vào đó hãy gọi nhiều `useSelector` nhỏ riêng lẻ hoặc dùng memoized selector.\n- `useDispatch()` trả về hàm `dispatch` của store để gửi action creator (hoặc thunk ở Bài 53)."
+          },
+          {
+            "id": "s7",
+            "title": "TypeScript: RootState, AppDispatch và withTypes",
+            "md": "Thay vì khai báo thủ công kiểu toàn bộ state, ta suy ra trực tiếp hai kiểu `RootState` và `AppDispatch` từ chính biến `store`:\n\n```tsx\nexport type RootState = ReturnType<typeof store.getState>;\nexport type AppDispatch = typeof store.dispatch;\n```\n\nTừ `react-redux` 9.1 trở lên (khóa dùng 9.3.0), cách chuẩn ngắn gọn để tạo sẵn hook có kiểu là dùng phương thức `withTypes`:\n\n```tsx\nimport { useDispatch, useSelector } from 'react-redux';\nimport type { RootState, AppDispatch } from './store';\n\nexport const useAppDispatch = useDispatch.withTypes<AppDispatch>();\nexport const useAppSelector = useSelector.withTypes<RootState>();\n```\n\nKhi dùng `useAppSelector((state) => state.counter.count)` trong màn hình, TypeScript tự biết `state` có kiểu `RootState` mà không cần ghi lại chú thích kiểu ở từng file, còn `useAppDispatch` nhận biết đúng cả thunk bất đồng bộ."
+          }
+        ],
+        "recap_vi": [
+          "createSlice nhận name, initialState, reducers và tự sinh slice.actions cùng slice.reducer.",
+          "Immer trong createSlice cho phép viết state.count += ... nhưng vẫn tạo state mới bất biến.",
+          "PayloadAction<T> khai báo kiểu cho action.payload trong reducer TypeScript.",
+          "configureStore tạo store gốc, tự ghép các slice reducer theo khóa trong reducer.",
+          "Bọc gốc ứng dụng bằng <Provider store={store}> từ react-redux.",
+          "Đọc mảnh state bằng useSelector (so sánh ===) và gửi action bằng useDispatch()."
+        ],
+        "sources": [
+          "https://redux-toolkit.js.org/tutorials/quick-start",
+          "https://redux-toolkit.js.org/api/createSlice",
+          "https://redux-toolkit.js.org/api/configureStore",
+          "https://redux-toolkit.js.org/tutorials/typescript",
+          "https://react-redux.js.org/api/hooks",
+          "E:\\ReactNative\\Project-02\\store\\store.ts",
+          "E:\\ReactNative\\Project-02\\store\\slice\\counter.ts"
+        ]
+      },
+      "items": [
+        {
+          "id": "m09-l52-create-slice",
+          "section": "cot-loi",
+          "name": "createSlice",
+          "kind": "function",
+          "pkg": "@reduxjs/toolkit",
+          "purpose_vi": "Gom name, initialState và reducers của một tính năng, tự sinh actions và reducer.",
+          "source": "docs:https://redux-toolkit.js.org/api/createSlice"
+        },
+        {
+          "id": "m09-l52-slice-actions",
+          "section": "cot-loi",
+          "name": "slice.actions",
+          "kind": "prop",
+          "pkg": "@reduxjs/toolkit",
+          "purpose_vi": "Chứa các action creator tự sinh ứng với từng hàm trong reducers của slice.",
+          "source": "docs:https://redux-toolkit.js.org/api/createSlice"
+        },
+        {
+          "id": "m09-l52-payload-action",
+          "section": "cot-loi",
+          "name": "PayloadAction",
+          "kind": "type",
+          "pkg": "@reduxjs/toolkit",
+          "purpose_vi": "Khai báo kiểu TypeScript cho action.payload trong reducer của createSlice.",
+          "source": "docs:https://redux-toolkit.js.org/tutorials/typescript"
+        },
+        {
+          "id": "m09-l52-configure-store",
+          "section": "cot-loi",
+          "name": "configureStore",
+          "kind": "function",
+          "pkg": "@reduxjs/toolkit",
+          "purpose_vi": "Tạo Redux store gốc, tự gộp các slice reducer và gắn middleware mặc định.",
+          "source": "docs:https://redux-toolkit.js.org/api/configureStore"
+        },
+        {
+          "id": "m09-l52-provider",
+          "section": "cot-loi",
+          "name": "Provider",
+          "kind": "component",
+          "pkg": "react-redux",
+          "purpose_vi": "Bọc gốc app và nhận prop store để mọi màn hình truy cập Redux store.",
+          "source": "docs:https://react-redux.js.org/api/provider"
+        },
+        {
+          "id": "m09-l52-use-selector",
+          "section": "cot-loi",
+          "name": "useSelector",
+          "kind": "hook",
+          "pkg": "react-redux",
+          "purpose_vi": "Đọc một phần state từ Redux store và chỉ render lại khi kết quả đổi theo ===.",
+          "source": "docs:https://react-redux.js.org/api/hooks"
+        },
+        {
+          "id": "m09-l52-use-dispatch",
+          "section": "cot-loi",
+          "name": "useDispatch",
+          "kind": "hook",
+          "pkg": "react-redux",
+          "purpose_vi": "Trả về hàm dispatch của store để component gửi action creator hoặc thunk.",
+          "source": "docs:https://react-redux.js.org/api/hooks"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m09-l52-q01",
+          "item": "m09-l52-create-slice",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm của @reduxjs/toolkit để tạo counterSlice gồm name, initialState và reducers.",
+          "code": "export const counterSlice = ____({\n  name: 'counter',\n  initialState: { count: 0 },\n  reducers: {\n    increment: (state) => { state.count += 1; },\n  },\n});",
+          "options": [
+            "useReducer",
+            "configureStore",
+            "createAsyncThunk",
+            "createSlice"
+          ],
+          "answer": 3,
+          "explain_vi": "createSlice gom name, initialState và reducers để sinh slice. configureStore tạo store gốc, createAsyncThunk tạo tác vụ async, còn useReducer là hook của React."
+        },
+        {
+          "id": "m09-l52-q02",
+          "item": "m09-l52-create-slice",
+          "type": "code-lam-gi",
+          "q": "Vì sao trong createSlice ta viết được state.count += 1 mà không cần return { ...state } như useReducer?",
+          "code": "reducers: {\n  increment: (state) => {\n    state.count += 1;\n  },\n},",
+          "options": [
+            "Redux bỏ luôn quy tắc bất biến của state",
+            "createSlice tích hợp Immer, tự tạo bản sao state bất biến",
+            "Thuộc tính kiểu số nguyên trong JavaScript không cần cập nhật bất biến",
+            "store tự sao chép lại toàn bộ state sau mỗi lần màn hình render xong"
+          ],
+          "answer": 1,
+          "explain_vi": "Immer bên trong createSlice theo dõi thay đổi trên bản nháp rồi sinh ra object state mới bất biến. Redux vẫn bắt buộc bất biến, chỉ là Immer làm thay phần spread."
+        },
+        {
+          "id": "m09-l52-q03",
+          "item": "m09-l52-slice-actions",
+          "type": "code-lam-gi",
+          "q": "Biến act nhận giá trị gì khi gọi action creator increment(5) tự sinh từ counterSlice.actions?",
+          "code": "const counterSlice = createSlice({\n  name: 'counter',\n  initialState: { count: 0 },\n  reducers: {\n    increment: (state, action: PayloadAction<number>) => { state.count += action.payload; },\n  },\n});\nconst act = counterSlice.actions.increment(5);",
+          "options": [
+            "{ type: 'counter/increment', payload: 5 }",
+            "{ type: 'increment', count: 5 }",
+            "{ name: 'counter', action: 'increment', value: 5 }",
+            "State mới { count: 5 } đã được ghi thẳng vào store"
+          ],
+          "answer": 0,
+          "explain_vi": "Action creator tự sinh ghép name + tên reducer thành type 'counter/increment' và đặt đối số vào payload. Gọi nó mới tạo object action, chưa tự dispatch."
+        },
+        {
+          "id": "m09-l52-q04",
+          "item": "m09-l52-slice-actions",
+          "type": "code-dien-cho-trong",
+          "q": "Điền thuộc tính của counterSlice để lấy ra action creator increment rồi export dùng ở các màn hình.",
+          "code": "export const { increment } = counterSlice.____;\nexport default counterSlice.reducer;",
+          "options": [
+            "reducers",
+            "actionMap",
+            "actions",
+            "caseReducers"
+          ],
+          "answer": 2,
+          "explain_vi": "counterSlice.actions chứa các action creator tự sinh tương ứng với từng hàm trong reducers. caseReducers chứa hàm reducer nội bộ chứ không phải action creator."
+        },
+        {
+          "id": "m09-l52-q05",
+          "item": "m09-l52-payload-action",
+          "type": "code-dien-cho-trong",
+          "q": "Điền kiểu TypeScript từ @reduxjs/toolkit để khai báo action.payload có kiểu number.",
+          "code": "reducers: {\n  increment: (state, action: ____<number>) => {\n    state.count += action.payload;\n  },\n}",
+          "options": [
+            "CaseReducer",
+            "PayloadAction",
+            "ActionCreatorWithPayload",
+            "UnknownAction"
+          ],
+          "answer": 1,
+          "explain_vi": "PayloadAction<number> gắn kiểu number cho action.payload trong reducer của createSlice. ActionCreatorWithPayload là kiểu của hàm tạo action, không phải bản thân action."
+        },
+        {
+          "id": "m09-l52-q06",
+          "item": "m09-l52-payload-action",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn TypeScript biết action.payload của reducer setName là kiểu string, gán kiểu nào cho tham số action?",
+          "options": [
+            "Action<string>",
+            "CaseReducer<string>",
+            "PayloadActionCreator<string>",
+            "PayloadAction<string>"
+          ],
+          "answer": 3,
+          "explain_vi": "PayloadAction<string> mô tả object action có payload kiểu string. PayloadActionCreator là kiểu của hàm sinh action, còn CaseReducer là kiểu của cả hàm reducer."
+        },
+        {
+          "id": "m09-l52-q07",
+          "item": "m09-l52-configure-store",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm của @reduxjs/toolkit để tạo Redux store gốc và tự gộp các slice reducer.",
+          "code": "export const store = ____({\n  reducer: {\n    counter: counterReducer,\n    cart: cartReducer,\n  },\n});",
+          "options": [
+            "configureStore",
+            "createSlice",
+            "createAsyncThunk",
+            "combineReducers"
+          ],
+          "answer": 0,
+          "explain_vi": "configureStore khởi tạo store trung tâm, tự combineReducers cho object reducer và gắn sẵn middleware mặc định. createSlice chỉ tạo từng slice lẻ."
+        },
+        {
+          "id": "m09-l52-q08",
+          "item": "m09-l52-configure-store",
+          "type": "code-lam-gi",
+          "q": "Với cấu hình configureStore dưới đây, màn hình đọc count từ RootState bằng đường dẫn nào?",
+          "code": "export const store = configureStore({\n  reducer: {\n    counter: counterSlice.reducer,\n    cart: cartSlice.reducer,\n  },\n});",
+          "options": [
+            "state.root.count",
+            "state.reducer.counter.count",
+            "state.counter.count",
+            "state.counterSlice.count"
+          ],
+          "answer": 2,
+          "explain_vi": "configureStore ghép các slice theo đúng tên khóa khai báo trong object reducer, nên truy cập qua state.counter.count."
+        },
+        {
+          "id": "m09-l52-q09",
+          "item": "m09-l52-provider",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tên prop đúng của <Provider> từ react-redux để cấp Redux store cho toàn bộ màn hình.",
+          "code": "export default function RootLayout() {\n  return (\n    <Provider ____={store}>\n      <Stack />\n    </Provider>\n  );\n}",
+          "options": [
+            "context",
+            "store",
+            "reducer",
+            "reduxStore"
+          ],
+          "answer": 1,
+          "explain_vi": "Provider của react-redux nhận prop bắt buộc tên là store. Context.Provider của React mới dùng prop value."
+        },
+        {
+          "id": "m09-l52-q10",
+          "item": "m09-l52-provider",
+          "type": "phan-biet",
+          "q": "Điểm khác nhau về prop giữa <Provider> của react-redux và <AuthContext.Provider> của React Context là gì?",
+          "code": "// React Redux:  <Provider store={store}><Stack /></Provider>\n// React Context: <AuthContext.Provider value={val}><Stack /></AuthContext.Provider>",
+          "options": [
+            "Provider của react-redux không cần bọc gốc app",
+            "Provider của react-redux chỉ truyền được cho đúng một component con duy nhất",
+            "Provider của react-redux chỉ chạy trên web, không dùng được trên React Native",
+            "Provider của react-redux dùng prop store, còn Context dùng value"
+          ],
+          "answer": 3,
+          "explain_vi": "React Redux truyền <Provider store={store}>, còn React Context truyền prop value. Cả hai đều bọc ở tầng cao và chạy bình thường trên React Native."
+        },
+        {
+          "id": "m09-l52-q11",
+          "item": "m09-l52-use-selector",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hook của react-redux vào chỗ trống để đọc giá trị count từ Redux store.",
+          "code": "function CounterText() {\n  const count = ____((state: RootState) => state.counter.count);\n  return <Text>{count}</Text>;\n}",
+          "options": [
+            "useStore",
+            "useDispatch",
+            "useSelector",
+            "createSelector"
+          ],
+          "answer": 2,
+          "explain_vi": "useSelector nhận hàm selector lấy đúng mảnh state cần dùng và render lại khi mảnh đó đổi. useDispatch trả về hàm gửi action."
+        },
+        {
+          "id": "m09-l52-q12",
+          "item": "m09-l52-use-selector",
+          "type": "code-lam-gi",
+          "q": "Vì sao cách viết useSelector trả về object mới dưới đây dễ gây render lại thừa?",
+          "code": "const data = useSelector((state: RootState) => ({\n  count: state.counter.count,\n  total: state.cart.total,\n}));",
+          "options": [
+            "So sánh bằng === nên object mới luôn gây re-render",
+            "React Redux cấm selector trả về object và sẽ báo lỗi khi chạy",
+            "Trả về object mới sẽ làm xóa toàn bộ dữ liệu cũ trong Redux store",
+            "Selector trả về object chỉ chạy một lần đầu rồi ngừng cập nhật mãi"
+          ],
+          "answer": 0,
+          "explain_vi": "Mỗi lần selector chạy đều tạo object tham chiếu mới nên phép so sánh === luôn trả false, kéo theo re-render thừa. Nên gọi nhiều useSelector nhỏ riêng lẻ."
+        },
+        {
+          "id": "m09-l52-q13",
+          "item": "m09-l52-use-dispatch",
+          "type": "cong-dung-ra-ten",
+          "q": "Trong component màn hình dùng Redux Toolkit, gọi hook nào của react-redux để lấy hàm gửi action vào store?",
+          "options": [
+            "useSelector()",
+            "useDispatch()",
+            "configureStore()",
+            "useAppSelector()"
+          ],
+          "answer": 1,
+          "explain_vi": "useDispatch() trả về hàm dispatch của store để component gọi dispatch(actionCreator()). useSelector dùng để đọc state, còn configureStore dùng để tạo store."
+        },
+        {
+          "id": "m09-l52-q14",
+          "item": "m09-l52-use-dispatch",
+          "type": "code-lam-gi",
+          "q": "Khi người dùng bấm nút trong đoạn code sau, điều gì xảy ra?",
+          "code": "const dispatch = useDispatch();\n<Button title=\"+5\" onPress={() => dispatch(increment(5))} />;",
+          "options": [
+            "Cập nhật trực tiếp state cục bộ trong nút",
+            "Đọc giá trị count hiện tại từ Redux store rồi cộng thêm 5 để in ra",
+            "Gửi action từ increment(5) vào store để reducer cộng 5",
+            "Tạo một slice mới tên là increment có giá trị khởi tạo bằng 5"
+          ],
+          "answer": 2,
+          "explain_vi": "increment(5) tạo action { type: 'counter/increment', payload: 5 }, rồi dispatch gửi vào store để reducer cập nhật count trong state."
+        }
+      ]
+    },
+    {
+      "lesson": 53,
+      "title": "Redux Tookit: Middleware và createAsyncThunk",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Reducer của Redux phải là hàm thuần nên không được gọi API hay chạy tác vụ bất đồng bộ trực tiếp bên trong. Bài này hướng dẫn cách middleware hoạt động, cách cấu hình middleware mặc định trong Redux Toolkit 2 và cách dùng createAsyncThunk kết hợp extraReducers để quản lý luồng gọi API chuẩn chỉnh.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Cú pháp cốt lõi để gọi API bất đồng bộ với `createAsyncThunk` và cấu hình `Middleware` trong Redux Toolkit 2:\n\n```tsx\nimport { configureStore, createAsyncThunk, createSlice, type Middleware } from '@reduxjs/toolkit';\n\n// 1. Tạo async thunk gọi API (tự sinh pending, fulfilled, rejected)\nexport const fetchTodos = createAsyncThunk('todos/fetchAll', async (limit: number, { rejectWithValue }) => {\n  const res = await fetch(`https://example.com/todos?_limit=${limit}`);\n  if (!res.ok) return rejectWithValue('Tải thất bại'); // đưa lỗi vào action.payload\n  return res.json();\n});\n\n// 2. Xử lý 3 trạng thái trong extraReducers bằng builder.addCase (RTK 2)\nconst todosSlice = createSlice({\n  name: 'todos',\n  initialState: { items: [], loading: false, error: null as string | null },\n  reducers: {},\n  extraReducers: (builder) => {\n    builder.addCase(fetchTodos.pending, (s) => { s.loading = true; s.error = null; });\n    builder.addCase(fetchTodos.fulfilled, (s, a) => { s.loading = false; s.items = a.payload; });\n    builder.addCase(fetchTodos.rejected, (s, a) => { s.loading = false; s.error = String(a.payload); });\n  },\n});\n\n// 3. Gắn Middleware riêng và giữ redux-thunk mặc định qua getDefaultMiddleware().concat(...)\nconst logger: Middleware = () => (next) => (action) => next(action);\nconst store = configureStore({ reducer: { todos: todosSlice.reducer }, middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(logger) });\n// 4. Trong màn hình dùng try/catch: const data = await dispatch(fetchTodos(10)).unwrap();\n```\n\n- `payloadCreator` của `createAsyncThunk` chỉ nhận **1 tham số dữ liệu** (`arg`); muốn truyền nhiều giá trị thì gom thành 1 object `{ page, limit }`.\n- Ở Redux Toolkit 2, `extraReducers` **chỉ dùng cú pháp builder callback**; quên gọi `next(action)` trong `Middleware` sẽ chặn action không tới được reducer.\n- `dispatch(fetchTodos(10))` luôn resolve dù API lỗi; nối thêm `.unwrap()` để nhận thẳng payload hoặc nhảy vào `catch` khi thất bại."
+          },
+          {
+            "id": "s1",
+            "title": "Middleware trong Redux và cấu trúc curried",
+            "md": "Trong Redux, **middleware** là lớp trung gian đứng giữa lúc gọi `dispatch(action)` và lúc action đi tới `reducer`. Middleware dùng để ghi log action, kiểm tra điều kiện, chặn hoặc biến đổi action, và đặc biệt là chạy các tác vụ bất đồng bộ như gọi API.\n\nMột custom middleware có kiểu `Middleware` (được `@reduxjs/toolkit` re-export từ `redux`) viết theo dạng hàm lồng ba cấp (curried):\n\n```tsx\nimport type { Middleware } from '@reduxjs/toolkit';\n\nexport const loggerMiddleware: Middleware = (storeAPI) => (next) => (action) => {\n  console.log('Dispatching:', action);\n  const result = next(action);\n  console.log('Next state:', storeAPI.getState());\n  return result;\n};\n```\n\n- `storeAPI` cung cấp `storeAPI.getState()` để đọc state và `storeAPI.dispatch(...)` để gửi action mới.\n- `next(action)` chuyển action đi tiếp tới middleware kế tiếp và cuối cùng là reducer. **Nếu quên gọi `next(action)`**, action sẽ bị chặn lại tại middleware và không bao giờ tới reducer."
+          },
+          {
+            "id": "s2",
+            "title": "Redux Thunk tích hợp sẵn và getDefaultMiddleware",
+            "md": "Khi khởi tạo store bằng `configureStore`, Redux Toolkit đã gắn sẵn **Redux Thunk** (`redux-thunk`) cùng ba middleware kiểm tra ở môi trường phát triển: kiểm tra bất biến (`immutableCheck`), kiểm tra tuần tự hóa (`serializableCheck`) và kiểm tra action creator (`actionCreatorCheck`).\n\nNhờ có `redux-thunk`, ngoài plain object action thông thường, bạn có thể `dispatch` một **hàm thunk** có dạng `(dispatch, getState) => { ... }` để chạy logic bất đồng bộ rồi chủ động `dispatch` các action thường khi xong việc.\n\nKhi cần thêm middleware riêng (hoặc tắt chọn lọc kiểm tra dev) trong Redux Toolkit 2, mục `middleware` của `configureStore` nhận một callback có tham số `getDefaultMiddleware`:\n\n```tsx\nexport const store = configureStore({\n  reducer: { todos: todosReducer },\n  middleware: (getDefaultMiddleware) =>\n    getDefaultMiddleware().concat(loggerMiddleware),\n});\n```\n\n- `getDefaultMiddleware()` trả về một `Tuple` (lớp con của mảng). Hãy dùng `.concat(...)` hoặc `.prepend(...)` thay vì spread mảng `[...getDefaultMiddleware(), logger]` để giữ nguyên suy luận kiểu TypeScript cho `dispatch`.\n- Không thay thế bằng mảng trần mà quên gọi `getDefaultMiddleware()`, nếu không bạn sẽ làm mất luôn `redux-thunk` mặc định."
+          },
+          {
+            "id": "s3",
+            "title": "Tạo tác vụ bất đồng bộ với createAsyncThunk",
+            "md": "Tự viết hàm thunk thủ công buộc bạn phải tự tạo và tự `dispatch` các action bắt đầu, thành công và thất bại cho từng API. Hàm `createAsyncThunk` từ `@reduxjs/toolkit` tự động hóa mẫu này.\n\n```tsx\nimport { createAsyncThunk } from '@reduxjs/toolkit';\n\nexport const fetchTodos = createAsyncThunk(\n  'todos/fetchAll',\n  async (limit: number) => {\n    const res = await fetch(`https://example.com/todos?_limit=${limit}`);\n    return res.json();\n  }\n);\n```\n\n`createAsyncThunk(typePrefix, payloadCreator)` nhận hai tham số chính:\n- `typePrefix`: chuỗi tiền tố (ví dụ `'todos/fetchAll'`) để RTK tự sinh ra ba action creator theo vòng đời promise là `fetchTodos.pending`, `fetchTodos.fulfilled` và `fetchTodos.rejected` (có `type` tương ứng `'todos/fetchAll/pending'`, `'todos/fetchAll/fulfilled'`, `'todos/fetchAll/rejected'`).\n- `payloadCreator`: hàm `async (arg, thunkAPI) => ...` thực hiện lời gọi API và trả về dữ liệu (sẽ trở thành `action.payload` của `fulfilled`).\n\nChỗ hay nhầm: `payloadCreator` chỉ nhận **một tham số dữ liệu duy nhất** (`arg`). Nếu cần truyền nhiều giá trị như `page` và `limit`, phải gom thành một object duy nhất: `dispatch(fetchTodos({ page: 1, limit: 20 }))`."
+          },
+          {
+            "id": "s4",
+            "title": "Xử lý vòng đời bằng extraReducers và builder.addCase",
+            "md": "Trong `createSlice`, mục `reducers` định nghĩa các action nội bộ của slice (tự sinh action creator trong `slice.actions`), còn mục `extraReducers` dùng để lắng nghe các action được định nghĩa **bên ngoài slice**, điển hình là ba action của `createAsyncThunk` hoặc action từ slice khác.\n\nTừ Redux Toolkit 2.0, `extraReducers` **chỉ hỗ trợ cú pháp builder callback** `(builder) => ...` (cú pháp object cũ đã bị loại bỏ). Ta đăng ký từng nhánh bằng `builder.addCase(actionCreator, reducer)`:\n\n```tsx\nconst todosSlice = createSlice({\n  name: 'todos',\n  initialState: { items: [], loading: false, error: null as string | null },\n  reducers: {},\n  extraReducers: (builder) => {\n    builder\n      .addCase(fetchTodos.pending, (state) => {\n        state.loading = true;\n        state.error = null;\n      })\n      .addCase(fetchTodos.fulfilled, (state, action) => {\n        state.loading = false;\n        state.items = action.payload;\n      })\n      .addCase(fetchTodos.rejected, (state, action) => {\n        state.loading = false;\n        state.error = action.error.message ?? 'Tải dữ liệu thất bại';\n      });\n  },\n});\n```\n\nLuồng vòng đời khi component gọi `dispatch(fetchTodos(10))`:\n1. Component gọi `dispatch(fetchTodos(10))`.\n2. RTK tự dispatch ngay `fetchTodos.pending` để slice bật `loading`.\n3. Hàm `payloadCreator` chạy tác vụ bất đồng bộ gọi API.\n4. Nếu promise hoàn thành, RTK tự dispatch `fetchTodos.fulfilled` mang dữ liệu trả về ở `action.payload`; nếu thất bại, RTK tự dispatch `fetchTodos.rejected`."
+          },
+          {
+            "id": "s5",
+            "title": "Trả lỗi tùy chỉnh với rejectWithValue",
+            "md": "Khi `payloadCreator` ném lỗi bằng `throw new Error(...)`, RTK tuần tự hóa lỗi đó thành một `SerializedError` và đặt vào `action.error` (còn `action.payload` là `undefined`). Tuy nhiên, thực tế bạn thường muốn đưa mã lỗi hoặc thông điệp riêng từ backend vào `action.payload` của nhánh `rejected`.\n\nKhi đó, dùng hàm `rejectWithValue` lấy từ tham số thứ hai `thunkAPI` và nhớ luôn **`return` lời gọi đó**:\n\n```tsx\nexport const fetchUser = createAsyncThunk(\n  'user/fetch',\n  async (id: string, { rejectWithValue }) => {\n    const res = await fetch(`https://example.com/users/${id}`);\n    if (!res.ok) {\n      return rejectWithValue('Không tìm thấy người dùng');\n    }\n    return res.json();\n  }\n);\n```\n\n- Chú ý với `fetch`: hàm `fetch` chỉ tự reject khi mất mạng; nếu server trả HTTP 404 hay 500 thì `res.ok` là `false` nhưng `fetch` không ném lỗi. Phải tự kiểm tra `if (!res.ok)` rồi `return rejectWithValue(...)`.\n- Trong `extraReducers`, dữ liệu truyền vào `rejectWithValue` nằm ở `action.payload` của nhánh `rejected`, khác với lỗi `throw` thường nằm ở `action.error`."
+          },
+          {
+            "id": "s6",
+            "title": "Xử lý kết quả ngay tại component bằng unwrap",
+            "md": "Một điểm dễ bất ngờ khi dùng `createAsyncThunk`: lời gọi `dispatch(fetchUser(id))` trả về một Promise **luôn resolve** ra object action cuối cùng (dù là `fulfilled` hay `rejected`). Vì vậy, viết `try { await dispatch(fetchUser(id)); } catch (err) {}` bình thường sẽ **không nhảy vào `catch`** khi API lỗi.\n\nĐể xử lý kết quả trực tiếp tại màn hình (như hiện Alert hoặc chuyển trang sau khi lưu thành công), gọi thêm phương thức `unwrap()` trên kết quả `dispatch`:\n\n```tsx\nconst handleLoad = async () => {\n  try {\n    const user = await dispatch(fetchUser('42')).unwrap();\n    console.log('Đã tải:', user.name);\n  } catch (err) {\n    console.log('Lỗi:', err);\n  }\n};\n```\n\n- Nếu thunk `fulfilled`, `unwrap()` trả thẳng giá trị `action.payload`.\n- Nếu thunk `rejected`, `unwrap()` **ném ra lỗi** (chính là giá trị từ `rejectWithValue` nếu có, hoặc `action.error`) để khối `catch` bắt được."
+          }
+        ],
+        "recap_vi": [
+          "Middleware đứng giữa dispatch và reducer dạng (storeAPI) => (next) => (action); quên next(action) sẽ chặn action.",
+          "Thêm middleware trong configureStore bằng (getDefaultMiddleware) => getDefaultMiddleware().concat(...) để giữ redux-thunk.",
+          "createAsyncThunk(prefix, payloadCreator) tự sinh pending, fulfilled, rejected; chỉ nhận 1 tham số arg.",
+          "extraReducers lắng nghe action ngoài slice và trong RTK 2 chỉ dùng builder.addCase(...).",
+          "Dùng return thunkAPI.rejectWithValue(...) để đưa lỗi tùy chỉnh vào action.payload ở nhánh rejected.",
+          "Nối .unwrap() sau dispatch(asyncThunk()) để nhận thẳng payload hoặc nhảy vào catch khi lỗi."
+        ],
+        "sources": [
+          "https://redux-toolkit.js.org/api/getDefaultMiddleware",
+          "https://redux-toolkit.js.org/api/createAsyncThunk",
+          "https://redux-toolkit.js.org/api/createSlice#extrareducers",
+          "https://redux-toolkit.js.org/api/configureStore#middleware",
+          "E:\\ReactNative\\Project-02\\store\\store.ts",
+          "E:\\ReactNative\\Project-02\\store\\slice\\counter.ts"
+        ]
+      },
+      "items": [
+        {
+          "id": "m09-l53-middleware",
+          "section": "cot-loi",
+          "name": "Middleware",
+          "kind": "type",
+          "pkg": "@reduxjs/toolkit",
+          "purpose_vi": "Lớp trung gian giữa dispatch và reducer để log, chặn hoặc xử lý async.",
+          "source": "docs:https://redux-toolkit.js.org/api/configureStore#middleware"
+        },
+        {
+          "id": "m09-l53-get-default-middleware",
+          "section": "cot-loi",
+          "name": "getDefaultMiddleware",
+          "kind": "function",
+          "pkg": "@reduxjs/toolkit",
+          "purpose_vi": "Lấy Tuple middleware mặc định (gồm thunk) để nối thêm middleware riêng.",
+          "source": "docs:https://redux-toolkit.js.org/api/getDefaultMiddleware"
+        },
+        {
+          "id": "m09-l53-create-async-thunk",
+          "section": "cot-loi",
+          "name": "createAsyncThunk",
+          "kind": "function",
+          "pkg": "@reduxjs/toolkit",
+          "purpose_vi": "Tạo tác vụ async gọi API và tự sinh 3 action pending, fulfilled, rejected.",
+          "source": "docs:https://redux-toolkit.js.org/api/createAsyncThunk"
+        },
+        {
+          "id": "m09-l53-extra-reducers",
+          "section": "cot-loi",
+          "name": "extraReducers",
+          "kind": "prop",
+          "pkg": "@reduxjs/toolkit",
+          "purpose_vi": "Tùy chọn của createSlice để lắng nghe action ngoài slice như async thunk.",
+          "source": "docs:https://redux-toolkit.js.org/api/createSlice#extrareducers"
+        },
+        {
+          "id": "m09-l53-add-case",
+          "section": "cot-loi",
+          "name": "builder.addCase",
+          "kind": "function",
+          "pkg": "@reduxjs/toolkit",
+          "purpose_vi": "Đăng ký nhánh xử lý cho một action creator cụ thể trong extraReducers.",
+          "source": "docs:https://redux-toolkit.js.org/api/createSlice#extrareducers"
+        },
+        {
+          "id": "m09-l53-reject-with-value",
+          "section": "cot-loi",
+          "name": "rejectWithValue",
+          "kind": "function",
+          "pkg": "@reduxjs/toolkit",
+          "purpose_vi": "Trả dữ liệu lỗi tùy chỉnh từ async thunk vào action.payload của nhánh rejected.",
+          "source": "docs:https://redux-toolkit.js.org/api/createAsyncThunk"
+        },
+        {
+          "id": "m09-l53-unwrap",
+          "section": "cot-loi",
+          "name": "unwrap",
+          "kind": "function",
+          "pkg": "@reduxjs/toolkit",
+          "purpose_vi": "Gọi sau dispatch(asyncThunk()) để lấy thẳng payload hoặc ném lỗi vào catch.",
+          "source": "docs:https://redux-toolkit.js.org/api/createAsyncThunk"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m09-l53-q01",
+          "item": "m09-l53-middleware",
+          "type": "code-lam-gi",
+          "q": "Điều gì xảy ra với action khi middleware dưới đây quên gọi next(action)?",
+          "code": "const blockMiddleware: Middleware = (storeAPI) => (next) => (action) => {\n  console.log('Action:', action);\n  // quên gọi next(action)\n};",
+          "options": [
+            "Action vẫn đi tiếp tới reducer như bình thường",
+            "Redux Toolkit tự động gọi next(action) ngay khi hàm middleware kết thúc",
+            "Action bị chặn lại tại middleware và không tới được reducer",
+            "Store bị xóa sạch toàn bộ state về giá trị ban đầu"
+          ],
+          "answer": 2,
+          "explain_vi": "next(action) chuyển action tới middleware tiếp theo và cuối cùng là reducer. Quên gọi next(action) khiến action dừng luôn tại middleware."
+        },
+        {
+          "id": "m09-l53-q02",
+          "item": "m09-l53-middleware",
+          "type": "code-dien-cho-trong",
+          "q": "Điền lời gọi còn thiếu vào middleware để chuyển tiếp action sang middleware kế tiếp và reducer.",
+          "code": "const logger: Middleware = (storeAPI) => (next) => (action) => {\n  console.log('Dispatch:', action);\n  return ____;\n};",
+          "options": [
+            "next(action)",
+            "storeAPI.getState()",
+            "reducer(action)",
+            "dispatch(action)"
+          ],
+          "answer": 0,
+          "explain_vi": "Gọi next(action) để đưa action đi tiếp trong chuỗi middleware tới reducer. Gọi dispatch(action) lại từ đầu có thể gây vòng lặp vô hạn."
+        },
+        {
+          "id": "m09-l53-q03",
+          "item": "m09-l53-get-default-middleware",
+          "type": "code-dien-cho-trong",
+          "q": "Điền phương thức của Tuple từ getDefaultMiddleware() để nối thêm logger mà vẫn giữ kiểu TypeScript.",
+          "code": "export const store = configureStore({\n  reducer: { todos: todosReducer },\n  middleware: (getDefaultMiddleware) => getDefaultMiddleware().____(logger),\n});",
+          "options": [
+            "push",
+            "splice",
+            "unshift",
+            "concat"
+          ],
+          "answer": 3,
+          "explain_vi": "getDefaultMiddleware() trả về Tuple; dùng .concat(logger) (hoặc .prepend) để nối thêm middleware mà giữ nguyên suy luận kiểu của TypeScript."
+        },
+        {
+          "id": "m09-l53-q04",
+          "item": "m09-l53-get-default-middleware",
+          "type": "code-lam-gi",
+          "q": "Nếu cấu hình middleware như dưới đây mà không gọi getDefaultMiddleware(), điều gì sẽ xảy ra?",
+          "code": "export const store = configureStore({\n  reducer: { todos: todosReducer },\n  middleware: () => [logger] as any,\n});",
+          "options": [
+            "Store tự giữ lại redux-thunk và thêm logger",
+            "Mất luôn redux-thunk mặc định nên không dispatch được async thunk",
+            "Toàn bộ slice reducer trong store bị xóa sạch và không nhận được action",
+            "logger chạy tự động sau khi component đóng màn hình"
+          ],
+          "answer": 1,
+          "explain_vi": "Trả về mảng mới mà không gọi getDefaultMiddleware() sẽ ghi đè và làm mất redux-thunk cùng các middleware kiểm tra mặc định của configureStore."
+        },
+        {
+          "id": "m09-l53-q05",
+          "item": "m09-l53-create-async-thunk",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm của @reduxjs/toolkit để tạo tác vụ bất đồng bộ tự sinh 3 action pending, fulfilled, rejected.",
+          "code": "export const fetchTodos = ____(\n  'todos/fetchAll',\n  async () => (await fetch('https://example.com/todos')).json()\n);",
+          "options": [
+            "createSlice",
+            "createAsyncThunk",
+            "createListenerMiddleware",
+            "configureStore"
+          ],
+          "answer": 1,
+          "explain_vi": "createAsyncThunk nhận tiền tố type và hàm async payloadCreator để tự sinh 3 action vòng đời. createSlice dùng tạo slice, configureStore dùng tạo store."
+        },
+        {
+          "id": "m09-l53-q06",
+          "item": "m09-l53-create-async-thunk",
+          "type": "phan-biet",
+          "q": "fetchTodos cần nhận cả page và limit. Cách gọi dispatch nào đúng với createAsyncThunk?",
+          "code": "// payloadCreator chỉ nhận 1 tham số dữ liệu (arg), tham số 2 là thunkAPI\nexport const fetchTodos = createAsyncThunk('todos/list', async (arg) => {\n  // ...\n});",
+          "options": [
+            "dispatch(fetchTodos({ page: 1, limit: 20 }))",
+            "dispatch(fetchTodos(1, 20))",
+            "dispatch(fetchTodos(1, thunkAPI, 20))",
+            "dispatch(fetchTodos.pending({ page: 1, limit: 20 }))"
+          ],
+          "answer": 0,
+          "explain_vi": "payloadCreator chỉ nhận đúng 1 tham số arg (tham số thứ hai là thunkAPI), nên cần truyền nhiều giá trị thì phải gom thành một object duy nhất."
+        },
+        {
+          "id": "m09-l53-q07",
+          "item": "m09-l53-extra-reducers",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tên thuộc tính của createSlice để lắng nghe các action của createAsyncThunk (định nghĩa ngoài slice).",
+          "code": "const todosSlice = createSlice({\n  name: 'todos',\n  initialState,\n  reducers: {},\n  ____: (builder) => {\n    builder.addCase(fetchTodos.fulfilled, (s, a) => { s.items = a.payload; });\n  },\n});",
+          "options": [
+            "middleware",
+            "selectors",
+            "extraReducers",
+            "externalReducers"
+          ],
+          "answer": 2,
+          "explain_vi": "extraReducers là tùy chọn của createSlice để xử lý các action từ ngoài slice như createAsyncThunk, và ở RTK 2 bắt buộc viết dạng builder callback."
+        },
+        {
+          "id": "m09-l53-q08",
+          "item": "m09-l53-extra-reducers",
+          "type": "phan-biet",
+          "q": "Trong createSlice ở Redux Toolkit 2, điểm khác nhau chính giữa reducers và extraReducers là gì?",
+          "code": "createSlice({\n  name: 'todos',\n  initialState,\n  reducers: { clear: (s) => { s.items = []; } },\n  extraReducers: (builder) => { builder.addCase(fetchTodos.fulfilled, ...); },\n});",
+          "options": [
+            "reducers dùng cho gọi API async, còn extraReducers chỉ dùng cho lệnh đồng bộ",
+            "reducers không có Immer nên phải spread, còn extraReducers mới tích hợp Immer",
+            "extraReducers chỉ chạy được trên web, còn React Native phải đưa hết vào reducers",
+            "reducers tự sinh action nội bộ; extraReducers nghe action ngoài slice"
+          ],
+          "answer": 3,
+          "explain_vi": "reducers sinh action creator trong slice.actions cho nội bộ slice, còn extraReducers lắng nghe action bên ngoài như async thunk. Cả hai đều có sẵn Immer."
+        },
+        {
+          "id": "m09-l53-q09",
+          "item": "m09-l53-add-case",
+          "type": "code-dien-cho-trong",
+          "q": "Điền phương thức của builder trong extraReducers để xử lý nhánh fetchTodos.fulfilled.",
+          "code": "extraReducers: (builder) => {\n  builder.____(fetchTodos.fulfilled, (state, action) => {\n    state.loading = false;\n    state.items = action.payload;\n  });\n},",
+          "options": [
+            "addCase",
+            "addMatcher",
+            "addDefaultCase",
+            "addAction"
+          ],
+          "answer": 0,
+          "explain_vi": "builder.addCase(actionCreator, reducer) gắn hàm xử lý cho một action creator cụ thể như fetchTodos.fulfilled. addDefaultCase chỉ chạy khi không khớp nhánh nào."
+        },
+        {
+          "id": "m09-l53-q10",
+          "item": "m09-l53-add-case",
+          "type": "code-lam-gi",
+          "q": "Khi gọi dispatch(fetchTodos(10)) và API thành công, extraReducers dưới đây chạy những nhánh nào theo thứ tự?",
+          "code": "extraReducers: (builder) => {\n  builder\n    .addCase(fetchTodos.pending, (s) => { s.loading = true; })\n    .addCase(fetchTodos.fulfilled, (s, a) => { s.loading = false; s.items = a.payload; })\n    .addCase(fetchTodos.rejected, (s) => { s.loading = false; });\n}",
+          "options": [
+            "Chỉ chạy mỗi nhánh fulfilled khi API trả về",
+            "Chạy fulfilled lấy dữ liệu trước, rồi chạy pending để kết thúc trạng thái chờ",
+            "Chạy pending, rồi chạy cả fulfilled lẫn rejected cùng một lúc",
+            "Chạy pending bật loading trước, rồi chạy fulfilled gán items"
+          ],
+          "answer": 3,
+          "explain_vi": "RTK tự dispatch fetchTodos.pending ngay khi bắt đầu gọi API (bật loading), rồi khi promise hoàn thành sẽ dispatch fetchTodos.fulfilled kèm dữ liệu ở action.payload."
+        },
+        {
+          "id": "m09-l53-q11",
+          "item": "m09-l53-reject-with-value",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm từ thunkAPI để trả thông báo lỗi tùy chỉnh vào action.payload của nhánh rejected.",
+          "code": "export const fetchUser = createAsyncThunk(\n  'user/fetch',\n  async (id: string, thunkAPI) => {\n    const res = await fetch('/users/' + id);\n    if (!res.ok) return thunkAPI.____('Không tìm thấy');\n    return res.json();\n  }\n);",
+          "options": [
+            "getState",
+            "fulfillWithValue",
+            "rejectWithValue",
+            "dispatch"
+          ],
+          "answer": 2,
+          "explain_vi": "return thunkAPI.rejectWithValue(...) đưa thunk sang nhánh rejected và đặt dữ liệu lỗi vào action.payload. fulfillWithValue dùng cho nhánh thành công."
+        },
+        {
+          "id": "m09-l53-q12",
+          "item": "m09-l53-reject-with-value",
+          "type": "code-lam-gi",
+          "q": "Khi fetch trả HTTP 404 và thunk gọi return rejectWithValue('Không tìm thấy'), chuỗi lỗi này nằm ở đâu trong nhánh rejected?",
+          "code": "builder.addCase(fetchUser.rejected, (state, action) => {\n  state.loading = false;\n  // lấy chuỗi 'Không tìm thấy' ở đâu?\n});",
+          "options": [
+            "Nằm ở action.payload",
+            "Nằm ở action.error.message",
+            "Nằm ở action.meta.arg",
+            "Nằm ở state.error"
+          ],
+          "answer": 0,
+          "explain_vi": "Dữ liệu truyền vào rejectWithValue luôn nằm ở action.payload của nhánh rejected, khác với lỗi ném bằng throw nằm ở action.error."
+        },
+        {
+          "id": "m09-l53-q13",
+          "item": "m09-l53-unwrap",
+          "type": "code-dien-cho-trong",
+          "q": "Điền phương thức vào chỗ trống để nhận thẳng data khi thành công và nhảy vào catch nếu thunk bị rejected.",
+          "code": "const handleLoad = async () => {\n  try {\n    const data = await dispatch(fetchTodos(10)).____();\n    console.log(data.length);\n  } catch (err) {\n    Alert.alert('Lỗi', String(err));\n  }\n};",
+          "options": [
+            "resolve",
+            "unwrap",
+            "finally",
+            "getState"
+          ],
+          "answer": 1,
+          "explain_vi": "dispatch(fetchTodos(10)).unwrap() bóc lấy action.payload khi fulfilled hoặc ném lỗi khi rejected để khối catch bắt được."
+        },
+        {
+          "id": "m09-l53-q14",
+          "item": "m09-l53-unwrap",
+          "type": "code-lam-gi",
+          "q": "Nếu viết try / catch mà QUÊN gọi .unwrap() như dưới đây, điều gì xảy ra khi fetchUser bị rejected?",
+          "code": "try {\n  await dispatch(fetchUser('42'));\n  console.log('Xong');\n} catch (err) {\n  console.log('Lỗi:', err);\n}",
+          "options": [
+            "Nhảy vào catch ngay lập tức như bình thường",
+            "App bị treo mãi ở dòng await và không bao giờ chạy tiếp dòng sau nữa",
+            "Tự động gọi lại API thêm ba lần rồi mới ném lỗi vào khối catch",
+            "Không nhảy vào catch vì dispatch(thunk) luôn resolve ra action"
+          ],
+          "answer": 3,
+          "explain_vi": "Mặc định promise của dispatch(asyncThunk()) luôn resolve ra object action kể cả khi rejected, nên thiếu .unwrap() sẽ không bao giờ nhảy vào catch."
+        }
+      ]
+    },
+    {
+      "lesson": 54,
+      "title": "Zustand: Thiết lập và quản lý Global State",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Zustand là thư viện quản lý global state nhỏ gọn, ít code mẫu và không cần bọc Provider quanh gốc ứng dụng như Context API hay Redux. Bài này hướng dẫn khởi tạo store bằng create, cập nhật state với set và get, viết action bất đồng bộ, chọn state tránh render thừa với useShallow ở Zustand v5 và lưu bền store bằng middleware persist.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Cú pháp cốt lõi để tạo store, gọi API, chọn state và lưu bền với Zustand v5 trên React Native:\n\n```tsx\nimport { create } from 'zustand';\nimport { persist, createJSONStorage } from 'zustand/middleware';\nimport { useShallow } from 'zustand/react/shallow';\nimport AsyncStorage from '@react-native-async-storage/async-storage';\n\n// 1. Tạo store bằng create (trả về hook, không cần Provider) + lưu bền bằng persist\nexport const useAppStore = create<AppStore>()(\n  persist(\n    (set, get) => ({\n      count: 0, todos: [] as string[],\n      inc: (step: number) => set({ count: get().count + step }), // set gộp nông cấp 1; get() đọc state\n      fetchTodos: async () => {                                  // viết thẳng async, không cần thunk\n        const res = await fetch('https://example.com/todos');\n        set({ todos: await res.json() });\n      },\n    }),\n    { name: 'app-store', storage: createJSONStorage(() => AsyncStorage) } // bọc AsyncStorage thành JSON\n  )\n);\n\n// 2. Trong component: chọn 1 trường hoặc bọc useShallow khi chọn nhiều trường thành object\nconst count = useAppStore((s) => s.count);\nconst { todos, inc } = useAppStore(useShallow((s) => ({ todos: s.todos, inc: s.inc })));\n// 3. Ngoài React component (như axios interceptor): đọc thẳng bằng getState()\nconst currentCount = useAppStore.getState().count;\n```\n\n- `set({ count: 1 })` tự **gộp nông cấp 1** (không xóa các action khác), nhưng object lồng nhau vẫn phải spread thủ công; cẩn thận `set(next, true)` sẽ thay toàn bộ store (mất cả action).\n- Luôn chọn state bằng **selector**; ở Zustand v5, chọn nhiều trường thành object phải bọc `useShallow` để tránh re-render liên tục.\n- React Native không có `localStorage`, nên `persist` bắt buộc gắn `storage: createJSONStorage(() => AsyncStorage)`."
+          },
+          {
+            "id": "s1",
+            "title": "Khởi tạo store với create (không cần Provider)",
+            "md": "Trong Zustand (`zustand` v5), bạn tạo store bằng hàm `create` từ `'zustand'`. Kết quả trả về chính là một **custom React hook** (ví dụ `useCounter`), dùng trực tiếp ở mọi màn hình mà **không cần bọc `<Provider>`** ở root layout.\n\n```tsx\nimport { create } from 'zustand';\n\ninterface CounterState {\n  count: number;\n  increment: (step: number) => void;\n  decrement: (step: number) => void;\n}\n\nexport const useCounter = create<CounterState>()((set) => ({\n  count: 0,\n  increment: (step) => set((state) => ({ count: state.count + step })),\n  decrement: (step) => set((state) => ({ count: state.count - step })),\n}));\n```\n\n- State và các hàm action cập nhật nằm chung trong cùng một object trả về từ hàm khởi tạo.\n- Trong TypeScript, tài liệu Zustand v5 khuyên dùng cú pháp curried `create<CounterState>()(...)` (có thêm cặp ngoặc `()` sau generic) để TypeScript suy luận kiểu chính xác khi bạn ghép thêm middleware như `persist`. Với store đơn giản không dùng middleware, cú pháp `create<CounterState>(...)` cũng chạy bình thường."
+          },
+          {
+            "id": "s2",
+            "title": "Cập nhật state với set và đọc state hiện tại với get",
+            "md": "Hàm khởi tạo truyền vào `create` nhận hai tham số `(set, get)`:\n\n- **`set` tự động gộp nông (shallow merge) ở cấp 1**: khi gọi `set({ count: 10 })` hoặc `set((state) => ({ count: state.count + 1 }))`, Zustand chỉ ghi đè trường `count` và **giữ nguyên** mọi trường dữ liệu lẫn hàm action khác ở cấp 1 — bạn không cần viết `{ ...state, count: 10 }`.\n- **Object lồng nhau vẫn phải sao chép thủ công**: vì `set` chỉ gộp nông một cấp, khi sửa `user.name` bạn phải viết `set((s) => ({ user: { ...s.user, name: 'An' } }))` để không làm mất `user.email`.\n- **Tham số thứ hai `replace`**: truyền `set(nextState, true)` sẽ **thay thế toàn bộ** state hiện tại thay vì gộp nông; cẩn thận vì nếu object mới không khai báo lại các hàm action thì action cũng bị xóa mất.\n- **`get()` đọc state hiện tại bên trong action**: hữu ích khi một action cần đọc giá trị mới nhất để tính toán hay kiểm tra điều kiện mà không tạo đăng ký render.\n\n```tsx\nexport const useCounter = create<CounterState>()((set, get) => ({\n  count: 0,\n  logDouble: () => {\n    const current = get().count;\n    console.log(current * 2);\n  },\n}));\n```"
+          },
+          {
+            "id": "s3",
+            "title": "Action bất đồng bộ trong Zustand",
+            "md": "Khác với Redux phải nhờ middleware `redux-thunk` hoặc `createAsyncThunk`, Zustand **không quan tâm action là đồng bộ hay bất đồng bộ**. Bạn viết trực tiếp hàm `async` ngay trong store và gọi `set(...)` ở bất kỳ thời điểm nào:\n\n```tsx\nexport const useTodo = create<TodoStore>()((set) => ({\n  todos: [],\n  status: 'idle',\n  error: '',\n  fetchTodos: async () => {\n    set({ status: 'pending', error: '' });\n    try {\n      const res = await fetch('https://example.com/todos');\n      const data = await res.json();\n      set({ todos: data, status: 'idle' });\n    } catch {\n      set({ status: 'error', error: 'Không tải được dữ liệu' });\n    }\n  },\n}));\n```\n\nCách viết này ngắn gọn vì không phải tách ra ba action `pending`/`fulfilled`/`rejected` hay khai báo `extraReducers`."
+          },
+          {
+            "id": "s4",
+            "title": "Chọn state bằng selector và tránh render thừa với useShallow",
+            "md": "Mỗi khi gọi hook store, nên truyền **selector** lấy đúng mảnh state cần dùng. Zustand so sánh kết quả selector cũ và mới bằng `Object.is`; chỉ khi khác nhau component mới render lại.\n\n```tsx\n// Tốt: chỉ render lại khi count đổi\nconst count = useCounter((state) => state.count);\nconst increment = useCounter((state) => state.increment);\n```\n\nHai lỗi rất hay gặp:\n- **Gọi `useCounter()` không selector hoặc `useCounter((state) => state)`**: component đăng ký **toàn bộ store**, nên bất kỳ trường nào trong store đổi cũng làm component render lại.\n- **Trả về object hoặc mảng mới trong selector ở Zustand v5**: viết `useCounter((s) => ({ count: s.count, inc: s.increment }))` tạo object tham chiếu mới ở mỗi lần chạy, làm `Object.is` luôn báo khác và dễ gây re-render liên tục (hoặc lỗi lặp vô hạn với `useSyncExternalStore`).\n\nKhi muốn lấy nhiều trường cùng lúc trong một lệnh gọi, bọc selector bằng hook `useShallow` (import từ `'zustand/react/shallow'` hoặc `'zustand/shallow'`) để so sánh nông từng khóa bên trong:\n\n```tsx\nimport { useShallow } from 'zustand/react/shallow';\n\nconst { count, increment } = useCounter(\n  useShallow((state) => ({ count: state.count, increment: state.increment }))\n);\n```"
+          },
+          {
+            "id": "s5",
+            "title": "Truy cập store ngoài React component bằng getState và setState",
+            "md": "Hook store tạo bởi `create` đồng thời gắn sẵn các phương thức vanilla (`getState`, `setState`, `subscribe`) để đọc và sửa state **bên ngoài cây React component**, ví dụ trong hàm gọi API hay axios interceptor (Module 10):\n\n```tsx\n// Trong file api/client.ts (không phải React component)\nconst token = useAuthStore.getState().token;\nif (!token) {\n  useAuthStore.setState({ isLoggedIn: false });\n}\n```\n\n- `useAuthStore.getState()` đọc state tức thời, không tuân theo Rules of Hooks và không gây đăng ký render.\n- `useAuthStore.setState(...)` cập nhật state từ bên ngoài component, và các component đang dùng selector tương ứng vẫn tự render lại."
+          },
+          {
+            "id": "s6",
+            "title": "Lưu bền store bằng persist, createJSONStorage và partialize",
+            "md": "Mặc định state của Zustand nằm trong RAM nên mất khi tắt app. Middleware `persist` (từ `'zustand/middleware'`) tự động lưu state xuống kho lưu thiết bị và khôi phục lại (rehydrate) khi mở app.\n\nTrên web, `persist` mặc định dùng `localStorage`, nhưng React Native **không có `localStorage`**. Vì vậy trên React Native bạn phải gắn `AsyncStorage` qua hàm `createJSONStorage` (từ `'zustand/middleware'`):\n\n```tsx\nimport { create } from 'zustand';\nimport { persist, createJSONStorage } from 'zustand/middleware';\nimport AsyncStorage from '@react-native-async-storage/async-storage';\n\nexport const useSettings = create<SettingsState>()(\n  persist(\n    (set) => ({ theme: 'light', isLoading: false, setTheme: (t) => set({ theme: t }) }),\n    {\n      name: 'app-settings',\n      storage: createJSONStorage(() => AsyncStorage),\n      partialize: (state) => ({ theme: state.theme }),\n    }\n  )\n);\n```\n\n- `name`: khóa lưu duy nhất trong storage.\n- `createJSONStorage(() => AsyncStorage)`: bọc `AsyncStorage` để tự `JSON.stringify` khi ghi và `JSON.parse` khi đọc.\n- `partialize`: tùy chọn lọc ra đúng những trường cần lưu xuống máy, bỏ qua cờ tạm thời như `isLoading` hay thông báo lỗi."
+          },
+          {
+            "id": "s7",
+            "title": "Chọn Zustand, Redux Toolkit hay Context API",
+            "md": "Tùy quy mô và nhu cầu mà chọn công cụ phù hợp:\n- **Context API**: có sẵn trong React, hợp dữ liệu ít đổi (theme, ngôn ngữ, user cơ bản), hạn chế khi state đổi liên tục vì thiếu selector.\n- **Redux Toolkit**: cấu trúc chặt chẽ (slice, reducer, middleware, DevTools mạnh), phù hợp dự án lớn nhiều người cùng làm và cần truy vết action rõ ràng.\n- **Zustand**: nhẹ, không cần Provider, viết action async trực tiếp, chọn state bằng selector gọn gàng, rất tiện cho app React Native vừa và lớn."
+          }
+        ],
+        "recap_vi": [
+          "create của Zustand trả về một custom hook dùng thẳng ở mọi màn hình, không cần bọc Provider.",
+          "Hàm set tự gộp nông cấp 1; object lồng nhau vẫn phải spread thủ công, còn set(next, true) sẽ thay toàn bộ store.",
+          "Action bất đồng bộ viết trực tiếp bằng async/await rồi gọi set(), không cần middleware thunk.",
+          "Chọn nhiều trường thành object ở Zustand v5 phải bọc selector bằng useShallow để tránh re-render liên tục.",
+          "Dùng useStore.getState() và useStore.setState() để đọc/sửa store bên ngoài React component.",
+          "Trên React Native, lưu bền bằng persist kết hợp storage: createJSONStorage(() => AsyncStorage)."
+        ],
+        "sources": [
+          "https://zustand.docs.pmnd.rs/getting-started/introduction",
+          "https://zustand.docs.pmnd.rs/guides/typescript",
+          "https://zustand.docs.pmnd.rs/guides/prevent-rerenders-with-use-shallow",
+          "https://zustand.docs.pmnd.rs/integrations/persisting-store-data",
+          "E:\\ReactNative\\project-03\\store\\counterStore.ts",
+          "E:\\ReactNative\\project-03\\store\\todoStore.ts"
+        ]
+      },
+      "items": [
+        {
+          "id": "m09-l54-create",
+          "section": "cot-loi",
+          "name": "create",
+          "kind": "function",
+          "pkg": "zustand",
+          "purpose_vi": "Tạo store Zustand trả về custom hook để dùng ở mọi màn hình, không cần Provider.",
+          "source": "docs:https://zustand.docs.pmnd.rs/getting-started/introduction"
+        },
+        {
+          "id": "m09-l54-set-shallow-merge",
+          "section": "cot-loi",
+          "name": "Hàm set (gộp nông cấp 1 và replace)",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Cập nhật state bằng cách gộp nông cấp 1; truyền true ở tham số 2 sẽ thay toàn bộ store.",
+          "source": "docs:https://zustand.docs.pmnd.rs/guides/updating-state"
+        },
+        {
+          "id": "m09-l54-async-action",
+          "section": "cot-loi",
+          "name": "Action bất đồng bộ trong Zustand",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Viết thẳng hàm async/await trong store rồi gọi set(), không cần middleware thunk.",
+          "source": "docs:https://zustand.docs.pmnd.rs/getting-started/introduction"
+        },
+        {
+          "id": "m09-l54-use-shallow",
+          "section": "cot-loi",
+          "name": "useShallow",
+          "kind": "hook",
+          "pkg": "zustand",
+          "purpose_vi": "Bọc selector trả về object nhiều trường ở Zustand v5 để so sánh nông và tránh re-render.",
+          "source": "docs:https://zustand.docs.pmnd.rs/guides/prevent-rerenders-with-use-shallow"
+        },
+        {
+          "id": "m09-l54-get-state",
+          "section": "cot-loi",
+          "name": "getState",
+          "kind": "function",
+          "pkg": "zustand",
+          "purpose_vi": "Đọc state tức thời của store Zustand bên ngoài React component (như axios interceptor).",
+          "source": "docs:https://zustand.docs.pmnd.rs/getting-started/introduction"
+        },
+        {
+          "id": "m09-l54-persist",
+          "section": "cot-loi",
+          "name": "persist",
+          "kind": "function",
+          "pkg": "zustand",
+          "purpose_vi": "Middleware tự động lưu state xuống kho thiết bị và khôi phục lại khi mở app.",
+          "source": "docs:https://zustand.docs.pmnd.rs/integrations/persisting-store-data"
+        },
+        {
+          "id": "m09-l54-create-json-storage",
+          "section": "cot-loi",
+          "name": "createJSONStorage",
+          "kind": "function",
+          "pkg": "zustand",
+          "purpose_vi": "Bọc AsyncStorage thành JSON storage cho middleware persist trên React Native.",
+          "source": "docs:https://zustand.docs.pmnd.rs/integrations/persisting-store-data"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m09-l54-q01",
+          "item": "m09-l54-create",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm của gói zustand để tạo hook store useCounter dùng thẳng ở mọi màn hình không cần Provider.",
+          "code": "// File store/counterStore.ts\nexport const useCounter = ____<CounterState>()((set) => ({\n  count: 0,\n  increment: (step) => set((state) => ({ count: state.count + step })),\n}));",
+          "options": [
+            "create",
+            "useStore",
+            "createSlice",
+            "createContext"
+          ],
+          "answer": 0,
+          "explain_vi": "create từ gói zustand tạo ra một custom React hook store. createSlice thuộc Redux Toolkit, createContext thuộc React, còn useStore nhận vanilla store có sẵn."
+        },
+        {
+          "id": "m09-l54-q02",
+          "item": "m09-l54-create",
+          "type": "code-lam-gi",
+          "q": "Khác với Context API và Redux Toolkit, sau khi khai báo useCounter như dưới đây, bạn cần làm gì ở app/_layout.tsx?",
+          "code": "export const useCounter = create<CounterState>()((set) => ({\n  count: 0,\n  inc: () => set((s) => ({ count: s.count + 1 })),\n}));",
+          "options": [
+            "Bọc <Provider store={useCounter}> quanh <Stack />",
+            "Bọc <useCounter.Provider value={0}> quanh toàn bộ các màn hình con",
+            "Không cần bọc Provider, dùng thẳng useCounter ở mọi màn hình",
+            "Đăng ký useCounter vào configureStore rồi mới dùng được"
+          ],
+          "answer": 2,
+          "explain_vi": "Store tạo bằng create của Zustand hoạt động như một hook độc lập, không cần bọc Provider ở root layout như Context API hay Redux."
+        },
+        {
+          "id": "m09-l54-q03",
+          "item": "m09-l54-set-shallow-merge",
+          "type": "code-lam-gi",
+          "q": "Khi gọi reset() dưới đây (có tham số thứ hai true), lỗi nghiêm trọng nào xảy ra với useCart?",
+          "code": "const useCart = create<CartState>()((set) => ({\n  items: [],\n  note: 'Ghi chú',\n  reset: () => set({ items: [], note: '' }, true),\n}));",
+          "options": [
+            "Chỉ xóa mảng items còn giữ nguyên note",
+            "Tự động lưu mảng items và note cũ xuống AsyncStorage trước khi xóa",
+            "Ngăn không cho các màn hình đang dùng useCart render lại sau khi gọi",
+            "Thay toàn bộ state nên xóa mất luôn cả hàm action reset"
+          ],
+          "answer": 3,
+          "explain_vi": "Tham số thứ hai true bật chế độ replace, thay hẳn object store thay vì gộp nông, nên hàm action reset không có trong object mới sẽ bị xóa mất."
+        },
+        {
+          "id": "m09-l54-q04",
+          "item": "m09-l54-set-shallow-merge",
+          "type": "code-dien-cho-trong",
+          "q": "Vì set chỉ gộp nông cấp 1, điền biểu thức đúng để đổi user.name mà giữ nguyên user.email.",
+          "code": "updateName: (name: string) =>\n  set((s) => ({ user: ____ })),",
+          "options": [
+            "{ name: name }",
+            "{ ...s.user, name }",
+            "Object.assign(s.user, { name })",
+            "{ ...s, name }"
+          ],
+          "answer": 1,
+          "explain_vi": "Phải spread object lồng nhau { ...s.user, name } để giữ nguyên user.email. Viết { name: name } sẽ làm mất email, còn Object.assign sửa trực tiếp object gốc."
+        },
+        {
+          "id": "m09-l54-q05",
+          "item": "m09-l54-async-action",
+          "type": "code-lam-gi",
+          "q": "Action fetchTodos trong store Zustand dưới đây hoạt động thế nào?",
+          "code": "fetchTodos: async () => {\n  set({ status: 'pending' });\n  try {\n    const res = await fetch('/todos');\n    set({ todos: await res.json(), status: 'idle' });\n  } catch { set({ status: 'error' }); }\n},",
+          "options": [
+            "Chỉ chạy được nếu đã cài thêm redux-thunk",
+            "Ghi đè và xóa hết các action khác trong store sau mỗi lần gọi hàm set",
+            "Bật pending, gọi API rồi cập nhật todos hoặc lỗi bằng set",
+            "Tự động lưu danh sách todos vào SecureStore sau khi tải xong"
+          ],
+          "answer": 2,
+          "explain_vi": "Zustand cho viết trực tiếp async/await và gọi set ở từng giai đoạn. Mỗi lần gọi set chỉ gộp nông cấp 1 nên các action khác vẫn giữ nguyên."
+        },
+        {
+          "id": "m09-l54-q06",
+          "item": "m09-l54-async-action",
+          "type": "phan-biet",
+          "q": "So với Redux Toolkit (dùng createAsyncThunk + extraReducers), cách gọi API trong Zustand khác ở điểm nào?",
+          "code": "// Zustand store\nfetchTodos: async () => {\n  const data = await fetchApi();\n  set({ todos: data });\n}",
+          "options": [
+            "Viết thẳng hàm async trong store rồi gọi set() khi xong",
+            "Bắt buộc cài thêm middleware zustand-thunk và khai báo đủ ba trạng thái",
+            "Zustand không cho phép gọi API trong store mà bắt đặt hết trong useEffect",
+            "Phải tách mọi thao tác gọi API sang một Context Provider riêng bên ngoài"
+          ],
+          "answer": 0,
+          "explain_vi": "Zustand không phân biệt action đồng bộ hay bất đồng bộ: bạn viết trực tiếp hàm async rồi gọi set() khi có dữ liệu hoặc lỗi, không cần middleware thunk."
+        },
+        {
+          "id": "m09-l54-q07",
+          "item": "m09-l54-use-shallow",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hook của Zustand v5 vào chỗ trống để lấy cả count và inc trong 1 lần gọi mà không gây re-render liên tục.",
+          "code": "// import từ 'zustand/react/shallow'\nconst { count, inc } = useAppStore(\n  ____((s) => ({ count: s.count, inc: s.inc }))\n);",
+          "options": [
+            "persist",
+            "useShallow",
+            "createJSONStorage",
+            "useStore"
+          ],
+          "answer": 1,
+          "explain_vi": "useShallow bọc selector trả về object/mảng nhiều trường để so sánh nông từng khóa thay vì so sánh tham chiếu object mới."
+        },
+        {
+          "id": "m09-l54-q08",
+          "item": "m09-l54-use-shallow",
+          "type": "phan-biet",
+          "q": "Ở Zustand v5, vì sao cách A dễ gây re-render thừa (hoặc lặp vô hạn), còn cách B thì an toàn?",
+          "code": "// A: const { count, inc } = useAppStore((s) => ({ count: s.count, inc: s.inc }));\n// B: const { count, inc } = useAppStore(useShallow((s) => ({ count: s.count, inc: s.inc })));",
+          "options": [
+            "Cách A chỉ chạy được trên web, không chạy trên RN",
+            "Cách A không đăng ký lắng nghe store nên UI sẽ không bao giờ cập nhật khi count đổi",
+            "Cách B tự động tắt toàn bộ re-render của màn hình mỗi khi store thay đổi",
+            "Cách A tạo object mới mỗi lần chạy; useShallow so sánh nông từng khóa"
+          ],
+          "answer": 3,
+          "explain_vi": "Cách A trả object mới ở mỗi lần selector chạy khiến Object.is luôn thấy khác; useShallow so sánh nông từng khóa count và inc nên chỉ render lại khi giá trị thật sự đổi."
+        },
+        {
+          "id": "m09-l54-q09",
+          "item": "m09-l54-get-state",
+          "type": "cong-dung-ra-ten",
+          "q": "Trong file tiện ích api/client.ts (ngoài React component), muốn đọc token hiện tại từ useAuthStore thì viết gì?",
+          "options": [
+            "useAuthStore().token",
+            "useAuthStore.subscribe().token",
+            "useAuthStore.getState().token",
+            "useAuthStore((s) => s.token)"
+          ],
+          "answer": 2,
+          "explain_vi": "useAuthStore.getState() là API vanilla để đọc state tức thời ngoài React component. Gọi trực tiếp useAuthStore(...) ngoài component sẽ vi phạm Rules of Hooks."
+        },
+        {
+          "id": "m09-l54-q10",
+          "item": "m09-l54-get-state",
+          "type": "code-lam-gi",
+          "q": "Đoạn code đặt trong file api/client.ts dưới đây hoạt động thế nào?",
+          "code": "// Không phải React component\nconst token = useAuthStore.getState().token;\nif (!token) useAuthStore.setState({ isLoggedIn: false });",
+          "options": [
+            "Đọc và cập nhật store trực tiếp bên ngoài React component",
+            "Báo lỗi vi phạm Rules of Hooks vì gọi ngoài component",
+            "Chỉ chạy được khi file client.ts được bọc bởi Provider của react-redux",
+            "Đọc trực tiếp token đã mã hóa từ SecureStore mà không cần dùng await"
+          ],
+          "answer": 0,
+          "explain_vi": "Hook store của Zustand có sẵn API vanilla getState() và setState() để đọc/sửa global state ở bất kỳ module nào ngoài cây React, rất tiện cho axios interceptor."
+        },
+        {
+          "id": "m09-l54-q11",
+          "item": "m09-l54-persist",
+          "type": "code-dien-cho-trong",
+          "q": "Điền middleware của zustand/middleware để tự lưu state xuống máy và khôi phục lại khi mở app.",
+          "code": "export const useSettings = create<SettingsState>()(\n  ____(\n    (set) => ({ theme: 'light', setTheme: (t) => set({ theme: t }) }),\n    { name: 'app-settings', storage: createJSONStorage(() => AsyncStorage) }\n  )\n);",
+          "options": [
+            "devtools",
+            "useShallow",
+            "createStore",
+            "persist"
+          ],
+          "answer": 3,
+          "explain_vi": "persist là middleware lưu bền state của Zustand xuống kho lưu thiết bị và tự khôi phục khi mở lại app. useShallow dùng để so sánh nông selector."
+        },
+        {
+          "id": "m09-l54-q12",
+          "item": "m09-l54-persist",
+          "type": "code-lam-gi",
+          "q": "Nhờ tùy chọn name và storage trong persist dưới đây, điều gì xảy ra khi người dùng đổi theme rồi tắt hẳn app mở lại?",
+          "code": "persist(\n  (set) => ({ theme: 'light', setTheme: (t) => set({ theme: t }) }),\n  { name: 'app-settings', storage: createJSONStorage(() => AsyncStorage) }\n)",
+          "options": [
+            "theme bị mất vì store Zustand chỉ nằm trong RAM",
+            "theme được lưu vào AsyncStorage và tự khôi phục khi mở app",
+            "theme tự động mã hóa bằng iOS Keychain và Android Keystore khi tắt app",
+            "Mọi component dùng useSettings sẽ ngừng render lại sau khi lưu"
+          ],
+          "answer": 1,
+          "explain_vi": "persist tự ghi state vào AsyncStorage dưới khóa 'app-settings' và khôi phục lại khi khởi động app. AsyncStorage không mã hóa bằng Keychain/Keystore."
+        },
+        {
+          "id": "m09-l54-q13",
+          "item": "m09-l54-create-json-storage",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm từ zustand/middleware để bọc AsyncStorage cho tùy chọn storage của persist trên React Native.",
+          "code": "persist(\n  (set) => ({ theme: 'light' }),\n  {\n    name: 'app-settings',\n    storage: ____(() => AsyncStorage),\n  }\n)",
+          "options": [
+            "createStore",
+            "subscribeWithSelector",
+            "createJSONStorage",
+            "createAsyncThunk"
+          ],
+          "answer": 2,
+          "explain_vi": "createJSONStorage(() => AsyncStorage) bọc AsyncStorage để tự JSON.stringify khi ghi và JSON.parse khi đọc cho middleware persist."
+        },
+        {
+          "id": "m09-l54-q14",
+          "item": "m09-l54-create-json-storage",
+          "type": "phan-biet",
+          "q": "Vì sao dùng persist của Zustand trên React Native PHẢI khai báo storage: createJSONStorage(() => AsyncStorage)?",
+          "code": "persist(storeCreator, {\n  name: 'app-settings',\n  storage: createJSONStorage(() => AsyncStorage),\n})",
+          "options": [
+            "Vì RN không có localStorage nên phải bọc AsyncStorage sang JSON",
+            "Vì AsyncStorage không nhận được bất kỳ chuỗi JSON nào",
+            "Vì createJSONStorage tự động mã hóa dữ liệu bằng Android Keystore và Keychain",
+            "Vì persist trên web cũng bắt buộc phải cài thêm gói AsyncStorage"
+          ],
+          "answer": 0,
+          "explain_vi": "Mặc định persist dùng localStorage của trình duyệt web, nhưng React Native không có localStorage nên phải gắn AsyncStorage qua createJSONStorage."
+        }
+      ]
+    },
+    {
+      "lesson": 55,
+      "title": "Persistent Data với AsyncStorage và SecureStore",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Global state trong Context, Redux hay Zustand chỉ tồn tại trong RAM nên sẽ mất hết khi người dùng tắt hẳn ứng dụng. Bài này hướng dẫn cách lưu dữ liệu bền xuống thiết bị bằng AsyncStorage cho dữ liệu thường và expo-secure-store cho dữ liệu nhạy cảm như token, kèm các ràng buộc cần nhớ để tránh lỗi khi chạy thật.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Cú pháp lưu, đọc và xóa dữ liệu bền với `AsyncStorage` và `expo-secure-store` (Expo SDK 57):\n\n```tsx\nimport AsyncStorage from '@react-native-async-storage/async-storage';\nimport * as SecureStore from 'expo-secure-store';\n\n// 1. AsyncStorage: lưu dữ liệu thường (không mã hóa) — theme, giỏ hàng, cache\nawait AsyncStorage.setItem('theme', 'dark');                      // ghi chuỗi theo key\nconst theme = await AsyncStorage.getItem('theme');                // trả string hoặc null\nawait AsyncStorage.removeItem('theme');                           // xóa riêng 1 key (tránh clear())\n\n// 2. Lưu object/mảng: bắt buộc JSON.stringify khi ghi và JSON.parse khi đọc\nawait AsyncStorage.setItem('cart', JSON.stringify([{ id: '1' }]));\nconst raw = await AsyncStorage.getItem('cart');\nconst cart = raw !== null ? JSON.parse(raw) : [];                 // kiểm tra khác null trước khi parse\n\n// 3. expo-secure-store: lưu dữ liệu nhạy cảm nhỏ (mã hóa Keychain/Keystore) — token\nawait SecureStore.setItemAsync('access_token', token);            // mã hóa & lưu (key chỉ gồm chữ, số, . - _)\nconst savedToken = await SecureStore.getItemAsync('access_token'); // giải mã & đọc (string | null)\nawait SecureStore.deleteItemAsync('access_token');                // xóa (chú ý tên deleteItemAsync)\n```\n\n- **Dữ liệu nhạy cảm nhỏ** (access token, refresh token, PIN) dùng `expo-secure-store` (mã hóa, dưới ~2048 byte, `key` không có khoảng trắng hay `:`); **dữ liệu thường** (theme, ngôn ngữ, cache) dùng `AsyncStorage` (không mã hóa).\n- Cả hai kho đều **chỉ lưu chuỗi**, chạy **bất đồng bộ** (`Promise`) và trả về `null` khi khóa chưa tồn tại.\n- Tên hàm xóa dễ nhầm: `AsyncStorage.removeItem` khác `SecureStore.deleteItemAsync`; tránh gọi `AsyncStorage.clear()` vì sẽ xóa cả dữ liệu của thư viện khác."
+          },
+          {
+            "id": "s1",
+            "title": "Persistent Data là gì và hai kho lưu key–value phổ biến",
+            "md": "Mọi state React (`useState`, Context API, Redux Toolkit, Zustand) đều nằm trên bộ nhớ RAM, vì vậy đóng hẳn app rồi mở lại là trở về trạng thái ban đầu. **Persistent Data** (dữ liệu lưu bền) là dữ liệu được ghi xuống bộ nhớ lưu trữ của thiết bị để giữ lại giữa các lần mở app.\n\nTrong React Native với Expo, hai thư viện lưu theo cặp `key–value` hay dùng nhất phục vụ hai nhóm dữ liệu khác nhau:\n- `@react-native-async-storage/async-storage` (**AsyncStorage**): kho lưu bất đồng bộ, **không mã hóa**, hợp cho cài đặt giao diện, ngôn ngữ, giỏ hàng nháp, cache nhỏ.\n- `expo-secure-store` (**SecureStore**): kho lưu **có mã hóa** dựa trên cơ chế bảo mật gốc của hệ điều hành, hợp cho dữ liệu nhạy cảm dung lượng nhỏ như access token và refresh token."
+          },
+          {
+            "id": "s2",
+            "title": "AsyncStorage: setItem, getItem và removeItem",
+            "md": "`AsyncStorage` là kho lưu key–value bất đồng bộ, toàn cục trong ứng dụng và **không mã hóa** (dữ liệu lưu ở dạng văn bản thuần ở tầng native). Mọi phương thức của `AsyncStorage` đều trả về `Promise` nên thường gọi kèm `async/await` và `try/catch`.\n\n```tsx\nimport AsyncStorage from '@react-native-async-storage/async-storage';\n\n// Lưu hoặc ghi đè giá trị chuỗi\nawait AsyncStorage.setItem('theme', 'dark');\n\n// Đọc giá trị: trả về string hoặc null nếu khóa chưa tồn tại\nconst theme = await AsyncStorage.getItem('theme');\n\n// Xóa một khóa cụ thể\nawait AsyncStorage.removeItem('theme');\n```\n\n- `AsyncStorage.setItem(key, value)`: lưu hoặc cập nhật giá trị chuỗi theo `key`.\n- `AsyncStorage.getItem(key)`: trả về chuỗi đã lưu, hoặc trả về **`null`** nếu `key` chưa từng được lưu (không ném lỗi khi thiếu khóa).\n- `AsyncStorage.removeItem(key)`: xóa đúng một khóa, không ảnh hưởng các khóa khác."
+          },
+          {
+            "id": "s3",
+            "title": "Tuần tự hóa JSON và lưu ý với AsyncStorage.clear",
+            "md": "`AsyncStorage` **chỉ lưu được giá trị kiểu chuỗi (`string`)**. Nếu muốn lưu object, mảng, số hay boolean, bạn bắt buộc chuyển sang chuỗi JSON bằng `JSON.stringify` trước khi ghi, và chuyển ngược lại bằng `JSON.parse` sau khi kiểm tra kết quả khác `null`:\n\n```tsx\n// Ghi object hoặc mảng\nawait AsyncStorage.setItem('cart', JSON.stringify(cartItems));\n\n// Đọc lại an toàn\nconst raw = await AsyncStorage.getItem('cart');\nconst cart = raw !== null ? JSON.parse(raw) : [];\n```\n\nKhi cần thao tác hàng loạt trên nhiều khóa, `AsyncStorage` có các hàm batch như `multiGet(keys)`, `multiSet(pairs)`, `multiRemove(keys)` và `getAllKeys()`.\n\nCẩn thận với `AsyncStorage.clear()`: hàm này xóa **toàn bộ mọi khóa** trong `AsyncStorage` của ứng dụng, **kể cả dữ liệu do thư viện bên thứ ba** (như cache của TanStack Query hay store persist khác) lưu chung ở đó. Khi đăng xuất, tài liệu khuyên dùng `AsyncStorage.removeItem` hoặc `multiRemove` cho đúng các khóa của bạn thay vì gọi `clear()`."
+          },
+          {
+            "id": "s4",
+            "title": "expo-secure-store: mã hóa native với setItemAsync, getItemAsync, deleteItemAsync",
+            "md": "`expo-secure-store` mã hóa và lưu cặp key–value bằng kho bảo mật gốc của hệ điều hành:\n- **iOS**: lưu trong **Keychain Services**.\n- **Android**: mã hóa khóa bằng **Android Keystore** và lưu giá trị đã mã hóa trong SharedPreferences.\n\nBa hàm bất đồng bộ cốt lõi (chú ý hậu tố `Async` và tên hàm xóa là `deleteItemAsync`, khác `removeItem` của `AsyncStorage`):\n\n```tsx\nimport * as SecureStore from 'expo-secure-store';\n\nawait SecureStore.setItemAsync('access_token', token);\nconst saved = await SecureStore.getItemAsync('access_token'); // string | null\nawait SecureStore.deleteItemAsync('access_token');\n```\n\n- `setItemAsync(key, value, options?)`: mã hóa và lưu giá trị chuỗi theo `key`.\n- `getItemAsync(key, options?)`: giải mã và trả về chuỗi, hoặc `null` nếu khóa chưa tồn tại (hoặc đã bị hệ thống vô hiệu hóa khi thay đổi sinh trắc học).\n- `deleteItemAsync(key, options?)`: xóa khóa khỏi kho bảo mật.\n- Ngoài ra ở Expo SDK 57 còn có `isAvailableAsync()` (chỉ trả `true` trên Android và iOS, **không hỗ trợ web**) và cặp hàm đồng bộ `setItem`/`getItem` (chặn JS thread nên ít dùng hơn bản `Async`)."
+          },
+          {
+            "id": "s5",
+            "title": "Ràng buộc về key, kiểu dữ liệu và dung lượng của SecureStore",
+            "md": "Khi làm việc với `expo-secure-store`, có ba ràng buộc quan trọng rất dễ gây lỗi nếu bỏ qua:\n\n1. **Quy tắc đặt tên `key`**: chuỗi `key` không được rỗng và **chỉ được chứa chữ cái, chữ số cùng ba ký tự `.`, `-`, `_`**. Nếu đặt khóa có khoảng trắng hoặc dấu `:` như `'user:access token'`, thư viện sẽ ném lỗi `Invalid key` ngay lập tức.\n2. **Giá trị phải là chuỗi (`string`)**: giống `AsyncStorage`, truyền trực tiếp số hay object vào `setItemAsync` sẽ bị báo lỗi; cần đổi sang chuỗi (hoặc `JSON.stringify` cho object nhỏ).\n3. **Giới hạn dung lượng nhỏ (~2048 byte)**: một số nền tảng và phiên bản hệ điều hành có thể từ chối giá trị lớn hơn khoảng 2048 byte (2 KB). Không lưu danh sách lớn, cache dài hay ảnh vào `SecureStore` — chỉ lưu token, khóa bí mật hoặc chuỗi ngắn.\n\nNgoài ra `SecureStoreOptions` hỗ trợ các tùy chọn bảo mật như `keychainAccessible` trên iOS (mặc định `WHEN_UNLOCKED`) hoặc `requireAuthentication: true` để đòi xác thực sinh trắc học/mã khóa máy khi truy cập."
+          },
+          {
+            "id": "s6",
+            "title": "Chọn AsyncStorage hay SecureStore và luồng khôi phục lúc mở app",
+            "md": "Quy tắc chọn kho lưu theo mức độ nhạy cảm và kích thước:\n- Dùng **AsyncStorage** cho dữ liệu **không nhạy cảm** hoặc dung lượng lớn hơn: theme sáng/tối, ngôn ngữ, trạng thái onboarding, giỏ hàng nháp, cache danh sách bài viết. Tuyệt đối **không** lưu mật khẩu hay token vào `AsyncStorage` vì dữ liệu không được mã hóa.\n- Dùng **SecureStore** cho dữ liệu **nhạy cảm, kích thước nhỏ**: `accessToken`, `refreshToken`, mã băm PIN, khóa mã hóa.\n\nVì cả `AsyncStorage` lẫn `SecureStore` đều đọc **bất đồng bộ**, luồng chuẩn để khôi phục dữ liệu bền (hydrate) lúc mở app gồm 4 bước:\n1. App khởi động với trạng thái đang nạp (ví dụ `isHydrating = true`) để tránh nháy màn hình mặc định (như nháy trang Login rồi mới vào Home).\n2. Đọc bất đồng bộ từ `AsyncStorage` / `SecureStore` (trong `useEffect` hoặc qua middleware `persist`).\n3. Nạp giá trị đọc được (và `JSON.parse` nếu là object) vào global state.\n4. Tắt trạng thái chờ (`isHydrating = false`) và hiển thị giao diện chính đúng theo dữ liệu vừa khôi phục."
+          }
+        ],
+        "recap_vi": [
+          "AsyncStorage (setItem, getItem, removeItem) lưu chuỗi bất đồng bộ, không mã hóa, trả null khi chưa có key.",
+          "Muốn lưu object hoặc mảng vào storage phải dùng JSON.stringify khi ghi và JSON.parse khi đọc (sau khi kiểm khác null).",
+          "Tránh gọi AsyncStorage.clear() vì xóa luôn khóa của thư viện khác; hãy dùng removeItem cho đúng khóa của mình.",
+          "expo-secure-store (setItemAsync, getItemAsync, deleteItemAsync) mã hóa bằng iOS Keychain và Android Keystore.",
+          "Key của SecureStore chỉ gồm chữ, số và . - _ (không khoảng trắng hay :); giá trị nên dưới ~2048 byte.",
+          "Lưu token và dữ liệu bí mật nhỏ trong SecureStore; lưu theme, ngôn ngữ và cache thường trong AsyncStorage."
+        ],
+        "sources": [
+          "https://react-native-async-storage.github.io/async-storage/docs/usage/",
+          "https://react-native-async-storage.github.io/async-storage/docs/api/",
+          "https://docs.expo.dev/versions/v57.0.0/sdk/securestore/",
+          "E:\\ReactNative\\project-03\\src\\app\\index.tsx"
+        ]
+      },
+      "items": [
+        {
+          "id": "m09-l55-async-storage-set-item",
+          "section": "cot-loi",
+          "name": "AsyncStorage.setItem",
+          "kind": "function",
+          "pkg": "@react-native-async-storage/async-storage",
+          "purpose_vi": "Lưu bất đồng bộ một cặp key và giá trị chuỗi xuống thiết bị, không mã hóa.",
+          "source": "docs:https://react-native-async-storage.github.io/async-storage/docs/api/#setitem"
+        },
+        {
+          "id": "m09-l55-async-storage-get-item",
+          "section": "cot-loi",
+          "name": "AsyncStorage.getItem",
+          "kind": "function",
+          "pkg": "@react-native-async-storage/async-storage",
+          "purpose_vi": "Đọc bất đồng bộ giá trị chuỗi theo key; trả về null nếu khóa chưa tồn tại.",
+          "source": "docs:https://react-native-async-storage.github.io/async-storage/docs/api/#getitem"
+        },
+        {
+          "id": "m09-l55-async-storage-remove-item",
+          "section": "cot-loi",
+          "name": "AsyncStorage.removeItem",
+          "kind": "function",
+          "pkg": "@react-native-async-storage/async-storage",
+          "purpose_vi": "Xóa bất đồng bộ riêng một khóa khỏi AsyncStorage, không ảnh hưởng khóa khác.",
+          "source": "docs:https://react-native-async-storage.github.io/async-storage/docs/api/#removeitem"
+        },
+        {
+          "id": "m09-l55-json-serialize-storage",
+          "section": "cot-loi",
+          "name": "Tuần tự hóa JSON cho storage",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Dùng JSON.stringify khi ghi và JSON.parse sau khi đọc khác null vì storage chỉ lưu chuỗi.",
+          "source": "docs:https://react-native-async-storage.github.io/async-storage/docs/usage/"
+        },
+        {
+          "id": "m09-l55-secure-store-set",
+          "section": "cot-loi",
+          "name": "setItemAsync",
+          "kind": "function",
+          "pkg": "expo-secure-store",
+          "purpose_vi": "Mã hóa và lưu bất đồng bộ chuỗi theo key bằng Keychain (iOS) hoặc Keystore (Android).",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/securestore/"
+        },
+        {
+          "id": "m09-l55-secure-store-get",
+          "section": "cot-loi",
+          "name": "getItemAsync",
+          "kind": "function",
+          "pkg": "expo-secure-store",
+          "purpose_vi": "Đọc và giải mã bất đồng bộ chuỗi đã lưu trong SecureStore; trả null nếu chưa có.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/securestore/"
+        },
+        {
+          "id": "m09-l55-secure-store-delete",
+          "section": "cot-loi",
+          "name": "deleteItemAsync",
+          "kind": "function",
+          "pkg": "expo-secure-store",
+          "purpose_vi": "Xóa bất đồng bộ một khóa đã mã hóa khỏi expo-secure-store.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/securestore/"
+        },
+        {
+          "id": "m09-l55-async-vs-secure",
+          "section": "cot-loi",
+          "name": "Chọn AsyncStorage hay SecureStore",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Dùng SecureStore cho token bí mật nhỏ; dùng AsyncStorage cho cài đặt thường và cache.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/securestore/"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m09-l55-q01",
+          "item": "m09-l55-async-storage-set-item",
+          "type": "code-dien-cho-trong",
+          "q": "Điền phương thức của AsyncStorage để lưu chuỗi 'dark' dưới khóa 'theme'.",
+          "code": "import AsyncStorage from '@react-native-async-storage/async-storage';\n\nawait AsyncStorage.____('theme', 'dark');",
+          "options": [
+            "clear",
+            "setItem",
+            "setItemAsync",
+            "removeItem"
+          ],
+          "answer": 1,
+          "explain_vi": "AsyncStorage dùng setItem(key, value) không có hậu tố Async. setItemAsync là tên hàm của expo-secure-store."
+        },
+        {
+          "id": "m09-l55-q02",
+          "item": "m09-l55-async-storage-set-item",
+          "type": "code-lam-gi",
+          "q": "Dòng code dưới đây lưu dữ liệu theo kiểu nào trên thiết bị?",
+          "code": "await AsyncStorage.setItem('theme', 'dark');",
+          "options": [
+            "Chỉ lưu tạm trong RAM, tắt app là mất ngay",
+            "Mã hóa chuỗi bằng Android Keystore và iOS Keychain trước khi ghi xuống máy",
+            "Lưu bất đồng bộ cặp key–chuỗi xuống máy, không mã hóa",
+            "Tự động gửi chuỗi lên đám mây Expo để đồng bộ thiết bị"
+          ],
+          "answer": 2,
+          "explain_vi": "AsyncStorage.setItem ghi cặp key–chuỗi bất đồng bộ xuống bộ nhớ thiết bị ở dạng không mã hóa. Mã hóa bằng Keystore/Keychain là việc của expo-secure-store."
+        },
+        {
+          "id": "m09-l55-q03",
+          "item": "m09-l55-async-storage-get-item",
+          "type": "code-lam-gi",
+          "q": "Người dùng mở app lần đầu (chưa từng lưu khóa 'theme'). Hàm loadTheme dưới đây trả về gì?",
+          "code": "const loadTheme = async () => {\n  const saved = await AsyncStorage.getItem('theme');\n  return saved ?? 'light';\n};",
+          "options": [
+            "Ném lỗi vì khóa 'theme' chưa tồn tại",
+            "Tự động ghi thêm giá trị 'light' xuống AsyncStorage rồi mới trả về",
+            "Trả về chuỗi 'null' khiến toán tử ?? không lấy được 'light'",
+            "getItem trả về null nên toán tử ?? trả mặc định 'light'"
+          ],
+          "answer": 3,
+          "explain_vi": "Khi khóa chưa tồn tại, AsyncStorage.getItem trả về null (không ném lỗi), nên toán tử ?? rơi về 'light'."
+        },
+        {
+          "id": "m09-l55-q04",
+          "item": "m09-l55-async-storage-get-item",
+          "type": "code-dien-cho-trong",
+          "q": "Điền phương thức của AsyncStorage để đọc giá trị chuỗi theo khóa 'lang'.",
+          "code": "const lang = await AsyncStorage.____('lang');",
+          "options": [
+            "getItem",
+            "getItemAsync",
+            "getAllKeys",
+            "multiGet"
+          ],
+          "answer": 0,
+          "explain_vi": "AsyncStorage.getItem(key) đọc giá trị của một khóa duy nhất. multiGet nhận mảng nhiều khóa, còn getItemAsync là hàm của expo-secure-store."
+        },
+        {
+          "id": "m09-l55-q05",
+          "item": "m09-l55-async-storage-remove-item",
+          "type": "code-dien-cho-trong",
+          "q": "Điền phương thức của AsyncStorage để xóa riêng khóa 'my-color' mà không động tới các khóa khác.",
+          "code": "const clearColor = async () => {\n  await AsyncStorage.____('my-color');\n};",
+          "options": [
+            "setItem",
+            "deleteItemAsync",
+            "removeItem",
+            "multiRemove"
+          ],
+          "answer": 2,
+          "explain_vi": "removeItem(key) xóa đúng một khóa trong AsyncStorage. multiRemove nhận mảng nhiều khóa, còn deleteItemAsync thuộc expo-secure-store."
+        },
+        {
+          "id": "m09-l55-q06",
+          "item": "m09-l55-async-storage-remove-item",
+          "type": "phan-biet",
+          "q": "Khi đăng xuất, vì sao nên dùng cách A (removeItem) thay vì cách B (clear)?",
+          "code": "// A: await AsyncStorage.removeItem('cart');\n// B: await AsyncStorage.clear();",
+          "options": [
+            "Vì AsyncStorage.clear() đã bị xóa ở bản mới",
+            "Vì clear() xóa sạch cả dữ liệu của các thư viện khác dùng chung",
+            "Vì clear() chạy đồng bộ làm đơ giao diện còn removeItem chạy bất đồng bộ",
+            "Vì clear() chỉ xóa được chuỗi thường chứ không xóa được chuỗi JSON"
+          ],
+          "answer": 1,
+          "explain_vi": "AsyncStorage là kho dùng chung của toàn app; gọi clear() sẽ xóa luôn cache hay cài đặt của các thư viện khác lưu chung ở đó."
+        },
+        {
+          "id": "m09-l55-q07",
+          "item": "m09-l55-json-serialize-storage",
+          "type": "code-dien-cho-trong",
+          "q": "AsyncStorage chỉ lưu được chuỗi. Điền hàm chuyển mảng cartItems thành chuỗi JSON trước khi lưu.",
+          "code": "await AsyncStorage.setItem('cart', ____(cartItems));",
+          "options": [
+            "JSON.stringify",
+            "JSON.parse",
+            "createJSONStorage",
+            "Object.values"
+          ],
+          "answer": 0,
+          "explain_vi": "JSON.stringify chuyển object/mảng thành chuỗi JSON để lưu vào AsyncStorage. JSON.parse dùng cho chiều ngược lại khi đọc."
+        },
+        {
+          "id": "m09-l55-q08",
+          "item": "m09-l55-json-serialize-storage",
+          "type": "code-lam-gi",
+          "q": "Đoạn code dưới đây làm gì khi đọc giỏ hàng từ AsyncStorage?",
+          "code": "const raw = await AsyncStorage.getItem('cart');\nconst cart = raw !== null ? JSON.parse(raw) : [];",
+          "options": [
+            "Xóa giỏ hàng khỏi máy nếu khóa 'cart' là null",
+            "Chuyển mảng cart thành chuỗi JSON rồi tự ghi đè lại xuống bộ nhớ thiết bị",
+            "Giải mã dữ liệu giỏ hàng đã mã hóa bằng Keystore rồi trả về mảng rỗng",
+            "Parse chuỗi JSON thành mảng, trả [] nếu khóa chưa tồn tại"
+          ],
+          "answer": 3,
+          "explain_vi": "Kiểm tra raw !== null giúp tránh parse giá trị null; nếu có chuỗi JSON thì JSON.parse khôi phục thành mảng, nếu chưa lưu thì trả mảng rỗng []."
+        },
+        {
+          "id": "m09-l55-q09",
+          "item": "m09-l55-secure-store-set",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm bất đồng bộ của expo-secure-store để mã hóa và lưu access_token.",
+          "code": "import * as SecureStore from 'expo-secure-store';\n\nawait SecureStore.____('access_token', token);",
+          "options": [
+            "setItem",
+            "deleteItemAsync",
+            "getItemAsync",
+            "setItemAsync"
+          ],
+          "answer": 3,
+          "explain_vi": "SecureStore.setItemAsync(key, value) mã hóa và lưu bất đồng bộ bằng Keychain/Keystore. Bản setItem chạy đồng bộ dễ chặn JS thread."
+        },
+        {
+          "id": "m09-l55-q10",
+          "item": "m09-l55-secure-store-set",
+          "type": "code-lam-gi",
+          "q": "Dòng code dưới đây gặp lỗi gì khi chạy với expo-secure-store?",
+          "code": "await SecureStore.setItemAsync('user:access token', jwt);",
+          "options": [
+            "Lưu bình thường vì jwt đã là chuỗi",
+            "Tự đổi dấu hai chấm và khoảng trắng thành dấu gạch dưới rồi mới lưu vào máy",
+            "Ném lỗi Invalid key vì key chứa dấu : và khoảng trắng",
+            "Chỉ báo lỗi trên Android, còn iOS Keychain vẫn lưu bình thường"
+          ],
+          "answer": 2,
+          "explain_vi": "Key của SecureStore chỉ được chứa chữ cái, chữ số và . - _; chứa dấu : hay khoảng trắng sẽ bị ném lỗi Invalid key ngay trên cả Android lẫn iOS."
+        },
+        {
+          "id": "m09-l55-q11",
+          "item": "m09-l55-secure-store-get",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn đọc và giải mã bất đồng bộ refresh_token đã lưu trong expo-secure-store, gọi dòng code nào?",
+          "options": [
+            "SecureStore.getValueAsync('refresh_token')",
+            "SecureStore.getItemAsync('refresh_token')",
+            "SecureStore.fetchItemAsync('refresh_token')",
+            "SecureStore.readItemAsync('refresh_token')"
+          ],
+          "answer": 1,
+          "explain_vi": "SecureStore.getItemAsync(key) giải mã và trả về Promise<string | null>. Ba tên còn lại không tồn tại trong expo-secure-store."
+        },
+        {
+          "id": "m09-l55-q12",
+          "item": "m09-l55-secure-store-get",
+          "type": "code-lam-gi",
+          "q": "Đoạn code dưới đây làm gì khi kiểm tra phiên đăng nhập lúc mở app?",
+          "code": "const token = await SecureStore.getItemAsync('access_token');\nif (!token) router.replace('/login');",
+          "options": [
+            "Đọc access_token; nếu null thì chuyển sang /login",
+            "Xóa sạch khóa access_token rồi chuyển người dùng sang /login",
+            "Tạo một access_token mới và lưu xuống máy trước khi mở /login",
+            "Gửi access_token lên server kiểm tra hạn rồi mới điều hướng"
+          ],
+          "answer": 0,
+          "explain_vi": "getItemAsync đọc và giải mã access_token; nếu chưa đăng nhập (trả về null) thì app điều hướng thay thế sang màn hình /login."
+        },
+        {
+          "id": "m09-l55-q13",
+          "item": "m09-l55-secure-store-delete",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tên hàm xóa bất đồng bộ của expo-secure-store để xóa access_token khi người dùng đăng xuất.",
+          "code": "const handleLogout = async () => {\n  await SecureStore.____('access_token');\n};",
+          "options": [
+            "removeItem",
+            "clearAllItemsAsync",
+            "removeItemAsync",
+            "deleteItemAsync"
+          ],
+          "answer": 3,
+          "explain_vi": "expo-secure-store dùng deleteItemAsync(key) để xóa một mục đã mã hóa. removeItem là tên hàm của AsyncStorage."
+        },
+        {
+          "id": "m09-l55-q14",
+          "item": "m09-l55-secure-store-delete",
+          "type": "phan-biet",
+          "q": "Cặp tên hàm xóa 1 khóa nào đúng với từng thư viện?",
+          "code": "// Xóa 1 khóa trong AsyncStorage và trong expo-secure-store",
+          "options": [
+            "AsyncStorage.removeItem / SecureStore.deleteItemAsync",
+            "AsyncStorage.deleteItemAsync / SecureStore.removeItemAsync",
+            "AsyncStorage.removeItemAsync / SecureStore.deleteItemAsync",
+            "AsyncStorage.clearItemAsync / SecureStore.destroyItemAsync"
+          ],
+          "answer": 0,
+          "explain_vi": "Hai thư viện có tên hàm xóa dễ nhầm: AsyncStorage dùng removeItem(key), còn expo-secure-store dùng deleteItemAsync(key)."
+        },
+        {
+          "id": "m09-l55-q15",
+          "item": "m09-l55-async-vs-secure",
+          "type": "cong-dung-ra-ten",
+          "q": "Cần lưu accessToken sau khi đăng nhập (dữ liệu nhạy cảm, nhỏ hơn 2 KB). Nên gọi dòng code nào?",
+          "options": [
+            "AsyncStorage.setItem('token', jwt)",
+            "SecureStore.setItemAsync('token', jwt)",
+            "AsyncStorage.setItem('token', JSON.stringify(jwt))",
+            "useAuthStore.setState({ token: jwt })"
+          ],
+          "answer": 1,
+          "explain_vi": "Token là dữ liệu nhạy cảm dung lượng nhỏ nên phải lưu mã hóa bằng SecureStore.setItemAsync. AsyncStorage không mã hóa, còn useAuthStore không persist sẽ mất khi tắt app."
+        },
+        {
+          "id": "m09-l55-q16",
+          "item": "m09-l55-async-vs-secure",
+          "type": "phan-biet",
+          "q": "Vì sao nên lưu danh sách cache bài viết dài vào AsyncStorage, còn access_token lưu vào expo-secure-store?",
+          "code": "await AsyncStorage.setItem('posts_cache', JSON.stringify(posts));\nawait SecureStore.setItemAsync('access_token', token);",
+          "options": [
+            "Vì SecureStore chỉ chạy trên iOS còn AsyncStorage chỉ chạy trên Android",
+            "Vì AsyncStorage mã hóa dữ liệu tốt hơn SecureStore",
+            "Vì SecureStore mã hóa nhưng chỉ hợp chuỗi nhỏ (~2 KB)",
+            "Vì SecureStore không lưu được dữ liệu ở dạng chuỗi string"
+          ],
+          "answer": 2,
+          "explain_vi": "SecureStore mã hóa bằng Keychain/Keystore nhưng giới hạn giá trị khoảng 2048 byte (~2 KB), nên chỉ hợp lưu token/bí mật nhỏ; cache dài dùng AsyncStorage."
+        }
+      ]
+    }
+  ]
+}

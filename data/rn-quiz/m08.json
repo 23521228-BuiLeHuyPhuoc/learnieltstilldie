@@ -1,0 +1,843 @@
+{
+  "module": 8,
+  "title": "Expo Linking trong React Native",
+  "lessons": [
+    {
+      "lesson": 46,
+      "title": "Expo Linking - Mở URL web trên App",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Khi người dùng bấm vào một liên kết web trong app (trang hỗ trợ, điều khoản sử dụng, bài viết), bạn có thể mở bằng trình duyệt ngoài hệ thống hoặc mở ngay lớp phủ trình duyệt bên trong app. Bài này học ba cách phổ biến: Linking.openURL, WebBrowser.openBrowserAsync và component Link của Expo Router.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Chọn cách mở URL web phù hợp trong app Expo (SDK 57): trình duyệt ngoài, trình duyệt trong app, hoặc thẻ `Link`:\n\n```tsx\nimport * as Linking from 'expo-linking';\nimport * as WebBrowser from 'expo-web-browser';\nimport { Link } from 'expo-router';\nimport { Button, View } from 'react-native';\n\nexport default function HelpScreen() {\n  // 1. Mở web bằng trình duyệt mặc định ngoài app (nên bọc try/catch)\n  const openExternal = async () => {\n    try {\n      await Linking.openURL('https://docs.expo.dev');\n    } catch { console.log('Không mở được URL'); }\n  };\n\n  // 2. Mở web ngay trong app (bấm đóng là quay lại màn hình cũ)\n  const openInApp = () =>\n    WebBrowser.openBrowserAsync('https://expo.dev', { toolbarColor: '#0f172a' });\n\n  return (\n    <View>\n      <Button title=\"Mở ngoài app\" onPress={openExternal} />\n      <Button title=\"Mở trong app\" onPress={openInApp} />\n      {/* 3. Mở web khai báo trong JSX (trên mobile tự gọi Linking.openURL) */}\n      <Link href=\"https://docs.expo.dev\">Xem tài liệu</Link>\n    </View>\n  );\n}\n```\n\n- Muốn giữ người dùng trong app (điều khoản, hướng dẫn): dùng `WebBrowser.openBrowserAsync`; muốn mở trình duyệt ngoài: dùng `Linking.openURL` hoặc `<Link href=\"https://...\">`.\n- `href` của `<Link>` phải có đủ `https://` hoặc `http://` mới mở web ngoài; nếu thiếu, Expo Router sẽ tìm route nội bộ.\n- `Linking.openURL` trả Promise và sẽ báo lỗi nếu không mở được URL, nên bọc `try/catch`."
+          },
+          {
+            "id": "s1",
+            "title": "Mở URL web bằng trình duyệt ngoài với Linking.openURL",
+            "md": "Gói `expo-linking` (mở rộng API `Linking` của React Native) cung cấp hàm `Linking.openURL(url)` để giao URL cho hệ điều hành xử lý. Cài đặt bằng `npx expo install expo-linking` rồi import toàn bộ module.\n\n```tsx\nimport * as Linking from 'expo-linking';\n\nasync function openDocs() {\n  try {\n    await Linking.openURL('https://docs.expo.dev');\n  } catch (error) {\n    console.error('Không mở được URL:', error);\n  }\n}\n```\n\n- Với URL có giao thức `https://` hoặc `http://`, hệ điều hành chuyển người dùng sang **trình duyệt mặc định bên ngoài** (Chrome trên Android, Safari trên iOS). App của bạn sẽ đi xuống nền.\n- `openURL` trả về một `Promise<true>` khi mở thành công và **reject** (ném lỗi) nếu không có ứng dụng nào xử lý được URL hoặc người dùng bấm hủy hộp thoại xác nhận. Vì vậy nên bọc trong `try/catch` hoặc gắn `.catch()`."
+          },
+          {
+            "id": "s2",
+            "title": "Mở URL web ngay trong app với WebBrowser.openBrowserAsync",
+            "md": "Khi muốn người dùng xem trang web (chính sách bảo mật, hướng dẫn, tin tức) mà **không rời khỏi app**, cài `expo-web-browser` bằng `npx expo install expo-web-browser` và dùng `WebBrowser.openBrowserAsync(url)`.\n\n```tsx\nimport * as WebBrowser from 'expo-web-browser';\n\nasync function openInApp() {\n  const result = await WebBrowser.openBrowserAsync('https://expo.dev');\n  console.log(result.type);\n}\n```\n\n- Bên dưới, `openBrowserAsync` mở trình duyệt tích hợp chuẩn của hệ điều hành chứ không phải thẻ WebView tự vẽ: **Chrome Custom Tabs** trên Android và **SFSafariViewController** dạng modal trên iOS. Khi bấm nút đóng, người dùng quay lại đúng màn hình app đang đứng.\n- Thời điểm Promise resolve khác nhau theo nền tảng:\n  - Trên **Android**: resolve ngay khi mở được trình duyệt với `{ type: 'opened' }`.\n  - Trên **iOS**: chờ đến lúc trình duyệt đóng; resolve `{ type: 'cancel' }` nếu người dùng tự đóng, hoặc `{ type: 'dismiss' }` nếu đóng bằng code qua `dismissBrowser()`.\n- **Chỗ hay nhầm với OAuth:** trên iOS, `SFSafariViewController` không chia sẻ cookie với Safari hệ thống và không tự đón redirect xác thực. Khi làm luồng đăng nhập OAuth, phải dùng `WebBrowser.openAuthSessionAsync` thay vì `openBrowserAsync`."
+          },
+          {
+            "id": "s3",
+            "title": "Tùy biến giao diện với WebBrowserOpenOptions và dismissBrowser",
+            "md": "Tham số thứ hai (không bắt buộc) của `WebBrowser.openBrowserAsync(url, browserParams)` có kiểu `WebBrowserOpenOptions`, dùng để chỉnh giao diện trình duyệt in-app cho khớp với app:\n\n```tsx\nawait WebBrowser.openBrowserAsync('https://expo.dev', {\n  toolbarColor: '#0f172a',\n  showTitle: true,\n  enableBarCollapsing: true,\n});\n```\n\n- Tùy chọn dùng trên cả Android và iOS: `toolbarColor` (đổi màu thanh công cụ), `enableBarCollapsing` (tự ẩn thanh công cụ khi người dùng cuộn trang).\n- Tùy chọn riêng **Android**: `showTitle` (hiển thị tiêu đề trang web trên thanh công cụ), `enableDefaultShareMenuItem` (thêm nút chia sẻ mặc định), `secondaryToolbarColor`.\n- Tùy chọn riêng **iOS**: `controlsColor` (màu các nút điều khiển), `dismissButtonStyle` (`'done' | 'close' | 'cancel'`), `readerMode` (chế độ đọc bài), `presentationStyle` (kiểu hiện modal).\n- Khi cần chủ động đóng trình duyệt in-app bằng code (ví dụ sau một sự kiện), gọi `WebBrowser.dismissBrowser()`. Hàm này **chỉ hỗ trợ trên iOS**, và làm Promise của `openBrowserAsync` resolve với `{ type: 'dismiss' }`."
+          },
+          {
+            "id": "s4",
+            "title": "Mở URL web bằng component Link của Expo Router",
+            "md": "Trong dự án dùng Expo Router, component `Link` không chỉ chuyển giữa các route nội bộ trong thư mục `app/` mà còn mở được liên kết web bên ngoài ngay trong JSX, không cần tự viết hàm `onPress`.\n\n```tsx\nimport { Link } from 'expo-router';\n\nexport default function HelpScreen() {\n  return <Link href=\"https://docs.expo.dev\">Xem tài liệu Expo</Link>;\n}\n```\n\n- Khi `href` có giao thức đầy đủ như `https://` hoặc `http://`, Expo Router nhận biết đó là liên kết ngoài và trên mobile tự gọi `Linking.openURL(href)` để mở bằng trình duyệt mặc định bên ngoài.\n- Nếu thiếu giao thức (ví dụ ghi `/docs` hay `./expo.dev`), Expo Router sẽ hiểu đó là đường dẫn màn hình nội bộ trong app.\n- Trên nền tảng web, `Link` render thành thẻ `<a>` chuẩn và hỗ trợ các thuộc tính như `target=\"_blank\"` để mở tab mới."
+          },
+          {
+            "id": "s5",
+            "title": "Chọn cách nào để mở URL web?",
+            "md": "Ba cách đều mở được trang web nhưng khác nhau về trải nghiệm và kiểu viết:\n\n1. **`WebBrowser.openBrowserAsync`**: giữ người dùng trong ngữ cảnh app nhờ lớp phủ Chrome Custom Tabs / SFSafariViewController, đổi được màu thanh công cụ, bấm đóng là quay lại app ngay. Phù hợp cho điều khoản sử dụng, chính sách bảo mật, trang hướng dẫn hoặc đọc bài viết nhanh.\n2. **`Linking.openURL`**: đẩy hẳn sang ứng dụng trình duyệt độc lập bên ngoài, nơi có đầy đủ tab, cookie, lịch sử và mật khẩu đã lưu của người dùng; gọi theo kiểu lệnh (imperative) trong hàm xử lý sự kiện hoặc sau logic bất đồng bộ.\n3. **`<Link href=\"https://...\">`** của `expo-router`: viết trực tiếp dạng khai báo (declarative) trong JSX; trên mobile bên dưới vẫn gọi `Linking.openURL` nên mở trình duyệt ngoài chứ không mở trình duyệt in-app."
+          }
+        ],
+        "recap_vi": [
+          "Linking.openURL('https://...') mở trang web bằng trình duyệt mặc định ngoài app; nên bọc try/catch.",
+          "WebBrowser.openBrowserAsync('https://...') mở trang web ngay trong app, bấm đóng là về đúng màn hình cũ.",
+          "<Link href=\"https://...\"> của expo-router mở web ngoài trong JSX (tự gọi Linking.openURL trên mobile).",
+          "href của Link phải có đủ https:// hoặc http://, nếu thiếu Expo Router sẽ hiểu là route nội bộ."
+        ],
+        "sources": [
+          "https://docs.expo.dev/versions/v57.0.0/sdk/linking/",
+          "https://docs.expo.dev/versions/v57.0.0/sdk/webbrowser/",
+          "https://docs.expo.dev/linking/into-other-apps/",
+          "E:\\ReactNative\\Project-01\\src\\app\\contact.tsx"
+        ]
+      },
+      "items": [
+        {
+          "id": "m08-l46-open-url",
+          "section": "cot-loi",
+          "name": "openURL",
+          "kind": "function",
+          "pkg": "expo-linking",
+          "purpose_vi": "Mở URL bằng trình duyệt mặc định ngoài app trên hệ điều hành.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/linking/"
+        },
+        {
+          "id": "m08-l46-open-browser-async",
+          "section": "cot-loi",
+          "name": "openBrowserAsync",
+          "kind": "function",
+          "pkg": "expo-web-browser",
+          "purpose_vi": "Mở trang web ngay bên trong app, bấm đóng là về màn hình cũ.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/webbrowser/"
+        },
+        {
+          "id": "m08-l46-link-external-web",
+          "section": "cot-loi",
+          "name": "Link",
+          "kind": "component",
+          "pkg": "expo-router",
+          "purpose_vi": "Mở trang web ngoài trực tiếp trong JSX khi href bắt đầu bằng https://.",
+          "source": "docs:https://docs.expo.dev/linking/into-other-apps/"
+        },
+        {
+          "id": "m08-l46-so-sanh-mo-web",
+          "section": "cot-loi",
+          "name": "Chọn cách mở URL web",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Phân biệt khi nào mở web trong app (openBrowserAsync) hay ngoài app (openURL, Link).",
+          "source": "docs:https://docs.expo.dev/linking/into-other-apps/"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m08-l46-q01",
+          "item": "m08-l46-open-url",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm của expo-linking để mở trang web bằng trình duyệt mặc định ngoài app.",
+          "code": "import * as Linking from 'expo-linking';\n\nasync function openDocs() {\n  await Linking.____('https://docs.expo.dev');\n}",
+          "options": [
+            "canOpenURL",
+            "openURL",
+            "openBrowserAsync",
+            "createURL"
+          ],
+          "answer": 1,
+          "explain_vi": "Linking.openURL mở URL bằng trình duyệt mặc định ngoài app. canOpenURL chỉ kiểm tra có mở được không, còn openBrowserAsync thuộc expo-web-browser."
+        },
+        {
+          "id": "m08-l46-q02",
+          "item": "m08-l46-open-url",
+          "type": "code-lam-gi",
+          "q": "Đoạn code dưới đây làm gì khi người dùng bấm nút trên điện thoại?",
+          "code": "await Linking.openURL('https://docs.expo.dev');",
+          "options": [
+            "Mở trang web ngay trong app bằng trình duyệt tích hợp",
+            "Tải mã HTML của trang web rồi in lên màn hình điện thoại",
+            "Mở trang web bằng trình duyệt mặc định ngoài app",
+            "Lưu địa chỉ trang web vào bộ nhớ của app"
+          ],
+          "answer": 2,
+          "explain_vi": "Linking.openURL giao địa chỉ https:// cho hệ điều hành mở bằng trình duyệt mặc định (Chrome/Safari). Mở ngay trong app là việc của WebBrowser.openBrowserAsync."
+        },
+        {
+          "id": "m08-l46-q03",
+          "item": "m08-l46-open-url",
+          "type": "code-lam-gi",
+          "q": "Vì sao nên bọc Linking.openURL trong try/catch như đoạn code sau?",
+          "code": "try {\n  await Linking.openURL(url);\n} catch {\n  console.log('Không mở được URL');\n}",
+          "options": [
+            "Vì openURL trả Promise và sẽ lỗi nếu không mở được URL",
+            "Vì openURL luôn báo lỗi ở lần gọi đầu tiên để xin quyền mạng",
+            "Vì Expo bắt buộc mọi hàm của expo-linking phải có try/catch",
+            "Vì openURL chạy đồng bộ trên luồng giao diện"
+          ],
+          "answer": 0,
+          "explain_vi": "Linking.openURL trả về Promise và sẽ reject nếu không có ứng dụng xử lý URL hoặc người dùng hủy. Bọc try/catch giúp bắt lỗi gọn gàng."
+        },
+        {
+          "id": "m08-l46-q04",
+          "item": "m08-l46-open-browser-async",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn mở trang điều khoản ngay trong app để bấm đóng là về đúng màn hình cũ, gọi hàm nào?",
+          "options": [
+            "Linking.openSettings()",
+            "Linking.openURL(url)",
+            "WebBrowser.openAuthSessionAsync(url)",
+            "WebBrowser.openBrowserAsync(url)"
+          ],
+          "answer": 3,
+          "explain_vi": "WebBrowser.openBrowserAsync mở trang web ngay bên trong app bằng trình duyệt tích hợp. Linking.openURL đẩy ra trình duyệt ngoài, còn openAuthSessionAsync dùng cho OAuth."
+        },
+        {
+          "id": "m08-l46-q05",
+          "item": "m08-l46-open-browser-async",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm của expo-web-browser để mở trang web ngay trong app kèm màu thanh công cụ.",
+          "code": "import * as WebBrowser from 'expo-web-browser';\n\nconst openInApp = async () => {\n  await WebBrowser.____('https://expo.dev', {\n    toolbarColor: '#0f172a',\n  });\n};",
+          "options": [
+            "openBrowserAsync",
+            "dismissBrowser",
+            "openAuthSessionAsync",
+            "warmUpAsync"
+          ],
+          "answer": 0,
+          "explain_vi": "WebBrowser.openBrowserAsync nhận URL và object tùy chọn (như toolbarColor) để mở trình duyệt trong app. dismissBrowser chỉ dùng để đóng trình duyệt trên iOS."
+        },
+        {
+          "id": "m08-l46-q06",
+          "item": "m08-l46-open-browser-async",
+          "type": "code-lam-gi",
+          "q": "Khi bấm nút gọi hàm dưới đây, trải nghiệm của người dùng là gì?",
+          "code": "await WebBrowser.openBrowserAsync('https://expo.dev', {\n  toolbarColor: '#0f172a',\n});",
+          "options": [
+            "Chuyển hẳn sang ứng dụng Chrome hoặc Safari độc lập bên ngoài app",
+            "Mở web trong app với thanh màu #0f172a, đóng là về lại",
+            "Tải trang web về bộ nhớ tạm để người dùng xem khi không có mạng",
+            "Chỉ đổi màu thanh trạng thái của app, không mở trang web"
+          ],
+          "answer": 1,
+          "explain_vi": "WebBrowser.openBrowserAsync mở lớp phủ trình duyệt ngay trong app và dùng toolbarColor để đổi màu thanh công cụ. Người dùng bấm đóng sẽ quay lại màn hình cũ."
+        },
+        {
+          "id": "m08-l46-q07",
+          "item": "m08-l46-link-external-web",
+          "type": "code-dien-cho-trong",
+          "q": "Điền giá trị href để thẻ Link mở trang web ngoài thay vì tìm màn hình trong app.",
+          "code": "import { Link } from 'expo-router';\n\nexport default function Help() {\n  return <Link href=\"____\">Xem tài liệu</Link>;\n}",
+          "options": [
+            "/external/docs.expo.dev",
+            "docs.expo.dev/home",
+            "https://docs.expo.dev",
+            "./docs.expo.dev/guide"
+          ],
+          "answer": 2,
+          "explain_vi": "href phải có đủ giao thức https:// hoặc http:// thì Expo Router mới hiểu là liên kết web ngoài. Nếu bắt đầu bằng /, ./ hoặc thiếu giao thức, nó tìm route nội bộ."
+        },
+        {
+          "id": "m08-l46-q08",
+          "item": "m08-l46-link-external-web",
+          "type": "code-lam-gi",
+          "q": "Khi người dùng bấm vào thẻ Link dưới đây trên điện thoại, chuyện gì xảy ra?",
+          "code": "<Link href=\"https://docs.expo.dev\">Xem tài liệu</Link>",
+          "options": [
+            "Expo Router tìm file màn hình trong app/ rồi báo lỗi không thấy",
+            "Mở trang web ngay trong app bằng WebBrowser.openBrowserAsync",
+            "Chỉ bấm được trên web, còn trên điện thoại không có tác dụng",
+            "Expo Router tự gọi Linking.openURL để mở trình duyệt ngoài"
+          ],
+          "answer": 3,
+          "explain_vi": "Với href bắt đầu bằng https://, Expo Router tự gọi Linking.openURL trên mobile để mở trình duyệt ngoài. Nó không dùng WebBrowser.openBrowserAsync."
+        },
+        {
+          "id": "m08-l46-q09",
+          "item": "m08-l46-link-external-web",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn viết trực tiếp trong JSX một liên kết mở trang https://expo.dev ngoài app, dùng dòng nào?",
+          "options": [
+            "<Link to=\"https://expo.dev\">Docs</Link>",
+            "<Link href=\"https://expo.dev\">Docs</Link>",
+            "<WebBrowser url=\"https://expo.dev\">Docs</WebBrowser>",
+            "<Linking href=\"https://expo.dev\">Docs</Linking>"
+          ],
+          "answer": 1,
+          "explain_vi": "Component Link của expo-router nhận prop href để mở URL ngoài ngay trong JSX. Link không dùng prop to, còn expo-linking và expo-web-browser không có thẻ JSX."
+        },
+        {
+          "id": "m08-l46-q10",
+          "item": "m08-l46-so-sanh-mo-web",
+          "type": "cong-dung-ra-ten",
+          "q": "Người dùng bấm 'Chính sách bảo mật' và cần đọc ngay trong app rồi đóng để về màn cũ. Viết dòng nào?",
+          "options": [
+            "Linking.openURL('https://app.vn/policy')",
+            "<Link href=\"https://app.vn/policy\">Policy</Link>",
+            "WebBrowser.openBrowserAsync('https://app.vn/policy')",
+            "WebBrowser.openAuthSessionAsync('https://app.vn/policy')"
+          ],
+          "answer": 2,
+          "explain_vi": "WebBrowser.openBrowserAsync giữ người dùng ngay trong app và quay về đúng màn cũ khi đóng. Linking.openURL và Link đều rời khỏi app sang trình duyệt ngoài."
+        },
+        {
+          "id": "m08-l46-q11",
+          "item": "m08-l46-so-sanh-mo-web",
+          "type": "phan-biet",
+          "q": "Trên điện thoại, <Link href=\"https://expo.dev\"> khác WebBrowser.openBrowserAsync ở điểm nào?",
+          "options": [
+            "Link mở trình duyệt ngoài, còn openBrowserAsync mở trong app",
+            "Link mở trình duyệt trong app, còn openBrowserAsync chuyển sang trình duyệt ngoài",
+            "Link chỉ mở màn hình nội bộ, không dùng cho đường dẫn https",
+            "Cả hai đều mở ngay trong app, chỉ khác nhau ở cách viết JSX hay hàm"
+          ],
+          "answer": 0,
+          "explain_vi": "Trên mobile, thẻ Link với URL https:// gọi Linking.openURL nên mở trình duyệt ngoài. Muốn mở lớp phủ trình duyệt ngay trong app phải dùng WebBrowser.openBrowserAsync."
+        }
+      ]
+    },
+    {
+      "lesson": 47,
+      "title": "Expo Linking - Mở App khác",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Ngoài việc mở trang web, ứng dụng mobile thường cần chuyển sang ứng dụng khác trên máy như trình gọi điện, gửi email, nhắn SMS, ứng dụng chat hoặc màn hình Cài đặt hệ thống. Bài này học cách mở app khác bằng URL scheme, kiểm tra khả năng mở bằng Linking.canOpenURL cùng các cấu hình bắt buộc trên iOS và Android 11+.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Code cốt lõi để mở ứng dụng khác bằng URL scheme hệ thống (tel:, mailto:, sms:), `canOpenURL`, `openSettings`. Mở app bên thứ ba qua link HTTPS và Link cũng rất gọn:\n\n```tsx\nimport * as Linking from 'expo-linking';\nimport { Link } from 'expo-router';\nimport { Button, View } from 'react-native';\n\nexport default function ContactScreen() {\n  // 1. Mở app hệ thống: tel: (gọi điện), mailto: (email), sms: (nhắn tin)\n  const openMail = () => Linking.openURL('mailto:support@app.vn?subject=Ho%20tro');\n\n  // 2. Kiểm tra có app mở được URL không trước khi mở (kèm web dự phòng)\n  const openOtherApp = async (url: string, fallback: string) => {\n    const ok = await Linking.canOpenURL(url);\n    await Linking.openURL(ok ? url : fallback);\n  };\n\n  return (\n    <View>\n      <Button title=\"Gọi hotline\" onPress={() => Linking.openURL('tel:+84912345678')} />\n      {/* 3. Mở trang Cài đặt của chính app (khi người dùng từ chối quyền) */}\n      <Button title=\"Mở Cài đặt\" onPress={() => Linking.openSettings()} />\n      {/* 4. Dùng Link với URI hệ thống hoặc link HTTPS (Zalo, Messenger) */}\n      <Link href=\"sms:+84912345678\">Nhắn SMS</Link>\n      <Link href=\"https://zalo.me/0912345678\">Chat qua Zalo</Link>\n    </View>\n  );\n}\n```\n\n- `tel:` chỉ mở màn hình quay số có điền sẵn số để người dùng tự bấm gọi; cần thử `tel:` và `mailto:` trên điện thoại thật vì máy ảo thường thiếu app gọi điện/email.\n- Với Zalo, Messenger nên dùng link HTTPS chính thức (`https://zalo.me/...`, `https://m.me/...`) để tự mở web dự phòng nếu máy chưa cài app.\n- `Linking.openSettings()` chạy trên Android và iOS, không hỗ trợ web."
+          },
+          {
+            "id": "s1",
+            "title": "Mở ứng dụng hệ thống bằng URL scheme (tel:, mailto:, sms:)",
+            "md": "Mỗi ứng dụng hệ thống đều đăng ký xử lý một hoặc nhiều **URL scheme** (tiền tố đứng trước dấu `:`). Khi gọi `Linking.openURL(url)` với đúng scheme, hệ điều hành sẽ chuyển sang ứng dụng tương ứng kèm dữ liệu điền sẵn:\n\n```tsx\nimport * as Linking from 'expo-linking';\n\n// Mở trình quay số điện thoại (người dùng tự bấm nút gọi)\nawait Linking.openURL('tel:+84912345678');\n\n// Mở ứng dụng email kèm tiêu đề và nội dung\nawait Linking.openURL('mailto:support@example.com?subject=Ho%20tro&body=Xin%20chao');\n\n// Mở ứng dụng nhắn tin SMS\nawait Linking.openURL('sms:+84912345678');\n```\n\n- `tel:` chỉ mở giao diện quay số có điền sẵn số điện thoại để người dùng tự xác nhận, không tự gọi ngầm.\n- `mailto:` hỗ trợ thêm query string như `subject` và `body` (nên mã hóa ký tự đặc biệt/khoảng trắng dạng `%20`).\n- **Lưu ý khi thử nghiệm:** máy ảo (Android Emulator hoặc iOS Simulator) thường không cài đủ ứng dụng gọi điện hoặc chưa cấu hình sẵn ứng dụng email, nên gọi `tel:` hay `mailto:` trên máy ảo có thể thất bại hoặc ném lỗi; cần kiểm thử trên điện thoại thật."
+          },
+          {
+            "id": "s2",
+            "title": "Kiểm tra trước với Linking.canOpenURL và luồng mở an toàn",
+            "md": "Không phải thiết bị nào cũng cài sẵn ứng dụng xử lý URL bạn muốn mở (đặc biệt với custom scheme của ứng dụng bên thứ ba). Nếu gọi thẳng `Linking.openURL` khi không có app xử lý, Promise sẽ bị reject.\n\nDùng `Linking.canOpenURL(url)` để kiểm tra trước. Hàm trả về `Promise<boolean>`: `true` nếu thiết bị có ứng dụng xử lý được URL, ngược lại là `false`.\n\n```tsx\nasync function openExternalApp(url: string, fallbackUrl: string) {\n  try {\n    const supported = await Linking.canOpenURL(url);\n    if (supported) {\n      await Linking.openURL(url);\n    } else {\n      await Linking.openURL(fallbackUrl);\n    }\n  } catch (error) {\n    console.error('Không thể mở liên kết:', error);\n  }\n}\n```\n\n- Luồng chuẩn gồm bốn bước: chuẩn bị chuỗi URL kèm scheme → kiểm tra bằng `await Linking.canOpenURL(url)` → nếu `true` thì gọi `Linking.openURL(url)`, nếu `false` thì hiện thông báo hoặc mở trang web dự phòng (fallback) → bọc trong `try/catch` để bắt lỗi nếu Promise bị reject.\n- **Khác biệt trên web:** trên nền tảng web, `canOpenURL` luôn trả về `true` vì trình duyệt không có API để dò xem máy có cài ứng dụng nào."
+          },
+          {
+            "id": "s3",
+            "title": "Cấu hình bắt buộc cho canOpenURL trên iOS và Android 11+",
+            "md": "Để bảo vệ quyền riêng tư (tránh việc một ứng dụng tự ý dò danh sách các app khác đã cài trên máy), cả iOS và Android 11+ đều yêu cầu khai báo trước các scheme bạn muốn truy vấn qua `canOpenURL`:\n\n- **Trên iOS (`LSApplicationQueriesSchemes`)**: bắt buộc liệt kê các scheme cần kiểm tra trong `ios.infoPlist.LSApplicationQueriesSchemes` của `app.json` (tương ứng `Info.plist`). Nếu không khai báo, `canOpenURL` trên iOS sẽ bị từ chối.\n\n```json\n{\n  \"expo\": {\n    \"ios\": {\n      \"infoPlist\": {\n        \"LSApplicationQueriesSchemes\": [\"tel\", \"mailto\", \"sms\", \"someapp\"]\n      }\n    }\n  }\n}\n```\n\n- **Trên Android 11 (API 30) trở lên (`<queries>`)**: quy tắc **Package Visibility** mặc định ẩn các ứng dụng khác khỏi app của bạn. Muốn `canOpenURL` nhận diện được các scheme như `tel`, `mailto`, `sms` hay scheme bên thứ ba, cần khai báo thẻ `<queries>` bên trong `AndroidManifest.xml` (trong Expo dùng config plugin để thêm).\n- Vì cả `LSApplicationQueriesSchemes` và `<queries>` đều là cấu hình native, sau khi chỉnh sửa bạn phải tạo **development build** mới (không có hiệu lực ngay trên Expo Go hay chỉ bằng cách reload JavaScript)."
+          },
+          {
+            "id": "s4",
+            "title": "Mở app bên thứ ba qua link HTTPS và component Link của Expo Router",
+            "md": "Nhiều ứng dụng phổ biến như Messenger hay Zalo cung cấp **liên kết HTTPS chính thức** (ví dụ `https://m.me/<username>`, `https://zalo.me/<so-dien-thoai>`) thay vì bắt bạn gọi custom scheme riêng. Cách này có lợi ích lớn: nếu máy đã cài ứng dụng thì hệ điều hành tự chuyển sang mở app đó; nếu chưa cài thì tự dự phòng mở trang web trên trình duyệt mà không báo lỗi.\n\nTrong dự án dùng Expo Router, bạn cũng có thể truyền thẳng các URI quen thuộc (`mailto:`, `tel:`, `sms:`, `https://`) vào prop `href` của component `Link` ngay trong JSX:\n\n```tsx\nimport { Link } from 'expo-router';\n\nexport default function ContactScreen() {\n  return (\n    <>\n      <Link href=\"mailto:support@example.com\">Gửi email</Link>\n      <Link href=\"tel:+84912345678\">Gọi điện</Link>\n      <Link href=\"sms:+84912345678\">Nhắn SMS</Link>\n      <Link href=\"https://zalo.me/0912345678\">Chat qua Zalo</Link>\n    </>\n  );\n}\n```\n\nKhi bấm vào, Expo Router nhận diện đây là liên kết ngoài (không phải route nội bộ) và tự gọi `Linking.openURL(href)` ở bên dưới."
+          },
+          {
+            "id": "s5",
+            "title": "Mở màn hình cài đặt app với Linking.openSettings và lưu ý sendIntent",
+            "md": "`Linking.openSettings()` mở thẳng trang **Cài đặt của chính ứng dụng** trong ứng dụng Settings của hệ điều hành, trả về `Promise<void>`. Hàm này rất hữu ích khi người dùng từng từ chối vĩnh viễn một quyền (như Camera, Vị trí) và cần vào Cài đặt để bật lại thủ công.\n\n```tsx\nimport * as Linking from 'expo-linking';\n\nconst goToAppSettings = async () => {\n  await Linking.openSettings();\n};\n```\n\n- `openSettings()` chạy trên Android và iOS; trên nền tảng **web** không được hỗ trợ và sẽ ném lỗi.\n- Ngoài ra, `expo-linking` có hàm `Linking.sendIntent(action, extras?)` chỉ chạy trên **Android** để gửi Android Intent kèm dữ liệu `extras`. Tuy nhiên, tài liệu chính thức của `expo-linking` SDK 57 khuyến nghị dùng gói **`expo-intent-launcher`** cho tác vụ gửi Intent trên Android; `sendIntent` chỉ được giữ lại nhằm tương thích với API `Linking` của React Native."
+          }
+        ],
+        "recap_vi": [
+          "Dùng Linking.openURL với URL scheme hệ thống: tel: (gọi điện), mailto: (email), sms: (nhắn tin).",
+          "Kiểm tra bằng await Linking.canOpenURL(url) trước khi mở custom scheme, và chuẩn bị link dự phòng.",
+          "Ưu tiên link HTTPS chính thức (zalo.me, m.me) cho app bên thứ ba để tự mở web nếu máy chưa cài app.",
+          "Component Link của expo-router nhận trực tiếp href dạng tel:, mailto:, sms:, https:// và tự gọi openURL.",
+          "Linking.openSettings() mở trang cài đặt của chính app trên Android/iOS để người dùng bật lại quyền."
+        ],
+        "sources": [
+          "https://docs.expo.dev/versions/v57.0.0/sdk/linking/",
+          "https://docs.expo.dev/linking/into-other-apps/",
+          "https://reactnative.dev/docs/linking",
+          "E:\\ReactNative\\Project-01\\src\\app\\contact.tsx"
+        ]
+      },
+      "items": [
+        {
+          "id": "m08-l47-url-scheme-he-thong",
+          "section": "cot-loi",
+          "name": "URL scheme hệ thống (tel:, mailto:, sms:)",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Tiền tố giao thức chuẩn để mở ứng dụng gọi điện, email hoặc tin nhắn SMS.",
+          "source": "docs:https://docs.expo.dev/linking/into-other-apps/"
+        },
+        {
+          "id": "m08-l47-can-open-url",
+          "section": "cot-loi",
+          "name": "canOpenURL",
+          "kind": "function",
+          "pkg": "expo-linking",
+          "purpose_vi": "Kiểm tra thiết bị có app xử lý được URL không, trả về Promise<boolean>.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/linking/"
+        },
+        {
+          "id": "m08-l47-https-link-app-thu-ba",
+          "section": "cot-loi",
+          "name": "Mở app bên thứ ba qua link HTTPS và Link",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Dùng link HTTPS chính thức hoặc thẻ Link để mở app ngoài và có fallback web.",
+          "source": "docs:https://docs.expo.dev/linking/into-other-apps/"
+        },
+        {
+          "id": "m08-l47-open-settings",
+          "section": "cot-loi",
+          "name": "openSettings",
+          "kind": "function",
+          "pkg": "expo-linking",
+          "purpose_vi": "Mở thẳng trang cài đặt của chính app trên Android và iOS.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/linking/"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m08-l47-q01",
+          "item": "m08-l47-url-scheme-he-thong",
+          "type": "code-dien-cho-trong",
+          "q": "Điền URL scheme đúng để mở ứng dụng email kèm người nhận và tiêu đề.",
+          "code": "await Linking.openURL('____:support@app.vn?subject=Ho%20tro');",
+          "options": [
+            "email",
+            "sendmail",
+            "mailto",
+            "mail"
+          ],
+          "answer": 2,
+          "explain_vi": "mailto: là URL scheme chuẩn để mở ứng dụng email, hỗ trợ thêm subject và body. Các tiền tố email:, mail: hay sendmail: không phải scheme chuẩn."
+        },
+        {
+          "id": "m08-l47-q02",
+          "item": "m08-l47-url-scheme-he-thong",
+          "type": "code-lam-gi",
+          "q": "Chạy dòng code dưới đây trên điện thoại thật sẽ xảy ra điều gì?",
+          "code": "await Linking.openURL('tel:+84912345678');",
+          "options": [
+            "Mở màn hình quay số có điền sẵn số +84912345678",
+            "Tự động gọi điện ngay mà không cần người dùng bấm xác nhận",
+            "Mở ứng dụng nhắn tin SMS tới số +84912345678",
+            "Tự lưu số +84912345678 vào danh bạ của máy"
+          ],
+          "answer": 0,
+          "explain_vi": "Scheme tel: mở ứng dụng gọi điện và điền sẵn số để người dùng tự bấm gọi, không tự gọi ngầm. Nhắn tin dùng scheme sms:."
+        },
+        {
+          "id": "m08-l47-q03",
+          "item": "m08-l47-url-scheme-he-thong",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn bấm nút mở ứng dụng nhắn tin SMS tới số +84912345678, viết dòng nào?",
+          "options": [
+            "Linking.openURL('tel:+84912345678')",
+            "Linking.openURL('message:+84912345678')",
+            "Linking.openURL('mailto:+84912345678')",
+            "Linking.openURL('sms:+84912345678')"
+          ],
+          "answer": 3,
+          "explain_vi": "Scheme sms: đi kèm số điện thoại mở ứng dụng nhắn tin SMS. tel: mở trình gọi điện, mailto: mở ứng dụng email, còn message: không phải scheme chuẩn."
+        },
+        {
+          "id": "m08-l47-q04",
+          "item": "m08-l47-can-open-url",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm để kiểm tra máy có app mở được URL hay không trước khi gọi openURL.",
+          "code": "const ok = await Linking.____(url);\nif (ok) {\n  await Linking.openURL(url);\n}",
+          "options": [
+            "openSettings",
+            "canOpenURL",
+            "parseInitialURLAsync",
+            "createURL"
+          ],
+          "answer": 1,
+          "explain_vi": "Linking.canOpenURL(url) trả Promise<boolean> báo máy có app xử lý URL đó không. createURL tạo deep link vào app, còn openSettings mở cài đặt."
+        },
+        {
+          "id": "m08-l47-q05",
+          "item": "m08-l47-can-open-url",
+          "type": "code-lam-gi",
+          "q": "Nếu máy chưa cài app xử lý someapp://open, đoạn code này làm gì?",
+          "code": "const ok = await Linking.canOpenURL('someapp://open');\nawait Linking.openURL(ok ? 'someapp://open' : 'https://app.vn');",
+          "options": [
+            "Mở trang Cài đặt hệ thống để người dùng tự cấp quyền cho app",
+            "Tự động chuyển sang Google Play hoặc App Store để tải ứng dụng",
+            "Mở link dự phòng https://app.vn bằng trình duyệt ngoài",
+            "Dừng lại và không mở bất kỳ đường dẫn nào cả"
+          ],
+          "answer": 2,
+          "explain_vi": "Khi chưa cài app, canOpenURL trả về false nên toán tử ba ngôi chọn 'https://app.vn', và openURL mở trang đó trên trình duyệt mặc định."
+        },
+        {
+          "id": "m08-l47-q06",
+          "item": "m08-l47-can-open-url",
+          "type": "cong-dung-ra-ten",
+          "q": "Cần kiểm tra thiết bị có app xử lý được custom scheme 'myapp://chat' không. Gọi lệnh nào?",
+          "options": [
+            "await Linking.canOpenURL('myapp://chat')",
+            "await Linking.openURL('myapp://chat')",
+            "await Linking.parseInitialURLAsync('myapp://chat')",
+            "await Linking.createURL('myapp://chat')"
+          ],
+          "answer": 0,
+          "explain_vi": "Linking.canOpenURL(url) trả Promise<boolean> để kiểm tra trước mà không mở app. Linking.openURL sẽ thử mở luôn và báo lỗi nếu không có app."
+        },
+        {
+          "id": "m08-l47-q07",
+          "item": "m08-l47-https-link-app-thu-ba",
+          "type": "code-dien-cho-trong",
+          "q": "Điền href đúng cho thẻ Link để mở ứng dụng nhắn tin SMS tới số +84912345678.",
+          "code": "import { Link } from 'expo-router';\n\nexport default function Contact() {\n  return <Link href=\"____\">Nhắn SMS</Link>;\n}",
+          "options": [
+            "tel:+84912345678",
+            "mailto:+84912345678",
+            "https://sms/+84912345678",
+            "sms:+84912345678"
+          ],
+          "answer": 3,
+          "explain_vi": "Link của Expo Router nhận thẳng URI hệ thống như sms:, tel:, mailto: và tự gọi Linking.openURL. tel: dùng để gọi điện, không phải nhắn SMS."
+        },
+        {
+          "id": "m08-l47-q08",
+          "item": "m08-l47-https-link-app-thu-ba",
+          "type": "code-lam-gi",
+          "q": "Khi người dùng bấm vào thẻ Link dưới đây, điều gì xảy ra nếu máy đã cài hoặc chưa cài Zalo?",
+          "code": "<Link href=\"https://zalo.me/0912345678\">Chat qua Zalo</Link>",
+          "options": [
+            "Luôn mở trình duyệt web, không bao giờ chuyển sang ứng dụng Zalo trên máy",
+            "Đã cài thì mở app Zalo, chưa cài thì mở trang web dự phòng",
+            "Báo lỗi không tìm thấy route trong thư mục app của dự án",
+            "Tự tải ứng dụng Zalo về máy trước rồi mới mở đoạn chat"
+          ],
+          "answer": 1,
+          "explain_vi": "Link HTTPS chính thức (như zalo.me, m.me) giúp hệ điều hành chuyển sang app nếu đã cài, và tự mở trang web dự phòng nếu chưa cài app."
+        },
+        {
+          "id": "m08-l47-q09",
+          "item": "m08-l47-https-link-app-thu-ba",
+          "type": "phan-biet",
+          "q": "Vì sao nên dùng link HTTPS chính thức (zalo.me, m.me) thay cho custom scheme riêng khi mở app thứ ba?",
+          "options": [
+            "Chưa cài app vẫn tự dự phòng mở web, không bị báo lỗi",
+            "Không cần kết nối mạng vẫn mở được đoạn chat bình thường",
+            "Mở giao diện chat thẳng trong thẻ View của app mà không thoát ra",
+            "Chỉ có link HTTPS mới dùng được với hàm Linking.openURL"
+          ],
+          "answer": 0,
+          "explain_vi": "Custom scheme riêng sẽ lỗi nếu máy chưa cài app, còn link HTTPS chính thức có trang web dự phòng trên trình duyệt. Linking.openURL vẫn mở được custom scheme."
+        },
+        {
+          "id": "m08-l47-q10",
+          "item": "m08-l47-open-settings",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm của expo-linking để mở thẳng trang Cài đặt của chính app khi người dùng từ chối quyền.",
+          "code": "import * as Linking from 'expo-linking';\n\nconst goSettings = async () => {\n  await Linking.____();\n};",
+          "options": [
+            "canOpenURL",
+            "openSettings",
+            "parseInitialURLAsync",
+            "getInitialURL"
+          ],
+          "answer": 1,
+          "explain_vi": "Linking.openSettings() không cần tham số, mở trực tiếp trang cài đặt của chính app trên Android và iOS. canOpenURL và getInitialURL dùng để kiểm tra hoặc đọc URL."
+        },
+        {
+          "id": "m08-l47-q11",
+          "item": "m08-l47-open-settings",
+          "type": "code-lam-gi",
+          "q": "Gọi dòng code dưới đây trên Android hoặc iOS sẽ mở màn hình nào?",
+          "code": "await Linking.openSettings();",
+          "options": [
+            "Mở mục bật tắt Wi-Fi và Bluetooth trong Cài đặt chung của điện thoại",
+            "Mở màn hình app/settings.tsx do bạn tự tạo bên trong ứng dụng",
+            "Xóa toàn bộ dữ liệu cài đặt của app rồi mở lại từ đầu",
+            "Mở trang Cài đặt riêng của chính app trong hệ điều hành"
+          ],
+          "answer": 3,
+          "explain_vi": "Linking.openSettings() mở thẳng trang quản lý quyền và cài đặt của chính app trong Settings hệ điều hành (Android/iOS, không hỗ trợ web). Nó không mở màn hình nội bộ."
+        }
+      ]
+    },
+    {
+      "lesson": 48,
+      "title": "Expo Linking - Tạo Deep Link",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Deep link là đường dẫn giúp ứng dụng khác, trình duyệt web hoặc thông báo đẩy mở thẳng vào một màn hình cụ thể trong app của bạn kèm theo tham số. Bài này học cách cấu hình scheme trong app.json, tạo và phân tích deep link bằng expo-linking, cách Expo Router tự động ánh xạ deep link sang route và cách kiểm thử trên máy ảo/thiết bị.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Luồng cốt lõi để tạo, đọc và thử deep link trong Expo SDK 57 (với Expo Router tự ánh xạ deep link sang route trong thư mục `app/`):\n\n```tsx\n// 1. Khai báo trong app.json: { \"expo\": { \"scheme\": \"project01\" } }\nimport * as Linking from 'expo-linking';\nimport { useLocalSearchParams } from 'expo-router';\nimport { Text, View } from 'react-native';\n\nexport default function ProductDetail() {\n  // 2. Tạo deep link theo môi trường (dev build: project01://..., Expo Go: exp://...)\n  const shareUrl = Linking.createURL('products/42', { queryParams: { tab: 'reviews' } });\n\n  // 3. Tự đọc URL mở app (string | null) và tách thành { scheme, hostname, path, queryParams }\n  const url = Linking.useLinkingURL();\n  const parsed = url ? Linking.parse(url) : null;\n\n  // 4. Với Expo Router (file app/products/[id].tsx): chỉ cần đọc params\n  const { id, tab } = useLocalSearchParams<{ id: string; tab?: string }>();\n\n  return (\n    <View>\n      <Text>{shareUrl}</Text>\n      <Text>SP {id} - {tab ?? parsed?.path}</Text>\n    </View>\n  );\n}\n// 5. Kiểm thử từ terminal: npx uri-scheme open project01://products/42 --android\n```\n\n- Custom `scheme` trong `app.json` là cấu hình native nên chỉ chạy trên **development/production build**; Expo Go luôn dùng `exp://`.\n- Ở Expo SDK 57 dùng `Linking.useLinkingURL()` (thay cho `useURL()` đã `@deprecated`).\n- Với Expo Router không cần tự viết listener điều hướng: `project01://products/42?tab=reviews` tự mở `app/products/[id].tsx`."
+          },
+          {
+            "id": "s1",
+            "title": "Deep link là gì và cấu hình scheme trong app.json",
+            "md": "**Deep link** là một URL trỏ thẳng vào một màn hình cụ thể bên trong app (ví dụ trang chi tiết sản phẩm `project01://products/42`) thay vì chỉ mở trang chủ.\n\nĐể hệ điều hành nhận biết URL nào thuộc về app của bạn, khai báo thuộc tính `scheme` dưới mục `expo` trong `app.json`:\n\n```json\n{\n  \"expo\": {\n    \"name\": \"Project-01\",\n    \"slug\": \"Project-01\",\n    \"scheme\": \"project01\"\n  }\n}\n```\n\n- Sau khi cấu hình, app có thể được gọi bằng các đường dẫn bắt đầu với `project01://`.\n- `scheme` được biên dịch vào cấu hình native (`AndroidManifest.xml` trên Android và `Info.plist` trên iOS). Vì vậy muốn thử custom scheme thật phải dùng **development build** hoặc production build; ứng dụng **Expo Go** luôn dùng scheme cố định của nó là `exp://`."
+          },
+          {
+            "id": "s2",
+            "title": "Tạo deep link theo môi trường với Linking.createURL",
+            "md": "Hàm `Linking.createURL(path, options)` tạo ra chuỗi URL deep link trỏ vào app hiện tại và tự đổi định dạng tùy môi trường chạy:\n\n```tsx\nimport * as Linking from 'expo-linking';\n\nconst url = Linking.createURL('products/42', {\n  queryParams: { tab: 'reviews' },\n});\nconsole.log(url);\n```\n\n- Trong **development / production build** (với `scheme: \"project01\"`): tạo ra `project01://products/42?tab=reviews`.\n- Trong **Expo Go** (chế độ phát triển): tạo ra `exp://<IP>:8081/--/products/42?tab=reviews` (dùng dấu `/--/` để phân tách phần host của Expo Go với đường dẫn trong app).\n- Trên **Web**: tạo ra URL web như `https://localhost:19006/products/42?tab=reviews`.\n- Tham số thứ hai tùy chọn (`CreateURLOptions`) gồm: `queryParams` (object chuyển thành query string), `scheme` (ghi đè scheme mặc định) và `isTripleSlashed` (tạo dạng ba dấu gạch chéo `project01:///products/42`)."
+          },
+          {
+            "id": "s3",
+            "title": "Đọc và theo dõi deep link với useLinkingURL (và useURL)",
+            "md": "Khi cần tự đọc chuỗi URL vừa mở app trong một component React, dùng hook `Linking.useLinkingURL()` của `expo-linking`:\n\n```tsx\nimport * as Linking from 'expo-linking';\nimport { Text } from 'react-native';\n\nexport default function DeepLinkDebug() {\n  const url = Linking.useLinkingURL();\n  return <Text>{url ?? 'Chưa nhận deep link'}</Text>;\n}\n```\n\n- `useLinkingURL()` trả về `string | null`: trả **ngay lập tức** URL ban đầu mở app (kể cả khi reload) và tự động cập nhật mỗi khi có deep link mới gửi tới lúc app đang chạy hoặc ở nền.\n- Trong code cũ bạn có thể gặp hook `useURL()`. Tuy nhiên ở `expo-linking` **SDK 57**, `useURL()` đã bị đánh dấu **`@deprecated`** và khuyên chuyển sang `useLinkingURL()` vì `useURL` khởi tạo state là `null` rồi mới gọi bất đồng bộ `getInitialURL()` trong `useEffect`, còn `useLinkingURL` lấy đồng bộ URL ban đầu ngay lập tức."
+          },
+          {
+            "id": "s4",
+            "title": "Phân tích URL với Linking.parse và API cấp thấp getInitialURL, addEventListener",
+            "md": "Khi đã có chuỗi URL deep link, dùng `Linking.parse(url)` để tách thành object `ParsedURL` gồm bốn trường: `scheme`, `hostname`, `path` và `queryParams`.\n\n```tsx\nconst url = Linking.useLinkingURL();\nif (url) {\n  const { scheme, hostname, path, queryParams } = Linking.parse(url);\n  console.log(scheme, hostname, path, queryParams);\n}\n```\n\nỞ những chỗ ngoài React component (hoặc khi không dùng hook), việc bắt deep link tách làm hai tình huống riêng:\n\n- **`Linking.getInitialURL()`**: hàm bất đồng bộ trả về `Promise<string | null>`, lấy URL đã khởi chạy app từ trạng thái tắt hẳn (**cold start**).\n- **`Linking.addEventListener('url', handler)`**: đăng ký hàm lắng nghe sự kiện duy nhất là `'url'` khi app đang chạy sẵn hoặc nằm ở nền (**warm start**). Hàm trả về một subscription và phải gọi `subscription.remove()` trong phần cleanup (ví dụ hàm trả về của `useEffect`) để gỡ listener, tránh rò rỉ bộ nhớ.\n\n```tsx\nuseEffect(() => {\n  const subscription = Linking.addEventListener('url', (event) => {\n    const data = Linking.parse(event.url);\n    console.log(data.path, data.queryParams);\n  });\n  return () => subscription.remove();\n}, []);\n```"
+          },
+          {
+            "id": "s5",
+            "title": "Expo Router tự động ánh xạ deep link sang route",
+            "md": "Khi dự án sử dụng **Expo Router**, bạn hầu như **không cần** tự gọi `addEventListener`, `getInitialURL` hay `Linking.parse` cho việc điều hướng thông thường. Expo Router kết nối sẵn với `expo-linking` và tự động ánh xạ cấu trúc file trong thư mục `app/` (hoặc `src/app/`) sang địa chỉ deep link.\n\n- Chỉ cần khai báo `scheme` trong `app.json` (ví dụ `\"scheme\": \"project01\"`). Nếu bạn có file màn hình `app/products/[id].tsx`, thì deep link `project01://products/42?tab=reviews` (hoặc `exp://<IP>:8081/--/products/42?tab=reviews` trong Expo Go) sẽ tự động mở đúng màn hình đó.\n- Bên trong màn hình đích, chỉ cần gọi `useLocalSearchParams()` của `expo-router` để lấy cả tham số động (`id`) lẫn query parameter (`tab`) từ deep link:\n\n```tsx\nimport { useLocalSearchParams } from 'expo-router';\n\nexport default function ProductDetail() {\n  const { id, tab } = useLocalSearchParams<{ id: string; tab?: string }>();\n  return <Text>Sản phẩm {id} - Tab {tab}</Text>;\n}\n```"
+          },
+          {
+            "id": "s6",
+            "title": "Kiểm thử deep link bằng npx uri-scheme open và adb shell am start",
+            "md": "Để thử gửi một deep link vào máy ảo hoặc điện thoại cắm cáp từ terminal, có hai cách phổ biến:\n\n1. **Công cụ `uri-scheme` của Expo** (dùng được cho cả Android và iOS):\n\n```bash\nnpx uri-scheme open project01://products/42 --android\nnpx uri-scheme open project01://products/42 --ios\n```\n\n2. **Lệnh `adb shell am start` trực tiếp trên Android**:\n\n```bash\nadb shell am start -W -a android.intent.action.VIEW -d \"project01://products/42\" com.example.myapp\n```\n\n- Trong lệnh `adb`, `-a android.intent.action.VIEW` là hành động xem liên kết, `-d` nhận chuỗi deep link và tham số cuối là Android package name của app.\n- Khi thử trên **Expo Go**, thay `project01://products/42` bằng chuỗi `exp://<IP>:8081/--/products/42` do `Linking.createURL('products/42')` in ra."
+          },
+          {
+            "id": "s7",
+            "title": "Custom URL Scheme so với Universal Links và Android App Links",
+            "md": "Có hai cách thiết kế deep link cho ứng dụng mobile:\n\n- **Custom URL Scheme** (`myapp://products/42`): chỉ cần đặt `expo.scheme` trong `app.json`, rất nhanh cho phát triển, kiểm thử và callback OAuth. Tuy nhiên, nếu người dùng **chưa cài app** thì bấm link sẽ báo lỗi (không có trang web dự phòng), và bất kỳ app nào cũng có thể đăng ký trùng tên scheme nên có rủi ro bị chiếm đoạt (scheme hijacking).\n- **Universal Links (iOS) và Android App Links**: dùng URL web chuẩn `https://domain.com/products/42`. Nếu máy đã cài app thì mở thẳng màn hình trong app (không hiện hộp chọn app trên Android khi đã xác minh); nếu **chưa cài app** thì tự dự phòng mở trang web trên trình duyệt. Cách này an toàn hơn vì bắt buộc xác minh quyền sở hữu tên miền qua file đặt trên server web (`/.well-known/assetlinks.json` cho Android và Apple App Site Association `AASA` cho iOS)."
+          }
+        ],
+        "recap_vi": [
+          "Khai báo expo.scheme trong app.json để đăng ký custom URL scheme (chạy trên dev build, còn Expo Go dùng exp://).",
+          "Linking.createURL(path, { queryParams }) tạo chuỗi deep link tự đổi định dạng theo Expo Go, dev build hay web.",
+          "Linking.useLinkingURL() trả về string | null, có ngay URL mở app và tự cập nhật khi có deep link mới.",
+          "Linking.parse(url) tách chuỗi URL thành object gồm scheme, hostname, path và queryParams.",
+          "Expo Router tự ánh xạ deep link sang file trong app/; màn hình đích đọc tham số qua useLocalSearchParams().",
+          "Kiểm thử deep link trên máy ảo/điện thoại bằng lệnh npx uri-scheme open <url> --android (hoặc --ios)."
+        ],
+        "sources": [
+          "https://docs.expo.dev/versions/v57.0.0/sdk/linking/",
+          "https://docs.expo.dev/linking/into-your-app/",
+          "https://docs.expo.dev/linking/overview/",
+          "E:\\ReactNative\\Project-01\\app.json",
+          "E:\\ReactNative\\Project-01\\src\\app\\contact.tsx"
+        ]
+      },
+      "items": [
+        {
+          "id": "m08-l48-app-json-scheme",
+          "section": "cot-loi",
+          "name": "scheme",
+          "kind": "config",
+          "pkg": "",
+          "purpose_vi": "Thuộc tính expo.scheme trong app.json để đăng ký tiền tố URL mở app.",
+          "source": "docs:https://docs.expo.dev/linking/into-your-app/"
+        },
+        {
+          "id": "m08-l48-create-url",
+          "section": "cot-loi",
+          "name": "createURL",
+          "kind": "function",
+          "pkg": "expo-linking",
+          "purpose_vi": "Tạo chuỗi deep link vào app với path và queryParams theo môi trường chạy.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/linking/"
+        },
+        {
+          "id": "m08-l48-use-linking-url",
+          "section": "cot-loi",
+          "name": "useLinkingURL",
+          "kind": "hook",
+          "pkg": "expo-linking",
+          "purpose_vi": "Hook SDK 57 trả URL mở app ban đầu và tự cập nhật khi có link mới.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/linking/"
+        },
+        {
+          "id": "m08-l48-parse",
+          "section": "cot-loi",
+          "name": "parse",
+          "kind": "function",
+          "pkg": "expo-linking",
+          "purpose_vi": "Tách chuỗi URL deep link thành object gồm scheme, hostname, path và queryParams.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/linking/"
+        },
+        {
+          "id": "m08-l48-expo-router-deep-link",
+          "section": "cot-loi",
+          "name": "Expo Router tự ánh xạ deep link sang route",
+          "kind": "flow",
+          "pkg": "",
+          "purpose_vi": "Expo Router tự mở đúng file trong app/ theo deep link, đọc params bằng useLocalSearchParams.",
+          "source": "docs:https://docs.expo.dev/linking/into-your-app/"
+        },
+        {
+          "id": "m08-l48-test-deep-link-cli",
+          "section": "cot-loi",
+          "name": "npx uri-scheme open",
+          "kind": "cli",
+          "pkg": "",
+          "purpose_vi": "Lệnh terminal gửi deep link vào máy ảo hoặc điện thoại Android/iOS để kiểm thử.",
+          "source": "docs:https://docs.expo.dev/linking/into-your-app/"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m08-l48-q01",
+          "item": "m08-l48-app-json-scheme",
+          "type": "code-dien-cho-trong",
+          "q": "Điền khóa trong app.json để đăng ký custom URL scheme project01:// cho app.",
+          "code": "{\n  \"expo\": {\n    \"name\": \"Project-01\",\n    \"____\": \"project01\"\n  }\n}",
+          "options": [
+            "slug",
+            "deepLink",
+            "scheme",
+            "protocol"
+          ],
+          "answer": 2,
+          "explain_vi": "Thuộc tính expo.scheme trong app.json đăng ký tiền tố custom URL scheme cho app. slug là định danh dự án trên Expo, không dùng để mở deep link."
+        },
+        {
+          "id": "m08-l48-q02",
+          "item": "m08-l48-app-json-scheme",
+          "type": "phan-biet",
+          "q": "Đã đặt \"scheme\": \"project01\" trong app.json, vì sao mở project01://contact lại không vào được Expo Go?",
+          "options": [
+            "Vì Expo Go tắt hoàn toàn mọi tính năng deep link khi đang phát triển",
+            "Vì chuỗi scheme trong app.json bắt buộc phải viết kèm dấu hai chấm",
+            "Vì custom scheme chỉ chạy trên iOS, không hỗ trợ Android",
+            "Vì Expo Go dùng exp://, custom scheme cần development build"
+          ],
+          "answer": 3,
+          "explain_vi": "scheme được biên dịch vào cấu hình native nên chỉ chạy trên development hoặc production build. Ứng dụng Expo Go luôn dùng cố định scheme exp://."
+        },
+        {
+          "id": "m08-l48-q03",
+          "item": "m08-l48-create-url",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm của expo-linking để tạo chuỗi deep link vào màn hình contact kèm queryParams.",
+          "code": "import * as Linking from 'expo-linking';\n\nconst url = Linking.____('contact', {\n  queryParams: { ref: 'share' },\n});",
+          "options": [
+            "createURL",
+            "parse",
+            "openURL",
+            "canOpenURL"
+          ],
+          "answer": 0,
+          "explain_vi": "Linking.createURL(path, options) tạo chuỗi deep link trỏ vào app đúng định dạng theo môi trường. parse dùng để tách URL, còn openURL dùng để mở URL."
+        },
+        {
+          "id": "m08-l48-q04",
+          "item": "m08-l48-create-url",
+          "type": "code-lam-gi",
+          "q": "Với \"scheme\": \"project01\" trong app.json, đoạn code sau tạo ra chuỗi nào trên development build?",
+          "code": "const url = Linking.createURL('products/42', {\n  queryParams: { tab: 'reviews' },\n});",
+          "options": [
+            "https://project01/products/42?tab=reviews",
+            "exp://project01/--/products/42?tab=reviews",
+            "project01://42?tab=reviews",
+            "project01://products/42?tab=reviews"
+          ],
+          "answer": 3,
+          "explain_vi": "Trên dev/production build, createURL ghép scheme với path và queryParams thành project01://products/42?tab=reviews. Dạng exp://.../--/... chỉ xuất hiện trong Expo Go."
+        },
+        {
+          "id": "m08-l48-q05",
+          "item": "m08-l48-create-url",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn tạo chuỗi deep link trỏ vào route 'contact' tự đổi định dạng theo Expo Go hay dev build, viết gì?",
+          "options": [
+            "Linking.parse('contact')",
+            "Linking.createURL('contact')",
+            "Linking.canOpenURL('contact')",
+            "Linking.openURL('contact')"
+          ],
+          "answer": 1,
+          "explain_vi": "Linking.createURL('contact') tự tạo exp://.../--/contact trên Expo Go và project01://contact trên dev build. Linking.parse chỉ dùng để tách chuỗi URL đã có."
+        },
+        {
+          "id": "m08-l48-q06",
+          "item": "m08-l48-use-linking-url",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hook chuẩn của expo-linking SDK 57 để đọc và theo dõi deep link gửi tới app.",
+          "code": "import * as Linking from 'expo-linking';\n\nexport default function DeepLinkInfo() {\n  const url = Linking.____();\n  return <Text>{url ?? 'Chưa có link'}</Text>;\n}",
+          "options": [
+            "getInitialURL",
+            "parseInitialURLAsync",
+            "useLinkingURL",
+            "createURL"
+          ],
+          "answer": 2,
+          "explain_vi": "Linking.useLinkingURL() trả về string | null ngay trong component và tự cập nhật khi có deep link mới. getInitialURL trả Promise nên không gọi trực tiếp kiểu đồng bộ."
+        },
+        {
+          "id": "m08-l48-q07",
+          "item": "m08-l48-use-linking-url",
+          "type": "cong-dung-ra-ten",
+          "q": "Trong component React ở Expo SDK 57, cần hook nhận ngay URL mở app và tự cập nhật khi có link mới. Dùng gì?",
+          "options": [
+            "Linking.useLinkingURL()",
+            "Linking.useURL()",
+            "Linking.getInitialURL()",
+            "Linking.parseInitialURLAsync()"
+          ],
+          "answer": 0,
+          "explain_vi": "Linking.useLinkingURL() là hook chuẩn ở SDK 57 để thay cho useURL() đã @deprecated. getInitialURL() và parseInitialURLAsync() là hàm async, không phải hook."
+        },
+        {
+          "id": "m08-l48-q08",
+          "item": "m08-l48-use-linking-url",
+          "type": "code-lam-gi",
+          "q": "Biến url trong đoạn code dưới đây nhận kiểu giá trị nào và tự đổi khi nào?",
+          "code": "const url = Linking.useLinkingURL();",
+          "options": [
+            "Trả Promise<string> và chỉ đọc một lần lúc app mới khởi động",
+            "Trả object đã tách sẵn scheme, path và queryParams của link",
+            "Trả boolean báo thiết bị có hỗ trợ deep link hay không",
+            "Trả string | null và tự đổi khi có deep link mới"
+          ],
+          "answer": 3,
+          "explain_vi": "useLinkingURL() trả về string | null, có ngay URL ban đầu và tự render lại khi nhận deep link mới. Muốn tách ra path và queryParams thì gọi thêm Linking.parse(url)."
+        },
+        {
+          "id": "m08-l48-q09",
+          "item": "m08-l48-parse",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm của expo-linking để tách path và queryParams từ chuỗi URL nhận được.",
+          "code": "const url = Linking.useLinkingURL();\nif (url) {\n  const { path, queryParams } = Linking.____(url);\n}",
+          "options": [
+            "createURL",
+            "parse",
+            "openURL",
+            "canOpenURL"
+          ],
+          "answer": 1,
+          "explain_vi": "Linking.parse(url) tách chuỗi URL thành object gồm scheme, hostname, path và queryParams. createURL làm chiều ngược lại để ghép thành chuỗi URL."
+        },
+        {
+          "id": "m08-l48-q10",
+          "item": "m08-l48-parse",
+          "type": "code-lam-gi",
+          "q": "Hàm Linking.parse(url) dưới đây trả về object gồm những trường nào?",
+          "code": "const parsed = Linking.parse(\n  'project01://products/42?tab=reviews'\n);",
+          "options": [
+            "Chỉ gồm protocol và mảng segments của đường dẫn",
+            "Gồm status, headers và body tải về từ đường dẫn đó",
+            "Gồm scheme, hostname, path và queryParams",
+            "Gồm boolean supported và chuỗi tên ứng dụng"
+          ],
+          "answer": 2,
+          "explain_vi": "Linking.parse(url) tách chuỗi deep link thành object ParsedURL gồm 4 trường: scheme, hostname, path và queryParams. Nó không gọi mạng nên không có status hay headers."
+        },
+        {
+          "id": "m08-l48-q11",
+          "item": "m08-l48-expo-router-deep-link",
+          "type": "code-lam-gi",
+          "q": "Với Expo Router và \"scheme\": \"project01\", deep link project01://products/42?tab=reviews sẽ mở file nào và đọc được gì?",
+          "code": "// app/products/[id].tsx\nconst { id, tab } = useLocalSearchParams();",
+          "options": [
+            "Mở app/products/[id].tsx với id='42' và tab='reviews'",
+            "Phải tự gọi Linking.addEventListener mới chuyển được vào file này",
+            "Chỉ lấy được id='42', còn tab phải tự gọi Linking.parse",
+            "Báo lỗi không tìm thấy vì có dấu hỏi ?tab=reviews"
+          ],
+          "answer": 0,
+          "explain_vi": "Expo Router tự ánh xạ deep link sang cấu trúc thư mục app/ nên mở thẳng app/products/[id].tsx, và useLocalSearchParams() lấy được cả id lẫn query tab."
+        },
+        {
+          "id": "m08-l48-q12",
+          "item": "m08-l48-expo-router-deep-link",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hook của expo-router để đọc id và tab khi người dùng mở app qua deep link project01://products/42?tab=reviews.",
+          "code": "// app/products/[id].tsx\nexport default function ProductDetail() {\n  const { id, tab } = ____<{ id: string; tab?: string }>();\n  return <Text>{id} - {tab}</Text>;\n}",
+          "options": [
+            "useSegments",
+            "useNavigationContainerRef",
+            "useLocalSearchParams",
+            "usePathname"
+          ],
+          "answer": 2,
+          "explain_vi": "useLocalSearchParams() của expo-router lấy được cả tham số động [id] lẫn query parameter (?tab=reviews) từ deep link. usePathname chỉ trả đường dẫn, useSegments trả mảng đoạn route."
+        },
+        {
+          "id": "m08-l48-q13",
+          "item": "m08-l48-test-deep-link-cli",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn gửi nhanh deep link project01://products/42 vào máy ảo Android từ terminal bằng công cụ Expo, chạy lệnh nào?",
+          "options": [
+            "npx expo start --scheme project01://products/42 --android",
+            "npx uri-scheme open project01://products/42 --android",
+            "npx expo open-url project01://products/42",
+            "npx expo prebuild --uri-scheme project01://products/42 --android"
+          ],
+          "answer": 1,
+          "explain_vi": "Lệnh npx uri-scheme open <url> --android (hoặc --ios) gửi trực tiếp deep link vào máy ảo hay điện thoại đang nối cáp. npx expo start và prebuild không dùng để mở deep link."
+        },
+        {
+          "id": "m08-l48-q14",
+          "item": "m08-l48-test-deep-link-cli",
+          "type": "code-dien-cho-trong",
+          "q": "Điền lệnh còn thiếu để kiểm thử mở deep link project01://products/42 trên máy ảo Android.",
+          "code": "npx ____ open project01://products/42 --android",
+          "options": [
+            "expo-linking",
+            "deep-link",
+            "expo-router",
+            "uri-scheme"
+          ],
+          "answer": 3,
+          "explain_vi": "Công cụ dòng lệnh của Expo tên là uri-scheme, dùng theo cú pháp npx uri-scheme open <url> --android hoặc --ios. Không có lệnh CLI tên npx expo-linking open."
+        }
+      ]
+    }
+  ]
+}

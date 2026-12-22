@@ -1,0 +1,658 @@
+{
+  "_note": "Dữ liệu luồng kiến trúc 3 dự án trong CV để ôn phỏng vấn (vẽ sơ đồ, sắp xếp bước, kể bằng tiếng Anh). Travel Booking và CopyPro được đối chiếu trực tiếp từ mã nguồn thật; AIPOWER Demand Planning ghi ở mức CV (source: cv), đối chiếu với báo cáo thực tập (8/12), không chép thông tin nội bộ của khách hàng.",
+  "projects": [
+    {
+      "id": "travel-booking",
+      "name": "Travel Booking & Smart Tour Recommendation",
+      "repo": "https://github.com/23521228-BuiLeHuyPhuoc/Project-Backend",
+      "dir": "E:\\baitap\\backendnodejs\\project1",
+      "pitch_en": "Travel Booking is a full-stack web platform built with Node.js, Express, MongoDB, and Pug templates for browsing and booking tours. It supports role-based admin management, atomic inventory and voucher checkout, and VNPay and ZaloPay payment gateways. On top of e-commerce, I built a behavior-tracking pipeline and a hybrid tour recommendation engine combining content-based filtering, ALS matrix factorization, popularity signals, and client-side re-ranking.",
+      "flows": [
+        {
+          "id": "request-mvc",
+          "title": "Một request đi qua MVC",
+          "title_en": "Request lifecycle (MVC)",
+          "goal_vi": "Hiểu cách một HTTP request đi từ app Express qua middleware, router, controller, Mongoose model tới giao diện Pug.",
+          "steps": [
+            {
+              "id": "s1",
+              "vi": "Express khởi chạy, nạp cookie-parser, session, flash, static public, view engine Pug và đảm bảo đã kết nối MongoDB cùng scheduler gợi ý.",
+              "en": "Express receives the HTTP request after loading cookie-parser, session, static assets, Pug views, and lazy database initialization.",
+              "code": "index.js"
+            },
+            {
+              "id": "s2",
+              "vi": "App rẽ nhánh request vào router client (`/`) hoặc router admin (`/admin`) dựa theo tiền tố đường dẫn.",
+              "en": "The main app mounts client routes at the root path and admin routes under the configured admin prefix.",
+              "code": "routes/client/index.route.js"
+            },
+            {
+              "id": "s3",
+              "vi": "Các middleware chung chạy lần lượt: kiểm tra đăng nhập tùy chọn, nạp thông tin website, cây danh mục và gắn bộ theo dõi tương tác.",
+              "en": "Shared client middlewares run optional JWT auth, load website settings and categories, and attach the interaction tracker.",
+              "code": "middlewares/client/auth.middleware.js"
+            },
+            {
+              "id": "s4",
+              "vi": "Router con khớp đúng URL (ví dụ `/tour/detail/:slug`) rồi chuyển request sang hàm xử lý trong controller tương ứng.",
+              "en": "A feature router matches the endpoint pattern, such as tour detail by slug, and delegates execution to its controller.",
+              "code": "routes/client/tour.route.js"
+            },
+            {
+              "id": "s5",
+              "vi": "Controller truy vấn MongoDB qua các Mongoose model (`Tour`, `Category`, `Review`, `Favorite`), tính toán breadcrumb và điểm đánh giá trung bình.",
+              "en": "The controller queries MongoDB through Mongoose models, builds the category breadcrumb, and computes review ratings.",
+              "code": "controllers/client/tour.controller.js"
+            },
+            {
+              "id": "s6",
+              "vi": "Controller gọi `res.render` truyền dữ liệu xuống template Pug để sinh HTML trả về cho trình duyệt.",
+              "en": "Finally, the controller calls res.render with the prepared data so Pug compiles and returns the HTML page.",
+              "code": "views/client/pages/tour-detail.pug"
+            }
+          ],
+          "retell_en": "In my Travel Booking app, every HTTP request first hits index.js, where Express configures cookie-parser, session, static files, and the Pug template engine, and ensures MongoDB and the recommendation scheduler are initialized. From there, traffic is routed to either the client router at root or the admin router under /admin. On the client side, shared middlewares run in sequence to check the optional JWT cookie, load global site settings and categories into res.locals, and hook up behavior tracking. Next, a feature router like tour.route.js matches the URL and hands control to the controller. The controller fetches records from MongoDB using Mongoose models such as Tour, Category, and Review, formats dates and breadcrumbs, and finally calls res.render to compile the Pug view into HTML for the browser."
+        },
+        {
+          "id": "auth-jwt-rbac",
+          "title": "Đăng nhập JWT cookie & kiểm quyền",
+          "title_en": "JWT cookie authentication & RBAC",
+          "goal_vi": "Trình bày cách xác thực bằng HttpOnly JWT cookie cho khách hàng và phân quyền động theo đường dẫn cho trang quản trị.",
+          "steps": [
+            {
+              "id": "s1",
+              "vi": "Người dùng hoặc admin gửi email và mật khẩu lên route đăng nhập; middleware Joi kiểm tra định dạng đầu vào trước.",
+              "en": "The user or admin submits credentials to the login endpoint, where Joi validation checks the request body first.",
+              "code": "routes/client/auth.route.js"
+            },
+            {
+              "id": "s2",
+              "vi": "Controller tìm tài khoản đang `active`, chưa xóa mềm và so khớp mật khẩu bằng `bcrypt.compare`.",
+              "en": "The controller looks up the active account with its password hash and verifies it using bcrypt.compare.",
+              "code": "controllers/client/auth.controller.js"
+            },
+            {
+              "id": "s3",
+              "vi": "Server ký JWT bằng `JWT_SECRET` (admin có thêm `purpose: \"admin-session\"`) rồi gửi về trong cookie HttpOnly (`tokenUser` hoặc `token`).",
+              "en": "The server signs a JWT with an expiration time and stores it in an HttpOnly cookie, tokenUser for customers and token for admins.",
+              "code": "controllers/admin/account.controller.js"
+            },
+            {
+              "id": "s4",
+              "vi": "Với khách hàng, `optionalAuth` giải mã cookie `tokenUser` để gắn `req.user`, còn các route nhạy cảm như giỏ hàng hay đặt tour chạy thêm `requireAuth`.",
+              "en": "For customer routes, optionalAuth decodes tokenUser into req.user, while protected routes enforce requireAuth and return 401 or redirect to login.",
+              "code": "middlewares/client/auth.middleware.js"
+            },
+            {
+              "id": "s5",
+              "vi": "Với trang quản trị, `verifyToken` kiểm tra cookie `token`, xác nhận đúng `purpose`, tải tài khoản admin và mảng `permissions` từ bảng `Role`.",
+              "en": "On admin routes, verifyToken validates the admin JWT purpose, checks the active admin account, and loads the role's permission list.",
+              "code": "middlewares/admin/auth.middlewares.js"
+            },
+            {
+              "id": "s6",
+              "vi": "`authorizeByPath` đối chiếu URL và HTTP method hiện tại với bảng `Permission`, chọn luật cụ thể nhất và kiểm tra quyền trong `req.permissions`.",
+              "en": "Then authorizeByPath matches the request method and path against Permission rules, picks the most specific rule, and verifies membership in req.permissions.",
+              "code": "middlewares/admin/permission.middleware.js"
+            },
+            {
+              "id": "s7",
+              "vi": "Nếu thiếu quyền, server trả HTTP 403 dạng JSON cho API hoặc render trang `error-403` cho yêu cầu HTML.",
+              "en": "If permission is missing, the middleware responds with HTTP 403 JSON for API calls or renders the 403 error page for browser requests.",
+              "code": "middlewares/admin/permission.middleware.js"
+            }
+          ],
+          "retell_en": "Authentication in Travel Booking uses JWT stored in HttpOnly cookies, separated cleanly between customers and admins. When someone logs in, Joi validates the input, the controller queries the active account from MongoDB, and bcrypt.compare verifies the password. On success, the server signs a JWT—adding a dedicated admin-session purpose claim for admins—and sets an HttpOnly cookie, tokenUser for customers or token for admins. On subsequent client requests, optionalAuth attaches req.user when a valid cookie is present, while cart and order routes enforce requireAuth. On admin routes, verifyToken checks the admin token and loads the user's Role permissions into req.permissions. Finally, authorizeByPath maps the incoming HTTP method and URL against the Permission collection using the most specific route pattern, returning HTTP 403 if the admin lacks that permission."
+        },
+        {
+          "id": "search-view-tour",
+          "title": "Tìm kiếm và xem chi tiết tour",
+          "title_en": "Tour search & detail view",
+          "goal_vi": "Mô tả luồng lọc tour nhiều tiêu chí trên MongoDB và dựng trang chi tiết tour gồm breadcrumb, đánh giá và trạng thái yêu thích.",
+          "steps": [
+            {
+              "id": "s1",
+              "vi": "Trình duyệt gửi yêu cầu `GET /search` kèm bộ lọc query: điểm đi, điểm đến, ngày khởi hành, số lượng khách và khoảng giá.",
+              "en": "The browser sends a GET /search request with query filters like departure city, destination, date, passenger counts, and price range.",
+              "code": "routes/client/search.route.js"
+            },
+            {
+              "id": "s2",
+              "vi": "Controller dựng điều kiện truy vấn MongoDB: chuyển điểm đến thành slug bằng `slugify` + `RegExp`, lọc khoảng ngày trong ngày khởi hành và kiểm tồn chỗ `$gte`.",
+              "en": "The search controller builds a MongoDB filter object using slugified regex for destination, a full-day date range, stock thresholds, and price bounds.",
+              "code": "controllers/client/search.controller.js"
+            },
+            {
+              "id": "s3",
+              "vi": "Server truy vấn `Tour.find(objFind)` chỉ lấy tour `active` chưa xóa, tính phần trăm giảm giá và định dạng ngày khởi hành rồi render trang kết quả.",
+              "en": "It queries active tours from MongoDB, computes discount percentages and formatted departure dates, and renders the search results view.",
+              "code": "controllers/client/search.controller.js"
+            },
+            {
+              "id": "s4",
+              "vi": "Người dùng bấm vào một tour, gửi `GET /tour/detail/:slug`; song song đó `tracking.middleware.js` lắng nghe sự kiện `finish` để ghi nhận lượt xem.",
+              "en": "When the user opens a tour at GET /tour/detail/:slug, the tracking middleware also hooks response finish to log a server-side view.",
+              "code": "routes/client/tour.route.js"
+            },
+            {
+              "id": "s5",
+              "vi": "Controller tìm tour theo `slug`, dựng cây breadcrumb ngược lên danh mục gốc bằng `CategoryHelper`, đồng thời tải danh sách thành phố, đánh giá đã duyệt và trạng thái `Favorite`.",
+              "en": "The tour controller loads the active tour by slug, builds the parent category breadcrumb, fetches published reviews, and checks if the user favorited it.",
+              "code": "controllers/client/tour.controller.js"
+            },
+            {
+              "id": "s6",
+              "vi": "Controller tính điểm sao trung bình rồi render `client/pages/tour-detail`, nếu slug không tồn tại thì chuyển hướng về trang chủ.",
+              "en": "It computes the average rating and renders the tour-detail Pug page, or redirects home if the tour is unavailable.",
+              "code": "controllers/client/tour.controller.js"
+            }
+          ],
+          "retell_en": "For discovering tours, the flow starts at GET /search, where the user passes filters like departure city, destination keyword, departure date, passenger counts, and price range. In search.controller.js, I dynamically build a MongoDB filter object: active and non-deleted tours only, destination slugified into a case-insensitive regex, departure date bounded from start to end of day, and stock checked with $gte. After fetching the matching tours, the controller calculates discount percentages and renders the search view. When the user clicks a tour, the browser hits GET /tour/detail/:slug. The tour controller fetches the tour, builds the breadcrumb up to the root category via CategoryHelper, loads published reviews and favorite status, computes the average rating, and renders the detail template while tracking middleware logs the view asynchronously."
+        },
+        {
+          "id": "cart-to-order",
+          "title": "Từ giỏ hàng tới tạo đơn",
+          "title_en": "Cart to atomic order creation",
+          "goal_vi": "Giải thích quy trình thêm giỏ hàng, áp mã giảm giá và tạo đơn hàng có giữ chỗ nguyên tử kèm rollback khi lỗi.",
+          "steps": [
+            {
+              "id": "s1",
+              "vi": "Mọi thao tác giỏ hàng đều qua `requireAuth`; khi thêm tour (`POST /cart/add`), server kiểm tra ObjectId, điểm khởi hành hợp lệ và tổng chỗ không vượt tồn kho.",
+              "en": "All cart routes require login; POST /cart/add validates IDs, departure city, and total passenger counts against available tour stock.",
+              "code": "controllers/client/cart.controller.js"
+            },
+            {
+              "id": "s2",
+              "vi": "Nếu cùng tour và điểm đi đã có trong `user.cart` thì cộng dồn số lượng, ngược lại thêm mục mới và lưu vào document `User`.",
+              "en": "Matching tour and departure entries are merged inside user.cart, saved to MongoDB, and invalid or inactive items are pruned on read.",
+              "code": "controllers/client/cart.controller.js"
+            },
+            {
+              "id": "s3",
+              "vi": "Khi người dùng nhập mã khuyến mãi (`POST /cart/voucher`), `getApplicableVoucher` kiểm tra điều kiện áp dụng và tính mức giảm giá dự kiến.",
+              "en": "When applying a promo code at POST /cart/voucher, the voucher helper verifies eligibility and returns the preview discount and total.",
+              "code": "helpers/voucher.helper.js"
+            },
+            {
+              "id": "s4",
+              "vi": "Người dùng đặt tour qua `POST /order/create`; controller kiểm tra hồ sơ (họ tên, SĐT), phương thức thanh toán và tính lại `subTotal` từ giá thật trong DB.",
+              "en": "At POST /order/create, the order controller validates profile contact info and payment method, then recalculates subTotal from fresh Tour prices.",
+              "code": "controllers/client/order.controller.js"
+            },
+            {
+              "id": "s5",
+              "vi": "Server giữ chỗ nguyên tử cho từng tour bằng `Tour.findOneAndUpdate` với điều kiện tồn chỗ `$gte` và toán tử `$inc` trừ tồn kho để tránh bán quá chỗ.",
+              "en": "To prevent overselling under concurrency, each tour's stock is reserved atomically using Tour.findOneAndUpdate with $gte guards and negative $inc.",
+              "code": "controllers/client/order.controller.js"
+            },
+            {
+              "id": "s6",
+              "vi": "Nếu có voucher, server khóa nguyên tử cả `UserVoucher` (`available` -> `used`) và tăng `Voucher.usedCount` dưới ngưỡng `usageLimit`, rồi tạo bản ghi `Order` ở trạng thái `unpaid` / `initial`.",
+              "en": "If a voucher is applied, both UserVoucher and Voucher.usedCount are updated atomically before creating the Order document as unpaid and initial.",
+              "code": "controllers/client/order.controller.js"
+            },
+            {
+              "id": "s7",
+              "vi": "Server gỡ các mục đã đặt khỏi `user.cart` và gửi thông báo; nếu bất kỳ bước nào ném lỗi, khối `catch` sẽ rollback hoàn lại chỗ tour, voucher và xóa đơn dở dang.",
+              "en": "Selected items are pulled from user.cart and a notification is created; if any step throws, the catch block rolls back stock, voucher usage, and the partial order.",
+              "code": "controllers/client/order.controller.js"
+            }
+          ],
+          "retell_en": "Our cart lives on the User document and every cart route is protected by requireAuth. When a customer calls POST /cart/add, the controller verifies the tour is active, supports that departure city, and has enough stock before merging the item into user.cart. Users can preview a voucher via POST /cart/voucher. When they check out at POST /order/create, the server never trusts client totals: it reloads fresh tour prices from MongoDB and recalculates subTotal. To handle concurrent bookings safely, it reserves seats atomically with Tour.findOneAndUpdate using $gte stock checks and $inc decrements, and similarly claims the UserVoucher and Voucher usage limit atomically. After creating the Order document, it clears the checked cart items and sends a notification. If any step fails, the catch block compensates by deleting the partial order and restoring both voucher counts and tour inventory."
+        },
+        {
+          "id": "payment-vnpay-zalopay",
+          "title": "Thanh toán VNPay & ZaloPay",
+          "title_en": "VNPay & ZaloPay payment flow",
+          "goal_vi": "Kể mạch lạc vòng đời thanh toán cổng bên thứ ba: tạo chữ ký, chuyển hướng, xác thực callback chống giả mạo và xử lý idempotent.",
+          "steps": [
+            {
+              "id": "s1",
+              "vi": "Sau khi tạo đơn, trình duyệt gọi `GET /order/payment-vnpay/:orderId` hoặc `/payment-zalopay/:orderId`; server kiểm tra đơn thuộc user hiện tại và đang `unpaid`.",
+              "en": "After checkout, the client requests the VNPay or ZaloPay payment route, and the controller confirms the order belongs to the user and is still unpaid.",
+              "code": "routes/client/order.route.js"
+            },
+            {
+              "id": "s2",
+              "vi": "Với VNPay, server gom tham số `vnp_*` (nhân số tiền với 100), sắp xếp khóa bằng `sortHelper.sortObject` và ký HMAC-SHA512 để tạo URL redirect.",
+              "en": "For VNPay, the server sorts vnp_* parameters, multiplies the amount by 100, signs the query string with HMAC-SHA512, and redirects the browser.",
+              "code": "controllers/client/order.controller.js"
+            },
+            {
+              "id": "s3",
+              "vi": "Với ZaloPay, server ký chuỗi đơn hàng bằng `CryptoJS.HmacSHA256` với `key1`, gọi `axios.post` tạo giao dịch rồi redirect tới `order_url` (lỗi thì hủy đơn hoàn chỗ).",
+              "en": "For ZaloPay, the server computes an HMAC-SHA256 MAC with key1, posts to ZaloPay's create endpoint via axios, and redirects to the returned order_url.",
+              "code": "controllers/client/order.controller.js"
+            },
+            {
+              "id": "s4",
+              "vi": "Sau khi thanh toán, VNPay chuyển hướng về `GET /order/payment-vnpay-result`, còn máy chủ ZaloPay gọi webhook `POST /order/payment-zalopay-result`.",
+              "en": "Once payment completes, VNPay redirects back to GET /order/payment-vnpay-result, while ZaloPay posts a server-to-server callback to POST /order/payment-zalopay-result.",
+              "code": "routes/client/order.route.js"
+            },
+            {
+              "id": "s5",
+              "vi": "Server tự tính lại chữ ký (HMAC-SHA512 cho VNPay, HMAC-SHA256 với `key2` cho ZaloPay) và so sánh bằng `crypto.timingSafeEqual` để chống timing attack và giả mạo.",
+              "en": "The callback handler recomputes the HMAC signature and compares it using crypto.timingSafeEqual to reject tampered requests.",
+              "code": "controllers/client/order.controller.js"
+            },
+            {
+              "id": "s6",
+              "vi": "Server tách `orderId`, đối chiếu số tiền và kiểm tra trạng thái đơn; nếu đơn đã `paid` từ trước thì trả kết quả thành công ngay (idempotent).",
+              "en": "It extracts the orderId, verifies the paid amount matches orderDetail.total, and returns success immediately if the order was already marked paid.",
+              "code": "controllers/client/order.controller.js"
+            },
+            {
+              "id": "s7",
+              "vi": "Nếu thanh toán thành công, server cập nhật `paymentStatus: 'paid'` và `status: 'confirmed'`; nếu thất bại, gọi `cancelOrderAndRelease` để hủy đơn và hoàn lại chỗ cùng voucher.",
+              "en": "On valid payment, the order is updated to paid and confirmed; on failure, cancelOrderAndRelease cancels the order and releases stock and vouchers.",
+              "code": "helpers/order.helper.js"
+            }
+          ],
+          "retell_en": "We integrated both VNPay and ZaloPay for online tour payments. After an unpaid order is created, the browser hits the payment initiation route, where order.controller.js checks ownership and unpaid status. For VNPay, it sorts all vnp_* parameters, scales the amount by 100, signs the payload with HMAC-SHA512, and redirects the user. For ZaloPay, it signs the order string with HMAC-SHA256 using key1, calls ZaloPay's API with axios, and redirects to the returned checkout URL. When payment finishes, VNPay returns via query parameters while ZaloPay sends a server-to-server POST callback. In both handlers, I recompute the signature and compare it using crypto.timingSafeEqual, verify the order ID and exact amount, and handle retries idempotently if the order is already paid. Valid payments move the order to paid and confirmed, while failed payments invoke cancelOrderAndRelease to restore inventory and vouchers."
+        },
+        {
+          "id": "behavior-tracking",
+          "title": "Ghi nhận hành vi người dùng",
+          "title_en": "User behavior tracking pipeline",
+          "goal_vi": "Trình bày cách thu thập tín hiệu hành vi hai lớp (client batching + server middleware) và lưu chống trùng để nuôi hệ thống gợi ý.",
+          "steps": [
+            {
+              "id": "s1",
+              "vi": "Script `behavior-tracker.js` tạo hoặc đọc `trackingSessionId` từ `localStorage` và đồng bộ xuống cookie để theo dõi cả khách chưa đăng nhập.",
+              "en": "On page load, behavior-tracker.js initializes a trackingSessionId in localStorage and a cookie so anonymous sessions can be tracked consistently.",
+              "code": "public/assets/js/behavior-tracker.js"
+            },
+            {
+              "id": "s2",
+              "vi": "Trình duyệt thu thập thời gian xem trang chi tiết, độ sâu cuộn (`scrollDepth`), lượt đọc review bằng `IntersectionObserver`, hover thẻ tour trên 1.2 giây và click vào mục gợi ý.",
+              "en": "It captures active detail view duration, scroll depth, review visibility via IntersectionObserver, long card hovers, and recommendation clicks into an in-memory queue.",
+              "code": "public/assets/js/behavior-tracker.js"
+            },
+            {
+              "id": "s3",
+              "vi": "Mỗi 30 giây hoặc khi đủ 40 sự kiện, trình duyệt gửi batch lên `POST /api/tracking/events`; khi ẩn tab hoặc rời trang thì dùng `navigator.sendBeacon` để không mất dữ liệu.",
+              "en": "Events are flushed in batches every 30 seconds or at 40 items via fetch, and flushed via navigator.sendBeacon on tab hide or page unload.",
+              "code": "public/assets/js/behavior-tracker.js"
+            },
+            {
+              "id": "s4",
+              "vi": "Ở phía server, `tracking.middleware.js` bắt sự kiện `res.once('finish')` cho `GET /tour/detail/:slug`, `GET /search` và `POST /cart/add` để ghi tương tác bất đồng bộ, không làm chậm response.",
+              "en": "On the server side, tracking.middleware.js listens to res.once('finish') on detail, search, and add-to-cart routes to log interactions without blocking the response.",
+              "code": "middlewares/client/tracking.middleware.js"
+            },
+            {
+              "id": "s5",
+              "vi": "`tracking.controller.js` kiểm tra tour còn `active`, rồi gọi `UserInteraction.bulkWrite` với `upsert` + `$setOnInsert` theo `metadata.clientEventId` để chống ghi trùng.",
+              "en": "The tracking controller validates active tour IDs and performs an idempotent UserInteraction.bulkWrite using $setOnInsert keyed by metadata.clientEventId.",
+              "code": "controllers/client/tracking.controller.js"
+            },
+            {
+              "id": "s6",
+              "vi": "Dữ liệu lưu vào collection `user-interactions` (có compound index `{userId, tourId, type}` và unique sparse index `clientEventId`), đồng thời xóa cache gợi ý của user.",
+              "en": "Events persist to the indexed user-interactions collection, and the user's cached recommendations are immediately invalidated.",
+              "code": "models/user-interaction.model.js"
+            }
+          ],
+          "retell_en": "To feed our recommendation engine, I designed a two-layer behavior tracking pipeline. On the client, behavior-tracker.js assigns a persistent trackingSessionId in localStorage and cookies so we can track both guests and logged-in users. It queues rich engagement signals like active viewing time, scroll depth, review visibility via IntersectionObserver, card hovers over 1.2 seconds, and recommendation clicks, then flushes batches every 30 seconds or via navigator.sendBeacon when the user leaves the page. On the backend, tracking.middleware.js also logs server-side views, searches, and cart additions on res.once('finish') so it never slows down page loads. Batch payloads hit POST /api/tracking/events, where tracking.controller.js verifies active tours and runs an idempotent bulkWrite using a unique sparse index on metadata.clientEventId. Finally, any new interaction for a logged-in user invalidates their recommendation cache."
+        },
+        {
+          "id": "hybrid-recommendation",
+          "title": "Hệ thống gợi ý tour lai (Hybrid)",
+          "title_en": "Hybrid tour recommendation engine",
+          "goal_vi": "Giải thích trọn luồng gợi ý lai từ trích xuất đặc trưng, lọc nội dung, phân rã ma trận ALS, trộn trọng số động, cache LRU tới re-ranking trên trình duyệt.",
+          "steps": [
+            {
+              "id": "s1",
+              "vi": "`FeatureExtractor` chuyển mỗi tour thành vector số chuẩn hóa gồm one-hot danh mục, giá, thời lượng, phương tiện, mùa khởi hành và điểm/số lượng đánh giá.",
+              "en": "FeatureExtractor encodes every tour into a normalized numeric vector covering category, price, duration, vehicle, departure season, and ratings.",
+              "code": "services/recommendation/feature-extractor.js"
+            },
+            {
+              "id": "s2",
+              "vi": "`ContentBasedRecommender` dựng vector hồ sơ người dùng theo trọng số hành vi (view 1, favorite 2, cart 3, purchase 5), tính độ tương đồng cosine và chấm độ khớp sở thích.",
+              "en": "ContentBasedRecommender builds a weighted user profile vector from interaction history, scores candidate tours via cosine similarity, and checks preference compatibility.",
+              "code": "services/recommendation/content-based.js"
+            },
+            {
+              "id": "s3",
+              "vi": "`MatrixBuilder` gom dữ liệu vào ma trận thưa CSR user × tour, giải quyết xung đột theo độ ưu tiên `review > order > favorite > interaction`.",
+              "en": "MatrixBuilder constructs a sparse CSR user-tour matrix, prioritizing explicit reviews over orders, favorites, and implicit interactions.",
+              "code": "services/recommendation/matrix-builder.js"
+            },
+            {
+              "id": "s4",
+              "vi": "`CollaborativeFilteringRecommender` cùng `MatrixFactorization` huấn luyện phân rã ma trận bằng ALS (Alternating Least Squares, pure JS) để dự đoán điểm các tour user chưa xem.",
+              "en": "CollaborativeFilteringRecommender trains an Alternating Least Squares matrix factorization model on the CSR matrix to predict scores for unseen tours.",
+              "code": "services/recommendation/collaborative-filtering.js"
+            },
+            {
+              "id": "s5",
+              "vi": "`HybridRecommendationEngine` chọn bộ trọng số động theo số tương tác của user (ẩn danh, mới, đang hoạt động, hoặc từ 20 tương tác trở lên) để trộn `preference`, `content`, `collaborative` và `popularity`.",
+              "en": "HybridRecommendationEngine dynamically selects weights by user activity tier to blend preference, content-based, collaborative, and popularity scores.",
+              "code": "services/recommendation/hybrid-engine.js"
+            },
+            {
+              "id": "s6",
+              "vi": "`RecommendationCacheManager` dùng `LRUCache` (TTL 20 phút, tag invalidation theo `user:`/`tour:`, coalescing chống gọi trùng), còn `training-scheduler.js` tự huấn luyện lại mỗi 6 giờ hoặc khi đủ tương tác mới.",
+              "en": "RecommendationCacheManager caches results in an LRU cache with tag-based invalidation and in-flight request coalescing, while training-scheduler retrains periodically.",
+              "code": "services/recommendation/cache-manager.js"
+            },
+            {
+              "id": "s7",
+              "vi": "`recommendation.controller.js` phục vụ các endpoint `/api/recommendation/personalized`, `/similar/:tourId`, `/trending` và xuất artifact mô hình tại `/model`.",
+              "en": "The recommendation controller exposes personalized, similar, trending, feedback, and TensorFlow.js model artifact endpoints under /api/recommendation.",
+              "code": "controllers/client/recommendation.controller.js"
+            },
+            {
+              "id": "s8",
+              "vi": "Phía trình duyệt, `recommendation-engine.js` tải mô hình TF.js (tự fallback sang bộ chấm JS nếu không khả dụng) để xếp hạng lại theo ngữ cảnh phiên (giờ sáng/tối, thiết bị, loại tour vừa xem) và render thẻ tour.",
+              "en": "In the browser, recommendation-engine.js loads the TensorFlow.js layers model—with a JS linear scorer fallback—to re-rank results using session affinity, time of day, and device type.",
+              "code": "public/assets/js/recommendation-engine.js"
+            }
+          ],
+          "retell_en": "Our recommendation system is a hybrid pipeline split between Node.js on the server and lightweight contextual re-ranking in the browser. First, FeatureExtractor converts each tour into a normalized vector of category, price, duration, transport, season, and ratings. ContentBasedRecommender builds a weighted user profile from past views, favorites, cart adds, and purchases, and ranks unseen tours with cosine similarity plus user budget and tour-type preferences. In parallel, MatrixBuilder builds a compressed sparse row user-tour matrix prioritizing reviews over orders and implicit events, and CollaborativeFilteringRecommender trains an Alternating Least Squares matrix factorization model to predict scores. HybridRecommendationEngine then picks dynamic weights based on how active the user is—relying more on popularity and preferences for cold-start users and up to 70 percent collaborative filtering for established users. Results are served through /api/recommendation/personalized behind an LRU cache with tag invalidation and request coalescing, retrained every six hours by the scheduler. Finally, recommendation-engine.js in the browser runs a small TensorFlow.js model—falling back to pure JS if needed—to re-rank candidates by real-time session affinity, time of day, and device type."
+        }
+      ]
+    },
+    {
+      "id": "copypro",
+      "name": "CopyPro AI Copywriter",
+      "repo": "https://github.com/23521228-BuiLeHuyPhuoc/NT114.Q21-Web-Copy-Writing",
+      "dir": "E:\\THUCTAP\\NT114.Q21-Web-Copy-Writing",
+      "pitch_en": "CopyPro is an AI marketing copywriting platform separated into a Next.js 14 App Router frontend and an Express plus MongoDB REST API backend. Users can generate structured marketing copy across multiple AI providers, check originality against internal, uploaded, and web sources, and fine-tune custom models on Vertex AI or OpenAI. I built the full request pipeline including cookie-based JWT auth, plan quota enforcement, plagiarism analysis, and fine-tuning job lifecycle management.",
+      "flows": [
+        {
+          "id": "architecture-nextjs-express",
+          "title": "Kiến trúc tổng: Next.js gọi Express REST API",
+          "title_en": "Overall architecture (Next.js to Express REST API)",
+          "goal_vi": "Trình bày cách frontend Next.js App Router giao tiếp bảo mật với backend Express qua lớp REST `/api/*` và MongoDB.",
+          "steps": [
+            {
+              "id": "s1",
+              "vi": "Ứng dụng Next.js khởi tạo `RootLayout` và `Providers`, bọc toàn bộ cây UI bằng React Query, `AuthProvider` (Zustand `authStore`) và `MaintenanceGate`.",
+              "en": "The Next.js App Router initializes Providers with TanStack React Query, AuthProvider backed by Zustand, and a MaintenanceGate wrapper.",
+              "code": "frontend/src/app/providers.tsx"
+            },
+            {
+              "id": "s2",
+              "vi": "Mỗi trang người dùng hoặc quản trị được bảo vệ bởi `ProtectedRoute` để kiểm tra phiên đăng nhập và vai trò trước khi hiển thị.",
+              "en": "Each customer or admin page is wrapped in ProtectedRoute to verify session hydration and role access on the client.",
+              "code": "frontend/src/app/generate/page.tsx"
+            },
+            {
+              "id": "s3",
+              "vi": "Client gọi API qua instance `axios` cấu hình `baseURL` trỏ tới `/api`, bật `withCredentials: true` để tự gửi cookie xác thực và xử lý lỗi 401 tập trung.",
+              "en": "UI hooks call the backend through a shared axios instance targeting /api with withCredentials enabled for cookies and centralized 401 handling.",
+              "code": "frontend/src/lib/axios.ts"
+            },
+            {
+              "id": "s4",
+              "vi": "Ở backend Express (`app.js`), request đi qua chuỗi middleware bảo mật: `helmet`, `cors` (chỉ nhận `FRONTEND_URL` kèm credentials), `express.json`, `cookieParser` và `maintenanceMode`.",
+              "en": "On the Express backend, requests pass through helmet, strict CORS with credentials, JSON body parsing, cookie-parser, and maintenanceMode.",
+              "code": "backend/src/app.js"
+            },
+            {
+              "id": "s5",
+              "vi": "Middleware `protect('user' | 'admin')` lấy JWT từ header `Authorization` hoặc cookie, kiểm tra chữ ký, đúng loại tài khoản, trạng thái không bị khóa rồi gắn `req.user`.",
+              "en": "The protect middleware extracts the JWT from Bearer headers or cookies, verifies account type and lock status, and attaches req.user.",
+              "code": "backend/src/middlewares/auth/authMiddleware.js"
+            },
+            {
+              "id": "s6",
+              "vi": "Router kiểm tra đầu vào bằng Joi, controller gọi tầng `services/` thao tác MongoDB qua Mongoose, và mọi lỗi đều gom về `errorHandler` trả JSON thống nhất `{ success, message, data }`.",
+              "en": "Routes validate payloads with Joi, controllers delegate business logic to services and Mongoose models, and errors flow to a unified JSON errorHandler.",
+              "code": "backend/src/app.js"
+            }
+          ],
+          "retell_en": "CopyPro uses a decoupled architecture with a Next.js 14 App Router frontend on port 3000 and an Express plus MongoDB REST API on port 4000. On the frontend, Providers sets up React Query, Zustand-based auth hydration, and a MaintenanceGate, while ProtectedRoute guards customer and admin views. All HTTP requests go through a single axios client configured with withCredentials: true so HttpOnly auth cookies travel automatically, and response interceptors normalize backend errors and handle 401 responses. On the Express side, app.js runs helmet, origin-restricted CORS with credentials, cookie-parser, and a global maintenance check before mounting /api/* routes. Each protected route runs the protect middleware to validate the JWT and account status, followed by Joi schema validation, a thin controller, a dedicated service layer querying MongoDB via Mongoose, and a centralized errorHandler returning consistent JSON."
+        },
+        {
+          "id": "ai-content-generate",
+          "title": "Luồng sinh nội dung AI (Generate)",
+          "title_en": "AI copy generation pipeline",
+          "goal_vi": "Nắm rõ từng bước từ form cấu hình trên UI, kiểm tra gói/quota, chọn model nền hoặc model fine-tuned, gọi AI cho tới lưu `Content` và `UsageLog`.",
+          "steps": [
+            {
+              "id": "s1",
+              "vi": "Trên trang `Generator.tsx`, người dùng nhập thông tin sản phẩm, chọn ngành, loại copy, tone, độ dài, số phiên bản và chọn model nền hoặc model `fine-tuned:<id>`.",
+              "en": "In Generator.tsx, the user fills out the product brief and selects industry, copy type, tone, length, variation count, and either a base or fine-tuned model.",
+              "code": "frontend/src/app/generate/Generator.tsx"
+            },
+            {
+              "id": "s2",
+              "vi": "Request `POST /api/contents/generate` đi qua `protect('user')` và Joi `validate(generateContentSchema)` trước khi vào `contentController.generateContent`.",
+              "en": "POST /api/contents/generate passes user authentication and Joi validation before entering contentController.generateContent.",
+              "code": "backend/src/routes/user/contentRoutes.js"
+            },
+            {
+              "id": "s3",
+              "vi": "`contentService.generateContent` kiểm tra các tùy chọn đang hoạt động, xác nhận quyền sở hữu project và gọi `billingService.ensureGenerateModelAllowed` kiểm tra gói cước.",
+              "en": "contentService verifies active generate options, project ownership, and whether the user's billing plan permits the requested model.",
+              "code": "backend/src/services/contentService.js"
+            },
+            {
+              "id": "s4",
+              "vi": "Nếu dùng model tinh chỉnh, `resolveFineTunedModelForGenerate` tra bảng `FineTunedModel` và `FineTuneJob` để định tuyến đúng provider/endpoint (Vertex Gemini, OpenAI, Vertex endpoint hoặc brand-voice prompt).",
+              "en": "If a fine-tuned model is chosen, resolveFineTunedModelForGenerate looks up the model registry and routes to the right provider endpoint or brand-voice prompt.",
+              "code": "backend/src/services/contentService.js"
+            },
+            {
+              "id": "s5",
+              "vi": "Server ghép prompt với template (nếu có) và gọi `billingService.ensureGenerateQuotaAvailable` để đảm bảo người dùng còn đủ hạn mức sinh nội dung.",
+              "en": "The service merges any selected template into the effective prompt and checks remaining usage quota via billingService.",
+              "code": "backend/src/services/contentService.js"
+            },
+            {
+              "id": "s6",
+              "vi": "`aiService.generateCopy` gọi nhà cung cấp AI tương ứng (Gemini, Vertex AI, OpenAI-compatible, Groq, OpenRouter) và chuẩn hóa đầu ra (tự sửa lỗi dấu tiếng Việt nếu dùng Vertex Llama).",
+              "en": "aiService.generateCopy dispatches the prompt to the configured AI provider and applies post-processing or repair if a fine-tuned Vertex Llama output degrades.",
+              "code": "backend/src/services/aiService.js"
+            },
+            {
+              "id": "s7",
+              "vi": "Server lưu bản ghi vào `Content` và ghi lượng token cùng `quotaUnits` vào `UsageLog`, đồng thời tăng bộ đếm sử dụng template và gửi thông báo khi sắp hết quota.",
+              "en": "The generated copy is persisted in Content, token counts and quotaUnits are logged in UsageLog, template usage increments, and notifications are triggered.",
+              "code": "backend/src/services/contentService.js"
+            },
+            {
+              "id": "s8",
+              "vi": "Backend trả nội dung cùng thống kê token về frontend để tách các phiên bản, chấm điểm chất lượng và hiển thị trong trình soạn thảo.",
+              "en": "The API returns the serialized content and usage log so the frontend splits variations, scores copy quality, and renders the editor.",
+              "code": "frontend/src/app/generate/Generator.tsx"
+            }
+          ],
+          "retell_en": "When a user generates marketing copy, Generator.tsx collects the product brief, industry, tone, copy type, length, variation count, and whether they chose a base model or a fine-tuned model prefixed with fine-tuned:<id>. The request hits POST /api/contents/generate, passing JWT auth and Joi validation into contentService.generateContent. There, we check that the selected options are active, confirm project ownership, and call billingService to verify both model access and remaining quota. If a fine-tuned model was selected, resolveFineTunedModelForGenerate queries FineTunedModel and routes the call to the deployed Vertex endpoint, OpenAI fine-tuned ID, or brand-voice prompt; otherwise we merge any selected template into the prompt. Next, aiService.generateCopy invokes the AI provider and runs a Vietnamese stabilization step when needed for fine-tuned Llama outputs. Finally, we save the output to Content, record prompt and completion tokens plus quotaUnits in UsageLog, increment template usage, trigger quota alerts, and return the result for the UI to split into editable variations."
+        },
+        {
+          "id": "plagiarism-check",
+          "title": "Luồng kiểm tra đạo văn (Plagiarism)",
+          "title_en": "Plagiarism detection workflow",
+          "goal_vi": "Trình bày cách tách văn bản từ file, đối chiếu đa nguồn (DB, mẫu tham chiếu, file tải lên, web SerpApi + Common Crawl) và chấm điểm trùng lặp n-gram.",
+          "steps": [
+            {
+              "id": "s1",
+              "vi": "Người dùng dán văn bản, chọn bài đã sinh hoặc tải file (`.txt`, `.docx`, `.pdf`) từ trang `PlagiarismCheck`, kèm cấu hình độ nhạy, ngưỡng và các nguồn muốn kiểm tra.",
+              "en": "From the plagiarism page, the user submits text, an existing content ID, or uploaded files along with sensitivity, threshold, and source toggles.",
+              "code": "frontend/src/app/plagiarism-check/page.tsx"
+            },
+            {
+              "id": "s2",
+              "vi": "Router `/api/plagiarism/check` hoặc `/check-files` chạy `protect('user')`, nhận file qua Multer, trích chữ bằng `plagiarismFileService.js` (`mammoth`, `pdf-parse`) rồi validate bằng Joi.",
+              "en": "The plagiarism route authenticates the user, extracts plain text from DOCX or PDF uploads via mammoth and pdf-parse, and validates the payload with Joi.",
+              "code": "backend/src/routes/user/plagiarismRoutes.js"
+            },
+            {
+              "id": "s3",
+              "vi": "`plagiarismService.checkPlagiarism` chuẩn hóa tiếng Việt bỏ dấu, tách token và lọc bỏ các cụm từ marketing phổ biến (`COMMON_PHRASES`) hoặc cụm người dùng muốn bỏ qua.",
+              "en": "plagiarismService normalizes Vietnamese diacritics, tokenizes words, and strips ignored or generic marketing phrases before comparison.",
+              "code": "backend/src/services/plagiarismService.js"
+            },
+            {
+              "id": "s4",
+              "vi": "Hệ thống thu thập nguồn đối chiếu song song: bài viết sẵn trong MongoDB, bộ mẫu tham chiếu, file người dùng tải lên và trang web thực tế.",
+              "en": "It gathers candidate sources in parallel from the user's MongoDB contents, built-in reference templates, uploaded reference files, and optional web sources.",
+              "code": "backend/src/services/plagiarismService.js"
+            },
+            {
+              "id": "s5",
+              "vi": "Khi bật kiểm tra web, `commonCrawlService.js` tìm URL ứng viên bằng SerpApi rồi lấy nội dung từ Common Crawl (CDX/WARC) hoặc live fallback trong giới hạn ngân sách thời gian.",
+              "en": "When web checking is enabled, commonCrawlService discovers URLs via SerpApi and fetches text from Common Crawl archives or live fallback within a strict time budget.",
+              "code": "backend/src/services/commonCrawlService.js"
+            },
+            {
+              "id": "s6",
+              "vi": "Bộ chấm `local-ngram-v1` so khớp chính xác, chồng lấn cụm n-gram và từ vựng theo từng đoạn (`findSegmentMatches`) dựa trên ngưỡng đã chỉnh theo độ nhạy (`lenient`/`balanced`/`strict`).",
+              "en": "The local n-gram scorer computes exact match, phrase overlap, and word overlap scores per segment against the sensitivity-adjusted threshold.",
+              "code": "backend/src/services/plagiarismService.js"
+            },
+            {
+              "id": "s7",
+              "vi": "Service tính `similarityScore`, `originalityScore` và `riskLevel`, lưu báo cáo đầy đủ kèm đoạn trùng vào `PlagiarismReport` rồi trả về UI tô sáng kết quả.",
+              "en": "Finally, it computes similarity, originality, and risk level, saves a PlagiarismReport document, and returns matched segments for UI highlighting.",
+              "code": "backend/src/services/plagiarismService.js"
+            }
+          ],
+          "retell_en": "CopyPro's plagiarism checker starts on the plagiarism-check page, where a user pastes text, picks a saved content item, or uploads DOCX, PDF, or text files. On the backend, plagiarismRoutes runs authentication, extracts text from uploaded documents using mammoth and pdf-parse in plagiarismFileService, and validates the options. Inside plagiarismService.checkPlagiarism, we normalize Vietnamese diacritics, tokenize the text, and strip common marketing phrases or user-ignored terms. Next, we collect comparison candidates in parallel from the user's database contents, built-in references, uploaded files, and—when enabled—the web via commonCrawlService, which queries SerpApi for URLs and fetches page text from Common Crawl or live fallback under a strict time budget. Our local n-gram engine then scores exact, phrase, and word overlap per segment according to the chosen sensitivity level. Finally, it calculates similarity, originality, and risk level, persists the full PlagiarismReport in MongoDB, and returns the highlighted match offsets to the UI."
+        },
+        {
+          "id": "fine-tuning-pipeline",
+          "title": "Luồng tinh chỉnh mô hình (Fine-tuning)",
+          "title_en": "Model fine-tuning & promotion pipeline",
+          "goal_vi": "Trình bày trọn vòng đời fine-tuning từ tạo dataset, kiểm định mẫu, gửi job lên Vertex AI/OpenAI, theo dõi metrics tới promote thành model dùng trong Generate.",
+          "steps": [
+            {
+              "id": "s1",
+              "vi": "Từ Fine-tuning Studio, người dùng tạo `FineTuneDataset` theo ngành nghề và thêm các cặp mẫu huấn luyện `inputText`/`outputText` qua `/api/fine-tune/datasets/:id/examples`.",
+              "en": "In Fine-Tuning Studio, the user creates an industry dataset and uploads input-output training pairs via the dataset examples API.",
+              "code": "backend/src/routes/user/fineTuneRoutes.js"
+            },
+            {
+              "id": "s2",
+              "vi": "Hệ thống chạy `validateDataset` chấm chất lượng từng mẫu, gắn cờ `isValid` và yêu cầu tối thiểu 10 mẫu hợp lệ trước khi cho tạo job.",
+              "en": "validateDataset scores each example, flags validation errors, and enforces a minimum of 10 valid examples before training can start.",
+              "code": "backend/src/services/fineTuneService.js"
+            },
+            {
+              "id": "s3",
+              "vi": "Khi người dùng gửi `POST /api/fine-tune/jobs`, `fineTuneService.createFineTuneJob` kiểm tra gói cước (`getFineTunePlanLimits`), giới hạn job đang chạy song song và số model tối đa.",
+              "en": "On POST /api/fine-tune/jobs, fineTuneService checks plan entitlements, concurrent running job limits, and the user's fine-tuned model quota.",
+              "code": "backend/src/services/fineTuneService.js"
+            },
+            {
+              "id": "s4",
+              "vi": "Backend tạo `FineTuneJob`, khóa dataset sang `submitted`, xuất JSONL và nộp job thật lên provider: Vertex AI Gemini (upload GCS + tuning API), Vertex Llama/Qwen (qua Python helper) hoặc OpenAI.",
+              "en": "The service creates a FineTuneJob, exports JSONL, and submits a real training job to Vertex AI Gemini, Vertex open-model tuning via a Python helper, or OpenAI.",
+              "code": "backend/src/services/vertexOpenModelFineTuneService.js"
+            },
+            {
+              "id": "s5",
+              "vi": "Khi người dùng xem danh sách job, chi tiết hoặc `/jobs/:id/metrics`, backend đồng bộ trạng thái tiến độ từ provider và cập nhật bản ghi `FineTuneMetric`.",
+              "en": "Polling job list, detail, or metrics endpoints syncs live training status from the external provider and updates FineTuneMetric records.",
+              "code": "backend/src/services/fineTuneService.js"
+            },
+            {
+              "id": "s6",
+              "vi": "Khi job `completed` (và endpoint đã deploy đối với Llama/Qwen), người dùng gọi `POST /api/fine-tune/jobs/:id/promote` để đăng ký bản ghi `FineTunedModel`.",
+              "en": "Once the job completes and any open-model endpoint finishes deploying, POST /jobs/:id/promote registers the artifact as a FineTunedModel.",
+              "code": "backend/src/services/fineTuneService.js"
+            },
+            {
+              "id": "s7",
+              "vi": "Người dùng bật hoạt động cho model theo ngành (`PATCH /models/:id/active`), từ đó trang Generate gọi trực tiếp model này qua định danh `fine-tuned:<id>`.",
+              "en": "Activating the model per industry makes it immediately selectable in the Generator under the fine-tuned:<id> identifier.",
+              "code": "backend/src/controllers/user/fineTuneController.js"
+            }
+          ],
+          "retell_en": "CopyPro's fine-tuning pipeline manages the entire lifecycle from dataset curation to production inference. First, users create a FineTuneDataset and add input-output copywriting pairs through /api/fine-tune/datasets/:id/examples. Running validateDataset checks each pair's quality and ensures at least 10 valid examples exist. When submitting POST /api/fine-tune/jobs, fineTuneService verifies the user's plan allows fine-tuning, enforces concurrent job and model quotas, and marks the dataset as submitted. It then converts the examples to JSONL and submits a real training job—either uploading to GCS for Vertex AI Gemini, invoking our Python helper via vertexOpenModelFineTuneService for Vertex Llama or Qwen, or calling OpenAI's fine-tuning API. As the UI polls jobs and metrics, the backend syncs status from the provider and records FineTuneMetric entries. Once training completes and open-model endpoints are deployed, promoting the job registers a FineTunedModel, which users can activate per industry and immediately use in the Generator as fine-tuned:<id>."
+        }
+      ]
+    },
+    {
+      "id": "aipower-demand-planning",
+      "name": "AIPOWER Demand Planning",
+      "source": "cv",
+      "pitch_en": "During my internship at AIPOWER, I worked on a demand planning web app for Thien Long, a stationery company. It replaces many Excel files with one system for forecasts, distributor stock and audit history. I built React and TypeScript screens such as Consensus Forecast and Adjustment, and backend features in Go such as the allocation audit log.",
+      "flows": [
+        {
+          "id": "scenario-forecast-overlay",
+          "title": "Kết quả Scenario lên Consensus và Adjustment",
+          "title_en": "Scenario results on Consensus and Adjustment",
+          "goal_vi": "Kể đúng phần mình làm: nối kết quả kịch bản (trang Scenario do mentor làm) sang Consensus và Adjustment, tô ô bị đổi, không cộng tác động hai lần.",
+          "steps": [
+            {
+              "id": "s1",
+              "vi": "Người lập kế hoạch chạy một kịch bản (Run) trên trang Scenario Forecast do mentor làm, ví dụ tăng forecast 10%.",
+              "en": "A planner runs a scenario on the Scenario Forecast page, built by my mentor, for example plus ten percent."
+            },
+            {
+              "id": "s2",
+              "vi": "Consensus Forecast và Adjustment đọc trạng thái kịch bản theo đúng người dùng, chu kỳ và phạm vi sản phẩm.",
+              "en": "Consensus Forecast and Adjustment read the scenario state for the same user, cycle and product scope."
+            },
+            {
+              "id": "s3",
+              "vi": "Hai màn hình dùng chung một luồng tính: tháng hiện tại và các tháng tới đổi số, tháng đã qua giữ số thực tế.",
+              "en": "Both screens use one shared calculation: the current and future months change, and past months keep their actual numbers."
+            },
+            {
+              "id": "s4",
+              "vi": "Tác động kịch bản được tách khỏi điều chỉnh tay, nên Adjustment không áp kịch bản thêm lần nữa.",
+              "en": "The scenario impact is kept apart from manual edits, so Adjustment does not apply the scenario a second time."
+            },
+            {
+              "id": "s5",
+              "vi": "Ô chịu tác động được tô nổi bật để người dùng thấy ngay chỗ đã đổi.",
+              "en": "Changed cells are highlighted, so users see the impact right away."
+            },
+            {
+              "id": "s6",
+              "vi": "Bấm Stop thì cả hai màn hình về giá trị nền; luồng này được kiểm bằng dữ liệu giả tất định.",
+              "en": "When the planner presses Stop, both screens go back to the base values; I tested this flow with deterministic mock data."
+            }
+          ],
+          "retell_en": "In the demand planning app, my mentor built the Scenario Forecast page, where a planner can run a what-if scenario, for example plus ten percent. My part was to show the result correctly on the Consensus Forecast and Adjustment screens. Both screens read the scenario state for the same user, cycle and product scope, and they use one shared calculation, so the current and future months change while past months keep their actual numbers. I kept the scenario impact apart from manual edits, because Adjustment used to apply the scenario a second time. Changed cells are highlighted, and Stop brings both screens back to the base values. I tested Run and Stop with deterministic mock data."
+        },
+        {
+          "id": "forecast-allocation-audit",
+          "title": "Phân bổ forecast và lưu vết thao tác",
+          "title_en": "Forecast allocation with an audit log",
+          "goal_vi": "Kể luồng phân bổ từ trên xuống, ghi đè tỷ trọng và phần lưu vết bạn làm ở backend Go.",
+          "steps": [
+            {
+              "id": "s1",
+              "vi": "Người lập kế hoạch chạy phân bổ: số tổng được chia xuống các cấp con theo tỷ trọng lịch sử.",
+              "en": "A planner runs an allocation: the top-level number is split down to lower levels by historical ratios."
+            },
+            {
+              "id": "s2",
+              "vi": "Khi cần, người dùng ghi đè tỷ trọng hoặc khôi phục tỷ trọng gốc.",
+              "en": "If needed, the planner overrides a ratio or restores the original ratios."
+            },
+            {
+              "id": "s3",
+              "vi": "Backend ghi một bản lịch sử: dữ liệu đầu vào, tỷ trọng và giả định đã dùng, người làm, thời điểm, chu kỳ, phiên bản.",
+              "en": "The Go backend saves a history record with the inputs, the ratios and assumptions, the user, the time, the cycle and the version."
+            },
+            {
+              "id": "s4",
+              "vi": "Mỗi lần tạo, sửa, xóa hoặc ghi đè có một phiên bản audit riêng; bản ghi cũ không bị sửa.",
+              "en": "Each create, update, delete or override gets its own audit version, and old records are never changed."
+            },
+            {
+              "id": "s5",
+              "vi": "Trên trang Data History, người dùng mở chi tiết một lần chạy: thông tin chung, tỷ trọng ghi đè, giả định.",
+              "en": "On the Data History page, users open the details of one run: general information, overridden ratios and assumptions."
+            },
+            {
+              "id": "s6",
+              "vi": "Bạn sửa các ca lỗi: log không xuất hiện, bản ghi thiếu version, thiếu chi tiết lần ghi đè.",
+              "en": "I fixed bugs where a log was missing, a record had no version, or override details were missing."
+            }
+          ],
+          "retell_en": "Another feature I worked on is the audit log for forecast allocation. A planner runs an allocation, and the system splits a top-level number down to lower levels by historical ratios. The planner can also override a ratio or restore the original ones. For each run or override, the Go backend saves a history record with the inputs, the ratios and assumptions, the user, the time, the cycle and the version. Each action gets its own audit version, and old records are never changed. On the Data History page, users can open one run and see its ratios and assumptions. I also fixed bugs where logs were missing or had no version."
+        }
+      ]
+    }
+  ]
+}

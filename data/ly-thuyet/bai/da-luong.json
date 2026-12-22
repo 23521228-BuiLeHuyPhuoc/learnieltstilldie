@@ -1,0 +1,143 @@
+{
+ "id": "da-luong",
+ "part": "sys",
+ "title": "Đa luồng C++: Thread vs Process, Race Condition, Mutex, Atomic, Condition Variable",
+ "minutes": 30,
+ "hook": "Server nhận hàng ngàn kết nối song song chạy trên nhiều luồng. Chỉ một dòng `counter++` không đồng bộ hay lấy khóa sai thứ tự là hệ thống treo cứng (deadlock) hoặc đếm thiếu âm thầm!",
+ "goals": [
+  "Phân biệt Process (không gian địa chỉ riêng, nặng) với Thread (dùng chung heap/global, chỉ riêng stack/thanh ghi)",
+  "Dùng `std::thread` đúng vòng đời (bắt buộc `join()` hoặc `detach()` trước khi hủy; hay `std::jthread` ở C++20)",
+  "Giải thích tại sao `counter++` không an toàn (read–modify–write 3 bước) và sửa bằng `std::mutex + std::lock_guard` hoặc `std::atomic`",
+  "Tránh deadlock (4 điều kiện Coffman → giải bằng `std::scoped_lock` hoặc khóa theo thứ tự cố định), viết Producer–Consumer với `condition_variable`, hiểu Mutex vs Semaphore, Thread-safe Singleton & STL thread safety"
+ ],
+ "sections": [
+  {
+   "type": "table",
+   "title": "Process vs Thread & Mutex vs Semaphore",
+   "head": [
+    "Khái niệm",
+    "Phạm vi / Bản chất",
+    "Chi phí & Đặc điểm"
+   ],
+   "rows": [
+    [
+     "**Process**",
+     "Không gian địa chỉ ảo tách biệt hoàn toàn",
+     "Crash 1 process không kéo sập process khác; giao tiếp qua IPC (pipe, socket, shared memory)"
+    ],
+    [
+     "**Thread**",
+     "Nằm trong cùng Process: **chung** Heap/Data/Text, **riêng** Stack + thanh ghi",
+     "Tạo và chuyển ngữ cảnh nhanh hơn nhiều; chia sẻ dữ liệu trực tiếp nên cần đồng bộ cẩn thận"
+    ],
+    [
+     "**Mutex**",
+     "Cơ chế **quyền sở hữu (ownership)**: luồng nào `lock()` thì CHÍNH luồng đó mới `unlock()`",
+     "Dùng để bảo vệ vùng găng (chỉ 1 luồng tại một thời điểm)"
+    ],
+    [
+     "**Semaphore**",
+     "Bộ đếm tài nguyên (**counting**) cho phép tối đa K luồng (không gắn ownership)",
+     "Phù hợp giới hạn kết nối (ví dụ tối đa 8 worker) hoặc báo hiệu từ luồng khác (C++20 có `std::counting_semaphore`)"
+    ]
+   ]
+  },
+  {
+   "type": "text",
+   "title": "Race condition, Mutex/lock_guard và std::atomic",
+   "md": "- **Race condition** (data race): hai luồng cùng truy cập một vùng nhớ, trong đó **ít nhất một luồng ghi** mà không có đồng bộ. Ví dụ `counter++` dưới CPU là 3 lệnh tách rời (**load → add 1 → store**): hai luồng đọc cùng giá trị cũ rồi đều ghi đè thành +1 thay vì +2!\n- **`std::mutex` + `std::lock_guard<std::mutex>`** (hoặc `std::unique_lock` nếu cần `unlock()` sớm hoặc dùng với `condition_variable`): khóa theo RAII, tự nhả khóa khi thoát scope kể cả nếu có ngoại lệ.\n- **`std::atomic<int>`**: thực hiện đọc-tăng-ghi nguyên tử ở mức phần cứng cho biến đơn giản (biến đếm, cờ dừng), nhanh gọn không cần mutex nặng."
+  },
+  {
+   "type": "warn",
+   "title": "Deadlock, Condition Variable & STL Thread Safety",
+   "md": "- **Deadlock** (khi hai luồng giữ khóa của nhau và chờ vòng): Luồng 1 khóa M1 chờ M2; Luồng 2 khóa M2 chờ M1 → treo mãi!\n  - Cách tránh chắc chắn: luôn khóa các mutex theo **cùng thứ tự cố định**, hoặc dùng **`std::scoped_lock lk(m1, m2);`** (C++17) tự khóa tránh deadlock! Tuyệt đối tránh giữ lock lâu hoặc gọi code lạ trong khi đang giữ lock.\n- **`std::condition_variable`** (Producer–Consumer): luồng tiêu thụ gọi `cv.wait(ul, [&]{ return !q.empty() || done; })` (luôn truyền kèm điều kiện predicate để chống **spurious wakeup** — tự thức giấc giả!).\n- **Singleton an toàn đa luồng**: từ C++11, khởi tạo biến **`static T instance;`** bên trong hàm (Meyers' Singleton) **được chuẩn ngôn ngữ đảm bảo an toàn đa luồng 100%**!\n- **Container STL có thread-safe không?**: Đọc đồng thời bởi nhiều luồng thì AN TOÀN; nếu có ít nhất 1 luồng **ghi** thì **KHÔNG** — người dùng phải tự bọc mutex."
+  },
+  {
+   "type": "example",
+   "title": "atomic, scoped_lock chống deadlock và condition_variable chạy thật",
+   "code": "#include <atomic>\n#include <condition_variable>\n#include <iostream>\n#include <mutex>\n#include <queue>\n#include <thread>\n\nint main() {\n    std::atomic<int> counter{0};\n    std::thread t1([&]{ for (int i = 0; i < 10000; ++i) counter.fetch_add(1, std::memory_order_relaxed); });\n    std::thread t2([&]{ for (int i = 0; i < 10000; ++i) counter.fetch_add(1, std::memory_order_relaxed); });\n    t1.join(); t2.join();\n    std::cout << \"atomic counter=\" << counter.load() << \"\\n\";\n\n    // Producer-Consumer dùng mutex + condition_variable\n    std::mutex mtx;\n    std::condition_variable cv;\n    std::queue<int> q;\n    bool done = false;\n    int sum = 0;\n\n    std::thread prod([&]{\n        for (int x : {10, 20, 30}) {\n            { std::lock_guard<std::mutex> lk(mtx); q.push(x); }\n            cv.notify_one();\n        }\n        { std::lock_guard<std::mutex> lk(mtx); done = true; }\n        cv.notify_one();\n    });\n    std::thread cons([&]{\n        std::unique_lock<std::mutex> lk(mtx);\n        while (true) {\n            cv.wait(lk, [&]{ return !q.empty() || done; });\n            while (!q.empty()) { sum += q.front(); q.pop(); }\n            if (done) break;\n        }\n    });\n    prod.join(); cons.join();\n    std::cout << \"consumed sum=\" << sum << \"\\n\";\n}",
+   "output": "atomic counter=20000\nconsumed sum=60"
+  },
+  {
+   "type": "say",
+   "title": "Nói khi phỏng vấn",
+   "en": "Processes have separate address spaces; threads in one process share the heap and globals but have their own stacks. Changing shared data without a lock, even counter++, is a data race, because it is not atomic. So I use std::mutex with lock_guard, or std::atomic for simple counters. To avoid deadlock, I lock in the same order or use std::scoped_lock. STL containers allow many readers at once, but writers need a lock.",
+   "vi": "Các process có không gian địa chỉ riêng; các thread trong một process dùng chung heap và biến toàn cục nhưng có stack riêng. Sửa dữ liệu chung mà không khóa, kể cả counter++, là data race, vì nó không nguyên tử. Vì vậy tôi dùng std::mutex với lock_guard, hoặc std::atomic cho biến đếm đơn giản. Để tránh deadlock, tôi khóa theo cùng một thứ tự hoặc dùng std::scoped_lock. Container STL cho nhiều luồng cùng đọc, nhưng có luồng ghi thì phải khóa."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Điều gì xảy ra nếu hủy một đối tượng `std::thread t(...)` mà chưa gọi cả `t.join()` lẫn `t.detach()`?",
+   "options": [
+    "Tự động gọi `join()` ngầm (ở C++11/17)",
+    "Chương trình gọi `std::terminate()` và crash ngay lập tức",
+    "Tự động hủy nhẹ nhàng như `detach()`",
+    "Lỗi biên dịch"
+   ],
+   "answer": 1,
+   "explain": "Một `joinable` `std::thread` phá hủy mà chưa join hay detach sẽ kích hoạt `std::terminate()` (từ C++20 mới có `std::jthread` tự join)."
+  },
+  {
+   "q": "Vì sao hai luồng cùng chạy `counter++;` 10.000 lần với `int counter = 0;` thường cho kết quả nhỏ hơn 20.000?",
+   "options": [
+    "Do tràn kiểu `int`",
+    "Vì `counter++` gồm 3 bước tách rời (đọc → +1 → ghi), hai luồng đọc trùng cùng giá trị cũ rồi ghi đè kết quả của nhau (data race)",
+    "Do trình biên dịch xóa mất một luồng",
+    "Vì biến toàn cục không tăng được"
+   ],
+   "answer": 1,
+   "explain": "Không có khóa hoặc `std::atomic`, việc ghi xen kẽ làm mất các lần tăng."
+  },
+  {
+   "q": "Trong `cv.wait(lock, predicate)`, tại sao LUÔN cần truyền điều kiện `predicate` (như `!q.empty() || done`)?",
+   "options": [
+    "Để chương trình tự tắt nếu lỗi",
+    "Để xử lý hiện tượng thức giấc giả (spurious wakeup) và trường hợp notify xảy ra trước khi wait",
+    "Vì hàm `wait` không chạy khi chỉ truyền `lock`",
+    "Để mở rộng hàng đợi tự động"
+   ],
+   "answer": 1,
+   "explain": "OS có thể đánh thức thread dù chưa thực sự sẵn sàng; có predicate thì `wait` tự kiểm tra lại rồi ngủ tiếp nếu chưa thỏa."
+  },
+  {
+   "q": "Cách gọn nhất từ C++17 để khóa đồng thời 2 mutex `m1`, `m2` mà không bao giờ bị deadlock chéo thứ tự là?",
+   "options": [
+    "`m1.lock(); m2.lock();` ở mọi nơi bất kỳ",
+    "`std::scoped_lock lk(m1, m2);`",
+    "`std::atomic<std::mutex>`",
+    "Chỉ khóa `m1`"
+   ],
+   "answer": 1,
+   "explain": "`std::scoped_lock` dùng thuật toán tránh deadlock của `std::lock` và tự mở khóa theo RAII khi thoát scope."
+  },
+  {
+   "q": "Nhiều luồng cùng gọi hàm chỉ đọc (như `v[i]`, `m.find(k)`) trên cùng một `const std::vector` đã dựng xong trước đó thì sao?",
+   "options": [
+    "Phải khóa mutex mọi lần đọc",
+    "Hoàn toàn an toàn (thread-safe); chỉ cần mutex khi có ít nhất 1 luồng ghi/sửa container",
+    "Gây deadlock",
+    "Làm mất hiệu lực iterator"
+   ],
+   "answer": 1,
+   "explain": "Quy tắc chuẩn thư viện C++: concurrent const reads là an toàn; đọc + ghi hoặc ghi + ghi phải tự đồng bộ."
+  }
+ ],
+ "cards": [
+  "cpp-conc-process-thread",
+  "cpp-conc-thread",
+  "cpp-conc-race",
+  "cpp-conc-mutex",
+  "cpp-conc-deadlock",
+  "cpp-conc-condvar",
+  "cpp-conc-atomic",
+  "cpp-conc-semaphore",
+  "cpp-conc-singleton",
+  "cpp-conc-containers"
+ ],
+ "sources": [
+  "https://en.cppreference.com/w/cpp/thread/thread",
+  "https://en.cppreference.com/w/cpp/thread/scoped_lock",
+  "https://en.cppreference.com/w/cpp/thread/condition_variable",
+  "https://en.cppreference.com/w/cpp/atomic/atomic"
+ ]
+}

@@ -1,0 +1,435 @@
+{
+  "module": 5,
+  "title": "HTTP Request trong React Native",
+  "lessons": [
+    {
+      "lesson": 27,
+      "title": "Make HTTP Request và cách Make HTTP Request Local",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Ứng dụng mobile hầu như lúc nào cũng cần lấy hoặc gửi dữ liệu tới server qua HTTP. Bài này hướng dẫn dùng hàm fetch dựng sẵn trong React Native để gọi GET/POST, xử lý lỗi với response.ok và try/catch/finally, hiển thị trạng thái tải, hủy request khi unmount và kết nối tới API chạy local trên máy tính.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Nhớ đoạn này là đủ gọi GET/POST bằng `fetch` và kết nối API local trong React Native:\n\n```tsx\n// 1. Gọi GET khi mở màn hình, kiểm lỗi và hiện vòng xoay chờ\nuseEffect(() => {\n  const load = async () => {\n    try {\n      const response = await fetch('http://10.0.2.2:3000/posts'); // 10.0.2.2: máy tính từ Android Emulator\n      if (!response.ok) throw new Error(`HTTP ${response.status}`); // fetch không tự reject lỗi 404/500\n      const data = await response.json(); // đọc body JSON thành object/mảng\n      setPosts(data);\n    } catch (err) {\n      setError('Không tải được dữ liệu');\n    } finally {\n      setLoading(false); // luôn tắt loading dù thành công hay lỗi\n    }\n  };\n  load();\n}, []);\nif (loading) return <ActivityIndicator size=\"large\" />; // vòng xoay chờ khi đang tải\n\n// 2. Gửi POST kèm headers và body chuỗi JSON (dùng IP LAN trên máy thật cùng Wi-Fi)\nawait fetch('http://192.168.1.10:3000/posts', {\n  method: 'POST', // bỏ trống mặc định là GET\n  headers: { 'Content-Type': 'application/json' }, // báo server body gửi lên là JSON\n  body: JSON.stringify({ title: 'Bài mới' }), // đổi object thành chuỗi JSON\n});\n\n// 3. Android cắm cáp USB: chạy lệnh terminal để dùng http://localhost:3000\n// adb reverse tcp:3000 tcp:3000\n```\n\n- Nhớ `await` hai lần (`await fetch(...)` rồi `await response.json()`) và luôn kiểm `response.ok` vì `fetch` không tự reject lỗi 404/500.\n- Không dùng `localhost` trên Android Emulator hay điện thoại thật: Emulator dùng `10.0.2.2`, máy thật cùng Wi-Fi dùng IP LAN máy tính, cắm cáp USB dùng `adb reverse`.\n- Đặt `setLoading(false)` trong `finally` để không bị kẹt vòng xoay `ActivityIndicator` khi gặp lỗi."
+          },
+          {
+            "id": "s1",
+            "title": "Gọi GET bằng fetch và đọc JSON với response.json",
+            "md": "React Native tích hợp sẵn **Fetch API** giống trình duyệt, nên bạn gọi thẳng hàm `fetch(url, options?)` mà không cần cài thêm thư viện. Hàm `fetch` chạy bất đồng bộ và trả về một `Promise` chứa đối tượng `Response`.\n\nKhi chỉ truyền URL và không truyền `method`, `fetch` mặc định dùng phương thức **`GET`**. Việc đọc dữ liệu JSON từ phản hồi cần hai bước `await` vì cả `fetch` lẫn `response.json()` đều trả về `Promise`:\n\n```tsx\nconst response = await fetch('https://jsonplaceholder.typicode.com/posts');\nconst data = await response.json();\n```\n\n- Bước 1 (`await fetch(...)`): nhận đối tượng `Response` chứa mã trạng thái và header.\n- Bước 2 (`await response.json()`): đọc phần thân (body) phản hồi dạng chuỗi JSON và chuyển thành object hoặc mảng JavaScript.\n- Nếu server trả về văn bản thuần, dùng `response.text()`; với dữ liệu nhị phân có thể dùng `response.blob()` hoặc `response.arrayBuffer()`.\n- Chỗ hay nhầm: quên `await` trước `response.json()` khiến biến nhận về là một `Promise` thay vì dữ liệu thật."
+          },
+          {
+            "id": "s2",
+            "title": "Gửi dữ liệu bằng POST, PUT, DELETE với method, headers và body",
+            "md": "Để gửi dữ liệu lên server hoặc đổi phương thức HTTP, truyền một object tùy chọn (`RequestInit`) làm tham số thứ hai của `fetch`. Ba thuộc tính quan trọng nhất là `method`, `headers` và `body`:\n\n```tsx\nconst response = await fetch('https://jsonplaceholder.typicode.com/posts', {\n  method: 'POST',\n  headers: {\n    Accept: 'application/json',\n    'Content-Type': 'application/json',\n  },\n  body: JSON.stringify({ title: 'Bài mới', body: 'Nội dung' }),\n});\nconst created = await response.json();\n```\n\n- `method`: phương thức HTTP như `'POST'`, `'PUT'`, `'PATCH'`, `'DELETE'` (mặc định là `'GET'`).\n- `headers`: khai báo metadata cho request, thường có `'Content-Type': 'application/json'` để server hiểu phần body gửi lên là JSON, hoặc `Authorization` khi gửi token.\n- `body`: dữ liệu gửi kèm trong `POST`, `PUT`, `PATCH`. Với JSON API, phải chuyển object JavaScript thành chuỗi JSON bằng `JSON.stringify(...)`; không truyền trực tiếp object và không gắn `body` cho `GET`.\n- Phân biệt chiều chuyển đổi: `JSON.stringify` đổi object thành chuỗi JSON để gửi đi, còn `response.json()` đọc chuỗi JSON trả về thành object JavaScript."
+          },
+          {
+            "id": "s3",
+            "title": "Xử lý lỗi với response.ok và luồng try/catch/finally",
+            "md": "Điểm dễ nhầm nhất của `fetch` là **nó chỉ tự reject Promise khi xảy ra lỗi mạng** (mất mạng, sai tên miền, server không phản hồi, bị chặn HTTP hoặc bị hủy). Khi server trả về mã lỗi HTTP như `404 Not Found` hay `500 Internal Server Error`, `fetch` **vẫn resolve bình thường**.\n\nVì vậy, sau khi gọi `fetch`, luôn kiểm tra thuộc tính `response.ok` (`true` khi mã trạng thái HTTP nằm trong khoảng `200–299`, `false` với các mã lỗi) trước khi đọc JSON, và tự ném lỗi để chuyển luồng xuống `catch`:\n\n```tsx\ntry {\n  const response = await fetch(url);\n  if (!response.ok) {\n    throw new Error(`HTTP error: ${response.status}`);\n  }\n  const data = await response.json();\n  setPosts(data);\n} catch (err) {\n  setError('Không tải được dữ liệu');\n} finally {\n  setLoading(false);\n}\n```\n\n- Luồng chuẩn của hàm `async`: gọi `await fetch` trong `try` → kiểm tra `response.ok` và ném lỗi nếu `false` → gọi `await response.json()` rồi cập nhật state → tắt `loading` trong `finally`.\n- Đặt `setLoading(false)` trong `finally` để dù request thành công hay rơi vào `catch`, giao diện vẫn luôn tắt trạng thái đang tải."
+          },
+          {
+            "id": "s4",
+            "title": "Gọi API trong useEffect, ActivityIndicator và AbortController",
+            "md": "Khi cần tải dữ liệu ngay lúc mở màn hình, gọi `fetch` trong `useEffect(..., [])`. Không đặt từ khóa `async` trực tiếp lên callback của `useEffect` (vì hàm `async` trả về `Promise`, không phải hàm cleanup); thay vào đó tạo một hàm `async` bên trong rồi gọi nó.\n\nTrong lúc chờ phản hồi, dùng component `ActivityIndicator` của `react-native` để hiện vòng xoay chờ (với các prop như `size` là `'small'` hoặc `'large'`, và `color`). Khi màn hình bị đóng giữa chừng trước khi request xong, dùng `AbortController` để hủy request:\n\n```tsx\nuseEffect(() => {\n  const controller = new AbortController();\n  const load = async () => {\n    try {\n      const res = await fetch(url, { signal: controller.signal });\n      if (!res.ok) throw new Error(`HTTP ${res.status}`);\n      setPosts(await res.json());\n    } catch (e: any) {\n      if (e.name !== 'AbortError') setError('Lỗi tải dữ liệu');\n    } finally {\n      setLoading(false);\n    }\n  };\n  load();\n  return () => controller.abort();\n}, []);\n```\n\n- Truyền `signal: controller.signal` vào `fetch`, rồi gọi `controller.abort()` trong hàm cleanup của `useEffect`.\n- Khi bị hủy, `fetch` reject với lỗi có `name === 'AbortError'`, nên ta bỏ qua lỗi này để không báo lỗi nhầm lên giao diện."
+          },
+          {
+            "id": "s5",
+            "title": "Gọi API local: 10.0.2.2, IP LAN và adb reverse",
+            "md": "Khi backend chạy trên máy tính (ví dụ cổng `3000`), gọi `http://localhost:3000` từ Android Emulator hoặc điện thoại thật sẽ lỗi. Lý do là `localhost` (`127.0.0.1`) luôn trỏ về **chính thiết bị đang chạy app** (máy ảo hoặc điện thoại), không phải máy tính của bạn.\n\nĐịa chỉ đúng phụ thuộc vào môi trường chạy app:\n\n- **Android Emulator**: thay `localhost` bằng `10.0.2.2` (ví dụ `http://10.0.2.2:3000`). Đây là bí danh đặc biệt của Android Emulator trỏ về `127.0.0.1` của máy tính chủ.\n- **iOS Simulator**: chạy trên cùng mạng với máy Mac nên dùng trực tiếp `http://localhost:3000` được.\n- **Điện thoại thật cùng Wi-Fi**: dùng **IP LAN** của máy tính (ví dụ `http://192.168.1.10:3000`, xem bằng `ipconfig` trên Windows hoặc `ifconfig` trên macOS). Hai máy phải chung mạng Wi-Fi, server lắng nghe trên `0.0.0.0` và tường lửa cho phép cổng đó.\n- **Điện thoại Android cắm cáp USB**: chạy lệnh `adb reverse` trên máy tính để chuyển tiếp cổng từ `localhost` của điện thoại về máy tính:\n\n```bash\nadb reverse tcp:3000 tcp:3000\n```\n\nSau khi chạy `adb reverse`, app trên điện thoại gọi được `http://localhost:3000` qua cáp USB mà không lo đổi IP khi đổi Wi-Fi (cần chạy lại nếu rút cáp cắm lại)."
+          },
+          {
+            "id": "s6",
+            "title": "Chặn HTTP thường (cleartext) và usesCleartextTraffic",
+            "md": "Vì lý do bảo mật, cả Android lẫn iOS đều chặn kết nối HTTP thường (`http://`, gọi là cleartext traffic) theo mặc định và yêu cầu dùng `https://`:\n\n- **Android 9 (API 28) trở lên**: mặc định chặn HTTP không mã hóa (`usesCleartextTraffic` có giá trị mặc định là `false`).\n- **iOS**: bật **App Transport Security (ATS)** theo mặc định, yêu cầu `https://` trừ khi khai báo ngoại lệ trong `Info.plist`.\n\nTrong dự án Expo (SDK 57), nếu cần cho phép bản build Android gọi tạm API `http://` lúc phát triển, cài config plugin `expo-build-properties` (`npx expo install expo-build-properties`) rồi bật `usesCleartextTraffic: true` trong `app.json`:\n\n```json\n{\n  \"expo\": {\n    \"plugins\": [\n      [\n        \"expo-build-properties\",\n        { \"android\": { \"usesCleartextTraffic\": true } }\n      ]\n    ]\n  }\n}\n```\n\n- Vì đây là cấu hình native (ghi vào `AndroidManifest.xml`), sau khi sửa `app.json` phải build lại native (`npx expo prebuild`, `npx expo run:android` hoặc EAS build).\n- Không để `usesCleartextTraffic: true` cho app phát hành thật (production); server thật phải chạy trên HTTPS."
+          }
+        ],
+        "recap_vi": [
+          "fetch là hàm dựng sẵn, mặc định gửi GET; đọc JSON cần await fetch(...) rồi await response.json().",
+          "Gửi POST/PUT cần truyền method, headers ('Content-Type': 'application/json') và body: JSON.stringify(...).",
+          "fetch chỉ tự reject khi lỗi mạng; mã 404/500 vẫn resolve nên phải kiểm response.ok rồi tự throw.",
+          "Dùng ActivityIndicator khi đang tải và đặt setLoading(false) trong finally để luôn tắt spinner.",
+          "Gọi API local không dùng localhost: Android Emulator dùng 10.0.2.2, điện thoại cùng Wi-Fi dùng IP LAN máy tính.",
+          "Điện thoại Android cắm cáp USB chạy adb reverse tcp:3000 tcp:3000 để gọi được http://localhost:3000."
+        ],
+        "sources": [
+          "https://reactnative.dev/docs/network",
+          "https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch",
+          "https://developer.android.com/studio/run/emulator-networking",
+          "https://developer.android.com/tools/adb#reverse",
+          "https://docs.expo.dev/versions/latest/sdk/build-properties/",
+          "E:\\ReactNative\\Project-1\\src\\screens\\http-request.tsx"
+        ]
+      },
+      "items": [
+        {
+          "id": "m05-l27-fetch",
+          "section": "cot-loi",
+          "name": "fetch",
+          "kind": "function",
+          "pkg": "react-native",
+          "purpose_vi": "Gửi HTTP request bất đồng bộ (mặc định GET), trả về Promise chứa Response.",
+          "source": "docs:https://reactnative.dev/docs/network"
+        },
+        {
+          "id": "m05-l27-response-json",
+          "section": "cot-loi",
+          "name": "response.json",
+          "kind": "function",
+          "pkg": "react-native",
+          "purpose_vi": "Đọc body JSON của phản hồi, trả về Promise chứa object hoặc mảng.",
+          "source": "docs:https://developer.mozilla.org/en-US/docs/Web/API/Response/json"
+        },
+        {
+          "id": "m05-l27-headers",
+          "section": "cot-loi",
+          "name": "headers",
+          "kind": "prop",
+          "pkg": "react-native",
+          "purpose_vi": "Gửi metadata kèm request như Content-Type: application/json hoặc Authorization.",
+          "source": "docs:https://reactnative.dev/docs/network"
+        },
+        {
+          "id": "m05-l27-body",
+          "section": "cot-loi",
+          "name": "body",
+          "kind": "prop",
+          "pkg": "react-native",
+          "purpose_vi": "Chứa dữ liệu gửi lên ở POST/PUT; object cần đổi sang chuỗi bằng JSON.stringify.",
+          "source": "docs:https://reactnative.dev/docs/network"
+        },
+        {
+          "id": "m05-l27-response-ok",
+          "section": "cot-loi",
+          "name": "response.ok",
+          "kind": "prop",
+          "pkg": "react-native",
+          "purpose_vi": "Kiểm tra mã HTTP có thành công (200–299) không, vì fetch không tự reject 404/500.",
+          "source": "docs:https://developer.mozilla.org/en-US/docs/Web/API/Response/ok"
+        },
+        {
+          "id": "m05-l27-activity-indicator",
+          "section": "cot-loi",
+          "name": "ActivityIndicator",
+          "kind": "component",
+          "pkg": "react-native",
+          "purpose_vi": "Hiển thị vòng xoay chờ (spinner) trong lúc app đang tải dữ liệu API.",
+          "source": "docs:https://reactnative.dev/docs/activityindicator"
+        },
+        {
+          "id": "m05-l27-local-api-address",
+          "section": "cot-loi",
+          "name": "Gọi API local: 10.0.2.2 và IP LAN",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Dùng 10.0.2.2 cho Android Emulator và IP LAN cho máy thật thay cho localhost.",
+          "source": "docs:https://developer.android.com/studio/run/emulator-networking"
+        },
+        {
+          "id": "m05-l27-adb-reverse",
+          "section": "cot-loi",
+          "name": "adb reverse",
+          "kind": "cli",
+          "pkg": "",
+          "purpose_vi": "Chuyển tiếp cổng localhost từ điện thoại Android cắm USB về máy tính.",
+          "source": "docs:https://developer.android.com/tools/adb#reverse"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m05-l27-q01",
+          "item": "m05-l27-fetch",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm dựng sẵn của React Native để gọi GET danh sách bài viết.",
+          "code": "const response = await ____('https://api.example.com/posts');",
+          "options": [
+            "axios",
+            "fetch",
+            "request",
+            "httpClient"
+          ],
+          "answer": 1,
+          "explain_vi": "fetch là hàm dựng sẵn để gửi HTTP request trong React Native. axios cần cài thêm thư viện ngoài; request và httpClient không có sẵn."
+        },
+        {
+          "id": "m05-l27-q02",
+          "item": "m05-l27-fetch",
+          "type": "code-lam-gi",
+          "q": "Đoạn code dưới đây gửi request theo phương thức HTTP nào?",
+          "code": "const res = await fetch('https://api.example.com/posts');",
+          "options": [
+            "GET, vì đây là phương thức mặc định của fetch",
+            "POST, kèm body rỗng dạng chuỗi JSON mặc định",
+            "PUT, để cập nhật danh sách tại URL đã truyền",
+            "Báo lỗi ngay vì bắt buộc phải truyền thuộc tính method"
+          ],
+          "answer": 0,
+          "explain_vi": "Khi không truyền tham số thứ hai chứa method, fetch mặc định gửi GET. Chỉ cần ghi method khi muốn gửi POST, PUT, PATCH hoặc DELETE."
+        },
+        {
+          "id": "m05-l27-q03",
+          "item": "m05-l27-fetch",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn gọi API xóa bài viết số 5 bằng fetch, viết dòng nào đúng?",
+          "options": [
+            "fetch('/posts/5', { type: 'DELETE' })",
+            "fetch('/posts/5', { action: 'DELETE' })",
+            "fetch('/posts/5', { method: 'DELETE' })",
+            "fetch.delete('/posts/5', { id: 5, force: true })"
+          ],
+          "answer": 2,
+          "explain_vi": "Trong object tùy chọn của fetch, phương thức HTTP đặt ở khóa method. fetch không có phương thức fetch.delete() và không dùng khóa type hay action."
+        },
+        {
+          "id": "m05-l27-q04",
+          "item": "m05-l27-response-json",
+          "type": "code-dien-cho-trong",
+          "q": "Điền phương thức để đọc body JSON trả về thành object hoặc mảng JavaScript.",
+          "code": "const response = await fetch('https://api.example.com/posts');\nconst posts = await ____();",
+          "options": [
+            "response.text",
+            "response.blob",
+            "response.arrayBuffer",
+            "response.json"
+          ],
+          "answer": 3,
+          "explain_vi": "response.json() đọc phần thân JSON và trả về Promise chứa object hoặc mảng. response.text() trả về chuỗi thuần, còn blob và arrayBuffer dùng cho dữ liệu nhị phân."
+        },
+        {
+          "id": "m05-l27-q05",
+          "item": "m05-l27-response-json",
+          "type": "code-lam-gi",
+          "q": "Nếu quên từ khóa await ở dòng thứ hai, biến posts nhận được gì?",
+          "code": "const response = await fetch('https://api.example.com/posts');\nconst posts = response.json();\nconsole.log(posts);",
+          "options": [
+            "Một đối tượng Promise thay vì mảng bài viết thật",
+            "Mảng bài viết bình thường vì đã await fetch",
+            "Chuỗi JSON thô chưa được chuyển đổi sang đối tượng",
+            "Giá trị undefined vì response.json() không trả về gì"
+          ],
+          "answer": 0,
+          "explain_vi": "response.json() chạy bất đồng bộ và trả về một Promise, nên phải có await phía trước mới lấy được mảng dữ liệu thật."
+        },
+        {
+          "id": "m05-l27-q06",
+          "item": "m05-l27-headers",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tên khóa để báo cho server biết body gửi lên có định dạng JSON.",
+          "code": "await fetch(url, {\n  method: 'POST',\n  ____: { 'Content-Type': 'application/json' },\n  body: JSON.stringify(post),\n});",
+          "options": [
+            "params",
+            "headers",
+            "metadata",
+            "credentials"
+          ],
+          "answer": 1,
+          "explain_vi": "headers chứa các metadata của request như Content-Type hay Authorization. credentials dùng cấu hình gửi cookie; fetch không có khóa params hay metadata."
+        },
+        {
+          "id": "m05-l27-q07",
+          "item": "m05-l27-headers",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn báo cho server biết phần body trong request POST là JSON, thêm dòng nào vào headers?",
+          "options": [
+            "'Accept-Encoding': 'application/json'",
+            "'Authorization': 'application/json'",
+            "'Content-Type': 'application/json'",
+            "'Cache-Control': 'application/json'"
+          ],
+          "answer": 2,
+          "explain_vi": "Header Content-Type báo định dạng dữ liệu trong body gửi lên. Authorization dùng để gửi token đăng nhập, còn Cache-Control và Accept-Encoding dùng cho cache và nén."
+        },
+        {
+          "id": "m05-l27-q08",
+          "item": "m05-l27-body",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm để chuyển object thành chuỗi JSON trước khi gán vào body của fetch.",
+          "code": "await fetch(url, {\n  method: 'POST',\n  headers: { 'Content-Type': 'application/json' },\n  body: ____({ title: 'Bài mới' }),\n});",
+          "options": [
+            "JSON.parse",
+            "Object.keys",
+            "encodeURIComponent",
+            "JSON.stringify"
+          ],
+          "answer": 3,
+          "explain_vi": "body của fetch cần chuỗi JSON nên phải dùng JSON.stringify(). JSON.parse() làm chiều ngược lại (chuỗi sang object), còn encodeURIComponent dùng mã hóa chuỗi trên URL."
+        },
+        {
+          "id": "m05-l27-q09",
+          "item": "m05-l27-body",
+          "type": "code-lam-gi",
+          "q": "Đoạn code gửi POST này bị sai ở đâu?",
+          "code": "await fetch('https://api.example.com/posts', {\n  method: 'POST',\n  headers: { 'Content-Type': 'application/json' },\n  body: { title: 'Bài mới' },\n});",
+          "options": [
+            "body truyền thẳng object, chưa dùng JSON.stringify",
+            "Thiếu phương thức GET trong cùng object cấu hình",
+            "Sai tên khóa headers, phải đổi thành requestHeaders",
+            "URL của request POST bắt buộc phải có cổng 3000 ở cuối"
+          ],
+          "answer": 0,
+          "explain_vi": "Khi gửi JSON bằng fetch, không truyền trực tiếp object vào body mà phải bọc trong JSON.stringify(...). Tên khóa headers và URL đều đã đúng."
+        },
+        {
+          "id": "m05-l27-q10",
+          "item": "m05-l27-body",
+          "type": "phan-biet",
+          "q": "Khác nhau giữa JSON.stringify() và response.json() khi làm việc với fetch là gì?",
+          "options": [
+            "Cả hai hàm đều dùng để đọc chuỗi JSON server trả về",
+            "JSON.stringify đổi object thành chuỗi, response.json đọc JSON về",
+            "JSON.stringify chỉ dùng khi GET, response.json chỉ dùng khi POST",
+            "JSON.stringify đọc JSON từ server, response.json nén object gửi lên"
+          ],
+          "answer": 1,
+          "explain_vi": "JSON.stringify() đổi object thành chuỗi JSON để gửi trong body, còn response.json() đọc chuỗi JSON phản hồi từ server thành object JavaScript."
+        },
+        {
+          "id": "m05-l27-q11",
+          "item": "m05-l27-response-ok",
+          "type": "code-dien-cho-trong",
+          "q": "Điền thuộc tính kiểm tra request thành công (HTTP 200–299) trước khi đọc JSON.",
+          "code": "const response = await fetch(url);\nif (!____) throw new Error(`HTTP ${response.status}`);\nconst data = await response.json();",
+          "options": [
+            "response.body",
+            "response.status",
+            "response.ok",
+            "response.headers"
+          ],
+          "answer": 2,
+          "explain_vi": "response.ok trả về true khi mã HTTP nằm trong 200–299 và false khi gặp 404 hay 500. response.status là con số (như 200, 404) nên !response.status luôn false."
+        },
+        {
+          "id": "m05-l27-q12",
+          "item": "m05-l27-response-ok",
+          "type": "code-lam-gi",
+          "q": "Server trả về mã lỗi 404 Not Found. Đoạn code sau in ra chữ nào?",
+          "code": "try {\n  const res = await fetch('https://api.example.com/posts/999');\n  if (!res.ok) throw new Error('HTTP ' + res.status);\n  console.log('Xong');\n} catch (err) {\n  console.log('Lỗi');\n}",
+          "options": [
+            "In 'Xong', vì fetch luôn bỏ qua mọi mã lỗi 404",
+            "Không in gì vì 404 làm ứng dụng tự dừng ngay lập tức",
+            "Tự gửi lại request một lần nữa trước khi in 'Xong'",
+            "In 'Lỗi', vì !res.ok đúng nên throw đưa vào catch"
+          ],
+          "answer": 3,
+          "explain_vi": "Khi server trả 404, fetch vẫn resolve nhưng res.ok là false. Dòng if (!res.ok) throw ... ném lỗi để chuyển luồng xuống catch và in 'Lỗi'."
+        },
+        {
+          "id": "m05-l27-q13",
+          "item": "m05-l27-response-ok",
+          "type": "phan-biet",
+          "q": "Khi nào fetch tự reject Promise, và khi nào nó vẫn resolve bình thường?",
+          "options": [
+            "Tự reject khi lỗi mạng; vẫn resolve khi server trả 404, 500",
+            "Tự reject ở cả lỗi mất mạng lẫn các mã lỗi HTTP 404, 500",
+            "Tự reject khi server trả 500; vẫn resolve khi điện thoại mất mạng",
+            "Không bao giờ tự reject, kể cả lúc mất kết nối Internet hoàn toàn"
+          ],
+          "answer": 0,
+          "explain_vi": "fetch chỉ tự reject khi có lỗi mạng (mất mạng, không kết nối được server). Các mã lỗi HTTP như 404 hay 500 vẫn resolve nên bạn phải tự kiểm tra response.ok."
+        },
+        {
+          "id": "m05-l27-q14",
+          "item": "m05-l27-activity-indicator",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn hiện vòng xoay chờ (spinner) trong lúc chờ fetch tải dữ liệu, dùng component nào của react-native?",
+          "options": [
+            "RefreshControl",
+            "ActivityIndicator",
+            "KeyboardAvoidingView",
+            "SafeAreaView"
+          ],
+          "answer": 1,
+          "explain_vi": "ActivityIndicator hiện vòng xoay chờ khi đang tải dữ liệu. RefreshControl dùng cho kéo xuống làm mới danh sách, còn KeyboardAvoidingView tránh bàn phím che ô nhập."
+        },
+        {
+          "id": "m05-l27-q15",
+          "item": "m05-l27-activity-indicator",
+          "type": "code-lam-gi",
+          "q": "Khi loading là true, đoạn code này hiển thị gì trên màn hình?",
+          "code": "if (loading) {\n  return <ActivityIndicator size=\"large\" color=\"#2563eb\" />;\n}\nreturn <FlatList data={posts} renderItem={renderItem} />;",
+          "options": [
+            "Hiện cả FlatList lẫn vòng xoay chờ xếp chồng lên nhau",
+            "Hiện FlatList rỗng cho tới khi mảng posts có dữ liệu",
+            "Hiện vòng xoay chờ cỡ lớn màu xanh, chưa hiện FlatList",
+            "Báo lỗi vì ActivityIndicator phải đặt bên trong FlatList"
+          ],
+          "answer": 2,
+          "explain_vi": "Khi loading là true, lệnh return sớm trả về ActivityIndicator (size large, màu #2563eb) và bỏ qua FlatList. Khi finally gọi setLoading(false), màn hình mới render FlatList."
+        },
+        {
+          "id": "m05-l27-q16",
+          "item": "m05-l27-local-api-address",
+          "type": "code-dien-cho-trong",
+          "q": "Backend chạy trên máy tính ở cổng 3000. Điền địa chỉ để app trên Android Emulator gọi được API này.",
+          "code": "const response = await fetch('http://____:3000/posts');",
+          "options": [
+            "localhost",
+            "127.0.0.1",
+            "10.0.2.15",
+            "10.0.2.2"
+          ],
+          "answer": 3,
+          "explain_vi": "10.0.2.2 là bí danh của Android Emulator trỏ về 127.0.0.1 của máy tính chủ. localhost và 127.0.0.1 trỏ vào chính máy ảo, còn 10.0.2.15 là IP mạng của bản thân máy ảo."
+        },
+        {
+          "id": "m05-l27-q17",
+          "item": "m05-l27-local-api-address",
+          "type": "cong-dung-ra-ten",
+          "q": "Máy tính có IP LAN 192.168.1.10 đang chạy API cổng 3000. Điện thoại thật cùng Wi-Fi (không cắm cáp) gọi URL nào?",
+          "options": [
+            "http://192.168.1.10:3000",
+            "http://10.0.2.2:3000",
+            "http://localhost:3000",
+            "http://host.docker.internal:3000"
+          ],
+          "answer": 0,
+          "explain_vi": "Điện thoại thật cùng Wi-Fi phải gọi theo IP LAN của máy tính (192.168.1.10). 10.0.2.2 chỉ hoạt động trên Android Emulator, localhost trỏ về chính điện thoại, còn host.docker.internal là của Docker."
+        },
+        {
+          "id": "m05-l27-q18",
+          "item": "m05-l27-local-api-address",
+          "type": "phan-biet",
+          "q": "Vì sao gọi http://localhost:3000 trên Android Emulator hay điện thoại thật lại không nối tới server trên máy tính?",
+          "options": [
+            "fetch trong React Native chỉ hỗ trợ HTTPS, không gọi cổng 3000",
+            "localhost trỏ về chính máy ảo hoặc điện thoại, không phải máy tính",
+            "React Native tự đổi localhost thành tên miền công khai trên Internet",
+            "localhost chỉ dùng được cho phương thức POST, không dùng được cho GET"
+          ],
+          "answer": 1,
+          "explain_vi": "localhost (127.0.0.1) luôn trỏ vào chính thiết bị đang chạy app. Vì server đang chạy trên máy tính chứ không chạy trên điện thoại hay máy ảo nên kết nối sẽ lỗi."
+        },
+        {
+          "id": "m05-l27-q19",
+          "item": "m05-l27-adb-reverse",
+          "type": "code-lam-gi",
+          "q": "Chạy lệnh này trên máy tính khi cắm điện thoại Android qua USB để làm gì?",
+          "code": "adb reverse tcp:3000 tcp:3000",
+          "options": [
+            "Mở cổng 3000 trên tường lửa Wi-Fi của máy tính",
+            "Gán cố định địa chỉ IP 10.0.2.2 cho điện thoại Android qua cáp USB",
+            "Nối localhost:3000 trên điện thoại về cổng 3000 máy tính",
+            "Khởi động lại server backend đang chạy ở cổng 3000 trên máy tính"
+          ],
+          "answer": 2,
+          "explain_vi": "adb reverse chuyển tiếp cổng qua cáp USB để app trên điện thoại gọi được http://localhost:3000 tới backend trên máy tính mà không phụ thuộc IP Wi-Fi."
+        },
+        {
+          "id": "m05-l27-q20",
+          "item": "m05-l27-adb-reverse",
+          "type": "cong-dung-ra-ten",
+          "q": "Cắm điện thoại Android qua USB và muốn app gọi http://localhost:3000 về máy tính, chạy lệnh nào?",
+          "options": [
+            "adb forward tcp:3000 tcp:3000",
+            "npx expo start --host=localhost",
+            "npx expo run:android --port 3000",
+            "adb reverse tcp:3000 tcp:3000"
+          ],
+          "answer": 3,
+          "explain_vi": "adb reverse chuyển tiếp cổng từ điện thoại về máy tính qua USB. adb forward đi chiều ngược lại (từ máy tính vào điện thoại), còn hai lệnh expo dùng chạy Metro hay build app."
+        }
+      ]
+    }
+  ]
+}

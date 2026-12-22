@@ -1,0 +1,2680 @@
+{
+  "module": 6,
+  "title": "Navigation trong React Native",
+  "lessons": [
+    {
+      "lesson": 28,
+      "title": "Tổng quan và cách setup React Navigation",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "React Navigation là thư viện điều hướng tiêu chuẩn cho React Native, giúp chuyển qua lại giữa các màn hình và quản lý lịch sử giống app native. Bài này giới thiệu các loại navigator, cách cài đặt và thiết lập Native Stack (cả Dynamic API lẫn Static API của v7), cùng các hàm điều hướng cơ bản.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Nhớ thuộc khung thiết lập Native Stack và 4 lệnh chuyển màn hình cơ bản này:\n\n```tsx\nimport { NavigationContainer, useNavigation } from '@react-navigation/native';\nimport { createNativeStackNavigator } from '@react-navigation/native-stack';\n\n// Tạo cặp Navigator và Screen dùng view điều hướng native\nconst Stack = createNativeStackNavigator();\n\nexport default function App() {\n  return (\n    // Bọc ngoài cùng app một lần duy nhất để quản lý cây điều hướng\n    <NavigationContainer>\n      {/* initialRouteName chọn màn hình mở đầu tiên */}\n      <Stack.Navigator initialRouteName=\"Home\">\n        <Stack.Screen name=\"Home\" component={HomeScreen} />\n        <Stack.Screen name=\"Details\" component={DetailsScreen} />\n      </Stack.Navigator>\n    </NavigationContainer>\n  );\n}\n\n// Ở component con không có prop navigation, lấy bằng hook\nconst navigation = useNavigation();\nnavigation.navigate('Details'); // Mở màn khác (cập nhật nếu trùng màn đang mở)\nnavigation.push('Details');     // Luôn chồng thêm màn mới lên đỉnh stack\nnavigation.goBack();            // Đóng màn hiện tại, lùi 1 bước về màn trước\nnavigation.replace('Home');     // Thay màn hiện tại, xóa màn cũ khỏi lịch sử\n```\n\n- Cài trong Expo cần `@react-navigation/native`, `@react-navigation/native-stack`, cộng `npx expo install react-native-screens react-native-safe-area-context`.\n- Cả app chỉ đặt **một** `NavigationContainer` ở gốc, kể cả khi lồng nhiều navigator.\n- Ở React Navigation 7, `navigate` không tự quay ngược về màn cũ bên dưới stack; muốn quay ngược thì dùng `goBack()` hoặc `popTo('TênMàn')`."
+          },
+          {
+            "id": "s1",
+            "title": "React Navigation là gì và cách cài đặt",
+            "md": "Trong ứng dụng web, trình duyệt có sẵn thanh địa chỉ và lịch sử để chuyển trang. Trên React Native không có sẵn cơ chế này, nên ta dùng **React Navigation** (phiên bản 7 trong khóa học) để quản lý luồng màn hình, nút quay lại và hiệu ứng chuyển cảnh theo đúng chuẩn Android và iOS.\n\nReact Navigation chia thành nhiều bộ điều hướng (navigator) độc lập, cài thêm khi cần:\n\n- **Native Stack** (`@react-navigation/native-stack`): chồng màn hình kiểu ngăn xếp (vào sau ra trước), dùng view điều hướng native của hệ điều hành (`UINavigationController` trên iOS, `Fragment` trên Android).\n- **Bottom Tabs** (`@react-navigation/bottom-tabs`): thanh tab ở cạnh dưới màn hình.\n- **Material Top Tabs** (`@react-navigation/material-top-tabs`): thanh tab ở trên, cho phép vuốt ngang.\n- **Drawer** (`@react-navigation/drawer`): ngăn kéo trượt từ cạnh màn hình.\n\nCài đặt lõi và Native Stack trong dự án Expo:\n\n```bash\nnpm install @react-navigation/native @react-navigation/native-stack\nnpx expo install react-native-screens react-native-safe-area-context\n```\n\n`react-native-screens` giúp tối ưu bộ nhớ và dùng màn hình native; `react-native-safe-area-context` hỗ trợ căn chỉnh vùng an toàn (tai thỏ, thanh trạng thái). Với Expo, dùng `npx expo install` để cài đúng phiên bản tương thích SDK."
+          },
+          {
+            "id": "s2",
+            "title": "Thiết lập Native Stack với Dynamic API",
+            "md": "Cách truyền thống và linh hoạt nhất (dùng trong `Project-1`) là **Dynamic API**, khai báo các màn hình bằng JSX.\n\nBa thành phần cốt lõi:\n- `NavigationContainer` (từ `@react-navigation/native`): component gốc quản lý cây điều hướng và liên kết app với hệ điều hành (nút Back Android, deep link). Toàn app thường chỉ có **một** `NavigationContainer` ở tầng ngoài cùng.\n- `createNativeStackNavigator` (từ `@react-navigation/native-stack`): hàm tạo một cặp component `Navigator` và `Screen` cho ngăn xếp màn hình.\n- `<Stack.Navigator>` và `<Stack.Screen>`: khai báo danh sách màn hình qua prop `name` (tên duy nhất) và `component` (component màn hình). Prop `initialRouteName` trên `<Stack.Navigator>` chọn màn hình hiện đầu tiên (nếu bỏ qua, màn hình đầu tiên trong danh sách sẽ mở trước).\n\n```tsx\nimport { NavigationContainer } from '@react-navigation/native';\nimport { createNativeStackNavigator } from '@react-navigation/native-stack';\n\nconst Stack = createNativeStackNavigator();\n\nexport default function App() {\n  return (\n    <NavigationContainer>\n      <Stack.Navigator initialRouteName=\"Home\">\n        <Stack.Screen name=\"Home\" component={HomeScreen} />\n        <Stack.Screen name=\"Details\" component={DetailsScreen} />\n      </Stack.Navigator>\n    </NavigationContainer>\n  );\n}\n```"
+          },
+          {
+            "id": "s3",
+            "title": "API tĩnh (Static API) trong React Navigation 7",
+            "md": "Từ React Navigation 7, bên cạnh Dynamic API viết bằng JSX, thư viện bổ sung **Static API** khai báo cấu trúc màn hình bằng object cấu hình, rồi bọc bằng hàm `createStaticNavigation`.\n\n```tsx\nimport { createStaticNavigation } from '@react-navigation/native';\nimport { createNativeStackNavigator } from '@react-navigation/native-stack';\n\nconst RootStack = createNativeStackNavigator({\n  initialRouteName: 'Home',\n  screens: {\n    Home: HomeScreen,\n    Details: DetailsScreen,\n  },\n});\n\nconst Navigation = createStaticNavigation(RootStack);\n\nexport default function App() {\n  return <Navigation />;\n}\n```\n\n- `createStaticNavigation` tự bọc `NavigationContainer` bên trong nên không cần viết `<NavigationContainer>` thủ công ở `App`.\n- **Ưu điểm của Static API:** ít code lặp hơn, hỗ trợ suy luận kiểu TypeScript và cấu hình deep linking tự động tốt hơn.\n- **Khi nào dùng Dynamic API:** khi cần render danh sách màn hình thay đổi động theo state lúc chạy, hoặc quen viết dạng JSX như trong khóa."
+          },
+          {
+            "id": "s4",
+            "title": "Chuyển màn hình với navigation, useNavigation, navigate và push",
+            "md": "Mọi component khai báo trong `<Stack.Screen>` đều tự động nhận prop `navigation`. Nếu đang ở một **component con nằm sâu** bên trong màn hình (không nhận prop `navigation`), dùng hook `useNavigation()` từ `@react-navigation/native`.\n\n```tsx\nimport { useNavigation } from '@react-navigation/native';\n\nfunction ProductCard() {\n  const navigation = useNavigation();\n  return (\n    <Button title=\"Xem chi tiết\" onPress={() => navigation.navigate('Details')} />\n  );\n}\n```\n\nHai hàm mở màn hình mới thường dễ nhầm trong React Navigation 7:\n- `navigation.navigate('Details')`: nếu màn hình đích **trùng tên với màn hình đang hiển thị**, nó chỉ cập nhật màn hình đó (cập nhật params) chứ không chồng thêm. Nếu tên khác, nó **đẩy (push) một màn hình mới** lên đỉnh stack — ở React Navigation 7, `navigate` mặc định **không** tự quay ngược về màn hình đã có sẵn bên dưới stack.\n- `navigation.push('Details')`: **luôn đẩy thêm một phiên bản màn hình mới** lên đỉnh stack, kể cả khi bạn đang đứng ngay tại màn hình `Details`. Dùng khi cần mở nhiều tầng cùng một loại màn hình (ví dụ từ trang sản phẩm A bấm xem sản phẩm B liên quan)."
+          },
+          {
+            "id": "s5",
+            "title": "Quay lại và thay thế: goBack, popTo, popToTop, replace",
+            "md": "Ngoài việc mở thêm màn hình, Native Stack cung cấp các hàm đóng, quay về hoặc thay thế màn hình trong ngăn xếp:\n\n- `navigation.goBack()`: đóng màn hình hiện tại và quay lại đúng một bước về màn hình liền trước. Nên kiểm tra `navigation.canGoBack()` khi muốn biết có màn trước để quay lại hay không.\n- `navigation.popTo('Home')`: quay ngược xuống một màn hình đã có bên dưới trong stack theo tên, đóng toàn bộ các màn nằm phía trên nó. Nếu màn hình đích chưa tồn tại trong stack, nó thay màn hình hiện tại bằng màn đó. Đây là cách chuẩn ở React Navigation 7 thay cho thói quen gọi `navigate` để quay ngược về màn cũ.\n- `navigation.popToTop()`: đóng hết các màn hình phía trên để nhảy thẳng về màn hình **đầu tiên** (đáy stack), hay dùng sau khi hoàn tất quy trình đặt hàng nhiều bước.\n- `navigation.replace('Home')`: thay thế màn hình hiện tại bằng màn hình mới và **xóa màn cũ khỏi lịch sử**, khiến người dùng không thể bấm Back quay lại màn cũ (ví dụ thay màn Login bằng Home sau khi đăng nhập thành công).\n\n```tsx\nnavigation.goBack();\nnavigation.popTo('Home');\nnavigation.popToTop();\nnavigation.replace('Home');\n```"
+          },
+          {
+            "id": "s6",
+            "title": "Vòng đời màn hình trong Stack và hook useIsFocused",
+            "md": "Khác với chuyển trang web làm hủy trang cũ, trong Stack Navigator khi bạn mở màn hình B từ màn hình A, **màn hình A vẫn giữ nguyên trong bộ nhớ (chưa unmount)** và giữ toàn bộ state. Chỉ khi đóng B để quay về A thì B mới unmount.\n\nDo đó, `useEffect` có mảng phụ thuộc rỗng `[]` trong A sẽ **không chạy lại** mỗi khi bạn quay về từ B. Để biết màn hình hiện tại có đang hiển thị (được focus) hay không và render lại theo trạng thái đó, dùng hook `useIsFocused()` từ `@react-navigation/native`.\n\n```tsx\nimport { useIsFocused } from '@react-navigation/native';\n\nfunction FeedScreen() {\n  const isFocused = useIsFocused();\n  return <Text>{isFocused ? 'Đang xem Feed' : 'Tạm ẩn'}</Text>;\n}\n```\n\n- `useIsFocused()` trả về `true` khi màn hình đang hiển thị, `false` khi bị màn khác che lên, và tự kích hoạt render lại mỗi khi trạng thái đổi.\n- Khi lồng nhiều navigator với nhau (ví dụ Tabs trong Stack), vẫn chỉ giữ duy nhất một `NavigationContainer` ở gốc ứng dụng."
+          }
+        ],
+        "recap_vi": [
+          "Bọc toàn app bằng một NavigationContainer duy nhất ở tầng ngoài cùng.",
+          "Tạo Native Stack bằng createNativeStackNavigator() với Stack.Navigator và Stack.Screen.",
+          "Dùng initialRouteName trên Stack.Navigator để chọn màn hình mở đầu tiên.",
+          "Component con không nhận prop navigation thì lấy bằng hook useNavigation().",
+          "navigate mở màn khác (cập nhật nếu trùng màn đang mở), push luôn chồng thêm màn mới.",
+          "goBack() lùi 1 bước về màn trước; replace() thay màn hiện tại và xóa khỏi lịch sử."
+        ],
+        "sources": [
+          "https://reactnavigation.org/docs/getting-started",
+          "https://reactnavigation.org/docs/hello-react-navigation",
+          "https://reactnavigation.org/docs/moving-between-screens",
+          "https://reactnavigation.org/docs/static-configuration",
+          "https://reactnavigation.org/docs/use-navigation",
+          "https://reactnavigation.org/docs/navigation-lifecycle",
+          "E:\\ReactNative\\Project-1\\App.tsx",
+          "E:\\ReactNative\\Project-1\\src\\screens\\HomeTabs\\Feed.tsx"
+        ]
+      },
+      "items": [
+        {
+          "id": "m06-l28-navigation-container",
+          "section": "cot-loi",
+          "name": "NavigationContainer",
+          "kind": "component",
+          "pkg": "@react-navigation/native",
+          "purpose_vi": "Component gốc bọc toàn app một lần để quản lý cây điều hướng.",
+          "source": "docs:https://reactnavigation.org/docs/navigation-container"
+        },
+        {
+          "id": "m06-l28-create-native-stack-navigator",
+          "section": "cot-loi",
+          "name": "createNativeStackNavigator",
+          "kind": "function",
+          "pkg": "@react-navigation/native-stack",
+          "purpose_vi": "Tạo cặp Navigator và Screen cho ngăn xếp màn hình native.",
+          "source": "docs:https://reactnavigation.org/docs/native-stack-navigator"
+        },
+        {
+          "id": "m06-l28-initial-route-name",
+          "section": "cot-loi",
+          "name": "initialRouteName",
+          "kind": "prop",
+          "pkg": "@react-navigation/native",
+          "purpose_vi": "Chọn tên màn hình hiển thị đầu tiên khi Stack mở.",
+          "source": "docs:https://reactnavigation.org/docs/hello-react-navigation"
+        },
+        {
+          "id": "m06-l28-use-navigation",
+          "section": "cot-loi",
+          "name": "useNavigation",
+          "kind": "hook",
+          "pkg": "@react-navigation/native",
+          "purpose_vi": "Lấy đối tượng navigation trong component con không có prop navigation.",
+          "source": "docs:https://reactnavigation.org/docs/use-navigation"
+        },
+        {
+          "id": "m06-l28-push",
+          "section": "cot-loi",
+          "name": "push",
+          "kind": "function",
+          "pkg": "@react-navigation/native-stack",
+          "purpose_vi": "Luôn chồng thêm màn hình mới lên đỉnh stack, kể cả trùng màn hiện tại.",
+          "source": "docs:https://reactnavigation.org/docs/moving-between-screens"
+        },
+        {
+          "id": "m06-l28-go-back",
+          "section": "cot-loi",
+          "name": "goBack",
+          "kind": "function",
+          "pkg": "@react-navigation/native",
+          "purpose_vi": "Đóng màn hình hiện tại và lùi một bước về màn liền trước.",
+          "source": "docs:https://reactnavigation.org/docs/moving-between-screens"
+        },
+        {
+          "id": "m06-l28-replace",
+          "section": "cot-loi",
+          "name": "replace",
+          "kind": "function",
+          "pkg": "@react-navigation/native-stack",
+          "purpose_vi": "Thay màn hiện tại bằng màn mới, xóa màn cũ khỏi lịch sử.",
+          "source": "docs:https://reactnavigation.org/docs/stack-actions"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m06-l28-q01",
+          "item": "m06-l28-navigation-container",
+          "type": "code-dien-cho-trong",
+          "q": "Điền component gốc bọc ngoài cùng ứng dụng để quản lý cây điều hướng.",
+          "code": "import { ____ } from '@react-navigation/native';\n\n// Bọc ngoài cùng <Stack.Navigator> một lần duy nhất ở App.tsx",
+          "options": [
+            "SafeAreaView",
+            "NavigationContainer",
+            "NavigationIndependentTree",
+            "StackNavigator"
+          ],
+          "answer": 1,
+          "explain_vi": "NavigationContainer là component gốc quản lý cây điều hướng và nối app với hệ điều hành. SafeAreaView chỉ tránh tai thỏ, còn NavigationIndependentTree dùng cho cây điều hướng tách biệt."
+        },
+        {
+          "id": "m06-l28-q02",
+          "item": "m06-l28-navigation-container",
+          "type": "phan-biet",
+          "q": "Khi app lồng Bottom Tabs bên trong Stack Navigator, cần đặt bao nhiêu NavigationContainer?",
+          "options": [
+            "Mỗi navigator con phải bọc một NavigationContainer riêng",
+            "Mỗi component màn hình bọc một NavigationContainer riêng",
+            "Chỉ một NavigationContainer duy nhất ở gốc app",
+            "Không cần NavigationContainer nếu đã có Stack.Navigator"
+          ],
+          "answer": 2,
+          "explain_vi": "Toàn app chỉ dùng một NavigationContainer duy nhất ở tầng ngoài cùng, kể cả khi lồng nhiều navigator. Thiếu NavigationContainer ở Dynamic API sẽ gây lỗi."
+        },
+        {
+          "id": "m06-l28-q03",
+          "item": "m06-l28-create-native-stack-navigator",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn tạo Stack Navigator dùng view điều hướng native của Android và iOS, gọi hàm nào?",
+          "options": [
+            "createNativeStackNavigator",
+            "createStaticNavigation",
+            "createBottomTabNavigator",
+            "createMaterialTopTabNavigator"
+          ],
+          "answer": 0,
+          "explain_vi": "createNativeStackNavigator tạo Stack Navigator dùng điều hướng native. createBottomTabNavigator và createMaterialTopTabNavigator dùng để tạo thanh tab."
+        },
+        {
+          "id": "m06-l28-q04",
+          "item": "m06-l28-create-native-stack-navigator",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm vào chỗ trống để tạo Stack chứa Stack.Navigator và Stack.Screen.",
+          "code": "const Stack = ____();\n\n<Stack.Navigator>\n  <Stack.Screen name=\"Home\" component={HomeScreen} />\n</Stack.Navigator>",
+          "options": [
+            "createDrawerNavigator",
+            "createBottomTabNavigator",
+            "createMaterialTopTabNavigator",
+            "createNativeStackNavigator"
+          ],
+          "answer": 3,
+          "explain_vi": "createNativeStackNavigator() trả về đối tượng gồm Stack.Navigator và Stack.Screen. Các hàm còn lại tạo Drawer hoặc Tab Navigator."
+        },
+        {
+          "id": "m06-l28-q05",
+          "item": "m06-l28-initial-route-name",
+          "type": "code-lam-gi",
+          "q": "Khi mở app với đoạn code này, màn hình nào hiện đầu tiên?",
+          "code": "<Stack.Navigator initialRouteName=\"Profile\">\n  <Stack.Screen name=\"Home\" component={HomeScreen} />\n  <Stack.Screen name=\"Profile\" component={ProfileScreen} />\n</Stack.Navigator>",
+          "options": [
+            "HomeScreen, vì khai báo ở dòng đầu tiên",
+            "ProfileScreen, vì khớp với initialRouteName",
+            "Cả hai màn hình hiện cùng lúc",
+            "Báo lỗi vì Profile không nằm ở vị trí đầu tiên"
+          ],
+          "answer": 1,
+          "explain_vi": "initialRouteName=\"Profile\" ghi đè thứ tự mặc định nên ProfileScreen mở đầu tiên, dù Home đứng trước trong danh sách."
+        },
+        {
+          "id": "m06-l28-q06",
+          "item": "m06-l28-initial-route-name",
+          "type": "code-dien-cho-trong",
+          "q": "Điền prop để màn hình Login hiện đầu tiên khi mở Stack.",
+          "code": "<Stack.Navigator ____=\"Login\">\n  <Stack.Screen name=\"Home\" component={HomeScreen} />\n  <Stack.Screen name=\"Login\" component={LoginScreen} />\n</Stack.Navigator>",
+          "options": [
+            "initialParams",
+            "screenOptions",
+            "initialRouteName",
+            "initialRouteParams"
+          ],
+          "answer": 2,
+          "explain_vi": "initialRouteName chọn tên màn hình mở đầu của Navigator. initialParams đặt params mặc định trên từng Screen, còn screenOptions cấu hình header chung."
+        },
+        {
+          "id": "m06-l28-q07",
+          "item": "m06-l28-use-navigation",
+          "type": "cong-dung-ra-ten",
+          "q": "Component con nằm sâu trong màn hình không có prop navigation. Dùng hook nào để điều hướng?",
+          "options": [
+            "useRoute()",
+            "useIsFocused()",
+            "useFocusEffect()",
+            "useNavigation()"
+          ],
+          "answer": 3,
+          "explain_vi": "useNavigation() trả về đối tượng navigation cho component con. useRoute() chỉ lấy route/params, còn useIsFocused() kiểm tra màn hình có đang hiện không."
+        },
+        {
+          "id": "m06-l28-q08",
+          "item": "m06-l28-use-navigation",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hook để component con ProductCard chuyển sang màn hình Details.",
+          "code": "function ProductCard() {\n  const navigation = ____();\n  return (\n    <Button title=\"Xem\" onPress={() => navigation.navigate('Details')} />\n  );\n}",
+          "options": [
+            "useNavigation",
+            "useRoute",
+            "useFocusEffect",
+            "useNavigationState"
+          ],
+          "answer": 0,
+          "explain_vi": "Component con không nhận prop navigation trực tiếp nên gọi useNavigation() để gọi được navigate. useRoute chỉ đọc params, còn useFocusEffect chạy effect khi focus."
+        },
+        {
+          "id": "m06-l28-q09",
+          "item": "m06-l28-push",
+          "type": "cong-dung-ra-ten",
+          "q": "Đang ở màn Details của sản phẩm A, muốn mở tiếp màn Details của sản phẩm B và vẫn bấm Back về A được. Gọi gì?",
+          "options": [
+            "navigation.navigate('Details', { id: 'B' })",
+            "navigation.push('Details', { id: 'B' })",
+            "navigation.replace('Details', { id: 'B' })",
+            "navigation.popTo('Details', { id: 'B' })"
+          ],
+          "answer": 1,
+          "explain_vi": "push luôn chồng thêm một màn Details mới lên đỉnh stack nên bấm Back vẫn về lại A. navigate trên cùng màn chỉ cập nhật tại chỗ, còn replace sẽ xóa A khỏi lịch sử."
+        },
+        {
+          "id": "m06-l28-q10",
+          "item": "m06-l28-push",
+          "type": "phan-biet",
+          "q": "Đang đứng ngay tại màn Details. Khác nhau giữa navigate('Details') và push('Details') là gì?",
+          "options": [
+            "navigate đóng màn cũ, còn push xóa cả stack",
+            "Cả hai đều không làm gì vì màn Details đang hiển thị sẵn rồi",
+            "navigate cập nhật màn hiện tại, push chồng thêm màn mới",
+            "push chỉ dùng cho Bottom Tabs, navigate dùng cho Stack"
+          ],
+          "answer": 2,
+          "explain_vi": "Khi trùng màn đang mở, navigate chỉ cập nhật màn đó chứ không chồng thêm. Ngược lại, push luôn đẩy thêm một bản mới lên đỉnh stack."
+        },
+        {
+          "id": "m06-l28-q11",
+          "item": "m06-l28-go-back",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm để kiểm tra có màn trước không rồi lùi lại 1 bước.",
+          "code": "if (navigation.canGoBack()) {\n  navigation.____();\n}",
+          "options": [
+            "push",
+            "replace",
+            "popToTop",
+            "goBack"
+          ],
+          "answer": 3,
+          "explain_vi": "goBack() đóng màn hiện tại và quay về màn liền trước sau khi kiểm tra canGoBack(). popToTop() nhảy thẳng về màn đầu tiên của stack."
+        },
+        {
+          "id": "m06-l28-q12",
+          "item": "m06-l28-go-back",
+          "type": "code-lam-gi",
+          "q": "Stack đang là Home → List → Details. Từ Details gọi dòng này thì stack còn gì?",
+          "code": "navigation.goBack();",
+          "options": [
+            "Home → List (lùi 1 bước)",
+            "Home (đóng List và Details)",
+            "Home → Details (xóa màn List)",
+            "Home → List → Details (giữ nguyên)"
+          ],
+          "answer": 0,
+          "explain_vi": "goBack() chỉ đóng màn trên đỉnh (Details) để lùi 1 bước về List. Muốn đóng cả List để về thẳng Home thì dùng popToTop() hoặc popTo('Home')."
+        },
+        {
+          "id": "m06-l28-q13",
+          "item": "m06-l28-replace",
+          "type": "cong-dung-ra-ten",
+          "q": "Đăng nhập xong ở màn Login, muốn sang Home và không cho bấm Back quay lại Login. Gọi gì?",
+          "options": [
+            "navigation.popToTop()",
+            "navigation.replace('Home')",
+            "navigation.navigate('Home')",
+            "navigation.push('Home')"
+          ],
+          "answer": 1,
+          "explain_vi": "replace('Home') thay màn Login bằng Home và xóa Login khỏi lịch sử nên không bấm Back về được. navigate và push đều giữ lại Login ở bên dưới."
+        },
+        {
+          "id": "m06-l28-q14",
+          "item": "m06-l28-replace",
+          "type": "code-lam-gi",
+          "q": "Stack đang là Splash → Login. Từ Login chạy dòng này thì stack còn gì?",
+          "code": "navigation.replace('Home');",
+          "options": [
+            "Splash → Home (thay Login)",
+            "Splash → Login → Home (thêm)",
+            "Home (xóa cả Splash và Login)",
+            "Login → Home (xóa màn Splash)"
+          ],
+          "answer": 0,
+          "explain_vi": "replace chỉ thay màn hiện tại (Login) bằng Home và giữ nguyên các màn bên dưới (Splash), nên stack thành Splash → Home."
+        }
+      ]
+    },
+    {
+      "lesson": 29,
+      "title": "Tùy biến Header Stack Navigator",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Native Stack Navigator hiển thị sẵn thanh tiêu đề (header) có nút Back và tên màn hình ở phía trên. Bài này học cách cấu hình header chung cho cả stack hay riêng từng màn hình, chỉnh màu sắc, căn tiêu đề, thêm nút trái/phải và cập nhật header động theo state.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Nhớ thuộc các prop cấu hình header chung, riêng từng màn và cập nhật động này:\n\n```tsx\n// Cấu hình header chung cho cả stack bằng screenOptions\n<Stack.Navigator\n  screenOptions={{\n    headerStyle: { backgroundColor: '#1e88e5' }, // Màu nền thanh header\n    headerTintColor: '#ffffff',                  // Màu nút Back và chữ tiêu đề\n  }}\n>\n  {/* options cấu hình riêng từng màn (ghi đè screenOptions) */}\n  <Stack.Screen\n    name=\"Home\"\n    component={HomeScreen}\n    options={({ navigation }) => ({\n      title: 'Trang chủ',                        // Chữ tiêu đề hiện trên header\n      headerRight: () => (                       // Nút bấm ở góc phải header\n        <Button title=\"Cài đặt\" onPress={() => navigation.navigate('Settings')} />\n      ),\n    })}\n  />\n  {/* Tắt hẳn thanh header cho màn đăng nhập */}\n  <Stack.Screen name=\"Login\" component={LoginScreen} options={{ headerShown: false }} />\n</Stack.Navigator>\n\n// Cập nhật header động theo state từ bên trong component màn hình\nuseLayoutEffect(() => {\n  navigation.setOptions({ title: `Đếm: ${count}` });\n}, [navigation, count]);\n```\n\n- Trong `@react-navigation/native-stack`, `headerStyle` chỉ hỗ trợ `backgroundColor`; chỉnh kiểu chữ dùng `headerTitleStyle`.\n- Đặt `headerLeft` sẽ thay thế nút Back mặc định; muốn hiện cả hai cần thêm `headerBackVisible: true`.\n- Đặt `navigation.setOptions` trong `useLayoutEffect` để tránh header bị nhấp nháy lúc chuyển màn."
+          },
+          {
+            "id": "s1",
+            "title": "Cấu hình chung bằng screenOptions và riêng bằng options",
+            "md": "Có hai cấp độ cấu hình header trong Stack Navigator:\n\n- `screenOptions` (prop của `<Stack.Navigator>`): đặt tùy chọn mặc định áp dụng cho **tất cả các màn hình** trong stack, tránh lặp lại màu nền hay kiểu chữ ở từng màn.\n- `options` (prop của `<Stack.Screen>`): cấu hình riêng cho **một màn hình cụ thể**. Nếu trùng khóa với `screenOptions`, giá trị ở `options` sẽ ghi đè.\n\nCả `options` lẫn `screenOptions` đều có thể là một object tĩnh, hoặc một **hàm nhận `{ route, navigation }`** để trả về options dựa trên params hay gọi điều hướng ngay từ nút trên header:\n\n```tsx\n<Stack.Navigator\n  screenOptions={{ headerStyle: { backgroundColor: '#1e88e5' }, headerTintColor: '#fff' }}\n>\n  <Stack.Screen\n    name=\"Details\"\n    component={DetailsScreen}\n    options={({ route }) => ({ title: route.params?.name ?? 'Chi tiết' })}\n  />\n</Stack.Navigator>\n```"
+          },
+          {
+            "id": "s2",
+            "title": "Tiêu đề, căn chỉnh và kiểu chữ trên Header",
+            "md": "Mặc định header hiển thị tên `name` của `<Stack.Screen>`. Bạn tùy biến phần chữ tiêu đề bằng các tùy chọn trong `NativeStackNavigationOptions`:\n\n- `title`: chuỗi văn bản dự phòng (fallback) hiển thị làm tiêu đề header (và cũng làm tên nhãn mặc định trong tab/drawer nếu có).\n- `headerTitle`: có thể là chuỗi hoặc **hàm trả về một React element** (ví dụ logo ảnh hay component tùy chỉnh), nhận `{ children, tintColor }` trong đó `children` là chuỗi tiêu đề hiện tại. Lưu ý: nếu trả về component tùy chỉnh, hiệu ứng chuyển cảnh mặc định của tiêu đề sẽ không chạy.\n- `headerTitleAlign`: căn tiêu đề `'left'` hoặc `'center'`. Trên Android mặc định là `'left'`; trên iOS tiêu đề **luôn căn giữa** và không hỗ trợ đổi bằng `headerTitleAlign`.\n- `headerTitleStyle`: style cho chữ tiêu đề, trên Native Stack hỗ trợ `fontFamily`, `fontSize`, `fontWeight` và `color`.\n\n```tsx\n<Stack.Screen\n  name=\"Home\"\n  component={HomeScreen}\n  options={{\n    title: 'Trang chủ',\n    headerTitleAlign: 'center',\n    headerTitleStyle: { fontWeight: 'bold', fontSize: 18 },\n  }}\n/>\n```"
+          },
+          {
+            "id": "s3",
+            "title": "Màu nền, màu nút, ẩn header và đổ bóng",
+            "md": "Các tùy chọn điều khiển diện mạo tổng thể của thanh header:\n\n- `headerStyle`: chỉnh kiểu cho thanh header. Với `@react-navigation/native-stack`, `headerStyle` chỉ hỗ trợ thuộc tính `backgroundColor`.\n- `headerTintColor`: đổi màu **đồng loạt** cho nút Back (mũi tên quay lại) và chữ tiêu đề. Nếu `headerTitleStyle` có `color` riêng thì màu chữ lấy theo `headerTitleStyle`, còn nút Back vẫn lấy `headerTintColor`.\n- `headerShown`: mặc định là `true`. Đặt `headerShown: false` để **ẩn hoàn toàn** thanh header (thường dùng ở màn đăng nhập, màn chi tiết tự vẽ header riêng, hoặc khi lồng navigator để tránh hai header chồng nhau).\n- `headerShadowVisible`: đặt `false` để ẩn bóng đổ (Android) hoặc đường viền mảnh phía dưới header (iOS).\n- `headerTransparent`: đặt `true` để header trong suốt và nổi lên trên nội dung màn hình.\n\n```tsx\noptions={{\n  headerStyle: { backgroundColor: '#0f172a' },\n  headerTintColor: '#ffffff',\n  headerShadowVisible: false,\n}}\n```"
+          },
+          {
+            "id": "s4",
+            "title": "Thêm nút bên phải, bên trái và chỉnh nút Back",
+            "md": "Bạn có thể đặt nút hành động (tìm kiếm, giỏ hàng, cài đặt) ở hai đầu header:\n\n- `headerRight`: hàm trả về React element hiển thị ở **bên phải** header, nhận `{ tintColor, canGoBack }`.\n- `headerLeft`: hàm trả về React element hiển thị ở **bên trái** header. Lưu ý quan trọng: đặt `headerLeft` sẽ **thay thế nút Back mặc định**. Nếu vẫn muốn hiện nút Back đi kèm với `headerLeft`, cần bật thêm `headerBackVisible: true` (không có tác dụng ở màn hình đầu tiên của stack).\n- Nút Back trên iOS và Web: có thể tùy chỉnh chữ hiển thị cạnh mũi tên bằng `headerBackTitle` hoặc chế độ hiện bằng `headerBackButtonDisplayMode` (`'default'`, `'generic'`, `'minimal'`). Trên Android nút Back mặc định chỉ hiện mũi tên (`'minimal'`).\n\n```tsx\noptions={({ navigation }) => ({\n  headerRight: () => (\n    <TouchableOpacity onPress={() => navigation.navigate('Settings')}>\n      <Text>Cài đặt</Text>\n    </TouchableOpacity>\n  ),\n})}\n```"
+          },
+          {
+            "id": "s5",
+            "title": "Cập nhật header động trong màn hình bằng navigation.setOptions",
+            "md": "Khi nút trên `headerRight` cần đọc hoặc thay đổi **state cục bộ** bên trong màn hình (ví dụ bấm nút Lưu để gửi form, hay tăng bộ đếm), ta không viết trong `<Stack.Screen options={...} />` mà gọi `navigation.setOptions()` ngay trong component màn hình.\n\n```tsx\nfunction CounterScreen({ navigation }: Props) {\n  const [count, setCount] = useState(0);\n\n  useLayoutEffect(() => {\n    navigation.setOptions({\n      title: `Đếm: ${count}`,\n      headerRight: () => (\n        <Button title=\"+1\" onPress={() => setCount((c) => c + 1)} />\n      ),\n    });\n  }, [navigation, count]);\n\n  return <Text>{count}</Text>;\n}\n```\n\n- `navigation.setOptions` gộp nông tùy chọn mới vào tùy chọn hiện tại của màn hình.\n- Nên đặt `navigation.setOptions` bên trong `useLayoutEffect` thay vì `useEffect`: `useLayoutEffect` chạy đồng bộ trước khi vẽ lên màn hình, giúp tránh hiện tượng header bị nhấp nháy lúc chuyển màn.\n- Không quên đưa các state/biến dùng trong callback vào mảng dependency của `useLayoutEffect` để nút luôn đọc đúng giá trị mới nhất."
+          },
+          {
+            "id": "s6",
+            "title": "Thay toàn bộ Header và thanh tìm kiếm tích hợp",
+            "md": "Trong trường hợp muốn tự thiết kế hoàn toàn bố cục thanh header (khác hẳn header native chuẩn), dùng tùy chọn `header` — một hàm nhận `NativeStackHeaderProps` (`{ navigation, route, options, back }`) và trả về React element thay thế toàn bộ header.\n\nNgoài ra, Native Stack hỗ trợ sẵn thanh tìm kiếm native của hệ điều hành qua `headerSearchBarOptions` (ví dụ `{ placeholder: 'Tìm sản phẩm...', onChangeText: ... }`), giúp gắn ô tìm kiếm trực tiếp lên thanh header mà không phải tự dựng thanh tìm kiếm thủ công."
+          }
+        ],
+        "recap_vi": [
+          "screenOptions trên Stack.Navigator cấu hình chung; options trên Stack.Screen ghi đè cho từng màn.",
+          "title đổi chữ tiêu đề trên header; navigate vẫn dùng prop name của Screen.",
+          "headerStyle chỉnh backgroundColor cho nền header; headerTintColor đổi màu nút Back và chữ tiêu đề.",
+          "headerShown: false ẩn hoàn toàn thanh header.",
+          "headerRight nhận hàm trả về component nút bấm ở bên phải header.",
+          "Cập nhật header theo state bên trong màn hình bằng navigation.setOptions() đặt trong useLayoutEffect."
+        ],
+        "sources": [
+          "https://reactnavigation.org/docs/headers",
+          "https://reactnavigation.org/docs/header-buttons",
+          "https://reactnavigation.org/docs/native-stack-navigator",
+          "E:\\ReactNative\\Project-1\\App.tsx"
+        ]
+      },
+      "items": [
+        {
+          "id": "m06-l29-screen-options",
+          "section": "cot-loi",
+          "name": "screenOptions",
+          "kind": "prop",
+          "pkg": "@react-navigation/native",
+          "purpose_vi": "Đặt cấu hình header mặc định áp dụng chung cho cả Stack.",
+          "source": "docs:https://reactnavigation.org/docs/headers"
+        },
+        {
+          "id": "m06-l29-options",
+          "section": "cot-loi",
+          "name": "options",
+          "kind": "prop",
+          "pkg": "@react-navigation/native",
+          "purpose_vi": "Cấu hình header riêng cho từng Screen, ghi đè screenOptions.",
+          "source": "docs:https://reactnavigation.org/docs/headers"
+        },
+        {
+          "id": "m06-l29-title",
+          "section": "cot-loi",
+          "name": "title",
+          "kind": "prop",
+          "pkg": "@react-navigation/native-stack",
+          "purpose_vi": "Đặt chữ tiêu đề hiển thị trên header thay cho tên route.",
+          "source": "docs:https://reactnavigation.org/docs/native-stack-navigator"
+        },
+        {
+          "id": "m06-l29-header-style",
+          "section": "cot-loi",
+          "name": "headerStyle",
+          "kind": "prop",
+          "pkg": "@react-navigation/native-stack",
+          "purpose_vi": "Chỉnh style thanh header; trên Native Stack hỗ trợ backgroundColor.",
+          "source": "docs:https://reactnavigation.org/docs/native-stack-navigator"
+        },
+        {
+          "id": "m06-l29-header-tint-color",
+          "section": "cot-loi",
+          "name": "headerTintColor",
+          "kind": "prop",
+          "pkg": "@react-navigation/native-stack",
+          "purpose_vi": "Đổi màu đồng loạt cho nút Back và chữ tiêu đề header.",
+          "source": "docs:https://reactnavigation.org/docs/headers"
+        },
+        {
+          "id": "m06-l29-header-shown",
+          "section": "cot-loi",
+          "name": "headerShown",
+          "kind": "prop",
+          "pkg": "@react-navigation/native-stack",
+          "purpose_vi": "Bật hoặc tắt hiển thị thanh header của màn hình.",
+          "source": "docs:https://reactnavigation.org/docs/native-stack-navigator"
+        },
+        {
+          "id": "m06-l29-header-right",
+          "section": "cot-loi",
+          "name": "headerRight",
+          "kind": "prop",
+          "pkg": "@react-navigation/native-stack",
+          "purpose_vi": "Hàm trả về component gắn nút hành động bên phải header.",
+          "source": "docs:https://reactnavigation.org/docs/header-buttons"
+        },
+        {
+          "id": "m06-l29-set-options",
+          "section": "cot-loi",
+          "name": "setOptions",
+          "kind": "function",
+          "pkg": "@react-navigation/native",
+          "purpose_vi": "Cập nhật động cấu hình header từ bên trong component màn hình.",
+          "source": "docs:https://reactnavigation.org/docs/header-buttons"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m06-l29-q01",
+          "item": "m06-l29-screen-options",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn mọi màn trong Stack đều có nền header xanh và chữ trắng mà không lặp code, đặt prop nào trên <Stack.Navigator>?",
+          "options": [
+            "options",
+            "headerStyle",
+            "screenOptions",
+            "screenListeners"
+          ],
+          "answer": 2,
+          "explain_vi": "screenOptions đặt trên <Stack.Navigator> để áp dụng cấu hình chung cho mọi màn. options dùng trên từng <Stack.Screen>, còn headerStyle là khóa nằm bên trong options."
+        },
+        {
+          "id": "m06-l29-q02",
+          "item": "m06-l29-screen-options",
+          "type": "code-lam-gi",
+          "q": "Khi khai báo cả hai prop như dưới, màn hình Details dùng màu chữ header nào?",
+          "code": "<Stack.Navigator screenOptions={{ headerTintColor: 'white' }}>\n  <Stack.Screen\n    name=\"Details\"\n    component={DetailsScreen}\n    options={{ headerTintColor: 'black' }}\n  />\n</Stack.Navigator>",
+          "options": [
+            "Màu đen, vì options của Screen ghi đè",
+            "Màu trắng, vì screenOptions ở Navigator luôn thắng",
+            "Báo lỗi vì trùng khóa headerTintColor ở hai chỗ",
+            "Tự trộn hai màu thành màu xám cho chữ tiêu đề"
+          ],
+          "answer": 0,
+          "explain_vi": "Khi trùng khóa giữa screenOptions của Navigator và options của Screen, giá trị riêng trên Screen luôn ghi đè."
+        },
+        {
+          "id": "m06-l29-q03",
+          "item": "m06-l29-options",
+          "type": "code-lam-gi",
+          "q": "Đoạn code truyền hàm vào prop options này làm gì?",
+          "code": "<Stack.Screen\n  name=\"Details\"\n  component={DetailsScreen}\n  options={({ route }) => ({ title: route.params?.name ?? 'Chi tiết' })}\n/>",
+          "options": [
+            "Đặt cứng tiêu đề luôn là 'Details'",
+            "Gửi chuỗi 'Chi tiết' vào route.params của màn hình kế tiếp",
+            "Tự động ẩn thanh header nếu màn hình không nhận được params",
+            "Lấy params.name làm tiêu đề, thiếu thì hiện 'Chi tiết'"
+          ],
+          "answer": 3,
+          "explain_vi": "options dạng hàm nhận { route, navigation } nên lấy được route.params.name làm tiêu đề header, thiếu thì dùng chuỗi dự phòng 'Chi tiết'."
+        },
+        {
+          "id": "m06-l29-q04",
+          "item": "m06-l29-options",
+          "type": "code-dien-cho-trong",
+          "q": "Điền prop trên <Stack.Screen> để nút trên header chuyển sang màn Help.",
+          "code": "<Stack.Screen\n  name=\"Cart\"\n  component={CartScreen}\n  ____={({ navigation }) => ({\n    headerRight: () => <Button title=\"Hỗ trợ\" onPress={() => navigation.navigate('Help')} />,\n  })}\n/>",
+          "options": [
+            "header",
+            "options",
+            "screenOptions",
+            "initialParams"
+          ],
+          "answer": 1,
+          "explain_vi": "options là prop cấu hình header riêng cho từng <Stack.Screen>. screenOptions đặt trên <Stack.Navigator>, còn initialParams đặt params mặc định."
+        },
+        {
+          "id": "m06-l29-q05",
+          "item": "m06-l29-title",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tùy chọn để đổi chữ hiện trên thanh header thành 'Trang chủ'.",
+          "code": "<Stack.Screen\n  name=\"Home\"\n  component={HomeScreen}\n  options={{ ____: 'Trang chủ' }}\n/>",
+          "options": [
+            "headerStyle",
+            "headerRight",
+            "title",
+            "headerShown"
+          ],
+          "answer": 2,
+          "explain_vi": "title đặt chuỗi tiêu đề hiện trên thanh header thay cho tên route. headerStyle nhận object style, còn headerShown nhận boolean."
+        },
+        {
+          "id": "m06-l29-q06",
+          "item": "m06-l29-title",
+          "type": "code-lam-gi",
+          "q": "Với khai báo bên dưới, dòng nào chuyển đúng sang màn hình này?",
+          "code": "<Stack.Screen\n  name=\"product-detail\"\n  component={Detail}\n  options={{ title: 'Chi tiết' }}\n/>",
+          "options": [
+            "navigation.navigate('Chi tiết')",
+            "navigation.navigate('Detail')",
+            "navigation.navigate('Detail', { title: 'Chi tiết' })",
+            "navigation.navigate('product-detail')"
+          ],
+          "answer": 3,
+          "explain_vi": "navigation.navigate luôn truyền đúng prop name ('product-detail'). Còn title chỉ đổi chữ hiển thị trên thanh header."
+        },
+        {
+          "id": "m06-l29-q07",
+          "item": "m06-l29-header-style",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tùy chọn để đổi màu nền thanh header sang xanh đậm.",
+          "code": "<Stack.Screen\n  name=\"Profile\"\n  component={ProfileScreen}\n  options={{\n    ____: { backgroundColor: '#0f172a' },\n    headerTintColor: '#ffffff',\n  }}\n/>",
+          "options": [
+            "headerStyle",
+            "headerTitleStyle",
+            "headerBackground",
+            "contentStyle"
+          ],
+          "answer": 0,
+          "explain_vi": "headerStyle nhận object { backgroundColor } để đổi màu nền header. headerTitleStyle chỉnh kiểu chữ, còn contentStyle chỉnh nền nội dung màn hình."
+        },
+        {
+          "id": "m06-l29-q08",
+          "item": "m06-l29-header-style",
+          "type": "ten-ra-cong-dung",
+          "q": "Trong @react-navigation/native-stack, tùy chọn headerStyle hỗ trợ thuộc tính nào?",
+          "options": [
+            "Chỉ fontSize cho chữ tiêu đề",
+            "Chỉ backgroundColor cho màu nền header",
+            "Mọi thuộc tính flexbox và padding giống như View",
+            "Chỉ thuộc tính borderBottomWidth để ẩn đường kẻ dưới"
+          ],
+          "answer": 1,
+          "explain_vi": "Native Stack dùng header native của hệ điều hành nên headerStyle chỉ hỗ trợ backgroundColor. Kiểu chữ chỉnh ở headerTitleStyle."
+        },
+        {
+          "id": "m06-l29-q09",
+          "item": "m06-l29-header-tint-color",
+          "type": "code-lam-gi",
+          "q": "Khi đặt tùy chọn dưới đây, thành phần nào trên header đổi sang màu trắng?",
+          "code": "<Stack.Navigator\n  screenOptions={{\n    headerStyle: { backgroundColor: '#1e88e5' },\n    headerTintColor: '#ffffff',\n  }}\n>",
+          "options": [
+            "Chỉ màu nền của thanh header",
+            "Toàn bộ nền nội dung màn hình nằm dưới header",
+            "Cả nút Back và chữ tiêu đề trên header",
+            "Chỉ đường viền bóng đổ cạnh dưới header"
+          ],
+          "answer": 2,
+          "explain_vi": "headerTintColor đổi màu đồng loạt cho cả nút Back và chữ tiêu đề. Đổi màu nền thanh header là việc của headerStyle."
+        },
+        {
+          "id": "m06-l29-q10",
+          "item": "m06-l29-header-tint-color",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tùy chọn để đổi màu cả nút Back lẫn chữ tiêu đề thành màu trắng.",
+          "code": "<Stack.Navigator\n  screenOptions={{\n    headerStyle: { backgroundColor: '#0f172a' },\n    ____: '#ffffff',\n  }}\n>",
+          "options": [
+            "headerStyle",
+            "headerTitleStyle",
+            "headerShadowVisible",
+            "headerTintColor"
+          ],
+          "answer": 3,
+          "explain_vi": "headerTintColor nhận chuỗi màu để đổi màu nút Back và chữ tiêu đề. headerTitleStyle nhận object style chữ chứ không nhận chuỗi màu."
+        },
+        {
+          "id": "m06-l29-q11",
+          "item": "m06-l29-header-shown",
+          "type": "cong-dung-ra-ten",
+          "q": "Màn hình đăng nhập không muốn hiện thanh header mặc định của Stack. Viết tùy chọn nào?",
+          "options": [
+            "header: null",
+            "headerShown: false",
+            "headerTransparent: true",
+            "headerShadowVisible: false"
+          ],
+          "answer": 1,
+          "explain_vi": "headerShown: false tắt hoàn toàn thanh header. headerTransparent: true chỉ làm nền trong suốt chứ vẫn giữ chữ tiêu đề và nút Back."
+        },
+        {
+          "id": "m06-l29-q12",
+          "item": "m06-l29-header-shown",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tùy chọn để tắt hoàn toàn thanh header trên màn hình Login.",
+          "code": "<Stack.Screen\n  name=\"Login\"\n  component={LoginScreen}\n  options={{ ____: false }}\n/>",
+          "options": [
+            "headerShown",
+            "headerLeft",
+            "headerTransparent",
+            "headerShadowVisible"
+          ],
+          "answer": 0,
+          "explain_vi": "headerShown: false ẩn thanh header của màn hình. headerShadowVisible: false chỉ ẩn đường viền bóng đổ bên dưới header."
+        },
+        {
+          "id": "m06-l29-q13",
+          "item": "m06-l29-header-right",
+          "type": "code-lam-gi",
+          "q": "Đoạn code dưới đây thêm thành phần gì lên thanh header?",
+          "code": "options={({ navigation }) => ({\n  headerRight: () => (\n    <Button title=\"Cài đặt\" onPress={() => navigation.navigate('Settings')} />\n  ),\n})}",
+          "options": [
+            "Nút bên trái thay nút Back",
+            "Thanh tab cố định ở cạnh dưới màn hình để mở Settings",
+            "Nút 'Cài đặt' góc phải header, bấm thì mở Settings",
+            "Chữ tiêu đề 'Cài đặt' ở chính giữa thanh header"
+          ],
+          "answer": 2,
+          "explain_vi": "headerRight nhận hàm trả về component đặt ở góc phải header; ở đây khi bấm sẽ gọi navigation.navigate('Settings')."
+        },
+        {
+          "id": "m06-l29-q14",
+          "item": "m06-l29-header-right",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tùy chọn để đặt nút Cài đặt ở phía bên phải thanh header.",
+          "code": "<Stack.Screen\n  name=\"Home\"\n  component={HomeScreen}\n  options={{\n    ____: () => <Button title=\"Cài đặt\" onPress={openSettings} />,\n  }}\n/>",
+          "options": [
+            "headerLeft",
+            "headerTitle",
+            "headerBackground",
+            "headerRight"
+          ],
+          "answer": 3,
+          "explain_vi": "headerRight gắn nút ở bên phải thanh header. headerLeft đặt ở bên trái và sẽ thay thế nút Back mặc định."
+        },
+        {
+          "id": "m06-l29-q15",
+          "item": "m06-l29-set-options",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm để cập nhật tiêu đề header theo state count bên trong màn hình.",
+          "code": "useLayoutEffect(() => {\n  navigation.____({ title: `Đếm: ${count}` });\n}, [navigation, count]);",
+          "options": [
+            "setOptions",
+            "setParams",
+            "screenOptions",
+            "addListener"
+          ],
+          "answer": 0,
+          "explain_vi": "navigation.setOptions cập nhật động tùy chọn header ngay từ bên trong màn hình. setParams dùng để sửa route.params, không đổi header."
+        },
+        {
+          "id": "m06-l29-q16",
+          "item": "m06-l29-set-options",
+          "type": "code-lam-gi",
+          "q": "Đoạn code dưới đây trong component màn hình có tác dụng gì?",
+          "code": "useLayoutEffect(() => {\n  navigation.setOptions({\n    title: `Đếm: ${count}`,\n  });\n}, [navigation, count]);",
+          "options": [
+            "Mở thêm một màn hình mới mỗi khi biến count tăng lên",
+            "Cập nhật tiêu đề header mỗi khi state count đổi",
+            "Lưu giá trị state count vào route.params của màn trước",
+            "Đặt tiêu đề mặc định này cho toàn bộ các màn trong stack"
+          ],
+          "answer": 1,
+          "explain_vi": "navigation.setOptions đổi tùy chọn header của chính màn hiện tại mỗi khi count thay đổi, và đặt trong useLayoutEffect để tránh nhấp nháy."
+        }
+      ]
+    },
+    {
+      "lesson": 30,
+      "title": "Xử lý Params trong React Navigation",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Params là dữ liệu gửi kèm khi chuyển màn hình, ví dụ id sản phẩm từ danh sách sang trang chi tiết. Bài này học cách gửi, đọc, cập nhật params, đặt params mặc định và khai báo kiểu params bằng TypeScript.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Nhớ thuộc đoạn này là đủ dùng params trong React Navigation 7:\n\n```tsx\n// 1. Gửi params khi chuyển sang màn hình Details\nnavigation.navigate('Details', { productId: 42 });\n\n// 2. Đọc params trong component màn hình (có prop route)\nfunction DetailsScreen({ route }: Props) {\n  const { productId } = route.params;\n}\n\n// 3. Đọc params ở component con (không có prop route)\nconst route = useRoute();\n\n// 4. Sửa params của chính màn hình hiện tại (gộp key)\nnavigation.setParams({ filter: 'sale' });\n\n// 5. Params mặc định khi mở màn hình mà không truyền gì\n<Stack.Screen name=\"Details\" component={DetailsScreen} initialParams={{ productId: 1 }} />\n\n// 6. Khai báo kiểu params cho TypeScript\ntype Props = NativeStackScreenProps<RootStackParamList, 'Details'>;\n```\n\n- Chỉ gửi **id hay dữ liệu nhỏ dạng JSON** qua params, không gửi cả object lớn hay hàm (callback).\n- Nếu vừa có `initialParams` vừa truyền params lúc `navigate`, hai object được gộp nông và key truyền lúc `navigate` thắng."
+          },
+          {
+            "id": "s1",
+            "title": "Gửi params khi chuyển màn hình",
+            "md": "Truyền params bằng tham số thứ hai của `navigation.navigate`. Params là một object, màn hình đích nhận nguyên object đó.\n\n```tsx\nnavigation.navigate('Details', { productId: 42 });\n```\n\n- Tham số thứ nhất là tên màn hình, đúng tên đã khai báo ở `<Stack.Screen name=\"Details\" />`.\n- Tham số thứ hai là object params. Không truyền thì màn hình đích không có params.\n- `navigation.push('Details', { productId: 43 })` cũng nhận params như vậy, nhưng luôn thêm một màn hình mới lên stack."
+          },
+          {
+            "id": "s2",
+            "title": "Đọc params ở màn hình đích",
+            "md": "Component được khai báo làm màn hình trong navigator nhận prop `route`. Params nằm ở `route.params`.\n\n```tsx\nfunction DetailsScreen({ route }: Props) {\n  const { productId } = route.params;\n  return <Text>Sản phẩm #{productId}</Text>;\n}\n```\n\nComponent con nằm sâu bên trong màn hình thì không nhận prop `route`. Khi đó dùng hook `useRoute()` của `@react-navigation/native` để lấy `route` của màn hình đang chứa nó:\n\n```tsx\nconst route = useRoute();\nconsole.log(route.params);\n```\n\n- `route.params` dùng ngay trong component màn hình.\n- `useRoute()` dùng ở component con, khỏi phải truyền props qua nhiều tầng."
+          },
+          {
+            "id": "s3",
+            "title": "Cập nhật params và params mặc định",
+            "md": "`navigation.setParams` sửa params của **chính màn hình hiện tại**. Key mới được gộp vào params cũ (giống `setState` của class component), màn hình render lại với params mới.\n\n```tsx\nnavigation.setParams({ filter: 'sale' });\n```\n\n`initialParams` là prop của `<Stack.Screen>`, đặt params mặc định cho màn hình. Nếu lúc `navigate` có truyền params thì hai object được gộp nông, key truyền vào thắng.\n\n```tsx\n<Stack.Screen\n  name=\"Details\"\n  component={DetailsScreen}\n  initialParams={{ productId: 1, tab: 'info' }}\n/>\n// navigate('Details', { productId: 7 })\n// → route.params = { productId: 7, tab: 'info' }\n```"
+          },
+          {
+            "id": "s4",
+            "title": "Params nên chứa gì",
+            "md": "Params giống tham số trên URL: chỉ chứa dữ liệu **tối thiểu** để màn hình đích biết cần hiển thị gì, ví dụ `productId`, không phải cả object sản phẩm. Màn hình đích tự lấy dữ liệu đầy đủ theo id (từ store hay API).\n\n- Params phải tuần tự hóa được (dạng JSON). Truyền hàm hay class instance làm hỏng deep link và việc lưu trạng thái navigation, React Navigation còn in cảnh báo \"Non-serializable values were found in the navigation state\".\n- Truyền cả object dễ bị dữ liệu cũ: sản phẩm được sửa ở nơi khác nhưng trang chi tiết vẫn giữ bản sao cũ trong params."
+          },
+          {
+            "id": "s5",
+            "title": "Khai báo kiểu params bằng TypeScript",
+            "md": "Khai báo một type liệt kê params của từng màn hình, rồi dùng `NativeStackScreenProps` (gói `@react-navigation/native-stack`) để có kiểu cho `route` và `navigation` của màn hình.\n\n```tsx\ntype RootStackParamList = {\n  Home: undefined;\n  Details: { productId: number };\n};\ntype Props = NativeStackScreenProps<RootStackParamList, 'Details'>;\n```\n\n- `undefined` nghĩa là màn hình không nhận params.\n- Khi đã khai báo, gọi `navigation.navigate('Details')` mà thiếu `productId` sẽ báo lỗi TypeScript ngay lúc viết code."
+          }
+        ],
+        "recap_vi": [
+          "Gửi params: navigation.navigate('Tên', { ...params }).",
+          "Đọc trong component màn hình: route.params; trong component con: useRoute().",
+          "Sửa params của chính màn hiện tại: navigation.setParams() (gộp key mới vào cũ).",
+          "Params mặc định: prop initialParams trên <Stack.Screen>, gộp nông với params lúc navigate.",
+          "Chỉ truyền id hay dữ liệu nhỏ dạng JSON; không truyền cả object lớn hay hàm.",
+          "Khai báo kiểu TypeScript: RootStackParamList + NativeStackScreenProps."
+        ],
+        "sources": [
+          "https://reactnavigation.org/docs/params",
+          "https://reactnavigation.org/docs/typescript"
+        ]
+      },
+      "items": [
+        {
+          "id": "m06-l30-navigate-params",
+          "section": "cot-loi",
+          "name": "navigate",
+          "kind": "function",
+          "pkg": "@react-navigation/native",
+          "purpose_vi": "Chuyển sang màn hình khác và gửi kèm object params ở tham số thứ hai.",
+          "source": "docs:https://reactnavigation.org/docs/params"
+        },
+        {
+          "id": "m06-l30-route-params",
+          "section": "cot-loi",
+          "name": "route.params",
+          "kind": "prop",
+          "pkg": "@react-navigation/native",
+          "purpose_vi": "Nơi component màn hình đọc dữ liệu params được gửi tới.",
+          "source": "docs:https://reactnavigation.org/docs/params"
+        },
+        {
+          "id": "m06-l30-use-route",
+          "section": "cot-loi",
+          "name": "useRoute",
+          "kind": "hook",
+          "pkg": "@react-navigation/native",
+          "purpose_vi": "Lấy route và params ở component con không có prop route.",
+          "source": "docs:https://reactnavigation.org/docs/use-route"
+        },
+        {
+          "id": "m06-l30-set-params",
+          "section": "cot-loi",
+          "name": "setParams",
+          "kind": "function",
+          "pkg": "@react-navigation/native",
+          "purpose_vi": "Cập nhật params của chính màn hình hiện tại, gộp key mới vào cũ.",
+          "source": "docs:https://reactnavigation.org/docs/params"
+        },
+        {
+          "id": "m06-l30-initial-params",
+          "section": "cot-loi",
+          "name": "initialParams",
+          "kind": "prop",
+          "pkg": "@react-navigation/native",
+          "purpose_vi": "Đặt params mặc định cho màn hình, gộp nông với params lúc navigate.",
+          "source": "docs:https://reactnavigation.org/docs/params"
+        },
+        {
+          "id": "m06-l30-params-toi-thieu",
+          "section": "cot-loi",
+          "name": "Params tối thiểu, tuần tự hóa được",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Chỉ gửi id hoặc dữ liệu nhỏ dạng JSON qua params, không gửi hàm.",
+          "source": "docs:https://reactnavigation.org/docs/params"
+        },
+        {
+          "id": "m06-l30-native-stack-screen-props",
+          "section": "cot-loi",
+          "name": "NativeStackScreenProps",
+          "kind": "type",
+          "pkg": "@react-navigation/native-stack",
+          "purpose_vi": "Khai báo kiểu TypeScript cho route.params và navigation của màn hình.",
+          "source": "docs:https://reactnavigation.org/docs/typescript"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m06-l30-q01",
+          "item": "m06-l30-navigate-params",
+          "type": "code-lam-gi",
+          "q": "Dòng code này làm gì?",
+          "code": "navigation.navigate('Details', { productId: 42 });",
+          "options": [
+            "Đổi tiêu đề Details thành số 42",
+            "Mở màn hình Details và gửi kèm productId = 42",
+            "Lưu productId = 42 vào params của chính màn hiện tại",
+            "Quay lại màn hình Details rồi xóa hết mọi params cũ đi"
+          ],
+          "answer": 1,
+          "explain_vi": "Tham số thứ hai của navigate là object params gửi sang màn đích. Sửa params của chính màn hiện tại là việc của setParams."
+        },
+        {
+          "id": "m06-l30-q02",
+          "item": "m06-l30-navigate-params",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm để mở màn hình Details và gửi kèm productId.",
+          "code": "navigation.____('Details', { productId: 42 });",
+          "options": [
+            "goBack",
+            "setParams",
+            "navigate",
+            "setOptions"
+          ],
+          "answer": 2,
+          "explain_vi": "navigate(tên, params) mở màn hình khác kèm params. setParams chỉ sửa params của màn hiện tại, còn setOptions đổi cấu hình header."
+        },
+        {
+          "id": "m06-l30-q03",
+          "item": "m06-l30-route-params",
+          "type": "code-dien-cho-trong",
+          "q": "Điền vào chỗ trống để lấy productId được gửi tới màn hình.",
+          "code": "function DetailsScreen({ route }: Props) {\n  const { productId } = ____;\n  return <Text>#{productId}</Text>;\n}",
+          "options": [
+            "route.params",
+            "route.name",
+            "navigation.params",
+            "route.state.params"
+          ],
+          "answer": 0,
+          "explain_vi": "Dữ liệu gửi kèm nằm ở route.params. route.name chỉ là tên màn hình, còn navigation không có thuộc tính params."
+        },
+        {
+          "id": "m06-l30-q04",
+          "item": "m06-l30-route-params",
+          "type": "code-lam-gi",
+          "q": "Màn Details được mở bằng navigate('Details', { productId: 42 }). Đoạn code này hiện gì?",
+          "code": "function DetailsScreen({ route }: Props) {\n  const { productId } = route.params;\n  return <Text>SP #{productId}</Text>;\n}",
+          "options": [
+            "SP #undefined vì thiếu useRoute()",
+            "SP #Details theo tên của màn hình",
+            "Báo lỗi vì phải dùng navigation.params",
+            "SP #42 từ route.params"
+          ],
+          "answer": 3,
+          "explain_vi": "Component màn hình được truyền sẵn prop route chứa route.params, nên productId có giá trị 42 mà không cần gọi thêm useRoute()."
+        },
+        {
+          "id": "m06-l30-q05",
+          "item": "m06-l30-use-route",
+          "type": "cong-dung-ra-ten",
+          "q": "Component con nằm sâu trong màn hình cần đọc params nhưng không có prop route. Dùng gì?",
+          "options": [
+            "useNavigation()",
+            "useIsFocused()",
+            "useFocusEffect()",
+            "useRoute()"
+          ],
+          "answer": 3,
+          "explain_vi": "useRoute() trả về route của màn hình chứa component con để đọc route.params. useNavigation() trả về navigation chứ không phải route."
+        },
+        {
+          "id": "m06-l30-q06",
+          "item": "m06-l30-use-route",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hook để component con PriceTag đọc productId từ màn hình đang chứa nó.",
+          "code": "function PriceTag() {\n  const route = ____();\n  return <Text>#{route.params?.productId}</Text>;\n}",
+          "options": [
+            "useNavigation",
+            "useRoute",
+            "useIsFocused",
+            "useFocusEffect"
+          ],
+          "answer": 1,
+          "explain_vi": "useRoute() lấy đối tượng route ngay trong component con mà không cần truyền prop qua nhiều tầng. useNavigation chỉ lấy đối tượng điều hướng."
+        },
+        {
+          "id": "m06-l30-q07",
+          "item": "m06-l30-set-params",
+          "type": "code-dien-cho-trong",
+          "q": "Bấm nút thì cập nhật params của chính màn hiện tại để lọc hàng giảm giá. Điền gì?",
+          "code": "<Button\n  title=\"Chỉ hàng giảm giá\"\n  onPress={() => navigation.____({ filter: 'sale' })}\n/>",
+          "options": [
+            "setParams",
+            "navigate",
+            "setOptions",
+            "initialParams"
+          ],
+          "answer": 0,
+          "explain_vi": "setParams sửa params của chính màn hiện tại và làm màn hình render lại. setOptions đổi header, còn initialParams là prop của Stack.Screen."
+        },
+        {
+          "id": "m06-l30-q08",
+          "item": "m06-l30-set-params",
+          "type": "code-lam-gi",
+          "q": "Màn hiện tại có route.params là { id: 5 }. Sau khi chạy dòng này, route.params thành gì?",
+          "code": "navigation.setParams({ filter: 'sale' });",
+          "options": [
+            "{ filter: 'sale' }",
+            "{ id: 5, filter: undefined }",
+            "{ id: 5, filter: 'sale' }",
+            "{ params: { id: 5, filter: 'sale' } }"
+          ],
+          "answer": 2,
+          "explain_vi": "setParams gộp key mới vào params cũ của màn hiện tại chứ không xóa các key đã có, nên kết quả là { id: 5, filter: 'sale' }."
+        },
+        {
+          "id": "m06-l30-q09",
+          "item": "m06-l30-initial-params",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn màn hình Details luôn có productId: 1 khi mở mà không truyền params. Dùng prop nào trên <Stack.Screen>?",
+          "options": [
+            "routeParams",
+            "defaultParams",
+            "initialRouteName",
+            "initialParams"
+          ],
+          "answer": 3,
+          "explain_vi": "initialParams đặt params mặc định cho màn hình. initialRouteName dùng trên Navigator để chọn màn mở đầu, không phải đặt params."
+        },
+        {
+          "id": "m06-l30-q10",
+          "item": "m06-l30-initial-params",
+          "type": "code-lam-gi",
+          "q": "Màn hình được mở bằng navigate('Details', { productId: 7 }). route.params lúc này là gì?",
+          "code": "<Stack.Screen\n  name=\"Details\"\n  component={DetailsScreen}\n  initialParams={{ productId: 1, tab: 'info' }}\n/>",
+          "options": [
+            "{ productId: 7 }",
+            "{ productId: 1, tab: 'info' }",
+            "{ productId: 7, tab: 'info' }",
+            "{ productId: [1, 7], tab: 'info' }"
+          ],
+          "answer": 2,
+          "explain_vi": "initialParams được gộp nông với params truyền lúc navigate, key truyền vào thắng nên productId thành 7 còn tab giữ 'info'."
+        },
+        {
+          "id": "m06-l30-q11",
+          "item": "m06-l30-params-toi-thieu",
+          "type": "cong-dung-ra-ten",
+          "q": "Từ danh sách sản phẩm mở sang trang chi tiết, nên viết lệnh gửi params nào?",
+          "options": [
+            "navigation.navigate('Details', { item: fullProduct })",
+            "navigation.navigate('Details', { productId: 42 })",
+            "navigation.navigate('Details', { onSave: handleSave })",
+            "navigation.navigate('Details', { list: allProducts })"
+          ],
+          "answer": 1,
+          "explain_vi": "Chỉ nên gửi id nhỏ gọn để màn chi tiết tự lấy dữ liệu mới nhất. Gửi cả object dễ cũ dữ liệu, còn gửi hàm làm params không tuần tự hóa được."
+        },
+        {
+          "id": "m06-l30-q12",
+          "item": "m06-l30-params-toi-thieu",
+          "type": "ten-ra-cong-dung",
+          "q": "Vì sao không nên truyền hàm (callback) qua route.params?",
+          "options": [
+            "Params phải dạng JSON; hàm làm hỏng deep link",
+            "Hàm chỉ chạy trên iOS, Android bỏ qua",
+            "React Navigation tự xóa mọi params sau lần render đầu tiên",
+            "Truyền hàm làm app tự động tắt màn hình trước trong stack"
+          ],
+          "answer": 0,
+          "explain_vi": "Params cần tuần tự hóa được (dạng JSON) để deep link và lưu trạng thái hoạt động. Truyền hàm sẽ gây cảnh báo Non-serializable values."
+        },
+        {
+          "id": "m06-l30-q13",
+          "item": "m06-l30-native-stack-screen-props",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn TypeScript biết route.params của Details có productId: number, khai báo kiểu Props nào?",
+          "options": [
+            "NativeStackScreenProps<RootStackParamList, 'Details'>",
+            "React.FC<{ productId: number }>",
+            "NativeStackNavigationOptions<RootStackParamList, 'Details'>",
+            "StackParams<'Details', number>"
+          ],
+          "answer": 0,
+          "explain_vi": "NativeStackScreenProps<ParamList, 'TênMàn'> định nghĩa kiểu cho cả route và navigation. NativeStackNavigationOptions là kiểu cho cấu hình header."
+        },
+        {
+          "id": "m06-l30-q14",
+          "item": "m06-l30-native-stack-screen-props",
+          "type": "code-lam-gi",
+          "q": "Với khai báo kiểu này, dòng nào báo lỗi TypeScript?",
+          "code": "type RootStackParamList = {\n  Home: undefined;\n  Details: { productId: number };\n};",
+          "options": [
+            "navigation.navigate('Home')",
+            "navigation.navigate('Details')",
+            "navigation.navigate('Details', { productId: 3 })",
+            "navigation.navigate('Home', undefined)"
+          ],
+          "answer": 1,
+          "explain_vi": "Details bắt buộc có { productId: number } nên gọi navigate('Details') mà thiếu params sẽ báo lỗi. Home là undefined nên không cần params."
+        }
+      ]
+    },
+    {
+      "lesson": 31,
+      "title": "Bottom Tabs trong React Navigation - Phần 1",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Bottom Tabs là kiểu điều hướng phổ biến nhất trên app di động, đặt thanh tab ở cạnh dưới để chuyển nhanh giữa 2–5 màn hình chính ngang hàng. Phần 1 hướng dẫn cài đặt, tạo tab navigator, gắn icon, chỉnh nhãn, màu sắc active/inactive và xử lý header mặc định.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Nhớ thuộc khung cấu hình Bottom Tabs cơ bản (icon, nhãn, màu và tắt header) này:\n\n```tsx\nimport { createBottomTabNavigator } from '@react-navigation/bottom-tabs';\nimport Ionicons from '@expo/vector-icons/Ionicons';\n\nconst Tab = createBottomTabNavigator(); // Tạo thanh tab ở cạnh dưới màn hình\n\n<Tab.Navigator\n  screenOptions={{\n    headerShown: false,                 // Tắt header mặc định của tab (tránh trùng Stack)\n    tabBarActiveTintColor: '#e11d48',   // Màu icon và chữ của tab đang chọn\n    tabBarInactiveTintColor: '#64748b', // Màu icon và chữ của tab chưa chọn\n  }}\n>\n  <Tab.Screen\n    name=\"Home\"\n    component={HomeScreen}\n    options={{\n      tabBarLabel: 'Trang chủ',         // Chữ riêng dưới thanh tab (thiếu lấy title → name)\n      // Gắn icon tự đổi màu, nhận sẵn { focused, color, size }\n      tabBarIcon: ({ focused, color, size }) => (\n        <Ionicons name={focused ? 'home' : 'home-outline'} size={size} color={color} />\n      ),\n    }}\n  />\n</Tab.Navigator>\n\n// Chuyển sang tab khác bằng code (có thể kèm params)\nnavigation.jumpTo('Profile', { userId: 12 });\n```\n\n- Cài gói `@react-navigation/bottom-tabs`. Mỗi màn tab mặc định bật `headerShown: true`, nên khi lồng trong Stack nhớ tắt ở một phía để tránh 2 header chồng nhau.\n- Chuyển từ tab A sang tab B không làm unmount tab A, nên state và vị trí cuộn của từng tab vẫn giữ nguyên.\n- Muốn ẩn chữ dưới icon ở v7.18 dùng `tabBarLabelVisibilityMode: 'unlabeled'` (thay `tabBarShowLabel` đã cũ)."
+          },
+          {
+            "id": "s1",
+            "title": "Bottom Tabs là gì và cách khởi tạo cơ bản",
+            "md": "**Bottom Tab Navigator** hiển thị thanh điều hướng ở cạnh dưới màn hình, cho phép người dùng chuyển trực tiếp giữa các khu vực chính của ứng dụng như Trang chủ, Tìm kiếm, Giỏ hàng và Tài khoản mà không cần bấm Back nhiều lần.\n\nCài đặt gói cho Bottom Tabs:\n\n```bash\nnpm install @react-navigation/bottom-tabs\n```\n\nDùng hàm `createBottomTabNavigator()` để tạo đối tượng `Tab` gồm `<Tab.Navigator>` và `<Tab.Screen>`. Giống Stack Navigator, prop `initialRouteName` chọn tab hiển thị đầu tiên:\n\n```tsx\nimport { createBottomTabNavigator } from '@react-navigation/bottom-tabs';\n\nconst Tab = createBottomTabNavigator();\n\nexport default function MainTabs() {\n  return (\n    <Tab.Navigator initialRouteName=\"Home\">\n      <Tab.Screen name=\"Home\" component={HomeScreen} />\n      <Tab.Screen name=\"Settings\" component={SettingsScreen} />\n    </Tab.Navigator>\n  );\n}\n```"
+          },
+          {
+            "id": "s2",
+            "title": "Gắn icon cho tab với tabBarIcon",
+            "md": "Mặc định các tab không có icon cho đến khi bạn khai báo tùy chọn `tabBarIcon`. Đây là một hàm nhận object `{ focused, color, size }` và trả về một React element (thường dùng bộ icon `@expo/vector-icons` như `Ionicons`).\n\n- `focused` (`boolean`): `true` nếu tab đang được chọn, dùng để đổi kiểu icon (ví dụ `'home'` khi đang chọn và `'home-outline'` khi không chọn).\n- `color` (`string`): màu hiện tại của tab, tự động khớp với `tabBarActiveTintColor` hoặc `tabBarInactiveTintColor`.\n- `size` (`number`): kích thước chuẩn của icon trên thanh tab.\n\nBạn có thể khai báo `tabBarIcon` trong `options` của từng `<Tab.Screen>`, hoặc gom gọn vào `screenOptions={({ route }) => ...}` trên `<Tab.Navigator>`:\n\n```tsx\n<Tab.Navigator\n  screenOptions={({ route }) => ({\n    tabBarIcon: ({ focused, color, size }) => {\n      const name = route.name === 'Home'\n        ? (focused ? 'home' : 'home-outline')\n        : (focused ? 'settings' : 'settings-outline');\n      return <Ionicons name={name} size={size} color={color} />;\n    },\n  })}\n>\n```"
+          },
+          {
+            "id": "s3",
+            "title": "Nhãn tab, ẩn nhãn và màu sắc active/inactive",
+            "md": "Các tùy chọn quan trọng để định dạng chữ và màu trên thanh tab:\n\n- `tabBarLabel`: chuỗi nhãn (hoặc hàm nhận `{ focused, color, position, children }`) hiện trên thanh tab. Nếu không đặt `tabBarLabel`, React Navigation lấy `title`; nếu không có `title`, nó lấy `name` của route. Dùng `tabBarLabel` khi muốn tiêu đề trên header dài hơn chữ ngắn gọn dưới thanh tab.\n- `tabBarActiveTintColor`: màu áp dụng cho cả icon và nhãn của **tab đang chọn**.\n- `tabBarInactiveTintColor`: màu cho icon và nhãn của **các tab còn lại**.\n- `tabBarLabelVisibilityMode`: điều khiển việc ẩn/hiện nhãn tab với ba giá trị `'auto'` (mặc định), `'labeled'` (luôn hiện nhãn) và `'unlabeled'` (ẩn toàn bộ nhãn, chỉ hiện icon). Trong bản 7.18, tùy chọn này thay thế cho `tabBarShowLabel` đã `@deprecated`.\n- `tabBarLabelPosition`: đặt chữ nằm dưới icon (`'below-icon'`, phổ biến trên điện thoại) hay bên cạnh icon (`'beside-icon'`, phổ biến trên máy tính bảng); mặc định tự chọn theo độ rộng màn hình.\n\n```tsx\n<Tab.Navigator\n  screenOptions={{\n    tabBarActiveTintColor: '#e11d48',\n    tabBarInactiveTintColor: '#64748b',\n    tabBarLabelVisibilityMode: 'labeled',\n  }}\n>\n```"
+          },
+          {
+            "id": "s4",
+            "title": "Thanh header mặc định của Bottom Tabs và headerShown",
+            "md": "Mỗi màn hình trong Bottom Tabs **mặc định hiển thị sẵn một thanh header ở phía trên** (`headerShown: true`), lấy chữ từ `title` hoặc `name`.\n\nĐiểm rất hay gặp lỗi khi mới làm: nếu bạn đặt Bottom Tabs bên trong một `<Stack.Screen>` mà cả Stack lẫn Bottom Tabs đều để `headerShown: true`, màn hình sẽ hiện **hai thanh header chồng lên nhau**.\n\nCách xử lý chuẩn là đặt `headerShown: false` ở một trong hai phía:\n- Nếu muốn mỗi tab tự có header riêng theo tên tab đó: đặt `options={{ headerShown: false }}` trên `<Stack.Screen>` chứa navigator Tabs.\n- Nếu muốn dùng chung một header của Stack cha (hoặc từng tab lại chứa Stack con riêng): đặt `screenOptions={{ headerShown: false }}` trên `<Tab.Navigator>`."
+          },
+          {
+            "id": "s5",
+            "title": "Chuyển tab bằng code với jumpTo và giữ state giữa các tab",
+            "md": "Ngoài việc người dùng bấm trực tiếp vào thanh tab bên dưới, bạn có thể chuyển sang tab khác bằng code thông qua:\n- `navigation.navigate('Settings')` hoặc `navigation.jumpTo('Settings')` (hàm riêng của Tab/Drawer Navigator để nhảy tới một tab theo tên và có thể gửi kèm params).\n\n```tsx\nnavigation.jumpTo('Profile', { userId: 12 });\n```\n\nKhác với Stack (đóng màn hình thì unmount), khi người dùng chuyển từ tab A sang tab B rồi quay lại tab A, **tab A vẫn giữ nguyên trong bộ nhớ (không bị unmount)**. Vị trí cuộn danh sách, chữ đang nhập hay state cục bộ của từng tab đều được bảo toàn giữa các lần chuyển tab."
+          }
+        ],
+        "recap_vi": [
+          "Tạo Bottom Tabs bằng createBottomTabNavigator() từ @react-navigation/bottom-tabs.",
+          "tabBarIcon nhận { focused, color, size } để render icon tự đổi màu và kiểu theo trạng thái.",
+          "tabBarLabel đổi riêng chữ dưới thanh tab (thiếu thì lấy title rồi mới lấy name).",
+          "tabBarActiveTintColor và tabBarInactiveTintColor đổi màu icon và chữ cho tab đang chọn / chưa chọn.",
+          "Bottom Tabs bật sẵn headerShown: true; khi lồng trong Stack cần tắt ở một phía để tránh trùng header.",
+          "Chuyển tab bằng code dùng navigation.jumpTo('TênTab', params)."
+        ],
+        "sources": [
+          "https://reactnavigation.org/docs/bottom-tab-navigator",
+          "https://reactnavigation.org/docs/tab-based-navigation",
+          "E:\\ReactNative\\Project-1\\node_modules\\@react-navigation\\bottom-tabs\\lib\\typescript\\src\\types.d.ts"
+        ]
+      },
+      "items": [
+        {
+          "id": "m06-l31-create-bottom-tab-navigator",
+          "section": "cot-loi",
+          "name": "createBottomTabNavigator",
+          "kind": "function",
+          "pkg": "@react-navigation/bottom-tabs",
+          "purpose_vi": "Khởi tạo Bottom Tab Navigator đặt thanh tab ở cạnh dưới màn hình.",
+          "source": "docs:https://reactnavigation.org/docs/bottom-tab-navigator"
+        },
+        {
+          "id": "m06-l31-tab-bar-icon",
+          "section": "cot-loi",
+          "name": "tabBarIcon",
+          "kind": "prop",
+          "pkg": "@react-navigation/bottom-tabs",
+          "purpose_vi": "Hàm nhận { focused, color, size } trả về component icon cho tab.",
+          "source": "docs:https://reactnavigation.org/docs/bottom-tab-navigator"
+        },
+        {
+          "id": "m06-l31-tab-bar-label",
+          "section": "cot-loi",
+          "name": "tabBarLabel",
+          "kind": "prop",
+          "pkg": "@react-navigation/bottom-tabs",
+          "purpose_vi": "Đặt chữ nhãn hiển thị riêng trên thanh tab dưới cùng.",
+          "source": "docs:https://reactnavigation.org/docs/bottom-tab-navigator"
+        },
+        {
+          "id": "m06-l31-tab-bar-active-tint-color",
+          "section": "cot-loi",
+          "name": "tabBarActiveTintColor",
+          "kind": "prop",
+          "pkg": "@react-navigation/bottom-tabs",
+          "purpose_vi": "Đổi màu icon và chữ nhãn của tab đang được chọn.",
+          "source": "docs:https://reactnavigation.org/docs/bottom-tab-navigator"
+        },
+        {
+          "id": "m06-l31-tab-bar-inactive-tint-color",
+          "section": "cot-loi",
+          "name": "tabBarInactiveTintColor",
+          "kind": "prop",
+          "pkg": "@react-navigation/bottom-tabs",
+          "purpose_vi": "Đổi màu icon và chữ nhãn của các tab chưa được chọn.",
+          "source": "docs:https://reactnavigation.org/docs/bottom-tab-navigator"
+        },
+        {
+          "id": "m06-l31-header-shown",
+          "section": "cot-loi",
+          "name": "headerShown",
+          "kind": "prop",
+          "pkg": "@react-navigation/bottom-tabs",
+          "purpose_vi": "Bật hoặc tắt thanh header mặc định của các màn hình tab.",
+          "source": "docs:https://reactnavigation.org/docs/bottom-tab-navigator"
+        },
+        {
+          "id": "m06-l31-jump-to",
+          "section": "cot-loi",
+          "name": "jumpTo",
+          "kind": "function",
+          "pkg": "@react-navigation/bottom-tabs",
+          "purpose_vi": "Chuyển trực tiếp sang tab khác theo tên bằng code, có thể kèm params.",
+          "source": "docs:https://reactnavigation.org/docs/tab-actions"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m06-l31-q01",
+          "item": "m06-l31-create-bottom-tab-navigator",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn tạo thanh điều hướng nằm ở cạnh dưới màn hình cho 4 mục chính (Trang chủ, Tìm kiếm, Giỏ hàng, Cá nhân), gọi hàm nào?",
+          "options": [
+            "createDrawerNavigator",
+            "createBottomTabNavigator",
+            "createNativeStackNavigator",
+            "createMaterialTopTabNavigator"
+          ],
+          "answer": 1,
+          "explain_vi": "createBottomTabNavigator tạo thanh tab ở cạnh dưới màn hình. createMaterialTopTabNavigator đặt tab ở trên, còn createDrawerNavigator tạo ngăn kéo trượt."
+        },
+        {
+          "id": "m06-l31-q02",
+          "item": "m06-l31-create-bottom-tab-navigator",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm để tạo Bottom Tab Navigator gồm Tab.Navigator và Tab.Screen.",
+          "code": "const Tab = ____();\n\n<Tab.Navigator>\n  <Tab.Screen name=\"Home\" component={HomeScreen} />\n</Tab.Navigator>",
+          "options": [
+            "createDrawerNavigator",
+            "createNativeStackNavigator",
+            "createBottomTabNavigator",
+            "createMaterialTopTabNavigator"
+          ],
+          "answer": 2,
+          "explain_vi": "createBottomTabNavigator() trả về đối tượng Tab gồm Tab.Navigator và Tab.Screen để khai báo các màn hình tab."
+        },
+        {
+          "id": "m06-l31-q03",
+          "item": "m06-l31-tab-bar-icon",
+          "type": "code-lam-gi",
+          "q": "Đoạn cấu hình tabBarIcon này hiển thị icon thế nào khi người dùng chọn hoặc bỏ chọn tab?",
+          "code": "tabBarIcon: ({ focused, color, size }) => (\n  <Ionicons\n    name={focused ? 'home' : 'home-outline'}\n    size={size}\n    color={color}\n  />\n)",
+          "options": [
+            "Đang chọn hiện icon đặc, chưa chọn hiện icon viền",
+            "Luôn hiện icon 'home' màu cố định",
+            "Ẩn hẳn icon khi tab không được chọn và chỉ hiện khi bấm vào",
+            "Tự đổi tiêu đề trên thanh header thành chữ 'home' khi bấm"
+          ],
+          "answer": 0,
+          "explain_vi": "focused là true khi tab đang chọn nên hiện 'home' đặc, còn false hiện 'home-outline' dạng viền; color tự đổi theo active/inactive."
+        },
+        {
+          "id": "m06-l31-q04",
+          "item": "m06-l31-tab-bar-icon",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tùy chọn để hiển thị icon trên thanh Bottom Tab và tự đổi màu theo trạng thái.",
+          "code": "<Tab.Screen\n  name=\"Profile\"\n  component={ProfileScreen}\n  options={{\n    ____: ({ color, size }) => <Ionicons name=\"person\" size={size} color={color} />,\n  }}\n/>",
+          "options": [
+            "title",
+            "tabBarLabel",
+            "tabBarBadge",
+            "tabBarIcon"
+          ],
+          "answer": 3,
+          "explain_vi": "tabBarIcon nhận hàm trả về component icon cho tab. tabBarLabel đổi chữ nhãn dưới icon, còn tabBarBadge gắn huy hiệu số đếm."
+        },
+        {
+          "id": "m06-l31-q05",
+          "item": "m06-l31-tab-bar-label",
+          "type": "code-lam-gi",
+          "q": "Với khai báo bên dưới, chữ nào hiện ở thanh header và chữ nào hiện ở thanh tab dưới cùng?",
+          "code": "<Tab.Screen\n  name=\"Account\"\n  component={AccountScreen}\n  options={{ title: 'Tài khoản cá nhân', tabBarLabel: 'Tôi' }}\n/>",
+          "options": [
+            "Cả header lẫn thanh tab đều hiện chữ 'Tài khoản cá nhân'",
+            "Header hiện 'Tôi', còn thanh tab hiện 'Tài khoản cá nhân'",
+            "Header hiện 'Tài khoản cá nhân', tab hiện 'Tôi'",
+            "Header hiện 'Account', còn thanh tab hiện 'Tài khoản cá nhân'"
+          ],
+          "answer": 2,
+          "explain_vi": "tabBarLabel chỉ ghi đè chữ dưới thanh tab ('Tôi'), còn thanh header phía trên vẫn lấy title ('Tài khoản cá nhân')."
+        },
+        {
+          "id": "m06-l31-q06",
+          "item": "m06-l31-tab-bar-label",
+          "type": "code-dien-cho-trong",
+          "q": "Muốn header vẫn hiện 'Thông báo' nhưng chữ dưới icon tab ngắn gọn là 'Tin', điền gì?",
+          "code": "<Tab.Screen\n  name=\"Notifications\"\n  component={NotifyScreen}\n  options={{ title: 'Thông báo', ____: 'Tin' }}\n/>",
+          "options": [
+            "tabBarIcon",
+            "tabBarLabel",
+            "tabBarLabelStyle",
+            "tabBarBadgeStyle"
+          ],
+          "answer": 1,
+          "explain_vi": "tabBarLabel đặt chuỗi nhãn riêng cho thanh tab mà không đổi title của header. tabBarLabelStyle chỉ chỉnh style chữ."
+        },
+        {
+          "id": "m06-l31-q07",
+          "item": "m06-l31-tab-bar-active-tint-color",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn đổi màu cả icon và chữ của tab đang được chọn sang màu đỏ '#e11d48', dùng tùy chọn nào?",
+          "options": [
+            "tabBarActiveTintColor",
+            "tabBarInactiveTintColor",
+            "tabBarActiveBackgroundColor",
+            "tabBarAccessibilityLabel"
+          ],
+          "answer": 0,
+          "explain_vi": "tabBarActiveTintColor đổi màu icon và nhãn của tab đang chọn. tabBarActiveBackgroundColor chỉ đổi màu nền của ô tab."
+        },
+        {
+          "id": "m06-l31-q08",
+          "item": "m06-l31-tab-bar-active-tint-color",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tùy chọn để tab đang chọn có icon và chữ màu đỏ '#e11d48'.",
+          "code": "<Tab.Navigator\n  screenOptions={{\n    ____: '#e11d48',\n    tabBarInactiveTintColor: '#64748b',\n  }}\n>",
+          "options": [
+            "headerTintColor",
+            "tabBarLabelStyle",
+            "tabBarActiveBackgroundColor",
+            "tabBarActiveTintColor"
+          ],
+          "answer": 3,
+          "explain_vi": "tabBarActiveTintColor truyền màu cho chữ và tham số color trong tabBarIcon của tab đang chọn. headerTintColor chỉ dùng cho thanh header."
+        },
+        {
+          "id": "m06-l31-q09",
+          "item": "m06-l31-tab-bar-inactive-tint-color",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tùy chọn để các tab chưa được chọn có chữ và icon màu xám '#64748b'.",
+          "code": "<Tab.Navigator\n  screenOptions={{\n    tabBarActiveTintColor: '#e11d48',\n    ____: '#64748b',\n  }}\n>",
+          "options": [
+            "headerTintColor",
+            "tabBarLabelStyle",
+            "tabBarInactiveTintColor",
+            "tabBarInactiveBackgroundColor"
+          ],
+          "answer": 2,
+          "explain_vi": "tabBarInactiveTintColor chỉnh màu chữ và icon của các tab chưa chọn. tabBarInactiveBackgroundColor chỉ chỉnh màu nền ô tab."
+        },
+        {
+          "id": "m06-l31-q10",
+          "item": "m06-l31-tab-bar-inactive-tint-color",
+          "type": "phan-biet",
+          "q": "Khác nhau giữa tabBarInactiveTintColor và tabBarInactiveBackgroundColor là gì?",
+          "options": [
+            "Một đổi màu chữ và icon, một đổi màu nền ô tab",
+            "tabBarInactiveTintColor chỉ chạy Android, cái kia chỉ iOS",
+            "tabBarInactiveTintColor cho tab đang chọn, cái kia cho tab ẩn",
+            "Cả hai cùng đổi màu nền ô tab, chỉ khác tên gọi theo phiên bản"
+          ],
+          "answer": 0,
+          "explain_vi": "tabBarInactiveTintColor áp dụng cho chữ và icon của tab chưa chọn, còn tabBarInactiveBackgroundColor áp dụng cho nền khung ô tab."
+        },
+        {
+          "id": "m06-l31-q11",
+          "item": "m06-l31-header-shown",
+          "type": "phan-biet",
+          "q": "Lồng Bottom Tabs bên trong một <Stack.Screen> mà không cấu hình headerShown thì bị gì?",
+          "options": [
+            "Mất cả header lẫn thanh tab",
+            "Hiện hai thanh header chồng lên nhau",
+            "Bottom Tabs tự tắt header của Stack cha phía trên",
+            "React Navigation báo lỗi crash ngay khi màn hình vừa mở"
+          ],
+          "answer": 1,
+          "explain_vi": "Cả Native Stack lẫn Bottom Tabs đều bật headerShown: true mặc định, nên phải tắt ở một phía để tránh hiện 2 header chồng nhau."
+        },
+        {
+          "id": "m06-l31-q12",
+          "item": "m06-l31-header-shown",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tùy chọn để tắt thanh header mặc định của toàn bộ các màn hình trong Bottom Tabs.",
+          "code": "<Tab.Navigator\n  screenOptions={{\n    ____: false,\n  }}\n>",
+          "options": [
+            "headerShown",
+            "headerTransparent",
+            "headerShadowVisible",
+            "tabBarHideOnKeyboard"
+          ],
+          "answer": 0,
+          "explain_vi": "headerShown: false trong screenOptions tắt header mặc định cho mọi màn trong Tab.Navigator. tabBarHideOnKeyboard dùng để ẩn thanh tab khi mở bàn phím."
+        },
+        {
+          "id": "m06-l31-q13",
+          "item": "m06-l31-jump-to",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm riêng của Tab Navigator để từ tab Home chuyển thẳng sang tab Settings.",
+          "code": "<Button\n  title=\"Sang Cài đặt\"\n  onPress={() => navigation.____('Settings')}\n/>",
+          "options": [
+            "popTo",
+            "popToTop",
+            "openDrawer",
+            "jumpTo"
+          ],
+          "answer": 3,
+          "explain_vi": "jumpTo là hàm của Tab Navigator dùng để chuyển thẳng sang tab theo tên. popTo và popToTop thuộc Stack, còn openDrawer thuộc Drawer."
+        },
+        {
+          "id": "m06-l31-q14",
+          "item": "m06-l31-jump-to",
+          "type": "code-lam-gi",
+          "q": "Dòng code dưới đây trong Bottom Tabs thực hiện việc gì?",
+          "code": "navigation.jumpTo('Profile', { userId: 12 });",
+          "options": [
+            "Cuộn trang Profile tới dòng thứ 12",
+            "Chuyển sang tab Profile đang có kèm userId = 12",
+            "Tạo thêm một tab mới tên Profile ở cuối thanh tab dưới",
+            "Xóa hết state của tab hiện tại rồi quay về tab đầu tiên"
+          ],
+          "answer": 1,
+          "explain_vi": "jumpTo chuyển sang tab Profile đã khai báo và gửi kèm params { userId: 12 }, giữ nguyên state của các tab khác."
+        }
+      ]
+    },
+    {
+      "lesson": 32,
+      "title": "Bottom Tabs trong React Navigation - Phần 2",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Phần 2 đi sâu vào các kỹ thuật thực tế của Bottom Tabs: gắn badge thông báo, tùy chỉnh style thanh tab, ẩn tab khi mở bàn phím, chặn sự kiện tabPress, tự vẽ thanh tab bar hoàn toàn mới và lồng Stack Navigator bên trong từng tab.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Nhớ thuộc các tùy biến thực tế hay dùng nhất của Bottom Tabs (badge, style, bàn phím, chặn bấm tab, custom tabBar và lồng Stack):\n\n```tsx\n<Tab.Navigator\n  tabBar={(props) => <CustomTabBar {...props} />}     // Thay toàn bộ thanh tab bằng UI tự vẽ\n  screenOptions={{\n    tabBarStyle: { height: 60, backgroundColor: '#fff' }, // Chỉnh chiều cao, màu nền khung thanh tab\n    tabBarHideOnKeyboard: true,                       // Ẩn thanh tab khi bàn phím mở (tránh đè input)\n  }}\n>\n  <Tab.Screen\n    name=\"Cart\"\n    component={CartStack}\n    options={{\n      tabBarBadge: count > 0 ? count : undefined,     // Hiện huy hiệu số đếm (truyền undefined để ẩn)\n      popToTopOnBlur: true,                           // Rời tab thì Stack lồng bên trong tự về màn đầu\n    }}\n    listeners={({ navigation }) => ({\n      tabPress: (e) => {                              // Nghe sự kiện bấm tab để chặn khi chưa đăng nhập\n        if (!isLoggedIn) { e.preventDefault(); navigation.navigate('Login'); }\n      },\n    })}\n  />\n</Tab.Navigator>\n\n// Lấy chiều cao thanh tab để chừa paddingBottom khi tabBarStyle có position: 'absolute'\nconst tabBarHeight = useBottomTabBarHeight();\n```\n\n- Muốn ẩn `tabBarBadge` khi số đếm bằng `0`, phải truyền `undefined` (truyền `0` vẫn hiện số `0`); chỉnh màu badge bằng `tabBarBadgeStyle`.\n- Trong `listeners` của `tabPress`, gọi `e.preventDefault()` để chặn chuyển tab mặc định.\n- Từ tab khác điều hướng thẳng vào màn con trong Stack lồng: `navigation.navigate('HomeTab', { screen: 'Details', params: { productId: 99 } })`."
+          },
+          {
+            "id": "s1",
+            "title": "Huy hiệu thông báo với tabBarBadge và tabBarBadgeStyle",
+            "md": "Để hiển thị số tin nhắn chưa đọc hoặc số sản phẩm trong giỏ hàng ngay góc trên icon của tab, dùng `tabBarBadge` (nhận `number` hoặc `string`). Khi không muốn hiện badge nữa (ví dụ số đếm bằng 0), truyền `undefined`.\n\nTùy chỉnh màu nền, màu chữ hoặc cỡ chữ của huy hiệu bằng `tabBarBadgeStyle`:\n\n```tsx\n<Tab.Screen\n  name=\"Cart\"\n  component={CartScreen}\n  options={{\n    tabBarBadge: cartCount > 0 ? cartCount : undefined,\n    tabBarBadgeStyle: { backgroundColor: '#ef4444', color: '#fff', fontSize: 11 },\n  }}\n/>\n```"
+          },
+          {
+            "id": "s2",
+            "title": "Style thanh tab, ẩn khi mở bàn phím và useBottomTabBarHeight",
+            "md": "Các tùy chọn tinh chỉnh thanh tab bar cho sát thiết kế:\n\n- `tabBarStyle`: style cho container của cả thanh tab (chiều cao `height`, màu nền `backgroundColor`, viền trên `borderTopWidth`, bo góc, hoặc đặt `position: 'absolute'` để làm thanh tab nổi).\n- `tabBarHideOnKeyboard`: mặc định là `false`. Đặt `true` để tự động ẩn thanh tab khi bàn phím ảo bật lên, tránh thanh tab bị đẩy lên đè vào ô nhập liệu (đặc biệt hay gặp trên Android).\n- `tabBarBackground`: hàm trả về React element làm nền thanh tab (ví dụ nền mờ `BlurView` hoặc gradient).\n- `useBottomTabBarHeight()`: hook của `@react-navigation/bottom-tabs` trả về **chiều cao thực tế (theo pixel)** của thanh tab bar. Khi bạn đặt `tabBarStyle: { position: 'absolute' }` (để làm tab bar trong suốt hoặc mờ), nội dung bên dưới sẽ trôi xuống phía sau tab bar — lúc đó dùng `useBottomTabBarHeight()` để thêm `paddingBottom` vừa khít cho danh sách.\n\n```tsx\nimport { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';\n\nfunction ListScreen() {\n  const tabBarHeight = useBottomTabBarHeight();\n  return <FlatList contentContainerStyle={{ paddingBottom: tabBarHeight }} ... />;\n}\n```"
+          },
+          {
+            "id": "s3",
+            "title": "Sự kiện tabPress, prop listeners, lazy và hiệu ứng chuyển tab",
+            "md": "Bạn có thể lắng nghe hành động bấm vào tab bằng prop `listeners` trên `<Tab.Screen>` với sự kiện `tabPress` (hoặc `tabLongPress`). Điểm mạnh của `tabPress` là hỗ trợ `e.preventDefault()` để **chặn hành vi chuyển tab mặc định** (ví dụ chặn vào tab Cá nhân nếu chưa đăng nhập và mở màn Login thay thế).\n\n```tsx\n<Tab.Screen\n  name=\"Account\"\n  component={AccountScreen}\n  listeners={({ navigation }) => ({\n    tabPress: (e) => {\n      if (!isLoggedIn) {\n        e.preventDefault();\n        navigation.navigate('Login');\n      }\n    },\n  })}\n/>\n```\n\nHai tùy chọn tối ưu và trải nghiệm khác trên Bottom Tabs:\n- `lazy`: mặc định là `true` — mỗi màn hình tab chỉ được render **ở lần đầu người dùng bấm vào**, giúp app khởi động nhanh hơn. Đặt `lazy: false` nếu muốn render sẵn ngay từ đầu.\n- `animation`: hiệu ứng chuyển cảnh giữa các tab trong v7, hỗ trợ `'none'` (mặc định), `'fade'` và `'shift'`."
+          },
+          {
+            "id": "s4",
+            "title": "Tự vẽ hoàn toàn thanh Tab Bar với prop tabBar và BottomTabBarProps",
+            "md": "Khi thiết kế có nút nổi ở giữa, thanh trượt tùy biến hay bố cục khác hẳn thanh tab mặc định, truyền prop `tabBar` vào `<Tab.Navigator>` để thay thế toàn bộ thanh tab bằng component riêng.\n\nComponent nhận kiểu `BottomTabBarProps` gồm `{ state, descriptors, navigation, insets }`:\n- `state.routes`: danh sách các tab; `state.index`: chỉ số tab đang chọn.\n- `descriptors[route.key].options`: nơi đọc `tabBarLabel`, `title`, `tabBarIcon` của từng tab.\n- `insets`: vùng an toàn (`EdgeInsets`) để chừa khoảng trống dưới cùng tránh thanh điều hướng hệ thống.\n- Khi bấm vào một tab trong custom tab bar, cần gọi `navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true })` trước khi `navigation.navigate` để giữ hoạt động cho các `listeners`.\n\n```tsx\nfunction CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {\n  return (\n    <View style={{ flexDirection: 'row' }}>\n      {state.routes.map((route, index) => {\n        const isFocused = state.index === index;\n        const { options } = descriptors[route.key];\n        const onPress = () => {\n          const e = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });\n          if (!isFocused && !e.defaultPrevented) navigation.navigate(route.name);\n        };\n        return <Pressable key={route.key} onPress={onPress}><Text>{options.title ?? route.name}</Text></Pressable>;\n      })}\n    </View>\n  );\n}\n```"
+          },
+          {
+            "id": "s5",
+            "title": "Lồng Stack trong Tab và tùy chọn popToTopOnBlur",
+            "md": "Trong app thực tế, mỗi tab thường có nhiều màn hình con (ví dụ tab Home đi từ Danh sách → Chi tiết → Đánh giá) mà vẫn muốn giữ thanh Bottom Tabs ở dưới. Cách làm chuẩn là đặt một **Stack Navigator làm component của `<Tab.Screen>`**.\n\n- Đặt `headerShown: false` ở `<Tab.Navigator>` để dùng header của từng Stack con, tránh trùng hai thanh header.\n- `popToTopOnBlur`: mặc định là `false` (khi bạn rời tab Home đang đứng ở màn Chi tiết sang tab Settings rồi quay lại Home, vẫn đang ở màn Chi tiết). Đặt `popToTopOnBlur: true` để Stack lồng bên trong **tự động quay về màn hình đầu tiên** mỗi khi rời tab.\n- Muốn từ tab này điều hướng thẳng tới một màn nằm trong Stack con của tab khác, truyền `{ screen, params }`:\n\n```tsx\nnavigation.navigate('HomeTab', {\n  screen: 'Details',\n  params: { productId: 99 },\n});\n```"
+          }
+        ],
+        "recap_vi": [
+          "tabBarBadge gắn huy hiệu số hoặc chuỗi trên icon tab; truyền undefined để ẩn.",
+          "tabBarStyle chỉnh chiều cao, màu nền khung thanh tab; tabBarHideOnKeyboard: true ẩn tab khi mở bàn phím.",
+          "useBottomTabBarHeight() lấy chiều cao thanh tab để chừa paddingBottom khi tab nổi.",
+          "Lắng nghe tabPress trong prop listeners và gọi e.preventDefault() để chặn chuyển tab.",
+          "Truyền prop tabBar vào Tab.Navigator để thay toàn bộ thanh tab bằng UI tự vẽ.",
+          "popToTopOnBlur: true giúp Stack lồng trong tab tự về màn đầu tiên khi rời tab."
+        ],
+        "sources": [
+          "https://reactnavigation.org/docs/bottom-tab-navigator",
+          "https://reactnavigation.org/docs/tab-based-navigation",
+          "https://reactnavigation.org/docs/nesting-navigators",
+          "E:\\ReactNative\\Project-1\\node_modules\\@react-navigation\\bottom-tabs\\lib\\typescript\\src\\types.d.ts"
+        ]
+      },
+      "items": [
+        {
+          "id": "m06-l32-tab-bar-badge",
+          "section": "cot-loi",
+          "name": "tabBarBadge",
+          "kind": "prop",
+          "pkg": "@react-navigation/bottom-tabs",
+          "purpose_vi": "Hiển thị huy hiệu số hoặc chuỗi trên icon tab; truyền undefined để ẩn.",
+          "source": "docs:https://reactnavigation.org/docs/bottom-tab-navigator"
+        },
+        {
+          "id": "m06-l32-tab-bar-style",
+          "section": "cot-loi",
+          "name": "tabBarStyle",
+          "kind": "prop",
+          "pkg": "@react-navigation/bottom-tabs",
+          "purpose_vi": "Chỉnh style khung thanh tab như chiều cao, màu nền, viền hoặc position.",
+          "source": "docs:https://reactnavigation.org/docs/bottom-tab-navigator"
+        },
+        {
+          "id": "m06-l32-tab-bar-hide-on-keyboard",
+          "section": "cot-loi",
+          "name": "tabBarHideOnKeyboard",
+          "kind": "prop",
+          "pkg": "@react-navigation/bottom-tabs",
+          "purpose_vi": "Tự động ẩn thanh tab khi bàn phím ảo mở để không che ô nhập.",
+          "source": "docs:https://reactnavigation.org/docs/bottom-tab-navigator"
+        },
+        {
+          "id": "m06-l32-use-bottom-tab-bar-height",
+          "section": "cot-loi",
+          "name": "useBottomTabBarHeight",
+          "kind": "hook",
+          "pkg": "@react-navigation/bottom-tabs",
+          "purpose_vi": "Lấy chiều cao thanh tab bar để chừa paddingBottom khi tab nổi.",
+          "source": "docs:https://reactnavigation.org/docs/bottom-tab-navigator"
+        },
+        {
+          "id": "m06-l32-tab-press",
+          "section": "cot-loi",
+          "name": "tabPress",
+          "kind": "prop",
+          "pkg": "@react-navigation/bottom-tabs",
+          "purpose_vi": "Sự kiện khi bấm tab trong listeners; gọi e.preventDefault() để chặn chuyển.",
+          "source": "docs:https://reactnavigation.org/docs/bottom-tab-navigator"
+        },
+        {
+          "id": "m06-l32-tab-bar",
+          "section": "cot-loi",
+          "name": "tabBar",
+          "kind": "prop",
+          "pkg": "@react-navigation/bottom-tabs",
+          "purpose_vi": "Prop trên Tab.Navigator nhận component thay toàn bộ thanh tab mặc định.",
+          "source": "docs:https://reactnavigation.org/docs/bottom-tab-navigator"
+        },
+        {
+          "id": "m06-l32-pop-to-top-on-blur",
+          "section": "cot-loi",
+          "name": "popToTopOnBlur",
+          "kind": "prop",
+          "pkg": "@react-navigation/bottom-tabs",
+          "purpose_vi": "Tự động pop Stack lồng trong tab về màn đầu tiên khi rời tab.",
+          "source": "docs:https://reactnavigation.org/docs/bottom-tab-navigator"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m06-l32-q01",
+          "item": "m06-l32-tab-bar-badge",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tùy chọn để hiển thị số thông báo chưa đọc dạng huy hiệu trên icon tab.",
+          "code": "<Tab.Screen\n  name=\"Notifications\"\n  component={NotifyScreen}\n  options={{\n    ____: unread > 0 ? unread : undefined,\n  }}\n/>",
+          "options": [
+            "tabBarIcon",
+            "tabBarBadge",
+            "tabBarLabel",
+            "tabBarBadgeStyle"
+          ],
+          "answer": 1,
+          "explain_vi": "tabBarBadge nhận số hoặc chuỗi để hiển thị huy hiệu trên icon tab. tabBarBadgeStyle chỉ nhận object style chỉnh màu và cỡ chữ của huy hiệu."
+        },
+        {
+          "id": "m06-l32-q02",
+          "item": "m06-l32-tab-bar-badge",
+          "type": "code-lam-gi",
+          "q": "Khi giỏ hàng rỗng (count = 0), dòng cấu hình này hiển thị gì trên icon tab Cart?",
+          "code": "options={{\n  tabBarBadge: count > 0 ? count : undefined,\n}}",
+          "options": [
+            "Hiện chấm tròn có số 0 màu đỏ",
+            "Hiện chữ 'undefined' ở góc trên phải của icon tab",
+            "Không hiện huy hiệu badge trên icon tab",
+            "Ẩn luôn cả biểu tượng lẫn chữ nhãn của tab giỏ hàng"
+          ],
+          "answer": 2,
+          "explain_vi": "Truyền undefined cho tabBarBadge sẽ ẩn huy hiệu. Nếu truyền trực tiếp số 0 thì badge vẫn hiển thị số 0 trên icon."
+        },
+        {
+          "id": "m06-l32-q03",
+          "item": "m06-l32-tab-bar-style",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tùy chọn để đặt chiều cao 60 và nền trắng cho cả thanh Bottom Tab.",
+          "code": "<Tab.Navigator\n  screenOptions={{\n    ____: { height: 60, backgroundColor: '#ffffff' },\n  }}\n>",
+          "options": [
+            "tabBarStyle",
+            "tabBarItemStyle",
+            "tabBarLabelStyle",
+            "tabBarBadgeStyle"
+          ],
+          "answer": 0,
+          "explain_vi": "tabBarStyle chỉnh ViewStyle của cả khung thanh tab bar. tabBarItemStyle chỉ chỉnh từng ô tab, còn tabBarLabelStyle chỉnh chữ nhãn."
+        },
+        {
+          "id": "m06-l32-q04",
+          "item": "m06-l32-tab-bar-style",
+          "type": "phan-biet",
+          "q": "Khác nhau giữa tabBarStyle và tabBarItemStyle trong Bottom Tabs là gì?",
+          "options": [
+            "tabBarStyle chỉ chạy trên Android, cái kia trên iOS",
+            "tabBarStyle chỉnh cả thanh tab, cái kia chỉnh từng ô tab",
+            "tabBarItemStyle chỉnh màu icon, tabBarStyle chỉnh màu huy hiệu",
+            "Cả hai chỉnh cùng khung thanh tab, chỉ khác tên gọi theo phiên bản"
+          ],
+          "answer": 1,
+          "explain_vi": "tabBarStyle áp dụng cho toàn bộ khung thanh tab dưới cùng, còn tabBarItemStyle áp dụng cho khung bao quanh từng mục tab riêng lẻ."
+        },
+        {
+          "id": "m06-l32-q05",
+          "item": "m06-l32-tab-bar-hide-on-keyboard",
+          "type": "cong-dung-ra-ten",
+          "q": "Trên Android, khi bấm vào TextInput, bàn phím đẩy thanh Bottom Tab trồi lên che mất nút gửi. Đặt gì?",
+          "options": [
+            "headerShown: false",
+            "tabBarStyle: { display: 'none' }",
+            "tabBarHideOnKeyboard: true",
+            "tabBarLabelVisibilityMode: 'unlabeled'"
+          ],
+          "answer": 2,
+          "explain_vi": "tabBarHideOnKeyboard: true tự ẩn thanh tab khi bàn phím bật và hiện lại khi đóng. Đặt display: 'none' sẽ ẩn thanh tab vĩnh viễn."
+        },
+        {
+          "id": "m06-l32-q06",
+          "item": "m06-l32-tab-bar-hide-on-keyboard",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tùy chọn để thanh Bottom Tab tự ẩn khi bàn phím ảo mở và hiện lại khi đóng.",
+          "code": "<Tab.Navigator\n  screenOptions={{\n    tabBarStyle: { height: 60 },\n    ____: true,\n  }}\n>",
+          "options": [
+            "popToTopOnBlur",
+            "headerTransparent",
+            "tabBarAllowFontScaling",
+            "tabBarHideOnKeyboard"
+          ],
+          "answer": 3,
+          "explain_vi": "tabBarHideOnKeyboard mặc định là false; đặt true giúp ẩn thanh tab mỗi khi bàn phím bật. popToTopOnBlur dùng để reset Stack con khi rời tab."
+        },
+        {
+          "id": "m06-l32-q07",
+          "item": "m06-l32-use-bottom-tab-bar-height",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hook để lấy chiều cao thanh tab bar và chừa khoảng trống dưới cùng cho FlatList.",
+          "code": "function FeedScreen() {\n  const tabBarHeight = ____();\n  return <FlatList contentContainerStyle={{ paddingBottom: tabBarHeight }} data={data} renderItem={renderItem} />;\n}",
+          "options": [
+            "useSafeAreaInsets",
+            "useBottomTabBarHeight",
+            "useAnimatedHeaderHeight",
+            "useTabAnimation"
+          ],
+          "answer": 1,
+          "explain_vi": "useBottomTabBarHeight() từ @react-navigation/bottom-tabs trả về chiều cao thanh tab bar theo pixel. useSafeAreaInsets chỉ trả vùng an toàn hệ thống."
+        },
+        {
+          "id": "m06-l32-q08",
+          "item": "m06-l32-use-bottom-tab-bar-height",
+          "type": "ten-ra-cong-dung",
+          "q": "Hook useBottomTabBarHeight() dùng trong tình huống nào?",
+          "options": [
+            "Lấy chiều cao thanh tab để chừa padding khi tab nổi",
+            "Đặt chiều cao mới cho thanh tab bar thay cho tabBarStyle",
+            "Đo chiều cao thanh header phía trên để tránh thanh trạng thái",
+            "Kiểm tra xem thanh tab bar có đang bị ẩn khi mở bàn phím không"
+          ],
+          "answer": 0,
+          "explain_vi": "Khi tabBarStyle đặt position: 'absolute', thanh tab nổi đè lên phần đáy nên cần useBottomTabBarHeight() để chừa paddingBottom vừa khít."
+        },
+        {
+          "id": "m06-l32-q09",
+          "item": "m06-l32-tab-press",
+          "type": "code-lam-gi",
+          "q": "Đoạn listeners trên <Tab.Screen> này làm gì khi người dùng chưa đăng nhập bấm vào tab Account?",
+          "code": "listeners={({ navigation }) => ({\n  tabPress: (e) => {\n    if (!isLoggedIn) {\n      e.preventDefault();\n      navigation.navigate('Login');\n    }\n  },\n})}",
+          "options": [
+            "Ẩn vĩnh viễn nút tab Account khỏi thanh tab",
+            "Vẫn mở tab Account trước rồi mới điều hướng sang màn Login",
+            "Chặn mở tab Account và chuyển sang màn hình Login",
+            "Báo lỗi vì không thể gọi navigation.navigate trong listeners"
+          ],
+          "answer": 2,
+          "explain_vi": "e.preventDefault() hủy việc chuyển sang tab Account mặc định, sau đó gọi navigation.navigate('Login') đưa người dùng sang màn đăng nhập."
+        },
+        {
+          "id": "m06-l32-q10",
+          "item": "m06-l32-tab-press",
+          "type": "cong-dung-ra-ten",
+          "q": "Trong callback của sự kiện tabPress trên <Tab.Screen>, gọi gì để chặn chuyển sang tab vừa bấm?",
+          "options": [
+            "navigation.pop()",
+            "e.preventDefault()",
+            "e.stopPropagation()",
+            "navigation.popToTop()"
+          ],
+          "answer": 1,
+          "explain_vi": "Sự kiện tabPress hỗ trợ e.preventDefault() để hủy thao tác chuyển tab mặc định. stopPropagation không có tác dụng chặn chuyển tab."
+        },
+        {
+          "id": "m06-l32-q11",
+          "item": "m06-l32-tab-bar",
+          "type": "code-dien-cho-trong",
+          "q": "Điền prop trên <Tab.Navigator> để dùng component CustomTabBar thay cho thanh tab mặc định.",
+          "code": "<Tab.Navigator\n  ____={(props) => <CustomTabBar {...props} />}\n>\n  <Tab.Screen name=\"Home\" component={HomeScreen} />\n</Tab.Navigator>",
+          "options": [
+            "tabBar",
+            "tabBarIcon",
+            "drawerContent",
+            "screenOptions"
+          ],
+          "answer": 0,
+          "explain_vi": "Prop tabBar trên Tab.Navigator nhận hàm trả về component thanh tab tự vẽ. drawerContent là prop tương đương nhưng của Drawer Navigator."
+        },
+        {
+          "id": "m06-l32-q12",
+          "item": "m06-l32-tab-bar",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn thay thế toàn bộ giao diện thanh tab mặc định bằng component tự vẽ có nút tròn nổi ở giữa, truyền vào prop nào của <Tab.Navigator>?",
+          "options": [
+            "tabBarStyle",
+            "tabBarButton",
+            "tabBarLabel",
+            "tabBar"
+          ],
+          "answer": 3,
+          "explain_vi": "Prop tabBar thay toàn bộ thanh tab bar bằng component riêng. tabBarButton chỉ thay từng nút tab, còn tabBarStyle chỉ đổi style."
+        },
+        {
+          "id": "m06-l32-q13",
+          "item": "m06-l32-pop-to-top-on-blur",
+          "type": "code-dien-cho-trong",
+          "q": "Tab Home chứa Stack (List → Details). Điền tùy chọn để khi rời tab Home, Stack tự quay về List.",
+          "code": "<Tab.Screen\n  name=\"Home\"\n  component={HomeStack}\n  options={{ ____: true }}\n/>",
+          "options": [
+            "headerShown",
+            "freezeOnBlur",
+            "tabBarHideOnKeyboard",
+            "popToTopOnBlur"
+          ],
+          "answer": 3,
+          "explain_vi": "popToTopOnBlur: true tự động pop Stack con lồng bên trong tab về màn hình đầu tiên mỗi khi người dùng chuyển sang tab khác."
+        },
+        {
+          "id": "m06-l32-q14",
+          "item": "m06-l32-pop-to-top-on-blur",
+          "type": "code-lam-gi",
+          "q": "Khi lồng HomeStack (gồm List và Details) trong tab HomeTab, đoạn code này từ tab khác làm gì?",
+          "code": "navigation.navigate('HomeTab', {\n  screen: 'Details',\n  params: { productId: 99 },\n});",
+          "options": [
+            "Sang HomeTab, mở màn Details kèm productId = 99",
+            "Đổi tiêu đề HomeTab thành 'Details'",
+            "Tạo một tab mới tên Details đặt cạnh HomeTab ở dưới cùng",
+            "Đóng toàn bộ HomeStack và quay về màn hình đầu tiên của app"
+          ],
+          "answer": 0,
+          "explain_vi": "Truyền object { screen, params } cho phép điều hướng thẳng vào một màn hình nằm bên trong navigator lồng của tab khác."
+        }
+      ]
+    },
+    {
+      "lesson": 33,
+      "title": "Material Top Tabs trong React Navigation",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Material Top Tabs tạo thanh tab nằm phía trên màn hình theo phong cách Material Design và cho phép người dùng vuốt ngang mượt mà giữa các mục con. Bài này hướng dẫn cài đặt cùng react-native-pager-view, tùy biến đường gạch chân chỉ báo, bật cuộn ngang, điều khiển vuốt, lazy loading và phân biệt với Bottom Tabs.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Nhớ thuộc cách cài và cấu hình Material Top Tabs (vuốt ngang, gạch chân chỉ báo, cuộn ngang và lazy) này:\n\n```tsx\n// Cài: npm install @react-navigation/material-top-tabs\n// Kèm peer dependency native: npx expo install react-native-pager-view\nimport { createMaterialTopTabNavigator } from '@react-navigation/material-top-tabs';\nimport Ionicons from '@expo/vector-icons/Ionicons';\n\nconst Tab = createMaterialTopTabNavigator(); // Tạo thanh tab trên có vuốt ngang\n\n<Tab.Navigator\n  screenOptions={{\n    tabBarActiveTintColor: '#e11d48',                         // Màu nhãn/icon tab đang chọn\n    tabBarIndicatorStyle: { backgroundColor: '#e11d48', height: 3 }, // Gạch chân dưới tab đang chọn\n    tabBarScrollEnabled: true,                                // Bật cuộn ngang khi có nhiều tab\n    tabBarItemStyle: { width: 120 },                          // Đặt width cố định khi bật cuộn ngang\n    lazy: true,                                               // Chỉ render tab khi vào khung nhìn\n  }}\n>\n  <Tab.Screen\n    name=\"Feed\"\n    component={FeedScreen}\n    options={{\n      title: 'Tin mới',\n      swipeEnabled: false,                                    // Tắt vuốt ngang riêng màn này (vẫn bấm được)\n      // Lưu ý: tabBarIcon ở Top Tabs chỉ nhận { focused, color } (không có size)\n      tabBarIcon: ({ color }) => <Ionicons name=\"albums\" size={22} color={color} />,\n    }}\n  />\n</Tab.Navigator>\n```\n\n- Material Top Tabs **không** có thanh header mặc định (khác Bottom Tabs); nếu không nằm dưới Stack header thì bọc `SafeAreaView` để tránh Status Bar.\n- Mặc định Material Top Tabs render sẵn mọi tab để vuốt mượt; muốn trì hoãn render thì bật `lazy: true`.\n- `tabBarIcon` chỉ nhận `{ focused, color }` (tự truyền `size`), còn `tabBarBadge` nhận hàm `() => ReactElement`."
+          },
+          {
+            "id": "s1",
+            "title": "Material Top Tabs là gì và cách cài đặt",
+            "md": "**Material Top Tab Navigator** hiển thị dãy tab ở cạnh trên màn hình và hỗ trợ **vuốt ngang (swipe)** trực tiếp giữa các màn hình, rất hợp để chia danh mục nội dung trong cùng một khu vực (như Tin mới / Sản phẩm / Hồ sơ).\n\nGói `@react-navigation/material-top-tabs` xây dựng trên `react-native-tab-view` và yêu cầu peer dependency native là `react-native-pager-view` để xử lý chuyển trang và vuốt mượt:\n\n```bash\nnpm install @react-navigation/material-top-tabs\nnpx expo install react-native-pager-view\n```\n\nKhởi tạo navigator bằng `createMaterialTopTabNavigator()`:\n\n```tsx\nimport { createMaterialTopTabNavigator } from '@react-navigation/material-top-tabs';\n\nconst Tab = createMaterialTopTabNavigator();\n\nexport default function HomeTab() {\n  return (\n    <Tab.Navigator>\n      <Tab.Screen name=\"Feed\" component={FeedScreen} options={{ title: 'Tin mới' }} />\n      <Tab.Screen name=\"Profile\" component={ProfileScreen} />\n    </Tab.Navigator>\n  );\n}\n```\n\nNếu Material Top Tabs nằm ở màn hình không có thanh header của Stack phía trên, cần bọc trong vùng an toàn (`SafeAreaView`) để thanh tab không bị đè lên thanh trạng thái (Status Bar)."
+          },
+          {
+            "id": "s2",
+            "title": "Cấu hình nhãn, icon và màu sắc",
+            "md": "Các tùy chọn cơ bản cho nhãn và màu sắc tương tự Bottom Tabs nhưng có điểm khác ở `tabBarIcon`:\n\n- `title` và `tabBarLabel`: đặt nhãn chữ hiển thị trên thanh tab; đặt `tabBarShowLabel: false` để ẩn chữ.\n- `tabBarActiveTintColor` và `tabBarInactiveTintColor`: đổi màu nhãn và icon của tab đang chọn và các tab còn lại.\n- `tabBarIcon`: hàm trả về React element hiển thị biểu tượng trên tab. Khác với Bottom Tabs, hàm `tabBarIcon` của Material Top Tabs chỉ nhận `{ focused, color }` (**không có** tham số `size`, nên ta tự truyền kích thước icon). Có thể đặt `tabBarShowIcon: false` để ẩn icon.\n\n```tsx\n<Tab.Screen\n  name=\"Feed\"\n  component={FeedScreen}\n  options={{\n    title: 'Tin mới',\n    tabBarIcon: ({ color }) => <Ionicons name=\"albums-sharp\" size={22} color={color} />,\n  }}\n/>\n```"
+          },
+          {
+            "id": "s3",
+            "title": "Đường gạch chân chỉ báo, thanh tab cuộn ngang và badge",
+            "md": "Ba tùy biến đặc trưng thường dùng trên thanh Material Top Tab:\n\n- `tabBarIndicatorStyle`: style cho **đường gạch chân chỉ báo** nằm bên dưới tab đang chọn (đổi `backgroundColor`, `height`, `borderRadius`...). Nếu muốn vẽ component chỉ báo hoàn toàn riêng thì dùng `tabBarIndicator`.\n- `tabBarScrollEnabled`: mặc định các tab chia đều chiều rộng màn hình. Khi có nhiều danh mục (5–8 tab), đặt `tabBarScrollEnabled: true` để **cuộn ngang thanh tab**; tài liệu khuyên chỉ định thêm `width` trong `tabBarItemStyle` để cải thiện hiệu năng render ban đầu.\n- `tabBarBadge`: khác với Bottom Tabs (nhận trực tiếp số hoặc chuỗi), ở Material Top Tabs `tabBarBadge` là **một hàm trả về React element** `() => React.ReactElement`.\n\n```tsx\n<Tab.Navigator\n  screenOptions={{\n    tabBarActiveTintColor: '#e11d48',\n    tabBarInactiveTintColor: '#64748b',\n    tabBarIndicatorStyle: { backgroundColor: '#e11d48', height: 3 },\n    tabBarScrollEnabled: true,\n    tabBarItemStyle: { width: 120 },\n  }}\n>\n```"
+          },
+          {
+            "id": "s4",
+            "title": "Điều khiển cử chỉ vuốt ngang, hiệu ứng và vị trí thanh tab",
+            "md": "Material Top Tabs cung cấp các tùy chọn kiểm soát tương tác chuyển tab:\n\n- `swipeEnabled`: mặc định là `true`, cho phép vuốt ngang giữa các màn hình. Đặt `swipeEnabled: false` để **tắt cử chỉ vuốt** (hữu ích khi màn hình bên trong có bản đồ hoặc slider ngang dễ xung đột cử chỉ); người dùng vẫn bấm vào thanh tab để chuyển bình thường.\n- `animationEnabled`: bật hoặc tắt hiệu ứng trượt khi chuyển tab bằng cách bấm hoặc gọi code (vuốt bằng tay vẫn có hiệu ứng).\n- `tabBarPosition` (prop của `<Tab.Navigator>`): mặc định `'top'`, có thể đổi sang `'bottom'` nếu muốn đặt thanh tab vuốt ngang này ở cạnh dưới màn hình."
+          },
+          {
+            "id": "s5",
+            "title": "Tải lười (lazy), tải trước và sự kiện vuốt",
+            "md": "Khác với Bottom Tabs, ở Material Top Tabs **mặc định tất cả các tab được render sẵn** để thao tác vuốt ngang mượt ngay lập tức. Nếu app có nhiều tab nặng (chứa danh sách lớn hay gọi nhiều API), bạn tối ưu bằng bộ ba tùy chọn:\n\n- `lazy`: đặt `lazy: true` để màn hình chỉ render khi người dùng vuốt hoặc bấm tới.\n- `lazyPreloadDistance`: khi bật `lazy`, chỉ định số tab lân cận được tải trước (mặc định `0`, nghĩa là chỉ tải khi vào đúng khung nhìn).\n- `lazyPlaceholder`: hàm `() => React.ReactNode` trả về giao diện tạm thật nhẹ (như `ActivityIndicator`) hiện trong tích tắc chờ tab `lazy` render xong (mặc định trả về `null`).\n\nVề sự kiện trên prop `listeners`, ngoài `tabPress` (hỗ trợ `e.preventDefault()`) và `tabLongPress`, Material Top Tabs còn có `swipeStart` (bắt đầu chạm vuốt) và `swipeEnd` (nhấc tay kết thúc vuốt)."
+          },
+          {
+            "id": "s6",
+            "title": "Phân biệt Bottom Tabs và Material Top Tabs",
+            "md": "Hai loại Tab Navigator phục vụ hai vai trò khác nhau và có vài khác biệt kỹ thuật dễ nhầm:\n\n- **Vị trí & vai trò:** Bottom Tabs đặt ở cạnh dưới cho 2–5 khu vực chính cấp cao nhất của app; Material Top Tabs đặt ở trên để chia các mục con ngay trong một màn hình.\n- **Vuốt ngang:** Material Top Tabs hỗ trợ vuốt ngang mặc định (qua `react-native-pager-view`); Bottom Tabs không vuốt ngang.\n- **Header mặc định:** Bottom Tabs **có** thanh header mặc định phía trên; Material Top Tabs **không** vẽ thanh header riêng (nên khi lồng trong `<Stack.Screen>` không bị hai header chồng nhau).\n- **Lazy loading:** Bottom Tabs mặc định `lazy: true`; Material Top Tabs mặc định render sẵn mọi tab (`lazy` tắt) để vuốt mượt.\n- **Kiểu `tabBarBadge`:** Bottom Tabs nhận `number | string`; Material Top Tabs nhận hàm `() => React.ReactElement`."
+          }
+        ],
+        "recap_vi": [
+          "Tạo Material Top Tabs bằng createMaterialTopTabNavigator(), cài thêm peer dependency react-native-pager-view.",
+          "tabBarIcon trong Material Top Tabs chỉ nhận { focused, color } (không có size).",
+          "tabBarIndicatorStyle chỉnh màu sắc và độ dày đường gạch chân dưới tab đang chọn.",
+          "tabBarScrollEnabled: true bật cuộn ngang thanh tab khi có nhiều mục (nên đặt width trong tabBarItemStyle).",
+          "swipeEnabled: false tắt vuốt ngang nhưng vẫn bấm vào thanh tab để chuyển được.",
+          "Mặc định Top Tabs render sẵn mọi tab; bật lazy: true khi có nhiều tab nặng."
+        ],
+        "sources": [
+          "https://reactnavigation.org/docs/material-top-tab-navigator",
+          "E:\\ReactNative\\Project-1\\src\\screens\\HomeTabs\\HomeTab.tsx",
+          "E:\\ReactNative\\Project-1\\node_modules\\@react-navigation\\material-top-tabs\\lib\\typescript\\src\\types.d.ts"
+        ]
+      },
+      "items": [
+        {
+          "id": "m06-l33-create-material-top-tab-navigator",
+          "section": "cot-loi",
+          "name": "createMaterialTopTabNavigator",
+          "kind": "function",
+          "pkg": "@react-navigation/material-top-tabs",
+          "purpose_vi": "Tạo thanh tab phía trên có vuốt ngang giữa các màn hình.",
+          "source": "docs:https://reactnavigation.org/docs/material-top-tab-navigator"
+        },
+        {
+          "id": "m06-l33-react-native-pager-view",
+          "section": "cot-loi",
+          "name": "react-native-pager-view",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Gói peer dependency native bắt buộc giúp Material Top Tabs vuốt ngang mượt.",
+          "source": "docs:https://reactnavigation.org/docs/material-top-tab-navigator"
+        },
+        {
+          "id": "m06-l33-tab-bar-icon",
+          "section": "cot-loi",
+          "name": "tabBarIcon",
+          "kind": "prop",
+          "pkg": "@react-navigation/material-top-tabs",
+          "purpose_vi": "Hàm nhận { focused, color } (không có size) trả về icon cho tab.",
+          "source": "docs:https://reactnavigation.org/docs/material-top-tab-navigator"
+        },
+        {
+          "id": "m06-l33-tab-bar-indicator-style",
+          "section": "cot-loi",
+          "name": "tabBarIndicatorStyle",
+          "kind": "prop",
+          "pkg": "@react-navigation/material-top-tabs",
+          "purpose_vi": "Chỉnh màu sắc và chiều cao đường gạch chân dưới tab đang chọn.",
+          "source": "docs:https://reactnavigation.org/docs/material-top-tab-navigator"
+        },
+        {
+          "id": "m06-l33-tab-bar-scroll-enabled",
+          "section": "cot-loi",
+          "name": "tabBarScrollEnabled",
+          "kind": "prop",
+          "pkg": "@react-navigation/material-top-tabs",
+          "purpose_vi": "Bật cuộn ngang cho thanh tab khi có nhiều danh mục.",
+          "source": "docs:https://reactnavigation.org/docs/material-top-tab-navigator"
+        },
+        {
+          "id": "m06-l33-swipe-enabled",
+          "section": "cot-loi",
+          "name": "swipeEnabled",
+          "kind": "prop",
+          "pkg": "@react-navigation/material-top-tabs",
+          "purpose_vi": "Bật hoặc tắt cử chỉ vuốt ngang chuyển tab (vẫn bấm tab được).",
+          "source": "docs:https://reactnavigation.org/docs/material-top-tab-navigator"
+        },
+        {
+          "id": "m06-l33-lazy",
+          "section": "cot-loi",
+          "name": "lazy",
+          "kind": "prop",
+          "pkg": "@react-navigation/material-top-tabs",
+          "purpose_vi": "Bật true để chỉ render tab khi vào khung nhìn thay vì render sẵn hết.",
+          "source": "docs:https://reactnavigation.org/docs/material-top-tab-navigator"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m06-l33-q01",
+          "item": "m06-l33-create-material-top-tab-navigator",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn tạo dãy tab nằm phía trên màn hình có vuốt ngang giữa Tin mới, Sản phẩm và Hồ sơ, gọi hàm nào?",
+          "options": [
+            "createBottomTabNavigator",
+            "createMaterialTopTabNavigator",
+            "createNativeStackNavigator",
+            "createMaterialBottomTabNavigator"
+          ],
+          "answer": 1,
+          "explain_vi": "createMaterialTopTabNavigator tạo thanh tab phía trên có vuốt ngang. createBottomTabNavigator tạo thanh tab ở dưới không vuốt ngang."
+        },
+        {
+          "id": "m06-l33-q02",
+          "item": "m06-l33-create-material-top-tab-navigator",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm để tạo thanh tab phía trên có vuốt ngang từ @react-navigation/material-top-tabs.",
+          "code": "const Tab = ____();\n\n<Tab.Navigator>\n  <Tab.Screen name=\"Feed\" component={FeedScreen} />\n</Tab.Navigator>",
+          "options": [
+            "createDrawerNavigator",
+            "createBottomTabNavigator",
+            "createMaterialTopTabNavigator",
+            "createMaterialBottomTabNavigator"
+          ],
+          "answer": 2,
+          "explain_vi": "createMaterialTopTabNavigator() trả về cặp Tab.Navigator và Tab.Screen cho thanh tab vuốt ngang ở trên."
+        },
+        {
+          "id": "m06-l33-q03",
+          "item": "m06-l33-react-native-pager-view",
+          "type": "cong-dung-ra-ten",
+          "q": "Ngoài @react-navigation/material-top-tabs, cần cài thêm gói native nào để vuốt ngang mượt?",
+          "options": [
+            "react-native-screens",
+            "react-native-drawer-layout",
+            "react-native-safe-area-context",
+            "react-native-pager-view"
+          ],
+          "answer": 3,
+          "explain_vi": "@react-navigation/material-top-tabs yêu cầu peer dependency native là react-native-pager-view để xử lý chuyển trang và vuốt ngang."
+        },
+        {
+          "id": "m06-l33-q04",
+          "item": "m06-l33-react-native-pager-view",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tên gói native cần cài bằng npx expo install khi dùng Material Top Tabs.",
+          "code": "npm install @react-navigation/material-top-tabs\nnpx expo install ____",
+          "options": [
+            "react-native-pager-view",
+            "react-native-screens",
+            "react-native-reanimated",
+            "react-native-gesture-handler"
+          ],
+          "answer": 0,
+          "explain_vi": "react-native-pager-view là gói native bắt buộc của Material Top Tabs, nên cài bằng npx expo install để khớp phiên bản Expo SDK."
+        },
+        {
+          "id": "m06-l33-q05",
+          "item": "m06-l33-tab-bar-icon",
+          "type": "phan-biet",
+          "q": "Hàm tabBarIcon trong Material Top Tabs nhận tham số khác gì so với Bottom Tabs?",
+          "options": [
+            "Chỉ nhận { focused, size }, thiếu color",
+            "Chỉ nhận { focused, color }, không có tham số size",
+            "Nhận đủ { focused, color, size, route } trong một object",
+            "Chỉ nhận chuỗi tên route chứ không nhận object màu sắc"
+          ],
+          "answer": 1,
+          "explain_vi": "tabBarIcon của Material Top Tabs chỉ nhận { focused, color } nên bạn phải tự truyền size cho icon, khác với Bottom Tabs có sẵn size."
+        },
+        {
+          "id": "m06-l33-q06",
+          "item": "m06-l33-tab-bar-icon",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tùy chọn để gắn icon trên tab trong Material Top Tabs.",
+          "code": "<Tab.Screen\n  name=\"Feed\"\n  component={FeedScreen}\n  options={{\n    ____: ({ color }) => <Ionicons name=\"albums\" size={22} color={color} />,\n  }}\n/>",
+          "options": [
+            "tabBarLabel",
+            "tabBarShowIcon",
+            "tabBarBadge",
+            "tabBarIcon"
+          ],
+          "answer": 3,
+          "explain_vi": "tabBarIcon nhận hàm trả về React element làm biểu tượng trên tab. tabBarShowIcon nhận boolean để ẩn/hiện icon."
+        },
+        {
+          "id": "m06-l33-q07",
+          "item": "m06-l33-tab-bar-indicator-style",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn đổi đường gạch chân dưới tab đang chọn thành màu đỏ cao 3px, dùng tùy chọn nào?",
+          "options": [
+            "tabBarIndicatorStyle",
+            "tabBarActiveTintColor",
+            "tabBarContentContainerStyle",
+            "tabBarIndicatorContainerStyle"
+          ],
+          "answer": 0,
+          "explain_vi": "tabBarIndicatorStyle chỉnh style cho đường gạch chân chỉ báo (như backgroundColor, height). tabBarActiveTintColor chỉ đổi màu chữ và icon."
+        },
+        {
+          "id": "m06-l33-q08",
+          "item": "m06-l33-tab-bar-indicator-style",
+          "type": "code-lam-gi",
+          "q": "Đoạn cấu hình screenOptions này tạo thay đổi gì trên Material Top Tabs?",
+          "code": "screenOptions={{\n  tabBarActiveTintColor: '#e11d48',\n  tabBarIndicatorStyle: { backgroundColor: '#e11d48', height: 3 },\n}}",
+          "options": [
+            "Đổi cả thanh tab thành màu đỏ cao 3px",
+            "Tạo viền đỏ bao quanh toàn bộ khung nội dung màn hình",
+            "Chữ tab đang chọn đỏ và gạch chân đỏ cao 3px",
+            "Hiện huy hiệu thông báo màu đỏ cao 3px bên cạnh chữ tab"
+          ],
+          "answer": 2,
+          "explain_vi": "tabBarActiveTintColor đổi màu nhãn/icon của tab đang chọn, còn tabBarIndicatorStyle tô đỏ và đặt chiều cao 3px cho đường gạch chân."
+        },
+        {
+          "id": "m06-l33-q09",
+          "item": "m06-l33-tab-bar-scroll-enabled",
+          "type": "code-dien-cho-trong",
+          "q": "Có 7 danh mục trên Material Top Tabs làm chữ bị chật. Điền tùy chọn để cuộn ngang thanh tab.",
+          "code": "<Tab.Navigator\n  screenOptions={{\n    ____: true,\n    tabBarItemStyle: { width: 120 },\n  }}\n>",
+          "options": [
+            "swipeEnabled",
+            "tabBarScrollEnabled",
+            "animationEnabled",
+            "tabBarIndicatorStyle"
+          ],
+          "answer": 1,
+          "explain_vi": "tabBarScrollEnabled: true cho phép cuộn ngang thanh tab khi có nhiều danh mục, đi kèm tabBarItemStyle.width để tối ưu layout."
+        },
+        {
+          "id": "m06-l33-q10",
+          "item": "m06-l33-tab-bar-scroll-enabled",
+          "type": "code-lam-gi",
+          "q": "Cặp cấu hình dưới đây giúp thanh Material Top Tabs xử lý 7 danh mục thế nào?",
+          "code": "screenOptions={{\n  tabBarScrollEnabled: true,\n  tabBarItemStyle: { width: 120 },\n}}",
+          "options": [
+            "Cho cuộn ngang thanh tab, mỗi ô rộng cố định 120px",
+            "Thu gọn cả 7 tab vào vừa 120px",
+            "Ẩn bớt các tab thừa vào ngăn kéo Drawer ở cạnh trái màn hình",
+            "Đặt chiều cao thanh tab thành 120px và khóa cử chỉ vuốt"
+          ],
+          "answer": 0,
+          "explain_vi": "tabBarScrollEnabled: true bật cuộn ngang thanh tab, còn tabBarItemStyle: { width: 120 } đặt chiều rộng cố định cho từng ô tab."
+        },
+        {
+          "id": "m06-l33-q11",
+          "item": "m06-l33-swipe-enabled",
+          "type": "code-dien-cho-trong",
+          "q": "Màn Bản đồ trong Material Top Tabs bị xung đột khi kéo bản đồ. Điền tùy chọn để tắt vuốt chuyển tab ở màn này.",
+          "code": "<Tab.Screen\n  name=\"Map\"\n  component={MapScreen}\n  options={{ ____: false }}\n/>",
+          "options": [
+            "tabBarBounces",
+            "animationEnabled",
+            "swipeEnabled",
+            "tabBarScrollEnabled"
+          ],
+          "answer": 2,
+          "explain_vi": "swipeEnabled: false tắt cử chỉ vuốt ngang chuyển tab ở màn hình Map để tránh xung đột khi người dùng kéo bản đồ."
+        },
+        {
+          "id": "m06-l33-q12",
+          "item": "m06-l33-swipe-enabled",
+          "type": "code-lam-gi",
+          "q": "Khi đặt tùy chọn dưới đây cho màn Map, người dùng còn chuyển sang tab khác được không?",
+          "code": "<Tab.Screen\n  name=\"Map\"\n  component={MapScreen}\n  options={{ swipeEnabled: false }}\n/>",
+          "options": [
+            "Không thể chuyển sang tab khác nữa",
+            "Vẫn vuốt được trên iOS, chỉ tắt cử chỉ vuốt trên Android",
+            "Không bấm vào thanh tab được, chỉ chuyển được bằng jumpTo",
+            "Không vuốt ngang được, nhưng vẫn bấm tab để chuyển"
+          ],
+          "answer": 3,
+          "explain_vi": "swipeEnabled: false chỉ tắt cử chỉ vuốt ngang; người dùng vẫn bấm trực tiếp vào các mục trên thanh tab để chuyển màn bình thường."
+        },
+        {
+          "id": "m06-l33-q13",
+          "item": "m06-l33-lazy",
+          "type": "code-dien-cho-trong",
+          "q": "App có nhiều tab nặng nên muốn chỉ render màn hình tab khi người dùng vào tới. Điền gì?",
+          "code": "<Tab.Navigator\n  screenOptions={{\n    ____,\n  }}\n>",
+          "options": [
+            "lazy: true",
+            "swipeEnabled: true",
+            "tabBarShowIcon: false",
+            "animationEnabled: true"
+          ],
+          "answer": 0,
+          "explain_vi": "Bật lazy: true giúp trì hoãn render các màn hình tab cho đến khi người dùng bấm hoặc vuốt tới, tránh tải nặng lúc mới mở."
+        },
+        {
+          "id": "m06-l33-q14",
+          "item": "m06-l33-lazy",
+          "type": "phan-biet",
+          "q": "Mặc định (khi không cấu hình lazy), Material Top Tabs khác Bottom Tabs ở điểm nào?",
+          "options": [
+            "Cả hai chỉ render tab đầu tiên",
+            "Top Tabs render sẵn hết, Bottom Tabs chỉ render khi bấm",
+            "Top Tabs chỉ render tab đầu, còn Bottom Tabs render sẵn mọi tab",
+            "Top Tabs tự xóa các tab cũ khỏi bộ nhớ ngay sau khi vuốt sang"
+          ],
+          "answer": 1,
+          "explain_vi": "Material Top Tabs mặc định render sẵn toàn bộ tab để vuốt ngang mượt ngay từ đầu, còn Bottom Tabs mặc định bật lazy: true."
+        }
+      ]
+    },
+    {
+      "lesson": 34,
+      "title": "Drawer trong React Navigation",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Drawer Navigator tạo menu ngăn kéo trượt từ cạnh màn hình, phù hợp cho app có nhiều danh mục hoặc mục cài đặt không đặt vừa thanh Bottom Tabs. Bài này hướng dẫn cài đặt Drawer cùng các thư viện cử chỉ, cấu hình nhãn, icon, kiểu trượt, điều khiển mở/đóng bằng code và đọc trạng thái ngăn kéo.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Nhớ thuộc cách bọc `GestureHandlerRootView`, tạo Drawer, chỉnh vị trí/kiểu trượt và đóng mở bằng code:\n\n```tsx\nimport { GestureHandlerRootView } from 'react-native-gesture-handler';\nimport { createDrawerNavigator } from '@react-navigation/drawer';\n\nconst Drawer = createDrawerNavigator(); // Tạo menu ngăn kéo trượt từ cạnh màn hình\n\n// Bắt buộc bọc ngoài cùng app (flex: 1) để cử chỉ vuốt hoạt động\n<GestureHandlerRootView style={{ flex: 1 }}>\n  <NavigationContainer>\n    <Drawer.Navigator screenOptions={{\n      drawerPosition: 'left',                       // Cạnh mở: 'left' (mặc định) hoặc 'right'\n      drawerType: 'front',                          // Kiểu trượt: 'front' | 'slide' | 'back' | 'permanent'\n      drawerStyle: { width: 260, backgroundColor: '#fff' }, // Chiều rộng và màu nền ngăn kéo\n    }}>\n      <Drawer.Screen name=\"Home\" component={HomeScreen} options={{\n        title: 'Trang chủ',                         // Tiêu đề header (dự phòng cho drawerLabel)\n        drawerLabel: 'Màn hình chính',              // Nhãn riêng trong menu ngăn kéo\n        drawerIcon: ({ color, size }) => <Ionicons name=\"home\" size={size} color={color} />,\n      }} />\n    </Drawer.Navigator>\n  </NavigationContainer>\n</GestureHandlerRootView>\n\n// Đóng/mở ngăn kéo bằng code (hoặc openDrawer(), closeDrawer())\nnavigation.toggleDrawer();\n```\n\n- Cài `@react-navigation/drawer` kèm `npx expo install react-native-gesture-handler react-native-reanimated react-native-worklets`.\n- Drawer có sẵn thanh header (`headerShown: true`) kèm nút menu; khi lồng với Stack nhớ tắt header ở một phía nếu bị trùng.\n- Từ màn hình lồng sâu trong Stack con, gọi `navigation.dispatch(DrawerActions.toggleDrawer())` (từ `@react-navigation/native`) để đóng mở Drawer cha."
+          },
+          {
+            "id": "s1",
+            "title": "Drawer Navigator là gì và cài đặt bắt buộc",
+            "md": "**Drawer Navigator** hiển thị ngăn kéo điều hướng trượt ra từ cạnh trái hoặc cạnh phải màn hình khi người dùng bấm nút menu hoặc vuốt từ mép màn hình.\n\nĐể xử lý cử chỉ vuốt và hoạt ảnh mượt, `@react-navigation/drawer` cần các peer dependency native là `react-native-gesture-handler`, `react-native-reanimated` (và `react-native-worklets` với Reanimated 4):\n\n```bash\nnpm install @react-navigation/drawer\nnpx expo install react-native-gesture-handler react-native-reanimated react-native-worklets\n```\n\nỞ file gốc (`App.tsx`), cần bọc toàn bộ ứng dụng bằng component `GestureHandlerRootView` (từ `react-native-gesture-handler`) với `style={{ flex: 1 }}` để các cử chỉ vuốt hoạt động đúng trên Android và iOS:\n\n```tsx\nimport { GestureHandlerRootView } from 'react-native-gesture-handler';\n\nexport default function App() {\n  return (\n    <GestureHandlerRootView style={{ flex: 1 }}>\n      <NavigationContainer>{/* ... */}</NavigationContainer>\n    </GestureHandlerRootView>\n  );\n}\n```"
+          },
+          {
+            "id": "s2",
+            "title": "Khởi tạo Drawer và cấu hình nhãn, icon cơ bản",
+            "md": "Dùng `createDrawerNavigator()` từ `@react-navigation/drawer` để tạo `<Drawer.Navigator>` và `<Drawer.Screen>`. Mặc định mỗi màn hình trong Drawer có sẵn thanh header (`headerShown: true`) kèm nút biểu tượng menu ở góc trái để mở ngăn kéo.\n\nCác tùy chọn hiển thị cơ bản cho từng mục:\n- `title`: tiêu đề mặc định hiện trên header (và làm nhãn dự phòng trong menu Drawer).\n- `drawerLabel`: chuỗi hoặc hàm `({ color, focused }) => ReactNode` chỉ định nhãn hiển thị **trong menu Drawer**. Nếu không đặt, React Navigation lấy `title`, rồi mới tới `name`.\n- `drawerIcon`: hàm nhận `{ color, size, focused }` trả về icon đặt cạnh nhãn trong menu Drawer.\n\n```tsx\nconst Drawer = createDrawerNavigator();\n\n<Drawer.Navigator>\n  <Drawer.Screen\n    name=\"Home\"\n    component={HomeScreen}\n    options={{\n      title: 'Trang chủ',\n      drawerLabel: 'Màn hình chính',\n      drawerIcon: ({ color, size }) => <Ionicons name=\"home\" size={size} color={color} />,\n    }}\n  />\n</Drawer.Navigator>\n```"
+          },
+          {
+            "id": "s3",
+            "title": "Tùy biến vị trí, kiểu trượt, kích thước và màu sắc Drawer",
+            "md": "Các tùy chọn trong `DrawerNavigationOptions` kiểm soát hình dáng và cách chuyển động của ngăn kéo:\n\n- `drawerPosition`: đặt `'left'` (mặc định) để mở từ cạnh trái, hoặc `'right'` để mở từ cạnh phải.\n- `drawerType`: chọn cách ngăn kéo xuất hiện với 4 giá trị:\n  - `'front'`: trượt đè lên nội dung màn hình có lớp phủ tối phía sau (mặc định trên Android).\n  - `'slide'`: cả ngăn kéo lẫn nội dung màn hình cùng trượt sang một bên (mặc định trên iOS).\n  - `'back'`: ngăn kéo nằm sẵn phía sau và lộ ra khi màn hình trượt qua.\n  - `'permanent'`: ngăn kéo hiện cố định như thanh sidebar, phù hợp màn hình lớn hoặc tablet.\n- `drawerStyle`: style cho ngăn kéo, thường dùng để đặt chiều rộng `width` hoặc màu nền `backgroundColor`.\n- `drawerActiveTintColor`, `drawerInactiveTintColor`, `drawerActiveBackgroundColor`, `drawerInactiveBackgroundColor`: chỉnh màu chữ/icon và màu nền của mục đang chọn và chưa chọn trong menu.\n\n```tsx\n<Drawer.Navigator\n  screenOptions={{\n    drawerPosition: 'left',\n    drawerType: 'front',\n    drawerStyle: { backgroundColor: '#f8fafc', width: 260 },\n    drawerActiveTintColor: '#2563eb',\n  }}\n>\n```"
+          },
+          {
+            "id": "s4",
+            "title": "Kiểm soát cử chỉ vuốt và ẩn bàn phím",
+            "md": "Bạn có thể tinh chỉnh thao tác kéo ngăn kéo của người dùng:\n\n- `swipeEnabled`: mặc định là `true`, cho phép vuốt từ mép màn hình để mở hoặc đóng ngăn kéo trên Android và iOS (không hỗ trợ trên Web). Đặt `swipeEnabled: false` khi muốn tắt cử chỉ vuốt (chỉ cho mở qua nút bấm), tránh xung đột cử chỉ vuốt với màn hình bên trong.\n- `swipeEdgeWidth`: khoảng cách (pixel) tính từ cạnh màn hình nơi cử chỉ vuốt bắt đầu được kích hoạt.\n- `keyboardDismissMode`: mặc định là `'on-drag'` (tự động đóng bàn phím ảo khi bắt đầu kéo mở ngăn kéo); đặt `'none'` nếu không muốn đóng bàn phím."
+          },
+          {
+            "id": "s5",
+            "title": "Điều khiển Drawer bằng code: openDrawer, closeDrawer, toggleDrawer",
+            "md": "Ngoài nút menu mặc định trên header và cử chỉ vuốt, bạn có thể chủ động mở, đóng hoặc đảo trạng thái ngăn kéo từ bất kỳ nút nào trong màn hình:\n\n- `navigation.openDrawer()`: mở ngăn kéo.\n- `navigation.closeDrawer()`: đóng ngăn kéo.\n- `navigation.toggleDrawer()`: đang đóng thì mở, đang mở thì đóng.\n\n```tsx\n<Button title=\"Mở menu\" onPress={() => navigation.toggleDrawer()} />\n```\n\nKhi cần điều khiển Drawer từ một màn hình con nằm trong navigator lồng sâu hơn (hoặc gọi qua `dispatch`), dùng `DrawerActions` từ `@react-navigation/native`:\n\n```tsx\nimport { DrawerActions } from '@react-navigation/native';\n\nnavigation.dispatch(DrawerActions.toggleDrawer());\n```"
+          },
+          {
+            "id": "s6",
+            "title": "Đọc trạng thái mở/đóng với useDrawerStatus và lồng Navigator",
+            "md": "Để biết ngăn kéo ở navigator cha hiện đang mở hay đóng (ví dụ để tạm dừng video, đổi biểu tượng nút hay chạy hiệu ứng), dùng hook `useDrawerStatus()` từ `@react-navigation/drawer`.\n\n```tsx\nimport { useDrawerStatus } from '@react-navigation/drawer';\n\nfunction HomeScreen() {\n  const isDrawerOpen = useDrawerStatus() === 'open';\n  return <Text>{isDrawerOpen ? 'Menu đang mở' : 'Menu đang đóng'}</Text>;\n}\n```\n\n- `useDrawerStatus()` trả về đúng một trong hai chuỗi: `'open'` hoặc `'closed'`, và tự render lại component khi trạng thái thay đổi.\n- Giống Bottom Tabs, Drawer có thanh header mặc định (`headerShown: true`), nên khi lồng Drawer với Stack Navigator (hoặc trong Tabs), hãy đặt `headerShown: false` ở một phía nếu thấy xuất hiện hai thanh header chồng nhau."
+          }
+        ],
+        "recap_vi": [
+          "Tạo Drawer bằng createDrawerNavigator() và bọc gốc app bằng GestureHandlerRootView (flex: 1).",
+          "drawerLabel đổi chữ riêng trong menu ngăn kéo; drawerIcon nhận { color, size, focused }.",
+          "drawerPosition chọn cạnh mở 'left' hoặc 'right'.",
+          "drawerType chọn kiểu trượt: 'front', 'slide', 'back' hoặc 'permanent'.",
+          "drawerStyle chỉnh width và backgroundColor cho khung ngăn kéo.",
+          "Đóng mở bằng code với navigation.toggleDrawer(), openDrawer(), closeDrawer() hoặc DrawerActions."
+        ],
+        "sources": [
+          "https://reactnavigation.org/docs/drawer-navigator",
+          "https://reactnavigation.org/docs/drawer-based-navigation",
+          "https://reactnavigation.org/docs/drawer-actions",
+          "E:\\ReactNative\\Project-1\\App.tsx",
+          "E:\\ReactNative\\Project-1\\src\\screens\\HomeTabs\\Profile.tsx"
+        ]
+      },
+      "items": [
+        {
+          "id": "m06-l34-create-drawer-navigator",
+          "section": "cot-loi",
+          "name": "createDrawerNavigator",
+          "kind": "function",
+          "pkg": "@react-navigation/drawer",
+          "purpose_vi": "Tạo Drawer Navigator với menu ngăn kéo trượt từ cạnh màn hình.",
+          "source": "docs:https://reactnavigation.org/docs/drawer-navigator"
+        },
+        {
+          "id": "m06-l34-gesture-handler-root-view",
+          "section": "cot-loi",
+          "name": "GestureHandlerRootView",
+          "kind": "component",
+          "pkg": "react-native-gesture-handler",
+          "purpose_vi": "Component bọc ngoài cùng app (flex: 1) để cử chỉ vuốt hoạt động.",
+          "source": "docs:https://reactnavigation.org/docs/drawer-navigator"
+        },
+        {
+          "id": "m06-l34-drawer-label",
+          "section": "cot-loi",
+          "name": "drawerLabel",
+          "kind": "prop",
+          "pkg": "@react-navigation/drawer",
+          "purpose_vi": "Đặt nhãn chữ hiển thị riêng cho mục đó trong menu ngăn kéo.",
+          "source": "docs:https://reactnavigation.org/docs/drawer-navigator"
+        },
+        {
+          "id": "m06-l34-drawer-icon",
+          "section": "cot-loi",
+          "name": "drawerIcon",
+          "kind": "prop",
+          "pkg": "@react-navigation/drawer",
+          "purpose_vi": "Hàm nhận { color, size, focused } trả về icon trong menu ngăn kéo.",
+          "source": "docs:https://reactnavigation.org/docs/drawer-navigator"
+        },
+        {
+          "id": "m06-l34-drawer-position",
+          "section": "cot-loi",
+          "name": "drawerPosition",
+          "kind": "prop",
+          "pkg": "@react-navigation/drawer",
+          "purpose_vi": "Chọn cạnh trượt ra của ngăn kéo: 'left' (mặc định) hoặc 'right'.",
+          "source": "docs:https://reactnavigation.org/docs/drawer-navigator"
+        },
+        {
+          "id": "m06-l34-drawer-type",
+          "section": "cot-loi",
+          "name": "drawerType",
+          "kind": "prop",
+          "pkg": "@react-navigation/drawer",
+          "purpose_vi": "Chọn kiểu trượt ngăn kéo: 'front', 'slide', 'back' hoặc 'permanent'.",
+          "source": "docs:https://reactnavigation.org/docs/drawer-navigator"
+        },
+        {
+          "id": "m06-l34-drawer-style",
+          "section": "cot-loi",
+          "name": "drawerStyle",
+          "kind": "prop",
+          "pkg": "@react-navigation/drawer",
+          "purpose_vi": "Chỉnh style khung ngăn kéo như chiều rộng width và backgroundColor.",
+          "source": "docs:https://reactnavigation.org/docs/drawer-navigator"
+        },
+        {
+          "id": "m06-l34-toggle-drawer",
+          "section": "cot-loi",
+          "name": "toggleDrawer",
+          "kind": "function",
+          "pkg": "@react-navigation/drawer",
+          "purpose_vi": "Đảo trạng thái đóng/mở ngăn kéo bằng code (cùng openDrawer, closeDrawer).",
+          "source": "docs:https://reactnavigation.org/docs/drawer-actions"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m06-l34-q01",
+          "item": "m06-l34-create-drawer-navigator",
+          "type": "cong-dung-ra-ten",
+          "q": "App có nhiều mục cài đặt nên cần menu ngăn kéo trượt từ cạnh màn hình. Gọi hàm nào?",
+          "options": [
+            "createDrawerNavigator",
+            "createBottomTabNavigator",
+            "createNativeStackNavigator",
+            "createMaterialTopTabNavigator"
+          ],
+          "answer": 0,
+          "explain_vi": "createDrawerNavigator tạo menu ngăn kéo trượt từ cạnh màn hình. Các hàm còn lại tạo thanh tab hoặc ngăn xếp màn hình."
+        },
+        {
+          "id": "m06-l34-q02",
+          "item": "m06-l34-create-drawer-navigator",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm để tạo cặp Drawer.Navigator và Drawer.Screen.",
+          "code": "const Drawer = ____();\n\n<Drawer.Navigator>\n  <Drawer.Screen name=\"Home\" component={HomeScreen} />\n</Drawer.Navigator>",
+          "options": [
+            "createBottomTabNavigator",
+            "createDrawerNavigator",
+            "createNativeStackNavigator",
+            "createMaterialTopTabNavigator"
+          ],
+          "answer": 1,
+          "explain_vi": "createDrawerNavigator() từ @react-navigation/drawer trả về đối tượng gồm Drawer.Navigator và Drawer.Screen."
+        },
+        {
+          "id": "m06-l34-q03",
+          "item": "m06-l34-gesture-handler-root-view",
+          "type": "code-dien-cho-trong",
+          "q": "Điền component cần import và bọc ngoài cùng app (flex: 1) để vuốt mở Drawer hoạt động.",
+          "code": "import { ____ } from 'react-native-gesture-handler';\n\n// Bọc ngoài cùng <NavigationContainer> với style={{ flex: 1 }}",
+          "options": [
+            "SafeAreaProvider",
+            "DrawerContentScrollView",
+            "GestureHandlerRootView",
+            "NavigationIndependentTree"
+          ],
+          "answer": 2,
+          "explain_vi": "GestureHandlerRootView từ react-native-gesture-handler phải bọc gốc app với flex: 1 để nhận cử chỉ vuốt. SafeAreaProvider chỉ xử lý vùng tai thỏ."
+        },
+        {
+          "id": "m06-l34-q04",
+          "item": "m06-l34-gesture-handler-root-view",
+          "type": "ten-ra-cong-dung",
+          "q": "Vì sao khi dùng Drawer Navigator phải bọc gốc app bằng <GestureHandlerRootView style={{ flex: 1 }}>?",
+          "options": [
+            "Để màn hình tự chừa vùng tai thỏ trên iOS",
+            "Để thay thế hoàn toàn thẻ NavigationContainer ở tầng gốc app",
+            "Để React Navigation tự sinh mã TypeScript cho mọi màn hình",
+            "Để cử chỉ vuốt mở và đóng ngăn kéo hoạt động đúng"
+          ],
+          "answer": 3,
+          "explain_vi": "Drawer dùng react-native-gesture-handler để xử lý vuốt cạnh màn hình, nên bắt buộc có GestureHandlerRootView bọc ngoài cùng."
+        },
+        {
+          "id": "m06-l34-q05",
+          "item": "m06-l34-drawer-label",
+          "type": "code-lam-gi",
+          "q": "Với khai báo bên dưới, hai chữ 'Hồ sơ cá nhân' và 'Tài khoản' hiện ở đâu?",
+          "code": "<Drawer.Screen\n  name=\"Account\"\n  component={AccountScreen}\n  options={{ title: 'Hồ sơ cá nhân', drawerLabel: 'Tài khoản' }}\n/>",
+          "options": [
+            "Header hiện 'Hồ sơ cá nhân', menu hiện 'Tài khoản'",
+            "Cả header và menu đều hiện 'Tài khoản'",
+            "Header hiện 'Tài khoản', còn menu ngăn kéo hiện 'Hồ sơ cá nhân'",
+            "Header hiện 'Account', còn menu ngăn kéo hiện 'Hồ sơ cá nhân'"
+          ],
+          "answer": 0,
+          "explain_vi": "drawerLabel chỉ đổi nhãn hiển thị trong menu ngăn kéo ('Tài khoản'), còn thanh header phía trên vẫn lấy title ('Hồ sơ cá nhân')."
+        },
+        {
+          "id": "m06-l34-q06",
+          "item": "m06-l34-drawer-label",
+          "type": "code-dien-cho-trong",
+          "q": "Muốn header hiện 'Trang chủ' nhưng trong menu ngăn kéo hiện 'Màn hình chính', điền tùy chọn nào?",
+          "code": "<Drawer.Screen\n  name=\"Home\"\n  component={HomeScreen}\n  options={{ title: 'Trang chủ', ____: 'Màn hình chính' }}\n/>",
+          "options": [
+            "drawerIcon",
+            "drawerContent",
+            "drawerLabel",
+            "drawerLabelStyle"
+          ],
+          "answer": 2,
+          "explain_vi": "drawerLabel đặt chữ nhãn riêng trong menu ngăn kéo (nếu bỏ qua sẽ lấy title). drawerLabelStyle chỉ nhận object style chữ."
+        },
+        {
+          "id": "m06-l34-q07",
+          "item": "m06-l34-drawer-icon",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tùy chọn để hiển thị icon ngôi nhà cạnh nhãn Home trong menu ngăn kéo.",
+          "code": "<Drawer.Screen\n  name=\"Home\"\n  component={HomeScreen}\n  options={{\n    ____: ({ color, size }) => <Ionicons name=\"home\" size={size} color={color} />,\n  }}\n/>",
+          "options": [
+            "drawerLabel",
+            "drawerIcon",
+            "drawerContent",
+            "drawerPosition"
+          ],
+          "answer": 1,
+          "explain_vi": "drawerIcon nhận hàm trả về component icon đặt cạnh nhãn trong menu ngăn kéo. drawerContent thay toàn bộ giao diện ngăn kéo."
+        },
+        {
+          "id": "m06-l34-q08",
+          "item": "m06-l34-drawer-icon",
+          "type": "cong-dung-ra-ten",
+          "q": "Hàm truyền vào drawerIcon trong <Drawer.Screen> nhận object tham số nào?",
+          "options": [
+            "{ color, focused }",
+            "{ route, navigation, state }",
+            "{ tintColor, canGoBack, label }",
+            "{ color, size, focused }"
+          ],
+          "answer": 3,
+          "explain_vi": "drawerIcon nhận { color, size, focused } để icon tự đổi màu theo trạng thái active/inactive và đúng kích thước chuẩn."
+        },
+        {
+          "id": "m06-l34-q09",
+          "item": "m06-l34-drawer-position",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn ngăn kéo trượt ra từ cạnh bên phải màn hình thay vì cạnh trái mặc định, viết gì?",
+          "options": [
+            "drawerType: 'right'",
+            "drawerPosition: 'right'",
+            "drawerStyle: { right: 0 }",
+            "drawerPosition: 'right-edge'"
+          ],
+          "answer": 1,
+          "explain_vi": "drawerPosition nhận 'left' (mặc định) hoặc 'right' để chọn cạnh mở ngăn kéo. drawerType chỉ quyết định hiệu ứng trượt."
+        },
+        {
+          "id": "m06-l34-q10",
+          "item": "m06-l34-drawer-position",
+          "type": "code-lam-gi",
+          "q": "Đoạn cấu hình screenOptions này khiến ngăn kéo hiển thị thế nào?",
+          "code": "<Drawer.Navigator\n  screenOptions={{\n    drawerPosition: 'right',\n    drawerStyle: { width: 260 },\n  }}\n>",
+          "options": [
+            "Mở ngăn kéo từ cạnh trái rộng 260px",
+            "Cố định ngăn kéo thành thanh bên trái rộng 260px không đóng được",
+            "Đưa thanh header xuống cạnh dưới màn hình với độ rộng 260px",
+            "Mở ngăn kéo từ cạnh phải với chiều rộng 260px"
+          ],
+          "answer": 3,
+          "explain_vi": "drawerPosition: 'right' mở ngăn kéo từ cạnh phải, còn drawerStyle: { width: 260 } đặt chiều rộng ngăn kéo là 260px."
+        },
+        {
+          "id": "m06-l34-q11",
+          "item": "m06-l34-drawer-type",
+          "type": "cong-dung-ra-ten",
+          "q": "Trên máy tính bảng màn hình rộng, muốn ngăn kéo luôn mở cố định như sidebar, viết tùy chọn nào?",
+          "options": [
+            "drawerType: 'back'",
+            "drawerType: 'front'",
+            "drawerType: 'permanent'",
+            "drawerType: 'static-sidebar'"
+          ],
+          "answer": 2,
+          "explain_vi": "drawerType: 'permanent' giữ ngăn kéo hiển thị cố định cạnh nội dung màn hình như sidebar. 'front' và 'back' là kiểu đóng mở."
+        },
+        {
+          "id": "m06-l34-q12",
+          "item": "m06-l34-drawer-type",
+          "type": "phan-biet",
+          "q": "Khác nhau giữa drawerType: 'front' và drawerType: 'slide' là gì?",
+          "options": [
+            "'front' đè lên màn hình; 'slide' đẩy màn hình trượt theo",
+            "'front' luôn cố định như sidebar; 'slide' chỉ chạy được trên Android",
+            "'slide' đứng yên phía sau màn hình; 'front' đẩy nội dung sang bên",
+            "'front' không có lớp phủ tối; 'slide' tự ẩn luôn thanh header của app"
+          ],
+          "answer": 0,
+          "explain_vi": "'front' (mặc định Android) trượt đè lên nội dung với lớp phủ tối, còn 'slide' (mặc định iOS) đẩy cả màn hình trượt cùng lúc với ngăn kéo."
+        },
+        {
+          "id": "m06-l34-q13",
+          "item": "m06-l34-drawer-style",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn đổi màu nền ngăn kéo thành '#f8fafc' và đặt độ rộng 280px, dùng tùy chọn nào?",
+          "options": [
+            "sceneStyle",
+            "drawerStyle",
+            "drawerItemStyle",
+            "drawerContentStyle"
+          ],
+          "answer": 1,
+          "explain_vi": "drawerStyle chỉnh ViewStyle của khung ngăn kéo (width, backgroundColor). sceneStyle chỉnh khung nội dung màn hình, còn drawerItemStyle chỉnh từng dòng."
+        },
+        {
+          "id": "m06-l34-q14",
+          "item": "m06-l34-drawer-style",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tùy chọn để đặt chiều rộng 260 và nền trắng cho khung ngăn kéo.",
+          "code": "<Drawer.Navigator\n  screenOptions={{\n    ____: { width: 260, backgroundColor: '#ffffff' },\n  }}\n>",
+          "options": [
+            "drawerStyle",
+            "sceneStyle",
+            "drawerItemStyle",
+            "drawerContentStyle"
+          ],
+          "answer": 0,
+          "explain_vi": "drawerStyle nhận object style cho toàn bộ khung ngăn kéo. drawerItemStyle chỉ áp dụng cho từng mục menu bên trong."
+        },
+        {
+          "id": "m06-l34-q15",
+          "item": "m06-l34-toggle-drawer",
+          "type": "code-lam-gi",
+          "q": "Khi người dùng bấm nút chạy dòng code này, ngăn kéo phản ứng thế nào?",
+          "code": "<Button title=\"Menu\" onPress={() => navigation.toggleDrawer()} />",
+          "options": [
+            "Chỉ mở ngăn kéo, bấm lại không đóng",
+            "Luôn đóng ngăn kéo và quay về màn hình đầu tiên của ứng dụng",
+            "Đang đóng thì mở ngăn kéo, đang mở thì đóng lại",
+            "Ẩn nút menu trên header và tắt luôn cử chỉ vuốt từ cạnh màn"
+          ],
+          "answer": 2,
+          "explain_vi": "toggleDrawer() đảo trạng thái mở/đóng của ngăn kéo. Nếu chỉ muốn mở thì gọi openDrawer(), chỉ muốn đóng thì gọi closeDrawer()."
+        },
+        {
+          "id": "m06-l34-q16",
+          "item": "m06-l34-toggle-drawer",
+          "type": "code-dien-cho-trong",
+          "q": "Từ màn con nằm trong Stack lồng bên trong Drawer, điền vào chỗ trống để đóng mở ngăn kéo cha.",
+          "code": "// Từ màn hình lồng sâu trong Stack con, gửi action đóng/mở Drawer cha\nnavigation.dispatch(____);",
+          "options": [
+            "CommonActions.goBack()",
+            "TabActions.jumpTo('Home')",
+            "StackActions.replace('DrawerHome')",
+            "DrawerActions.toggleDrawer()"
+          ],
+          "answer": 3,
+          "explain_vi": "DrawerActions.toggleDrawer() (từ @react-navigation/native) dùng với navigation.dispatch giúp điều khiển Drawer cha từ bất kỳ màn lồng sâu nào."
+        }
+      ]
+    },
+    {
+      "lesson": 35,
+      "title": "Custom Drawer trong React Navigation",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Drawer mặc định chỉ hiện danh sách các màn hình đã khai báo. Trong ứng dụng thực tế, ta thường muốn thêm khu vực ảnh đại diện người dùng ở đầu menu, đường phân cách, và nút Đăng xuất ở cuối. Bài này học cách dùng drawerContent cùng DrawerContentScrollView, DrawerItemList, DrawerItem và các tiện ích liên quan.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Nhớ thuộc bộ 4 thành phần cốt lõi để tự thiết kế ngăn kéo có Header và Footer ghim ở đáy:\n\n```tsx\nimport {\n  DrawerContentScrollView, DrawerItemList, DrawerItem, type DrawerContentComponentProps,\n} from '@react-navigation/drawer';\n// Gắn giao diện tự vẽ trực tiếp qua prop drawerContent trên Drawer.Navigator\n<Drawer.Navigator drawerContent={(props) => <CustomDrawer {...props} />}>\n  <Drawer.Screen name=\"Home\" component={HomeScreen} />\n</Drawer.Navigator>\n\n// Nhận DrawerContentComponentProps gồm { state, navigation, descriptors }\nfunction CustomDrawer(props: DrawerContentComponentProps) {\n  return (\n    <View style={{ flex: 1 }}>\n      {/* Khung cuộn tự thêm padding tránh tai thỏ/vùng an toàn (SafeAreaInsets) */}\n      <DrawerContentScrollView {...props}>\n        <Text style={{ padding: 16 }}>Xin chào, Minh</Text>\n        <DrawerItemList {...props} /> {/* Tự render toàn bộ Drawer.Screen */}\n      </DrawerContentScrollView>\n      {/* Đặt ngoài DrawerContentScrollView để ghim Footer cố định ở đáy */}\n      <DrawerItem\n        label=\"Đăng xuất\"             // Mục hành động riêng (bắt buộc label và onPress)\n        icon={({ color, size }) => <Ionicons name=\"log-out\" size={size} color={color} />}\n        onPress={() => { props.navigation.closeDrawer(); handleLogout(); }}\n      />\n    </View>\n  );\n}\n```\n\n- `drawerContent` là prop trực tiếp của `<Drawer.Navigator>`, không đặt trong `screenOptions`.\n- Quên đặt `<DrawerItemList {...props} />` thì các `<Drawer.Screen>` sẽ không hiện trong menu.\n- `DrawerItem` bắt buộc có `label` và `onPress` (chỉ truyền một prop `onPress` duy nhất)."
+          },
+          {
+            "id": "s1",
+            "title": "Tùy biến nội dung ngăn kéo với prop drawerContent",
+            "md": "Để thay đổi bố cục bên trong ngăn kéo thay vì chỉ dùng danh sách mặc định, truyền prop `drawerContent` vào `<Drawer.Navigator>`. Đây là một hàm nhận `props` của Drawer và trả về component ngăn kéo tự thiết kế:\n\n```tsx\n<Drawer.Navigator\n  drawerContent={(props) => <CustomDrawerContent {...props} />}\n>\n  <Drawer.Screen name=\"Home\" component={HomeScreen} />\n  <Drawer.Screen name=\"Settings\" component={SettingsScreen} />\n</Drawer.Navigator>\n```\n\nLưu ý: `drawerContent` là prop trực tiếp của `<Drawer.Navigator>` (không đặt trong `screenOptions` hay `options` của từng màn hình)."
+          },
+          {
+            "id": "s2",
+            "title": "Các props truyền vào Custom Drawer (DrawerContentComponentProps)",
+            "md": "Component truyền vào `drawerContent` nhận đối tượng có kiểu `DrawerContentComponentProps` từ `@react-navigation/drawer`, gồm ba thuộc tính cốt lõi:\n\n- `state`: trạng thái hiện tại của Drawer Navigator (chứa mảng `state.routes` và chỉ số `state.index` đang chọn).\n- `navigation`: đối tượng điều hướng của Drawer, gọi được `navigation.navigate(...)`, `navigation.closeDrawer()`, `navigation.jumpTo(...)`.\n- `descriptors`: bảng tra cứu theo `route.key` để đọc `options` (như `title`, `drawerLabel`, `drawerIcon`) của từng màn hình.\n\n```tsx\nimport type { DrawerContentComponentProps } from '@react-navigation/drawer';\n\nfunction CustomDrawerContent(props: DrawerContentComponentProps) {\n  // Dùng props.navigation.closeDrawer() hoặc truyền {...props} xuống các component con\n}\n```"
+          },
+          {
+            "id": "s3",
+            "title": "Khung cuộn an toàn với DrawerContentScrollView",
+            "md": "`DrawerContentScrollView` (từ `@react-navigation/drawer`) là khung bọc cuộn chuyên dùng cho nội dung Custom Drawer. Nó xây dựng trên `ScrollView` của React Native nhưng **tự động thêm padding tránh vùng an toàn (SafeAreaInsets)** như thanh trạng thái, tai thỏ hay thanh điều hướng đáy, đồng thời tự điều chỉnh mép trái/phải theo `drawerPosition`.\n\n- Khi menu có nhiều mục dài hơn chiều cao màn hình, `DrawerContentScrollView` cho phép cuộn dọc mượt mà.\n- Hỗ trợ các prop của `ScrollView` như `contentContainerStyle` (ví dụ `contentContainerStyle={{ flexGrow: 1 }}`) và cần truyền `{...props}` vào component.\n\n```tsx\n<DrawerContentScrollView {...props}>\n  <View style={styles.header}>\n    <Text>Xin chào, Minh</Text>\n  </View>\n  <DrawerItemList {...props} />\n</DrawerContentScrollView>\n```"
+          },
+          {
+            "id": "s4",
+            "title": "Giữ lại danh sách màn hình mặc định với DrawerItemList",
+            "md": "Khi bạn tùy biến `drawerContent`, toàn bộ danh sách màn hình mặc định sẽ không tự hiện nữa trừ khi bạn đặt `<DrawerItemList {...props} />` vào vị trí mong muốn.\n\n`DrawerItemList` làm thay bạn toàn bộ phần lặp qua `state.routes`:\n- Tự động đọc `drawerLabel` (hoặc `title` / `name`), `drawerIcon` và các màu active/inactive đã cấu hình ở `<Drawer.Screen>`.\n- Tự làm nổi bật mục đang chọn (`state.index`) và phát sự kiện `drawerItemPress` rồi điều hướng hoặc đóng ngăn kéo khi bấm.\n\nNhờ kết hợp `DrawerItemList`, bạn dễ dàng chèn phần Header (avatar, tên tài khoản) ở phía trên và các mục hành động tùy chỉnh ở phía dưới mà không phải tự viết lại logic danh sách màn hình."
+          },
+          {
+            "id": "s5",
+            "title": "Thêm mục hành động riêng với DrawerItem",
+            "md": "Trong menu ngăn kéo thường có những nút **không tương ứng với `<Drawer.Screen>` nào**, ví dụ Đăng xuất, Đánh giá ứng dụng hay Mở trang trợ giúp. Thay vì tự dàn hàng bằng `TouchableOpacity` dễ lệch kích thước, hãy dùng component `DrawerItem` từ `@react-navigation/drawer` để giữ giao diện đồng nhất với các mục mặc định.\n\nCác prop quan trọng của `DrawerItem`:\n- `label`: chuỗi hoặc hàm `({ focused, color }) => ReactNode` hiển thị tên mục.\n- `onPress`: hàm chạy khi người dùng bấm (**bắt buộc**; lưu ý chỉ khai báo một prop `onPress` duy nhất).\n- `icon`: hàm nhận `{ focused, size, color }` trả về biểu tượng.\n- `focused`, `activeTintColor`, `inactiveTintColor`, `labelStyle`, `style`: tùy biến trạng thái và giao diện.\n\n```tsx\n<DrawerItem\n  label=\"Đăng xuất\"\n  icon={({ color, size }) => <Ionicons name=\"log-out\" size={size} color={color} />}\n  onPress={() => {\n    props.navigation.closeDrawer();\n    handleLogout();\n  }}\n/>\n```"
+          },
+          {
+            "id": "s6",
+            "title": "Ghim Footer cố định, DrawerToggleButton và useDrawerProgress",
+            "md": "Nếu đặt nút Đăng xuất bên trong `DrawerContentScrollView`, khi danh sách mục dài nó sẽ bị cuộn trôi theo. Để **ghim cố định phần Footer ở cạnh dưới ngăn kéo**, ta bọc ngoài bằng `<View style={{ flex: 1 }}>`, cho `DrawerContentScrollView` cuộn ở phần thân trên và đặt khối Footer nằm **bên ngoài**, phía dưới `DrawerContentScrollView`:\n\n```tsx\n<View style={{ flex: 1 }}>\n  <DrawerContentScrollView {...props}>\n    <DrawerItemList {...props} />\n  </DrawerContentScrollView>\n  <View style={styles.footer}>\n    <DrawerItem label=\"Đăng xuất\" onPress={handleLogout} />\n  </View>\n</View>\n```\n\nHai tiện ích bổ sung hữu dụng của `@react-navigation/drawer`:\n- `DrawerToggleButton`: component nút biểu tượng menu (hamburger) sẵn có, bấm vào tự gọi mở/đóng ngăn kéo; dùng khi bạn tự vẽ `headerLeft` hoặc custom header mà vẫn muốn giữ nút mở Drawer chuẩn.\n- `useDrawerProgress()`: hook trả về giá trị tiến độ mở ngăn kéo (từ `0` lúc đóng đến `1` lúc mở hoàn toàn), dùng để làm hiệu ứng hoạt ảnh mượt theo thao tác kéo ngăn kéo."
+          }
+        ],
+        "recap_vi": [
+          "Truyền prop drawerContent={(props) => <CustomDrawer {...props} />} trực tiếp vào Drawer.Navigator.",
+          "DrawerContentComponentProps gồm state, navigation và descriptors; nhớ truyền {...props} cho component con.",
+          "DrawerContentScrollView là khung cuộn cho ngăn kéo, tự thêm padding tránh vùng an toàn.",
+          "DrawerItemList tự render lại toàn bộ Drawer.Screen cùng icon, nhãn và trạng thái active.",
+          "DrawerItem tạo dòng hành động độc lập (Đăng xuất, Trợ giúp...) với label và onPress.",
+          "Đặt khối Footer bên ngoài DrawerContentScrollView trong View flex: 1 để ghim cố định ở đáy."
+        ],
+        "sources": [
+          "https://reactnavigation.org/docs/drawer-navigator",
+          "E:\\ReactNative\\Project-1\\src\\screens\\HomeTabs\\Profile.tsx",
+          "E:\\ReactNative\\Project-1\\src\\screens\\HomeTabs\\CustomDraw.tsx",
+          "E:\\ReactNative\\Project-1\\node_modules\\@react-navigation\\drawer\\lib\\typescript\\src\\index.d.ts"
+        ]
+      },
+      "items": [
+        {
+          "id": "m06-l35-drawer-content",
+          "section": "cot-loi",
+          "name": "drawerContent",
+          "kind": "prop",
+          "pkg": "@react-navigation/drawer",
+          "purpose_vi": "Prop trực tiếp của Drawer.Navigator để thay toàn bộ giao diện ngăn kéo.",
+          "source": "docs:https://reactnavigation.org/docs/drawer-navigator"
+        },
+        {
+          "id": "m06-l35-drawer-content-component-props",
+          "section": "cot-loi",
+          "name": "DrawerContentComponentProps",
+          "kind": "type",
+          "pkg": "@react-navigation/drawer",
+          "purpose_vi": "Kiểu props truyền cho Custom Drawer gồm state, navigation và descriptors.",
+          "source": "docs:https://reactnavigation.org/docs/drawer-navigator"
+        },
+        {
+          "id": "m06-l35-drawer-content-scroll-view",
+          "section": "cot-loi",
+          "name": "DrawerContentScrollView",
+          "kind": "component",
+          "pkg": "@react-navigation/drawer",
+          "purpose_vi": "Khung cuộn cho Custom Drawer, tự thêm padding tránh vùng an toàn.",
+          "source": "docs:https://reactnavigation.org/docs/drawer-navigator"
+        },
+        {
+          "id": "m06-l35-drawer-item-list",
+          "section": "cot-loi",
+          "name": "DrawerItemList",
+          "kind": "component",
+          "pkg": "@react-navigation/drawer",
+          "purpose_vi": "Tự render toàn bộ các Drawer.Screen kèm icon, nhãn và trạng thái active.",
+          "source": "docs:https://reactnavigation.org/docs/drawer-navigator"
+        },
+        {
+          "id": "m06-l35-drawer-item",
+          "section": "cot-loi",
+          "name": "DrawerItem",
+          "kind": "component",
+          "pkg": "@react-navigation/drawer",
+          "purpose_vi": "Tạo một dòng hành động riêng (Đăng xuất, Trợ giúp) đồng bộ giao diện.",
+          "source": "docs:https://reactnavigation.org/docs/drawer-navigator"
+        },
+        {
+          "id": "m06-l35-footer-co-dinh-drawer",
+          "section": "cot-loi",
+          "name": "Ghim Footer cố định ở đáy Custom Drawer",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Đặt Footer bên ngoài DrawerContentScrollView trong View flex: 1 để không bị trôi.",
+          "source": "docs:https://reactnavigation.org/docs/drawer-navigator"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m06-l35-q01",
+          "item": "m06-l35-drawer-content",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn chèn ảnh đại diện ở đầu menu và nút Đăng xuất ở cuối menu của Drawer, truyền component vào prop nào của <Drawer.Navigator>?",
+          "options": [
+            "drawerStyle",
+            "drawerContent",
+            "screenOptions",
+            "drawerContentStyle"
+          ],
+          "answer": 1,
+          "explain_vi": "drawerContent là prop trực tiếp của Drawer.Navigator để thay toàn bộ nội dung ngăn kéo. drawerStyle và drawerContentStyle chỉ nhận object style."
+        },
+        {
+          "id": "m06-l35-q02",
+          "item": "m06-l35-drawer-content",
+          "type": "code-dien-cho-trong",
+          "q": "Điền prop trên <Drawer.Navigator> để gắn component CustomDrawer thay giao diện ngăn kéo mặc định.",
+          "code": "<Drawer.Navigator\n  ____={(props) => <CustomDrawer {...props} />}\n>\n  <Drawer.Screen name=\"Home\" component={HomeScreen} />\n</Drawer.Navigator>",
+          "options": [
+            "drawerIcon",
+            "drawerStyle",
+            "drawerContentStyle",
+            "drawerContent"
+          ],
+          "answer": 3,
+          "explain_vi": "Prop drawerContent nhận hàm (props) => ReactNode để render component ngăn kéo tùy chỉnh. drawerStyle chỉ chỉnh kiểu dáng khung ngăn kéo."
+        },
+        {
+          "id": "m06-l35-q03",
+          "item": "m06-l35-drawer-content-component-props",
+          "type": "code-dien-cho-trong",
+          "q": "Điền kiểu TypeScript cho props của component CustomDrawer (gồm state, navigation, descriptors).",
+          "code": "function CustomDrawer(props: ____) {\n  return (\n    <DrawerContentScrollView {...props}>\n      <DrawerItemList {...props} />\n    </DrawerContentScrollView>\n  );\n}",
+          "options": [
+            "DrawerContentComponentProps",
+            "DrawerNavigationOptions",
+            "DrawerNavigationProp<ParamList>",
+            "BottomTabBarProps"
+          ],
+          "answer": 0,
+          "explain_vi": "DrawerContentComponentProps là kiểu props truyền vào custom drawerContent. DrawerNavigationOptions là kiểu cho cấu hình options, còn BottomTabBarProps của Bottom Tabs."
+        },
+        {
+          "id": "m06-l35-q04",
+          "item": "m06-l35-drawer-content-component-props",
+          "type": "code-lam-gi",
+          "q": "Trong CustomDrawer(props: DrawerContentComponentProps), đoạn code này làm gì khi bấm Đăng xuất?",
+          "code": "const handleLogout = () => {\n  props.navigation.closeDrawer();\n  clearSession();\n};",
+          "options": [
+            "Xóa màn hiện tại khỏi ngăn xếp",
+            "Mở ngăn kéo ra trước rồi mới xóa phiên đăng nhập của người dùng",
+            "Đóng ngăn kéo qua navigation của Drawer rồi xóa phiên",
+            "Điều hướng quay ngược về màn đầu tiên trong Bottom Tabs"
+          ],
+          "answer": 2,
+          "explain_vi": "props.navigation là đối tượng điều hướng của Drawer nên gọi được closeDrawer() để đóng ngăn kéo gọn gàng rồi chạy clearSession()."
+        },
+        {
+          "id": "m06-l35-q05",
+          "item": "m06-l35-drawer-content-scroll-view",
+          "type": "code-dien-cho-trong",
+          "q": "Điền component khung cuộn chuyên dùng trong Custom Drawer (tự cộng padding vùng an toàn).",
+          "code": "import { ____, DrawerItemList } from '@react-navigation/drawer';\n\n// Dùng bọc phần nội dung cuộn bên trong CustomDrawer",
+          "options": [
+            "DrawerToggleButton",
+            "DrawerContentScrollView",
+            "GestureHandlerRootView",
+            "DrawerContentComponentProps"
+          ],
+          "answer": 1,
+          "explain_vi": "DrawerContentScrollView bọc nội dung cuộn của Custom Drawer và tự cộng SafeAreaInsets. GestureHandlerRootView dùng bọc ngoài cùng app."
+        },
+        {
+          "id": "m06-l35-q06",
+          "item": "m06-l35-drawer-content-scroll-view",
+          "type": "phan-biet",
+          "q": "Trong Custom Drawer, vì sao nên dùng DrawerContentScrollView thay vì ScrollView thông thường?",
+          "options": [
+            "ScrollView thường không cuộn dọc được",
+            "DrawerContentScrollView tự render sẵn mọi Drawer.Screen",
+            "Tự thêm padding tránh tai thỏ và vùng an toàn",
+            "ScrollView của react-native chỉ chạy trong Stack, không chạy Drawer"
+          ],
+          "answer": 2,
+          "explain_vi": "DrawerContentScrollView xây trên ScrollView nhưng tự chừa padding theo SafeAreaInsets tránh tai thỏ và thanh trạng thái. Render danh sách Screen là việc của DrawerItemList."
+        },
+        {
+          "id": "m06-l35-q07",
+          "item": "m06-l35-drawer-item-list",
+          "type": "code-dien-cho-trong",
+          "q": "Điền component để tự render lại toàn bộ danh sách <Drawer.Screen> bên trong Custom Drawer.",
+          "code": "<DrawerContentScrollView {...props}>\n  <Text style={{ padding: 16 }}>Xin chào</Text>\n  <____ {...props} />\n</DrawerContentScrollView>",
+          "options": [
+            "DrawerItem",
+            "DrawerToggleButton",
+            "GestureHandlerRootView",
+            "DrawerItemList"
+          ],
+          "answer": 3,
+          "explain_vi": "DrawerItemList tự duyệt các Drawer.Screen đã khai báo và hiển thị đủ nhãn, icon, màu active. DrawerItem chỉ tạo một dòng hành động lẻ."
+        },
+        {
+          "id": "m06-l35-q08",
+          "item": "m06-l35-drawer-item-list",
+          "type": "code-lam-gi",
+          "q": "Nếu viết CustomDrawer như bên dưới mà quên đặt <DrawerItemList {...props} />, ngăn kéo sẽ hiện gì?",
+          "code": "function CustomDrawer(props: DrawerContentComponentProps) {\n  return (\n    <DrawerContentScrollView {...props}>\n      <Text>Xin chào</Text>\n      <DrawerItem label=\"Đăng xuất\" onPress={logout} />\n    </DrawerContentScrollView>\n  );\n}",
+          "options": [
+            "Chỉ hiện 'Xin chào' và 'Đăng xuất', thiếu các Screen",
+            "Các Drawer.Screen vẫn tự động hiện ở phía trên chữ 'Xin chào'",
+            "App báo lỗi crash vì DrawerContentScrollView bắt buộc có danh sách",
+            "Chỉ hiện màn hình đầu tiên của Drawer, các màn hình sau bị ẩn đi"
+          ],
+          "answer": 0,
+          "explain_vi": "Khi tự viết drawerContent, các Drawer.Screen không tự hiển thị nữa trừ khi bạn đặt <DrawerItemList {...props} /> vào bên trong."
+        },
+        {
+          "id": "m06-l35-q09",
+          "item": "m06-l35-drawer-item",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn thêm dòng 'Trợ giúp' (không phải Drawer.Screen) nhưng có kiểu dáng và icon giống hệt các mục menu mặc định. Dùng component nào?",
+          "options": [
+            "DrawerItem",
+            "DrawerItemList",
+            "DrawerToggleButton",
+            "DrawerContentScrollView"
+          ],
+          "answer": 0,
+          "explain_vi": "DrawerItem tạo một mục hành động độc lập (như Trợ giúp, Đăng xuất) có khoảng đệm và giao diện đồng bộ với DrawerItemList."
+        },
+        {
+          "id": "m06-l35-q10",
+          "item": "m06-l35-drawer-item",
+          "type": "code-dien-cho-trong",
+          "q": "Điền component để thêm mục 'Đăng xuất' có icon và sự kiện onPress đồng bộ vào Custom Drawer.",
+          "code": "<____\n  label=\"Đăng xuất\"\n  icon={({ color, size }) => <Ionicons name=\"log-out\" size={size} color={color} />}\n  onPress={handleLogout}\n/>",
+          "options": [
+            "DrawerItemList",
+            "DrawerItem",
+            "DrawerToggleButton",
+            "DrawerContentScrollView"
+          ],
+          "answer": 1,
+          "explain_vi": "DrawerItem nhận label, icon và prop bắt buộc onPress để thêm dòng hành động riêng trong ngăn kéo."
+        },
+        {
+          "id": "m06-l35-q11",
+          "item": "m06-l35-footer-co-dinh-drawer",
+          "type": "code-lam-gi",
+          "q": "Cách bố trí CustomDrawer dưới đây mang lại hiệu quả giao diện nào khi menu có nhiều mục?",
+          "code": "<View style={{ flex: 1 }}>\n  <DrawerContentScrollView {...props}>\n    <DrawerItemList {...props} />\n  </DrawerContentScrollView>\n  <DrawerItem label=\"Đăng xuất\" onPress={handleLogout} />\n</View>",
+          "options": [
+            "Nút Đăng xuất bị che khuất sau danh sách",
+            "Cả danh sách lẫn nút Đăng xuất đều không thể cuộn dọc được nữa",
+            "Nút Đăng xuất lặp lại bên dưới từng mục trong DrawerItemList",
+            "Danh sách cuộn ở trên, nút Đăng xuất ghim cố định ở đáy"
+          ],
+          "answer": 3,
+          "explain_vi": "DrawerContentScrollView cuộn phần danh sách ở phía trên, còn nút Đăng xuất nằm bên ngoài nên luôn đứng yên ở cạnh đáy ngăn kéo."
+        },
+        {
+          "id": "m06-l35-q12",
+          "item": "m06-l35-footer-co-dinh-drawer",
+          "type": "cong-dung-ra-ten",
+          "q": "Ngăn kéo có nhiều mục cần cuộn dọc nhưng muốn nút Đăng xuất luôn ghim cố định ở đáy. Bố trí thế nào?",
+          "options": [
+            "Đặt nút Đăng xuất trên DrawerItemList",
+            "Thêm prop stickyFooter: true trực tiếp trên thẻ Drawer.Navigator",
+            "Đặt Footer ngoài DrawerContentScrollView trong View flex: 1",
+            "Gọi navigation.setOptions để ghim nút Đăng xuất xuống đáy menu"
+          ],
+          "answer": 2,
+          "explain_vi": "Đặt khối Footer bên ngoài (phía dưới) DrawerContentScrollView trong một View có flex: 1 giúp phần trên cuộn bình thường còn Footer ghim cố định ở đáy."
+        }
+      ]
+    }
+  ]
+}

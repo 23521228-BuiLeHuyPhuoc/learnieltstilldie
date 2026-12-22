@@ -1,0 +1,956 @@
+{
+ "_note": "Bài đọc do Gemini soạn thật bằng prompt ielts_r_set ngày 22/12/2026, mỗi dạng một bài, giữ nguyên bản thô để thử bộ lọc.",
+ "ynng": {
+  "title": "Beyond the Enclosures: Why Modern Zoos Remain Vital to Conservation",
+  "topic": "Zoos and conservation",
+  "paragraphs": [
+   "Public scepticism toward zoos has intensified sharply over the past decade, fuelled by animal-rights campaigns and viral footage of distressed creatures in outdated cages. A 2023 survey by the European Wildlife Alliance, which polled 14,000 adults across twelve nations, found that 41 percent doubted whether keeping wild animals in urban enclosures can ever be ethically justified. Such unease is understandable when judged against the bleak concrete pits of the nineteenth century. Yet abolishing accredited zoos altogether would be a shortsighted mistake that undermines international wildlife protection at a moment of accelerating biodiversity loss. Far from being obsolete relics of Victorian curiosity, well-run zoological institutions have evolved into essential engines of scientific conservation that the natural world can scarcely afford to lose.",
+   "Leading opponents of captivity contend that conservation budgets would be far better spent safeguarding animals exclusively in their native habitats. In his influential 2021 book Empty Cages, Wild Earth, environmental ethicist Dr Henrik Lindholm of the University of Gothenburg argued that every euro poured into urban animal parks should instead finance rainforest corridors and coastal wetlands. Attractive as it sounds, relying solely on protected reserves to safeguard wildlife is dangerously naive, since legal park borders cannot shield animals from rapid climate disruption, invasive pathogens, or sudden political instability. In 2019, for instance, a virulent fungal outbreak swept through protected cloud forests in northern Ecuador, wiping out roughly 70 percent of wild mountain harlequin toads within eighteen months and leaving carefully maintained captive colonies as the species' sole genetic lifeline.",
+   "That genetic safety net only works because modern zoos collaborate across borders through rigorous breeding databases rather than hoarding prized exhibits. Founded in 1998, the Global Species Registry now links 310 accredited zoos, tracking family lineages to prevent inbreeding across continents. Between 2005 and 2024, coordinated reintroduction programmes overseen by this network helped stabilise wild populations of 38 critically endangered vertebrates, ranging from the Arabian sand fox in Oman to the Caspian sturgeon in Azerbaijan. Critics who brush off these recoveries as lucky exceptions ignore how decades of veterinary science and dietary research inside zoos made field restoration possible. Without detailed data on reproductive hormones, parasite control, and juvenile survival gathered from captive individuals, many field biologists would be working largely in the dark.",
+   "Equally misplaced is the accusation that zoos merely disguise commercial amusement behind a thin veneer of science. In 2022 alone, accredited zoos worldwide channelled an estimated 480 million dollars directly into field conservation, often sustaining anti-poaching patrols and rural education in regions overlooked by major aid agencies. The Valparaiso Zoological Trust in Chile, for example, finances a 24-person research team monitoring Andean mountain cats across 1,800 square kilometres of arid highland steppe. Beyond direct funding, zoos perform an irreplaceable civic function in an increasingly urbanised world. Moreover, encountering living animals at close range fosters a lasting commitment to conservation among city dwellers far more effectively than watching nature documentaries on a screen. Emotional connection, however unfashionable it may seem among purists, remains the bedrock of public support for biodiversity.",
+   "Defending accredited zoos, however, does not mean overlooking their most glaring weakness: an entrenched preference for large, charismatic mammals that guarantee ticket sales. A 2022 audit led by conservation biologist Dr Priya Ramanathan in Bengaluru examined 64 accredited institutions across Asia and Europe and revealed a troubling imbalance. Fewer than 12 percent of enclosure space and research spending went toward amphibians, freshwater fish, and invertebrates, even though those unglamorous groups suffer the steepest global extinction rates. This persistent tilt toward crowd-pleasing megafauna is an undeniable flaw that erodes zoos' scientific credibility and cannot simply be excused as commercial necessity. If zoos claim to act as modern arks, they must stop reserving the best cabins almost exclusively for elephants, lions, and polar bears.",
+   "Critics also routinely blur an essential boundary by lumping accredited conservation centres together with poorly regulated roadside attractions. Pointing to cramped tourist menageries as proof that all captivity is inherently cruel makes for persuasive rhetoric, yet it is a deeply misleading generalisation. Today, rigorous welfare standards—exemplified by the 2020 Behavioural Enrichment Charter adopted across 190 facilities in North America and Australasia—require species-specific habitats, natural social groupings, and routine hormone testing to detect chronic stress. Admittedly, no artificial sanctuary can replicate the boundless scale of an open savannah or dense jungle. Still, for many threatened species hunted relentlessly across shrinking fragments of habitat, a thoughtfully engineered enclosure offers far greater safety, nutrition, and longevity than an increasingly hostile wilderness.",
+   "The debate over zoos therefore presents a false choice between pristine wilderness and nineteenth-century cages. Neither pure abolition nor uncritical praise serves endangered wildlife well. Instead of dismantling accredited zoos, national governments should enforce rigorous licensing laws, close purely commercial roadside menageries, and tie public tax relief directly to the share of income invested in overlooked, endangered species. Independent annual audits, published openly rather than buried in internal reports, would further ensure that visitor revenue genuinely advances science and animal welfare. Zoos certainly warrant sharper scrutiny and bolder reform, especially in how they allocate space and funding. Yet turning our backs on them altogether would mean discarding one of humanity's most practical allies at the height of an ecological crisis."
+  ],
+  "gist": [
+   {
+    "q": "What is the writer's main argument in the passage?",
+    "options": [
+     "Zoos should be gradually replaced by larger protected wilderness reserves.",
+     "Accredited zoos remain vital for conservation, though they need targeted reforms.",
+     "Public opposition to zoos is mainly caused by a lack of wildlife documentaries.",
+     "Zoos can only justify their existence by focusing on large, popular mammals."
+    ],
+    "answer": 1,
+    "why_vi": "Xuyên suốt bài viết, tác giả khẳng định các sở thú được kiểm định đóng vai trò thiết yếu trong công tác bảo tồn nhưng vẫn cần cải cách rõ rệt về cách phân bổ không gian, ngân sách và tiêu chuẩn quản lý."
+   },
+   {
+    "q": "What is the writer's primary purpose in writing this article?",
+    "options": [
+     "To trace the historical development of zoos from the nineteenth century to today",
+     "To report the findings of a single international audit of Asian and European zoos",
+     "To argue for reforming and maintaining accredited zoos rather than abolishing them",
+     "To persuade readers that wildlife documentaries have failed to protect biodiversity"
+    ],
+    "answer": 2,
+    "why_vi": "Mục đích chính của tác giả là phản bác quan điểm đòi xóa bỏ hoàn toàn sở thú, đồng thời thuyết phục rằng cần duy trì và cải cách các sở thú đạt chuẩn để phục vụ bảo tồn."
+   },
+   {
+    "q": "How is the passage organised?",
+    "options": [
+     "It states a position, supports it with conservation arguments, concedes a major flaw, addresses welfare concerns, and proposes policy reforms.",
+     "It outlines several failed reintroduction projects before concluding that zoos are no longer financially viable.",
+     "It compares wildlife policies in twelve European nations before recommending a single global charter.",
+     "It opens with an overview of roadside animal parks and then explains how each one can gain accreditation."
+    ],
+    "answer": 0,
+    "why_vi": "Bài viết đi theo mạch lập luận rõ ràng: nêu lập trường (đoạn 1), trình bày các luận điểm bảo tồn và tài chính (đoạn 2–4), thừa nhận một nhược điểm lớn (đoạn 5), giải đáp lo ngại về phúc lợi động vật (đoạn 6) và đề xuất cải cách chính sách (đoạn 7)."
+   },
+   {
+    "q": "Why does the writer discuss zoos' focus on elephants, lions, and polar bears in the fifth paragraph?",
+    "options": [
+     "To prove that large mammals are easier to breed in captivity than amphibians",
+     "To explain why ticket revenue from visitors should be abolished completely",
+     "To show that Asian and European zoos outperform institutions in North America",
+     "To acknowledge a genuine shortcoming in how accredited zoos allocate their resources"
+    ],
+    "answer": 3,
+    "why_vi": "Ở đoạn 5, tác giả chủ động thừa nhận một hạn chế thực sự của ngay cả các sở thú đạt chuẩn: họ ưu tiên quá mức không gian và ngân sách cho các loài thú lớn hút khách thay vì những nhóm loài có nguy cơ tuyệt chủng cao hơn."
+   }
+  ],
+  "ynng": [
+   {
+    "statement": "Permanently closing approved zoological parks would damage global efforts to safeguard wild species.",
+    "answer": "YES",
+    "evidence": "Yet abolishing accredited zoos altogether would be a shortsighted mistake that undermines international wildlife protection at a moment of accelerating biodiversity loss.",
+    "pairs": [
+     [
+      "Permanently closing",
+      "abolishing"
+     ],
+     [
+      "approved zoological parks",
+      "accredited zoos"
+     ],
+     [
+      "damage global efforts to safeguard wild species",
+      "undermines international wildlife protection"
+     ]
+    ],
+    "also": [],
+    "why_vi": "Tác giả khẳng định việc xóa bỏ hoàn toàn các sở thú được kiểm định là một sai lầm thiển cận làm suy yếu công tác bảo vệ động vật hoang dã toàn cầu, hoàn toàn trùng khớp với nhận định này."
+   },
+   {
+    "statement": "Depending exclusively on designated natural sanctuaries is a dependable approach to keeping wild creatures out of harm's way.",
+    "answer": "NO",
+    "evidence": "Attractive as it sounds, relying solely on protected reserves to safeguard wildlife is dangerously naive, since legal park borders cannot shield animals from rapid climate disruption, invasive pathogens, or sudden political instability.",
+    "pairs": [
+     [
+      "Depending exclusively on designated natural sanctuaries",
+      "relying solely on protected reserves"
+     ],
+     [
+      "dependable",
+      "dangerously naive"
+     ],
+     [
+      "keeping wild creatures out of harm's way",
+      "safeguard wildlife"
+     ]
+    ],
+    "also": [],
+    "why_vi": "Trái ngược với nhận định này, tác giả cho rằng chỉ dựa vào các khu bảo tồn là điều ngây thơ và nguy hiểm vì ranh giới pháp lý không thể che chở động vật khỏi biến đổi khí hậu, mầm bệnh xâm lấn hay bất ổn chính trị."
+   },
+   {
+    "statement": "Animal medicine conducted within zoological parks has contributed more to rebuilding natural populations than studies of nutrition.",
+    "answer": "NOT GIVEN",
+    "evidence": "Critics who brush off these recoveries as lucky exceptions ignore how decades of veterinary science and dietary research inside zoos made field restoration possible.",
+    "pairs": [
+     [
+      "Animal medicine",
+      "veterinary science"
+     ],
+     [
+      "rebuilding natural populations",
+      "field restoration"
+     ],
+     [
+      "studies of nutrition",
+      "dietary research"
+     ]
+    ],
+    "also": [],
+    "why_vi": "Tác giả ghi nhận cả khoa học thú y và nghiên cứu chế độ ăn trong sở thú đều giúp phục hồi loài ngoài tự nhiên, nhưng không cho chúng ta biết lĩnh vực nào đóng góp nhiều hơn lĩnh vực nào."
+   },
+   {
+    "statement": "Seeing real creatures in person inspires urban residents to support ecological preservation more strongly than viewing filmed wildlife programmes.",
+    "answer": "YES",
+    "evidence": "Moreover, encountering living animals at close range fosters a lasting commitment to conservation among city dwellers far more effectively than watching nature documentaries on a screen.",
+    "pairs": [
+     [
+      "Seeing real creatures in person",
+      "encountering living animals at close range"
+     ],
+     [
+      "urban residents",
+      "city dwellers"
+     ],
+     [
+      "viewing filmed wildlife programmes",
+      "watching nature documentaries on a screen"
+     ]
+    ],
+    "also": [],
+    "why_vi": "Tác giả nhận định việc trực tiếp gặp gỡ động vật sống ở cự ly gần nuôi dưỡng cam kết bảo tồn lâu dài ở cư dân đô thị hiệu quả hơn nhiều so với việc xem phim tài liệu thiên nhiên qua màn hình."
+   },
+   {
+    "statement": "Financial pressures offer an acceptable justification for animal parks prioritising popular large creatures.",
+    "answer": "NO",
+    "evidence": "This persistent tilt toward crowd-pleasing megafauna is an undeniable flaw that erodes zoos' scientific credibility and cannot simply be excused as commercial necessity.",
+    "pairs": [
+     [
+      "Financial pressures",
+      "commercial necessity"
+     ],
+     [
+      "acceptable justification",
+      "cannot simply be excused"
+     ],
+     [
+      "popular large creatures",
+      "crowd-pleasing megafauna"
+     ]
+    ],
+    "also": [],
+    "why_vi": "Tác giả bác bỏ quan điểm này khi khẳng định xu hướng thiên vị các loài động vật lớn hút khách là một khiếm khuyết không thể chối cãi và không thể được biện minh đơn thuần bằng nhu cầu thương mại."
+   },
+   {
+    "statement": "Putting profit-driven tourist wildlife attractions out of business would draw larger crowds to officially approved zoological institutions.",
+    "answer": "NOT GIVEN",
+    "evidence": "Instead of dismantling accredited zoos, national governments should enforce rigorous licensing laws, close purely commercial roadside menageries, and tie public tax relief directly to the share of income invested in overlooked, endangered species.",
+    "pairs": [
+     [
+      "Putting profit-driven tourist wildlife attractions out of business",
+      "close purely commercial roadside menageries"
+     ],
+     [
+      "officially approved zoological institutions",
+      "accredited zoos"
+     ]
+    ],
+    "also": [],
+    "why_vi": "Tác giả đề nghị chính phủ đóng cửa các điểm nuôi nhốt động vật ven đường thuần túy vì mục đích thương mại, nhưng không hề nói liệu việc đó có khiến lượng khách đến các sở thú được kiểm định tăng lên hay không."
+   }
+  ]
+ },
+ "match-features": {
+  "title": "Tuning into Talk: How Infants Crack the Code of Language",
+  "topic": "How children learn languages",
+  "paragraphs": [
+   "Most adults struggle for years to master a foreign tongue, yet an infant with no formal schooling achieves fluent speech in roughly three years. By their first birthday, babies are already deciphering the sound system around them, and by age three, most can assemble multi-word sentences, ask questions, and repair misunderstandings. According to the 2019 Global Child Speech Archive, which compiled transcripts from thirty-four languages across six continents, children everywhere follow remarkably similar developmental milestones despite vast differences in grammar and vocabulary. For decades, scholars argued over whether this rapid progress stemmed from an inborn linguistic blueprint or from simple imitation of adults. Today, however, researchers increasingly view language acquisition as an interactive process driven by statistical sensitivity, social cues, and memory consolidation.",
+   "Long before babies utter their first recognisable word, they must solve a daunting acoustic puzzle: spoken language rarely contains neat pauses between words. In a 2021 investigation at Uppsala University, developmental psycholinguist Hannah Lindqvist tested ninety-six Swedish infants aged seven to ten months using two-minute streams of invented syllables. Certain syllable pairings occurred together consistently, mimicking real words hidden inside uninterrupted speech. Using eye-tracking cameras and soft scalp sensors, Lindqvist showed that even eight-month-olds detected these recurring combinations when pronounced by unfamiliar voices. Crucially, however, Lindqvist found that infants' capacity to pick out speech regularities dropped sharply when they listened solely to pre-recorded audio rather than a live speaker. Social interaction, such as mutual gaze and responsive facial expressions, appeared to switch on the brain's pattern-detection machinery.",
+   "Caregivers also unconsciously reshape their speech in ways that make those hidden acoustic boundaries easier to perceive. Across many cultures, adults addressing babies adopt a melodic register featuring higher pitch, slower pacing, and lengthened vowels. Between 2018 and 2022, phonetician Mateo Castellanos of the University of Valencia gathered 1,400 hours of everyday home conversation from sixty-two Spanish-speaking families using lightweight vests equipped with microphones. By analysing acoustic measurements alongside vocabulary checklists, Castellanos demonstrated that toddlers exposed to wider pitch swings learned to distinguish closely related vowel sounds several weeks faster than peers whose parents spoke in flatter tones. Intriguingly, Castellanos also observed that parents who deliberately avoided this melodic style in hopes of encouraging mature speech tended to have toddlers with smaller vocabularies at eighteen months.",
+   "Speech, however, is only one channel through which young children build linguistic competence; the hands often lead the voice. In a 2023 longitudinal study at the National Institute of Child Development in Bengaluru, cognitive scientist Priya Subramanian followed 110 toddlers from ten to thirty months of age, filming ordinary mealtimes and play sessions. Subramanian documented that children who paired a pointing gesture with a spoken word, such as pointing to a cup while saying \"more,\" began producing two-word grammatical combinations nearly four months earlier than peers who relied on spoken words alone. In a subsequent analysis, Subramanian proposed that physical gestures lighten the mental effort of early communication, letting toddlers experiment with fresh combinations of ideas before they can coordinate complex vocal sequences.",
+   "For much of the twentieth century, educators worried that growing up with two languages would overload this emerging system and confuse young learners. Recent fieldwork tells a markedly different story. In a 2022 project at Osaka Metropolitan University, neurolinguist Kenji Takahashi monitored 140 households raising toddlers in Japanese-English or Japanese-Korean environments. Takahashi reported that while bilingual two-year-olds sometimes knew slightly fewer words in each separate language than monolingual peers, their combined total of distinct concepts was virtually identical. Furthermore, Takahashi challenged the long-standing recommendation that each parent should adhere strictly to a single language, showing that toddlers kept the two grammatical frameworks neatly apart even when adults switched tongues within the same conversation. Rather than hindering acquisition, dual exposure seemed to sharpen attentional flexibility.",
+   "Acquiring grammar does not happen solely during lively daytime exchanges; crucial consolidation occurs when young brains go offline. In a 2024 experiment at the University of Bristol, child language specialist Claire Okafor taught eighty-four three-year-olds a set of invented verbs during morning playgroups and assessed their recall four hours later. Half the children took an afternoon nap, while the rest engaged in quiet waking play. Okafor found that the children who napped were markedly better at applying the newly learned grammatical pattern to unfamiliar verbs than those who had stayed awake. According to Okafor, common preschool errors such as saying \"goed\" or \"mouses\" reflect active rule-testing rather than careless learning, showing that children continually refine abstract linguistic principles.",
+   "Taken together, these strands of research paint a richer picture of early language development than older nature-versus-nurture debates ever could. Rather than passively copying adult sentences, young children actively mine their acoustic, visual, and social surroundings for structure, then reorganise those discoveries during rest. These insights are already reshaping practical guidance for paediatricians and early-years educators. Clinics in several countries now screen for delayed pointing alongside spoken milestones, while family advisors reassure multilingual parents that code-switching at home poses no threat to fluency. Although neuroscientists still have much to uncover about how infant neural networks mature, one conclusion is already clear: children enter the world primed not merely to repeat language, but to construct it through human connection."
+  ],
+  "gist": [
+   {
+    "q": "What is the main idea of the passage?",
+    "options": [
+     "Young children acquire grammar mainly by imitating adult speech word for word.",
+     "Children learn language through an active blend of pattern detection, social interaction, and cognitive processing.",
+     "Bilingual children generally develop spoken language more slowly than monolingual children.",
+     "Formal early-childhood teaching is necessary for infants to separate continuous speech into words."
+    ],
+    "answer": 1,
+    "why_vi": "Toàn bộ bài viết nhấn mạnh rằng trẻ nhỏ không chỉ bắt chước thụ động mà chủ động tiếp thu ngôn ngữ thông qua khả năng nhận diện quy luật, tương tác xã hội và xử lý trí nhớ."
+   },
+   {
+    "q": "What is the writer's primary purpose in writing this passage?",
+    "options": [
+     "To argue that parents should enroll toddlers in structured language classes as early as possible",
+     "To compare the difficulty of learning European languages versus Asian languages in childhood",
+     "To explain recent research findings showing how multiple factors support children's language learning",
+     "To criticise traditional universities for overlooking the role of sleep in child development"
+    ],
+    "answer": 2,
+    "why_vi": "Mục đích chính của tác giả là trình bày các phát hiện nghiên cứu gần đây cho thấy nhiều yếu tố khác nhau cùng hỗ trợ quá trình học ngôn ngữ của trẻ nhỏ."
+   },
+   {
+    "q": "How is the passage organised?",
+    "options": [
+     "An introduction to a long-standing debate, followed by five distinct research areas, and a concluding synthesis with practical implications",
+     "A chronological history of language theories from the nineteenth century to the present day",
+     "A description of a single global experiment followed by differing criticisms from five specialists",
+     "A comparison between adult language learners and infant learners maintained throughout every paragraph"
+    ],
+    "answer": 0,
+    "why_vi": "Đoạn đầu giới thiệu cuộc tranh luận lâu đời về cách trẻ học ngôn ngữ, năm đoạn giữa lần lượt nêu năm hướng nghiên cứu khác nhau, và đoạn cuối tổng hợp cùng các ứng dụng thực tế."
+   },
+   {
+    "q": "What is the main focus of the final paragraph?",
+    "options": [
+     "Explaining why neuroscientists disagree over the methods used in infant sleep studies",
+     "Listing the remaining grammatical mistakes that children fail to outgrow before school",
+     "Proposing new laboratory experiments to replace home-based audio monitoring",
+     "Bringing together the studies' insights and noting how they influence real-world childcare practices"
+    ],
+    "answer": 3,
+    "why_vi": "Đoạn cuối tổng kết bức tranh chung từ các nghiên cứu trước đó và chỉ ra cách những phát hiện này đang thay đổi việc sàng lọc y tế và tư vấn cho các gia đình."
+   }
+  ],
+  "features": {
+   "title": "List of researchers",
+   "options": [
+    "Hannah Lindqvist",
+    "Mateo Castellanos",
+    "Priya Subramanian",
+    "Kenji Takahashi",
+    "Claire Okafor"
+   ],
+   "items": [
+    {
+     "statement": "Questioned the conventional advice that each caregiver in a home should restrict themselves to one language.",
+     "feature": "Kenji Takahashi",
+     "evidence": "Furthermore, Takahashi challenged the long-standing recommendation that each parent should adhere strictly to a single language, showing that toddlers kept the two grammatical frameworks neatly apart even when adults switched tongues within the same conversation.",
+     "pairs": [
+      [
+       "Questioned",
+       "challenged"
+      ],
+      [
+       "conventional advice",
+       "long-standing recommendation"
+      ],
+      [
+       "restrict themselves to one language",
+       "adhere strictly to a single language"
+      ]
+     ],
+     "also": [],
+     "why_vi": "Takahashi phản bác lời khuyên lâu đời rằng mỗi phụ huynh chỉ nên dùng một ngôn ngữ duy nhất, chứng minh rằng trẻ vẫn tách bạch hai hệ thống ngữ pháp ngay cả khi người lớn chuyển đổi ngôn ngữ."
+    },
+    {
+     "statement": "Discovered that babies are far less effective at detecting speech patterns when listening exclusively to recorded voices.",
+     "feature": "Hannah Lindqvist",
+     "evidence": "Crucially, however, Lindqvist found that infants' capacity to pick out speech regularities dropped sharply when they listened solely to pre-recorded audio rather than a live speaker.",
+     "pairs": [
+      [
+       "far less effective",
+       "dropped sharply"
+      ],
+      [
+       "detecting speech patterns",
+       "pick out speech regularities"
+      ],
+      [
+       "listening exclusively to recorded voices",
+       "listened solely to pre-recorded audio"
+      ]
+     ],
+     "also": [],
+     "why_vi": "Lindqvist phát hiện khả năng nhận diện quy luật lời nói của trẻ sơ sinh giảm mạnh khi trẻ chỉ nghe bản ghi âm sẵn thay vì nghe người nói trực tiếp."
+    },
+    {
+     "statement": "Observed that sleeping briefly helps young children extend a recently taught rule to unknown words.",
+     "feature": "Claire Okafor",
+     "evidence": "Okafor found that the children who napped were markedly better at applying the newly learned grammatical pattern to unfamiliar verbs than those who had stayed awake.",
+     "pairs": [
+      [
+       "sleeping briefly",
+       "napped"
+      ],
+      [
+       "extend a recently taught rule",
+       "applying the newly learned grammatical pattern"
+      ],
+      [
+       "unknown words",
+       "unfamiliar verbs"
+      ]
+     ],
+     "also": [],
+     "why_vi": "Okafor nhận thấy những trẻ ngủ trưa có khả năng áp dụng quy luật ngữ pháp vừa học sang các động từ xa lạ tốt hơn hẳn những trẻ thức."
+    },
+    {
+     "statement": "Suggested that body movements reduce the cognitive burden on toddlers while they try out new ideas.",
+     "feature": "Priya Subramanian",
+     "evidence": "In a subsequent analysis, Subramanian proposed that physical gestures lighten the mental effort of early communication, letting toddlers experiment with fresh combinations of ideas before they can coordinate complex vocal sequences.",
+     "pairs": [
+      [
+       "Suggested",
+       "proposed"
+      ],
+      [
+       "body movements reduce the cognitive burden",
+       "physical gestures lighten the mental effort"
+      ],
+      [
+       "try out new ideas",
+       "experiment with fresh combinations of ideas"
+      ]
+     ],
+     "also": [],
+     "why_vi": "Subramanian đề xuất rằng cử chỉ cơ thể giúp giảm nhẹ nỗ lực trí óc trong giao tiếp sớm, tạo điều kiện cho trẻ thử nghiệm các cách kết hợp ý tưởng mới."
+    },
+    {
+     "statement": "Noted that young children exposed to two languages possess about the same total range of meanings as peers learning only one.",
+     "feature": "Kenji Takahashi",
+     "evidence": "Takahashi reported that while bilingual two-year-olds sometimes knew slightly fewer words in each separate language than monolingual peers, their combined total of distinct concepts was virtually identical.",
+     "pairs": [
+      [
+       "young children exposed to two languages",
+       "bilingual two-year-olds"
+      ],
+      [
+       "about the same",
+       "virtually identical"
+      ],
+      [
+       "total range of meanings",
+       "combined total of distinct concepts"
+      ]
+     ],
+     "also": [],
+     "why_vi": "Takahashi ghi nhận rằng dù vốn từ ở từng ngôn ngữ riêng lẻ có thể ít hơn đôi chút, tổng số khái niệm khác nhau mà trẻ song ngữ biết được gần như tương đương trẻ đơn ngữ."
+    },
+    {
+     "statement": "Regards frequent grammatical slips by young children as evidence of ongoing rule-testing rather than inattentive learning.",
+     "feature": "Claire Okafor",
+     "evidence": "According to Okafor, common preschool errors such as saying \"goed\" or \"mouses\" reflect active rule-testing rather than careless learning, showing that children continually refine abstract linguistic principles.",
+     "pairs": [
+      [
+       "frequent grammatical slips by young children",
+       "common preschool errors"
+      ],
+      [
+       "evidence of",
+       "reflect"
+      ],
+      [
+       "inattentive learning",
+       "careless learning"
+      ]
+     ],
+     "also": [],
+     "why_vi": "Theo Okafor, những lỗi ngữ pháp thường gặp ở trẻ mẫu giáo như \"goed\" hay \"mouses\" phản ánh quá trình kiểm nghiệm quy luật chủ động chứ không phải do học cẩu thả."
+    }
+   ]
+  }
+ },
+ "endings": {
+  "title": "Shaping Sand and Fire: How Glass Transformed Human Craft and Science",
+  "topic": "The history of glass",
+  "paragraphs": [
+   "Glass occupies an unusual place among materials: it feels rigid like a crystalline solid, yet its atoms remain frozen in a disordered liquid-like arrangement. Long before humans learned to manufacture it, lightning strikes and volcanic eruptions fused natural sand into dark glossy fragments that prehistoric communities flaked into sharp cutting tools. Deliberate glassmaking emerged much later, around 2500 BCE in northern Mesopotamia, before spreading across Bronze Age trade networks. During 2018 excavations at the riverside settlement of Tell Harrak, archaeologist Nadia Al-Mansoor uncovered clay crucibles lined with cobalt-blue residue dating to 2180 BCE. Early furnace operators had discovered that adding ash from salt-tolerant desert shrubs reduced the melting point of crushed quartz sand from above 1,700 degrees Celsius to roughly 1,100 degrees, making fusion possible in mudbrick kilns.",
+   "For nearly two millennia, manufactured glass remained a costly rarity reserved for royal jewellery, temple offerings, and miniature perfume flasks. Artisans formed hollow containers by winding softened trails of glass around a clay-and-straw core fixed to a metal rod, then scraping out the baked interior once the vessel cooled, a slow procedure that occupied a specialist for days. That scarcity ended abruptly in the first century BCE, when craftspeople along the Levantine coast began inflating molten glass through hollow iron blowpipes, swiftly turning glass vessels from aristocratic luxuries into affordable household goods across the Mediterranean. Experimental historian Tomas Lindqvist, who reconstructed early workshops at Aarhus University in 2019, demonstrated that a skilled blower could finish a thin-walled drinking cup in under two minutes.",
+   "As demand soared, production divided into two geographically separate stages: massive primary furnaces near coastal sand deposits melted raw ingredients into multi-tonne slabs, while urban secondary workshops reheated broken chunks to blow finished wares. Marine archaeologists surveying a fourth-century merchant wreck off Cape Korakos recovered nearly nine tonnes of greenish raw glass ingots bound for Adriatic ports. Between the ninth and fourteenth centuries, Syrian and Egyptian artisans elevated decorative glassmaking to remarkable heights, painting mosque lamps and ceremonial beakers with powdered mineral enamels fused in carefully controlled secondary kilns. Because trace iron impurities in local sand naturally tinted molten batches pale green, skilled chemists added manganese-bearing minerals to neutralise the cast and create luminous surfaces suited to gilding.",
+   "In medieval northern Europe, where imported Mediterranean soda ash proved prohibitively expensive, glassmakers established mobile furnaces deep inside beech and oak forests to stay close to timber fuel. Instead of coastal plant ash, these woodland guilds burned felled trees to produce potash, a potassium-rich flux that initially yielded a cloudy olive-tinted glass due to forest-sand impurities. By the late seventeenth century, however, workshops in Bohemia and Silesia transformed this regional recipe by boiling the potash repeatedly to remove contaminants and mixing it with powdered chalk. Adding purified potash and chalk produced a brilliantly clear, heavy-walled crystal ideal for deep copper-wheel engraving, enabling central European goblets to challenge the prestige of lighter Mediterranean blown stemware.",
+   "Flat window glass lagged centuries behind vessel making in both size and optical evenness. Traditional crown-glass makers spun molten bubbles into flat discs seldom wider than one metre, leaving a thick bullseye lump at the centre that distorted any outward view. During the nineteenth century, surging demand for railway concourses, public conservatories, and naturally lit factories exposed the limits of hand-blown panes and cast plates that required exhausting mechanical grinding on both sides. In 1911, industrial engineer Benoît Marchand and his colleagues in Antwerp patented a vertical drawing frame that pulled a continuous sheet straight from a melting tank through heated rollers. Because mechanised vertical sheet drawing removed the labour-intensive polishing stage for standard windows, glazing prices fell sharply and glass-curtain facades soon reshaped urban architecture.",
+   "While architects prized glass for its scale and affordability, scientists relied on its chemical inertness and predictable behaviour with light. Early astronomical telescopes and laboratory microscopes suffered from blurry coloured halos because ordinary lenses bent red and blue wavelengths at slightly different angles. In Basel during the 1890s, physicist Klara Widmer and master glassmaker Paul Ritter systematically tested more than forty metallic oxide additives, charting how each altered refractive power and thermal expansion. Their most celebrated breakthrough was a boron-enriched formulation that expanded barely a third as much as conventional soda-lime glass when heated. Able to withstand sudden shifts from ice baths to open flames without shattering, borosilicate apparatus quickly became indispensable in chemical research, pharmaceutical plants, and home kitchens alike.",
+   "Over the past half-century, glass has evolved from a passive barrier or vessel into an active medium for digital communication and medical repair. Once telecommunications engineers eliminated metallic impurities down to parts per billion, pulling ultra-pure silica into hair-thin optical fibres enabled laser signals to cross entire oceans with negligible loss of strength. Today, materials researchers continue to push this ancient substance into unexpected domains: porous calcium-phosphate glasses dissolve safely inside the body to stimulate bone regeneration, while chemically strengthened sheets thinner than a playing card survive tens of thousands of folds on flexible smartphone displays. Nearly five millennia after Mesopotamian kilns first fused desert ash with river sand, this disordered material remains an engine of technological invention."
+  ],
+  "gist": [
+   {
+    "q": "What is the main focus of the passage?",
+    "options": [
+     "The reasons why ancient Mesopotamian glassmaking formulas were superior to modern methods",
+     "How successive technical and chemical breakthroughs repeatedly expanded the uses of glass",
+     "The environmental damage caused by European glassmakers cutting down forests for fuel",
+     "A comparison between natural volcanic glass tools and modern smartphone display screens"
+    ],
+    "answer": 1,
+    "why_vi": "Toàn bài theo dõi các đột phá về kỹ thuật và công thức hóa học qua nhiều thời kỳ đã liên tục mở rộng ứng dụng của thủy tinh, không chỉ tập trung vào một giai đoạn hay khía cạnh đơn lẻ."
+   },
+   {
+    "q": "How is the information in the passage mainly organised?",
+    "options": [
+     "By comparing the opinions of rival historians on who invented glassblowing",
+     "By listing glass products in order of their current commercial value",
+     "Chronologically, tracing major innovations in glassmaking from antiquity to the present",
+     "From the most technically complex laboratory uses back to prehistoric origins"
+    ],
+    "answer": 2,
+    "why_vi": "Bài đọc được sắp xếp theo trình tự thời gian, đi từ thời cổ đại ở Lưỡng Hà, qua thời Trung Cổ và thế kỷ 19–20, cho đến các ứng dụng công nghệ cao hiện nay."
+   },
+   {
+    "q": "Why does the writer discuss both architecture and scientific research in paragraphs E and F?",
+    "options": [
+     "To show how industrial and laboratory needs drove different kinds of glass innovation",
+     "To argue that building facades contributed more to society than laboratory equipment",
+     "To explain why nineteenth-century engineers struggled to collaborate with European physicists",
+     "To prove that window sheets and optical lenses were made from the exact same recipe"
+    ],
+    "answer": 0,
+    "why_vi": "Đoạn E cho thấy nhu cầu kiến trúc thúc đẩy công nghệ kéo kính tấm hàng loạt, còn đoạn F cho thấy nhu cầu nghiên cứu khoa học thúc đẩy kính quang học và thủy tinh borosilicate chịu sốc nhiệt."
+   },
+   {
+    "q": "What is the main point the writer makes in the final paragraph?",
+    "options": [
+     "Modern smartphone screens have largely replaced optical fibres as the main use of glass.",
+     "Traditional glassmaking skills are disappearing because new materials require less human effort.",
+     "Medical uses of glass remain purely theoretical and cannot yet function inside the body.",
+     "Glass has moved beyond passive everyday roles to enable cutting-edge modern technologies."
+    ],
+    "answer": 3,
+    "why_vi": "Đoạn cuối nhấn mạnh thủy tinh đã vượt qua vai trò thụ động để trở thành vật liệu chủ chốt cho cáp quang xuyên đại dương, y sinh tái tạo xương và màn hình gập hiện đại."
+   }
+  ],
+  "endings": {
+   "items": [
+    {
+     "start": "Mixing desert shrub ash into ground quartz sand",
+     "ending": "lowered the heat needed for early kilns to fuse glass.",
+     "evidence": "Early furnace operators had discovered that adding ash from salt-tolerant desert shrubs reduced the melting point of crushed quartz sand from above 1,700 degrees Celsius to roughly 1,100 degrees, making fusion possible in mudbrick kilns.",
+     "pairs": [
+      [
+       "ground quartz sand",
+       "crushed quartz sand"
+      ],
+      [
+       "lowered the heat needed",
+       "reduced the melting point"
+      ],
+      [
+       "to fuse glass",
+       "making fusion possible"
+      ]
+     ],
+     "also": [],
+     "why_vi": "Vế kết này đúng vì đoạn A nêu rõ tro từ cây bụi sa mạc giúp hạ nhiệt độ nóng chảy của cát thạch anh từ trên 1.700°C xuống khoảng 1.100°C để lò gạch bùn nấu chảy được. Phương án dễ gây nhầm về bình thí nghiệm chịu nhiệt là kết quả của công thức giàu boron ở đoạn F, không phải công thức cổ đại này."
+    },
+    {
+     "start": "Blowing molten glass through hollow iron tubes",
+     "ending": "changed costly status vessels into inexpensive items for ordinary homes.",
+     "evidence": "That scarcity ended abruptly in the first century BCE, when craftspeople along the Levantine coast began inflating molten glass through hollow iron blowpipes, swiftly turning glass vessels from aristocratic luxuries into affordable household goods across the Mediterranean.",
+     "pairs": [
+      [
+       "Blowing molten glass",
+       "inflating molten glass"
+      ],
+      [
+       "hollow iron tubes",
+       "hollow iron blowpipes"
+      ],
+      [
+       "inexpensive items for ordinary homes",
+       "affordable household goods"
+      ]
+     ],
+     "also": [],
+     "why_vi": "Đoạn B khẳng định việc thổi thủy tinh qua ống sắt rỗng đã nhanh chóng biến bình thủy tinh từ xa xỉ phẩm quý tộc thành đồ gia dụng giá phải chăng. Phương án gây nhiễu về tráng men khoáng ở lò thứ cấp thuộc truyền thống trang trí Syria và Ai Cập ở đoạn C, không phải yêu cầu của kỹ thuật thổi ống."
+    },
+    {
+     "start": "Combining cleaned potash with chalk in central Europe",
+     "ending": "yielded transparent, thick-walled crystal well suited to deep wheel carving.",
+     "evidence": "Adding purified potash and chalk produced a brilliantly clear, heavy-walled crystal ideal for deep copper-wheel engraving, enabling central European goblets to challenge the prestige of lighter Mediterranean blown stemware.",
+     "pairs": [
+      [
+       "cleaned potash",
+       "purified potash"
+      ],
+      [
+       "transparent, thick-walled crystal",
+       "brilliantly clear, heavy-walled crystal"
+      ],
+      [
+       "well suited to deep wheel carving",
+       "ideal for deep copper-wheel engraving"
+      ]
+     ],
+     "also": [],
+     "why_vi": "Đoạn D nêu trực tiếp việc pha trộn potash tinh chế và phấn ở Trung Âu tạo ra pha lê trong suốt, thành dày rất hợp cho kỹ thuật khắc bánh đồng sâu. Phương án gây nhiễu về bình thí nghiệm chống nứt khi thay đổi nhiệt độ đột ngột lại thuộc thủy tinh borosilicate ở Basel (đoạn F)."
+    },
+    {
+     "start": "Pulling glass sheets vertically by machine",
+     "ending": "eliminated demanding polishing for ordinary windows and brought down glazing costs.",
+     "evidence": "Because mechanised vertical sheet drawing removed the labour-intensive polishing stage for standard windows, glazing prices fell sharply and glass-curtain facades soon reshaped urban architecture.",
+     "pairs": [
+      [
+       "Pulling glass sheets vertically by machine",
+       "mechanised vertical sheet drawing"
+      ],
+      [
+       "eliminated demanding polishing",
+       "removed the labour-intensive polishing stage"
+      ],
+      [
+       "brought down glazing costs",
+       "glazing prices fell sharply"
+      ]
+     ],
+     "also": [],
+     "why_vi": "Đoạn E chỉ ra phương pháp kéo tấm đứng bằng máy đã bỏ khâu đánh bóng tốn công cho cửa kính thông thường và khiến giá kính giảm mạnh. Phương án dễ gây nhầm về việc biến bình xa xỉ thành đồ gia dụng là thành quả của kỹ thuật thổi ống ở đoạn B, không liên quan đến kính cửa sổ."
+    },
+    {
+     "start": "Stretching highly purified silica into ultra-fine optical strands",
+     "ending": "allowed laser transmissions to traverse entire oceans with almost no weakening.",
+     "evidence": "Once telecommunications engineers eliminated metallic impurities down to parts per billion, pulling ultra-pure silica into hair-thin optical fibres enabled laser signals to cross entire oceans with negligible loss of strength.",
+     "pairs": [
+      [
+       "highly purified silica",
+       "ultra-pure silica"
+      ],
+      [
+       "ultra-fine optical strands",
+       "hair-thin optical fibres"
+      ],
+      [
+       "with almost no weakening",
+       "with negligible loss of strength"
+      ]
+     ],
+     "also": [],
+     "why_vi": "Đoạn G khẳng định việc kéo silica siêu tinh khiết thành sợi quang mảnh như tóc cho phép tín hiệu laser đi xuyên đại dương với mức suy hao gần như không đáng kể. Phương án gây nhiễu về vật liệu y sinh kích thích tái tạo xương cũng nằm ở đoạn G nhưng thuộc về thủy tinh canxi-photphat xốp, không phải sợi quang silica."
+    }
+   ],
+   "extra": [
+    "required workshops to apply powdered mineral enamels inside secondary kilns.",
+    "prevented laboratory vessels from cracking during sudden shifts between ice and flame.",
+    "produced porous medical implants capable of encouraging bone regrowth inside patients."
+   ]
+  }
+ },
+ "sentence": {
+  "title": "Rethinking the Urban Canopy",
+  "topic": "Urban trees",
+  "paragraphs": [
+   "For much of the twentieth century, municipal authorities regarded street trees primarily as decorative additions to parks and boulevards. Today, however, urban ecologists treat the city canopy as vital civic infrastructure capable of moderating extreme weather and slowing the deterioration of road surfaces. In 2021, a comparative audit directed by Dr. Hannah Lindqvist at the Nordic Institute for Urban Forestry measured canopy density across fourteen European cities. Her team found that mature roadside trees lowered peak summer temperatures on adjacent asphalt by up to 9 degrees Celsius while intercepting substantial volumes of storm runoff. Yet despite these measurable advantages, roughly one third of newly planted urban saplings fail to survive their first decade, prompting researchers to ask why city streets remain so hostile to young trees.",
+   "The primary answer lies largely out of sight beneath the pavement. In natural woodlands, tree roots spread outward through loose, aerated loam rich in decaying organic matter, whereas city trees are typically confined to cramped rectangular pits cut into concrete. Between 2017 and 2020, municipal arborist Marco Bellini excavated more than four hundred failed street trees in Milan to diagnose their decline. His inspections revealed that dense soil compaction caused by construction machinery and constant traffic deprived roots of both oxygen and moisture. Compounding this stress, contractors repairing buried fibre-optic cables or ageing water pipes routinely sliced through lateral roots without consulting forestry officials. Contrary to public assumptions about air pollution or insect infestations, Bellini concluded that slow subterranean suffocation killed most young trees.",
+   "To address these underground obstacles, landscape engineers have designed load-bearing planting systems that balance structural safety with biological needs. One widely replicated approach, developed in Stockholm during the early 2000s, fills trenches beneath roads with coarse crushed granite blended with biochar. Because the jagged stone fragments lock firmly together, they carry the weight of heavy lorries while preserving open cavities where water, air, and expanding roots can circulate freely. More recently, municipal planners in Toronto and Melbourne have adopted modular plastic frameworks known as soil cells beneath busy footpaths. Although installing these subterranean chambers can triple initial planting budgets, longitudinal monitoring suggests that trees anchored inside them reach mature canopy width twice as quickly as trees placed in conventional pits.",
+   "Even well-engineered root zones cannot safeguard an urban forest if authorities depend too heavily on a single species. Past outbreaks provide stark evidence of this danger: during the mid-twentieth century, Dutch elm disease eliminated millions of elms that had lined North American boulevards in uniform rows. A comparable crisis unfolded after 2002, when an invasive beetle called the emerald ash borer devastated ash stocks across the Great Lakes region. To prevent future collapses, urban forester Dr. Priya Nair promotes a diversification benchmark restricting any municipal tree inventory to no more than ten percent of one species, twenty percent of one genus, and thirty percent of one botanical family. By mixing unrelated varieties along every avenue, cities can slow the rapid transmission of specialised pathogens.",
+   "Meeting diversity targets has grown considerably harder as climate patterns shift. Native trees that flourished in temperate cities a century ago now struggle with longer summer droughts and milder winters predicted for 2060. Since 2018, researchers at the Basel Urban Botany Centre in Switzerland have trialled Mediterranean oaks and Turkish hazels alongside traditional local maples to identify hardy replacements. This climate-assisted selection has divided conservation biologists. Critics contend that non-native species support smaller populations of indigenous insects and migrating songbirds, potentially weakening local food webs. Proponents reply that a resilient foreign tree providing dense shade for eighty years delivers far greater environmental value than a stressed native specimen requiring costly replacement every decade.",
+   "Beyond ecology and engineering, the urban canopy also mirrors deep economic inequalities. High-resolution satellite analysis published in 2023 by the Civic Canopy Initiative examined 30 major metropolises and discovered that wealthy residential districts enjoyed, on average, twice the foliage coverage of low-income neighbourhoods. Narrower footpaths, higher building density, and decades of municipal underinvestment leave poorer communities acutely vulnerable to urban heat islands. Yet simply dispatching work crews to plant free saplings in underserved streets rarely bridges this gap. In Detroit, an ambitious planting drive launched in 2014 encountered unexpected opposition from homeowners who feared blocked roof gutters, heaving pavements, and the unpaid chore of clearing autumn debris without municipal assistance.",
+   "Experiences in Detroit and comparable cities have reshaped modern urban forestry governance. Instead of imposing top-down planting schedules, progressive departments in Portland and Rotterdam invite households to select preferred species and train local residents as volunteer stewards who water young trunks during dry spells. At the same time, several forward-thinking municipalities have begun recording mature street trees as capital assets on official financial ledgers, guaranteeing that routine pruning and safety inspections receive dedicated annual funding rather than discretionary leftovers. Managing an urban forest as essential infrastructure demands patience, stable budgets, and neighbourhood trust, yet few civic investments deliver comparable returns in cooler streets, cleaner air, and healthier communities."
+  ],
+  "gist": [
+   {
+    "q": "What is the main argument of the passage?",
+    "options": [
+     "Urban trees survive best when cities return exclusively to native woodland species.",
+     "Maintaining healthy urban forests requires engineering, biodiversity, equity, and long-term public investment.",
+     "Underground utility companies are the main reason European cities are losing tree cover.",
+     "Satellite technology has solved the problem of unequal shade distribution in wealthy districts."
+    ],
+    "answer": 1,
+    "why_vi": "Toàn bài lập luận rằng việc duy trì hệ thống cây xanh đô thị đòi hỏi giải pháp kỹ thuật dưới mặt đất, đa dạng sinh học, sự công bằng xã hội và cam kết tài chính dài hạn. Các phương án khác đều phiến diện hoặc sai lệch so với nội dung bài."
+   },
+   {
+    "q": "How are the second and third paragraphs organised in relation to each other?",
+    "options": [
+     "They contrast tree-planting laws in Europe with those in North America.",
+     "They trace the historical decline of street trees from the twentieth century to today.",
+     "They identify underground causes of sapling failure and then describe engineered solutions.",
+     "They present two competing theories about whether air pollution harms city trees."
+    ],
+    "answer": 2,
+    "why_vi": "Đoạn B chỉ ra các nguyên nhân ngầm dưới mặt đất khiến cây non chết (đất nén chặt, đứt rễ), còn đoạn C giới thiệu các giải pháp kỹ thuật nhằm khắc phục những trở ngại đó."
+   },
+   {
+    "q": "What tension does the writer highlight when discussing how cities choose tree species?",
+    "options": [
+     "Balancing the need for climate-resilient, diverse trees against concerns over protecting local wildlife.",
+     "Choosing between fast-growing saplings that cool roads quickly and ornamental trees for parks.",
+     "Deciding whether to rely on scientific guidelines or allow homeowners to pick imported varieties.",
+     "Weighing the high cost of eradicating invasive beetles against the price of planting elms."
+    ],
+    "answer": 0,
+    "why_vi": "Đoạn D và E cho thấy các thành phố cần đa dạng hóa giống cây và trồng các loài thích nghi với biến đổi khí hậu, nhưng điều này vấp phải lo ngại của giới bảo tồn về tác động tiêu cực lên côn trùng và chim bản địa."
+   },
+   {
+    "q": "Why does the writer include the examples of Detroit, Portland, and Rotterdam near the end of the passage?",
+    "options": [
+     "To demonstrate that municipal contractors are more efficient than local volunteers.",
+     "To argue that poorer neighbourhoods do not benefit from cooler streets as much as wealthy ones.",
+     "To prove that accounting rules alone can eliminate community opposition to street trees.",
+     "To show that expanding tree cover fairly depends on community involvement as well as steady funding."
+    ],
+    "answer": 3,
+    "why_vi": "Ví dụ về sự phản đối ở Detroit cùng mô hình hợp tác với người dân tại Portland và Rotterdam cho thấy mở rộng tán cây một cách công bằng cần sự đồng thuận của cộng đồng song hành với nguồn ngân sách ổn định."
+   }
+  ],
+  "limit": 2,
+  "sentences": [
+   {
+    "text": "Lindqvist's findings showed that fully grown trees cooled nearby road surfaces by as much as ____ Celsius.",
+    "answer": "9 degrees",
+    "alts": [],
+    "evidence": "Her team found that mature roadside trees lowered peak summer temperatures on adjacent asphalt by up to 9 degrees Celsius while intercepting substantial volumes of storm runoff.",
+    "pairs": [
+     [
+      "fully grown",
+      "mature"
+     ],
+     [
+      "nearby",
+      "adjacent"
+     ],
+     [
+      "as much as",
+      "up to"
+     ]
+    ],
+    "also": [],
+    "why_vi": "Đoạn A cho biết nghiên cứu của nhóm Lindqvist phát hiện cây ven đường trưởng thành có thể làm giảm nhiệt độ mặt đường nhựa lân cận tới 9 độ C (9 degrees Celsius)."
+   },
+   {
+    "text": "Workers fixing underground utilities frequently severed ____ without first checking with tree specialists.",
+    "answer": "lateral roots",
+    "alts": [
+     "roots"
+    ],
+    "evidence": "Compounding this stress, contractors repairing buried fibre-optic cables or ageing water pipes routinely sliced through lateral roots without consulting forestry officials.",
+    "pairs": [
+     [
+      "Workers fixing",
+      "contractors repairing"
+     ],
+     [
+      "frequently severed",
+      "routinely sliced through"
+     ],
+     [
+      "tree specialists",
+      "forestry officials"
+     ]
+    ],
+    "also": [],
+    "why_vi": "Đoạn B nêu rõ các nhà thầu khi sửa chữa đường cáp quang hay ống nước ngầm thường xuyên cắt đứt rễ ngang (lateral roots) mà không tham khảo ý kiến cán bộ lâm nghiệp."
+   },
+   {
+    "text": "A technique pioneered in Stockholm packs channels under streets with broken stone combined with ____.",
+    "answer": "biochar",
+    "alts": [],
+    "evidence": "One widely replicated approach, developed in Stockholm during the early 2000s, fills trenches beneath roads with coarse crushed granite blended with biochar.",
+    "pairs": [
+     [
+      "pioneered",
+      "developed"
+     ],
+     [
+      "packs channels",
+      "fills trenches"
+     ],
+     [
+      "combined with",
+      "blended with"
+     ]
+    ],
+    "also": [],
+    "why_vi": "Đoạn C mô tả giải pháp phát triển tại Stockholm dùng đá granite nghiền thô trộn với than sinh học (biochar) để lấp các rãnh trồng cây dưới lòng đường."
+   },
+   {
+    "text": "Planting diverse types of trees on each street helps urban areas limit the spread of ____.",
+    "answer": "specialised pathogens",
+    "alts": [
+     "pathogens"
+    ],
+    "evidence": "By mixing unrelated varieties along every avenue, cities can slow the rapid transmission of specialised pathogens.",
+    "pairs": [
+     [
+      "diverse types",
+      "unrelated varieties"
+     ],
+     [
+      "each street",
+      "every avenue"
+     ],
+     [
+      "limit the spread",
+      "slow the rapid transmission"
+     ]
+    ],
+    "also": [],
+    "why_vi": "Đoạn D giải thích rằng trồng xen kẽ các giống cây không cùng họ dọc theo mỗi con đường giúp thành phố làm chậm tốc độ lây lan của các mầm bệnh chuyên biệt (specialised pathogens)."
+   },
+   {
+    "text": "The Civic Canopy Initiative studied ____ large cities and found wealthier areas had double the leaf cover.",
+    "answer": "30",
+    "alts": [],
+    "evidence": "High-resolution satellite analysis published in 2023 by the Civic Canopy Initiative examined 30 major metropolises and discovered that wealthy residential districts enjoyed, on average, twice the foliage coverage of low-income neighbourhoods.",
+    "pairs": [
+     [
+      "studied",
+      "examined"
+     ],
+     [
+      "large cities",
+      "major metropolises"
+     ],
+     [
+      "double the leaf cover",
+      "twice the foliage coverage"
+     ]
+    ],
+    "also": [],
+    "why_vi": "Đoạn F cho biết phân tích vệ tinh của tổ chức Civic Canopy Initiative đã khảo sát 30 đô thị lớn (30 major metropolises) và phát hiện khu dân cư giàu có có độ che phủ tán lá trung bình cao gấp đôi."
+   },
+   {
+    "text": "Some councils now classify established trees as ____ in their accounts to secure reliable yearly budgets.",
+    "answer": "capital assets",
+    "alts": [
+     "assets"
+    ],
+    "evidence": "At the same time, several forward-thinking municipalities have begun recording mature street trees as capital assets on official financial ledgers, guaranteeing that routine pruning and safety inspections receive dedicated annual funding rather than discretionary leftovers.",
+    "pairs": [
+     [
+      "Some councils",
+      "several forward-thinking municipalities"
+     ],
+     [
+      "established",
+      "mature"
+     ],
+     [
+      "accounts",
+      "official financial ledgers"
+     ]
+    ],
+    "also": [],
+    "why_vi": "Đoạn G cho biết một số chính quyền địa phương đã ghi nhận cây xanh trưởng thành là tài sản vốn (capital assets) trong sổ sách tài chính chính thức để đảm bảo nguồn ngân sách bảo trì ổn định hằng năm."
+   }
+  ]
+ },
+ "short": {
+  "title": "The Hidden Highway: How Freshwater Eels Navigate Across Oceans",
+  "topic": "Migration of eels",
+  "paragraphs": [
+   "Most migratory fish, such as salmon, hatch in rivers and mature at sea, yet freshwater eels reverse that pattern. After spending up to twenty years growing in European lakes, streams, and estuaries, adult European eels leave inland waters each autumn to spawn in the distant Sargasso Sea, a vast region of warm water in the western Atlantic. For centuries, no observer ever recorded an adult eel laying eggs in freshwater, prompting fanciful theories ranging from spontaneous generation in river mud to transformation from beetles. Even after early twentieth-century plankton surveys narrowed the breeding zone to the open Atlantic, the exact oceanic route followed by mature adults remained undocumented for nearly another hundred years.",
+   "Preparing for a journey exceeding 5,000 kilometres requires an extraordinary physiological overhaul. While feeding in inland waters, eels possess yellowish flanks and relatively small eyes suited to murky riverbeds. In late summer, hormonal signals initiate a gradual metamorphosis into what marine biologists call silver eels. Their backs darken to bronze-black while their bellies turn metallic white, providing dual camouflage against predators hunting from above or below in open ocean water. Simultaneously, their eyes double in diameter to capture faint blue wavelengths at depth, and their digestive tracts wither away. Because departing eels stop feeding altogether once they enter saltwater, they rely entirely on stored body fat, which accounts for nearly a quarter of their total weight, to sustain months of continuous swimming.",
+   "Direct tracking of this oceanic voyage became feasible only after engineers miniaturised archival satellite tags. Between 2016 and 2019, a research consortium led by ecologist Henrik Lindholm at the Bergen Institute of Fisheries attached pop-up transmitters to 148 adult eels released from coastal rivers in Ireland, Spain, and Sweden. Each lightweight device logged depth, water temperature, and ambient light before detaching on a programmed date and floating to the surface to transmit its stored archive via satellite. Rather than swimming along a direct compass line, tagged fish curved southward toward the Azores archipelago before heading west. Unexpectedly, the data revealed a strict daily rhythm: the eels cruised around 200 metres beneath the surface after dark, then dived below 800 metres at sunrise to escape predatory sharks and tuna.",
+   "How a fish raised in a quiet Welsh stream locates an unmarked expanse of open sea thousands of kilometres away has long perplexed sensory biologists. Controlled experiments conducted in 2021 by Clara Valenzuela at the University of Cadiz demonstrated that migrating eels respond directly to subtle variations in the Earth's magnetic field. Placed inside circular tanks ringed by copper coils that recreated the magnetic inclination of the central Atlantic, test eels consistently swam southwest along the bearing toward their ancestral spawning waters. Valenzuela's group also discovered that magnetic navigation works alongside thermal sensing: by detecting sharp temperature boundaries between deep oceanic layers, migrating fish can locate westward-flowing subsurface currents that reduce their overall swimming effort.",
+   "Once adult eels reproduce and die in the Sargasso Sea, their offspring undertake an equally arduous return crossing. Newly hatched larvae, known scientifically as leptocephali, resemble flat, transparent willow leaves measuring barely six millimetres in length. Too small to swim purposefully across open ocean, these delicate drifters ride the northeastward flow of the Gulf Stream and its Atlantic branches. Depending on seasonal wind patterns and circulating eddies, this passive voyage back toward European coasts lasts anywhere from nine months to slightly more than two years. Upon reaching the continental shelf, the leaf-shaped larvae shrink into cylindrical, translucent glass eels, which detect faint traces of freshwater odour carried offshore and ride incoming night tides into estuaries.",
+   "Despite evolving to endure one of nature's most demanding migrations, European eel populations have declined by more than ninety percent since the late 1970s. Scientists attribute this collapse to an overlapping combination of marine and inland pressures. Across European waterways, thousands of hydroelectric turbines, tidal floodgates, and concrete weirs obstruct upstream movement for arriving glass eels while fatally injuring departing silver adults. Meanwhile, agricultural pesticides and industrial pollutants accumulate inside the fish's fatty reserves, later impairing embryo viability when those stored lipids are metabolised at sea. Compounding these hazards, an invasive swim-bladder parasite inadvertently introduced through international aquaculture during the 1980s damages the organ responsible for maintaining buoyancy during deep oceanic dives.",
+   "Reversing such a steep decline requires coordinated conservation strategies across the species' entire geographic range. Since 2018, several European river agencies have retrofitted rigid concrete dams with textured bristle passes that enable juvenile eels to climb over obstacles without exhausting their energy. At major generating stations along the Rhine and Loire rivers, automated acoustic sensors now monitor autumn migration pulses and briefly halt turbine blades during peak nocturnal runs. Marine policy analyst Miriam Okafor warns that inland engineering alone cannot save the species unless maritime authorities also halt the illegal trafficking of young glass eels to overseas markets. Because a single eel connects upland streams to the deep Atlantic, conserving it means managing rivers and oceans as one linked system."
+  ],
+  "gist": [
+   {
+    "q": "What is the main purpose of the passage?",
+    "options": [
+     "To compare the migratory habits of European eels with those of Pacific salmon",
+     "To explain what scientists have discovered about eel migration and the threats facing the species",
+     "To argue that satellite tagging is too costly to protect endangered river fish",
+     "To trace the history of European river engineering since the 1970s"
+    ],
+    "answer": 1,
+    "why_vi": "Toàn bài giải thích hành trình di cư, cơ chế định hướng của lươn châu Âu dựa trên các nghiên cứu gần đây, đồng thời nêu những mối đe dọa và giải pháp bảo tồn loài này."
+   },
+   {
+    "q": "How is the passage organised?",
+    "options": [
+     "It moves from the biology and mechanics of eel migration to the causes of population decline and conservation measures.",
+     "It presents a chronological biography of three marine biologists and their rival theories.",
+     "It opens with current conservation laws and then reviews historical myths about freshwater fish.",
+     "It contrasts laboratory experiments in Spain with field studies conducted in the Sargasso Sea."
+    ],
+    "answer": 0,
+    "why_vi": "Năm đoạn đầu mô tả vòng đời, sự biến đổi cơ thể, lộ trình và cơ chế định hướng khi di cư, còn hai đoạn cuối phân tích nguyên nhân suy giảm số lượng và các biện pháp bảo tồn."
+   },
+   {
+    "q": "What is the main focus of the third and fourth paragraphs?",
+    "options": [
+     "Why freshwater eels stop eating before crossing the Atlantic",
+     "How larval eels drift back to European estuaries on ocean currents",
+     "What tracking data and experiments reveal about eels' routes and navigation methods",
+     "How hydroelectric dams interfere with acoustic monitoring equipment"
+    ],
+    "answer": 2,
+    "why_vi": "Đoạn 3 trình bày dữ liệu thẻ vệ tinh về lộ trình và độ sâu bơi của lươn, còn đoạn 4 giải thích các thí nghiệm cho thấy chúng định hướng nhờ từ trường Trái Đất và nhiệt độ nước."
+   },
+   {
+    "q": "What key message does the writer emphasise in the final paragraph?",
+    "options": [
+     "Strict bans on fishing in the Sargasso Sea would be sufficient to restore eel numbers.",
+     "Engineering upgrades on rivers should replace international maritime law enforcement.",
+     "Young eels adapt easily to concrete barriers once they reach coastal estuaries.",
+     "Effective protection of eels requires coordinated action across both freshwater and ocean environments."
+    ],
+    "answer": 3,
+    "why_vi": "Đoạn cuối nhấn mạnh rằng chỉ cải tạo kỹ thuật trên sông là chưa đủ mà cần quản lý đồng bộ cả sông ngòi lẫn đại dương như một hệ sinh thái liên kết."
+   }
+  ],
+  "limit": 3,
+  "short": [
+   {
+    "q": "When do chemical cues start the fish's bodily transformation?",
+    "answer": "late summer",
+    "alts": [
+     "In late summer"
+    ],
+    "evidence": "In late summer, hormonal signals initiate a gradual metamorphosis into what marine biologists call silver eels.",
+    "pairs": [
+     [
+      "chemical cues",
+      "hormonal signals"
+     ],
+     [
+      "start",
+      "initiate"
+     ],
+     [
+      "bodily transformation",
+      "metamorphosis"
+     ]
+    ],
+    "also": [],
+    "why_vi": "Đoạn 2 cho biết vào cuối mùa hè (late summer), các tín hiệu nội tiết bắt đầu kích hoạt quá trình biến thái cơ thể của lươn."
+   },
+   {
+    "q": "How many mature fish were fitted with tracking devices by Henrik Lindholm's team?",
+    "answer": "148",
+    "alts": [
+     "148 adult eels"
+    ],
+    "evidence": "Between 2016 and 2019, a research consortium led by ecologist Henrik Lindholm at the Bergen Institute of Fisheries attached pop-up transmitters to 148 adult eels released from coastal rivers in Ireland, Spain, and Sweden.",
+    "pairs": [
+     [
+      "mature fish",
+      "adult eels"
+     ],
+     [
+      "fitted with tracking devices",
+      "attached pop-up transmitters"
+     ],
+     [
+      "team",
+      "research consortium"
+     ]
+    ],
+    "also": [],
+    "why_vi": "Đoạn 3 nêu rõ nhóm nghiên cứu do Henrik Lindholm dẫn đầu đã gắn thiết bị phát tín hiệu lên 148 con lươn trưởng thành."
+   },
+   {
+    "q": "What equipment surrounded the round enclosures used to imitate mid-Atlantic magnetic conditions?",
+    "answer": "copper coils",
+    "alts": [
+     "coils"
+    ],
+    "evidence": "Placed inside circular tanks ringed by copper coils that recreated the magnetic inclination of the central Atlantic, test eels consistently swam southwest along the bearing toward their ancestral spawning waters.",
+    "pairs": [
+     [
+      "surrounded",
+      "ringed by"
+     ],
+     [
+      "round enclosures",
+      "circular tanks"
+     ],
+     [
+      "imitate",
+      "recreated"
+     ]
+    ],
+    "also": [],
+    "why_vi": "Trong thí nghiệm ở đoạn 4, các bể tròn được bao quanh bởi các cuộn dây đồng (copper coils) để tái tạo độ nghiêng từ trường của vùng trung tâm Đại Tây Dương."
+   },
+   {
+    "q": "Where do eel larvae become smaller and turn into see-through glass eels?",
+    "answer": "the continental shelf",
+    "alts": [
+     "continental shelf"
+    ],
+    "evidence": "Upon reaching the continental shelf, the leaf-shaped larvae shrink into cylindrical, translucent glass eels, which detect faint traces of freshwater odour carried offshore and ride incoming night tides into estuaries.",
+    "pairs": [
+     [
+      "become smaller and turn into",
+      "shrink into"
+     ],
+     [
+      "see-through",
+      "translucent"
+     ]
+    ],
+    "also": [],
+    "why_vi": "Đoạn 5 cho biết khi đến thềm lục địa (the continental shelf), ấu trùng hình chiếc lá thu nhỏ lại và biến thành lươn thủy tinh trong mờ."
+   },
+   {
+    "q": "Which industry accidentally brought a non-native parasite that harms the organ controlling buoyancy?",
+    "answer": "international aquaculture",
+    "alts": [
+     "aquaculture"
+    ],
+    "evidence": "Compounding these hazards, an invasive swim-bladder parasite inadvertently introduced through international aquaculture during the 1980s damages the organ responsible for maintaining buoyancy during deep oceanic dives.",
+    "pairs": [
+     [
+      "accidentally",
+      "inadvertently"
+     ],
+     [
+      "non-native",
+      "invasive"
+     ],
+     [
+      "harms",
+      "damages"
+     ]
+    ],
+    "also": [],
+    "why_vi": "Đoạn 6 chỉ ra rằng loài ký sinh trùng xâm hại gây tổn thương bóng khí đã vô tình du nhập thông qua ngành nuôi trồng thủy sản quốc tế (international aquaculture)."
+   },
+   {
+    "q": "Who cautions that river engineering must be accompanied by efforts to stop the unlawful trade in juvenile eels?",
+    "answer": "Miriam Okafor",
+    "alts": [],
+    "evidence": "Marine policy analyst Miriam Okafor warns that inland engineering alone cannot save the species unless maritime authorities also halt the illegal trafficking of young glass eels to overseas markets.",
+    "pairs": [
+     [
+      "cautions",
+      "warns"
+     ],
+     [
+      "river engineering",
+      "inland engineering"
+     ],
+     [
+      "unlawful trade",
+      "illegal trafficking"
+     ]
+    ],
+    "also": [],
+    "why_vi": "Ở đoạn 7, chuyên gia chính sách biển Miriam Okafor cảnh báo rằng kỹ thuật cải tạo sông ngòi sẽ không đủ nếu không chấm dứt nạn buôn lậu lươn thủy tinh non."
+   }
+  ]
+ }
+}

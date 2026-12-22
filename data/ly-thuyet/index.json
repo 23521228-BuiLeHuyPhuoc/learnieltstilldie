@@ -1,0 +1,1101 @@
+{
+ "builtAt": "2026-12-12",
+ "parts": [
+  {
+   "id": "core",
+   "title": "Phần 1 · C/C++ nền tảng & bộ nhớ",
+   "desc": "Chương trình chạy thế nào dưới bộ nhớ: stack/heap, con trỏ, cấp phát động, const/static, ép kiểu, quá trình biên dịch và C. Phần bị hỏi kỹ nhất."
+  },
+  {
+   "id": "oop",
+   "title": "Phần 2 · OOP & C++ hiện đại",
+   "desc": "4 tính chất OOP, đa hình với vtable, virtual destructor, vòng đời đối tượng, Rule of 3/5/0, RAII và smart pointer, move semantics, lambda, template, ngoại lệ."
+  },
+  {
+   "id": "stl",
+   "title": "Phần 3 · STL & thuật toán (DSA)",
+   "desc": "Chọn container và biết độ phức tạp, iterator invalidation, rồi các mẫu thuật toán mức LeetCode Easy–Medium hay gặp khi phỏng vấn intern."
+  },
+  {
+   "id": "sys",
+   "title": "Phần 4 · Linux, hệ thống & mạng",
+   "desc": "Lệnh Linux, build và debug (g++, Make/CMake, GDB, Valgrind/ASan), Git, đa luồng, mạng TCP/IP và socket, viễn thông SIP/IMS/Diameter ở mức cơ bản."
+  },
+  {
+   "id": "ps",
+   "title": "Phần 5 · Giải quyết vấn đề & trình bày",
+   "desc": "Cách nghĩ thành tiếng khi gặp bài lạ, quy trình xử lý sự cố (crash, rò bộ nhớ, chậm, lỗi lúc có lúc không), tự giới thiệu và kể dự án bằng tiếng Anh."
+  },
+  {
+   "id": "du-an",
+   "title": "Phần 6 · Dự án trong CV",
+   "desc": "Travel Booking, CopyPro và kỳ thực tập AIPOWER: dự án để làm gì, sơ đồ kiến trúc toàn hệ thống, các luồng chính, câu hỏi hay gặp và cách trả lời dễ hiểu. Hai bài \"Lý thuyết xoáy\" giảng từng thuật ngữ ghi trong CV."
+  },
+  {
+   "id": "cv-be",
+   "title": "Phần 7 · Backend, Bảo mật, Database & Tích hợp (2 dự án CV)",
+   "desc": "Giải thích dễ hiểu từng công nghệ và thư viện phía server của Travel Booking & CopyPro: JWT, HttpOnly cookie, bcrypt, OTP, RBAC, Node.js, Express, Helmet/CORS/Rate-limit, Joi, MongoDB/Mongoose, Multer/Cloudinary, pdf-parse/mammoth, Nodemailer, Pug SSR, LRU Cache, Vercel, Git, VNPay/ZaloPay và AI/LLM."
+  },
+  {
+   "id": "cv-fe",
+   "title": "Phần 8 · Frontend & Ngôn ngữ (CopyPro & Travel Booking)",
+   "desc": "Giải thích thực chiến toàn bộ thư viện và ngôn ngữ phía giao diện: TanStack Query, Zustand, Axios, React Hook Form, Next.js 14 App Router, React, TypeScript, JavaScript, HTML/CSS, Tailwind v4, shadcn/Radix và daisyUI."
+  }
+ ],
+ "lessons": [
+  {
+   "id": "bo-nho",
+   "part": "core",
+   "title": "Bộ nhớ của chương trình: Stack, Heap, Data, BSS, Text",
+   "minutes": 20,
+   "hook": "Câu mở màn quen thuộc của vòng phỏng vấn C++: \"Biến này nằm ở đâu trong bộ nhớ?\". Trả lời được thì người phỏng vấn biết bạn hiểu chương trình chạy thật thế nào, không chỉ thuộc cú pháp.",
+   "cards": [
+    "cpp-mem-layout",
+    "cpp-mem-where-vars",
+    "cpp-mem-stack-heap",
+    "cpp-core-init"
+   ],
+   "quiz": 5,
+   "sections": 9,
+   "examples": 1
+  },
+  {
+   "id": "con-tro",
+   "part": "core",
+   "title": "Con trỏ & tham chiếu: cấp 2, con trỏ hàm, nullptr",
+   "minutes": 25,
+   "hook": "Con trỏ là chỗ người phỏng vấn dùng để phân loại ứng viên C++: con trỏ khác tham chiếu ở đâu, truyền tham số kiểu nào, con trỏ cấp 2 để làm gì, con trỏ hàm viết thế nào, vì sao dùng nullptr.",
+   "cards": [
+    "cpp-ptr-vs-ref",
+    "cpp-ptr-params",
+    "cpp-ptr-double",
+    "cpp-ptr-callbacks",
+    "cpp-ptr-nullptr",
+    "cpp-ptr-arrays-decay",
+    "cpp-ptr-this",
+    "cpp-ptr-void-ptr"
+   ],
+   "quiz": 6,
+   "sections": 14,
+   "examples": 5
+  },
+  {
+   "id": "cap-phat",
+   "part": "core",
+   "title": "Cấp phát động & lỗi bộ nhớ: leak, dangling, double free, overflow, segfault",
+   "minutes": 25,
+   "hook": "Lỗi bộ nhớ là nguyên nhân crash hàng đầu của dịch vụ C++ chạy lâu ngày. Endava làm hệ thống viễn thông chạy 24/7, nên câu \"malloc khác new thế nào\" và \"bắt memory leak ra sao\" gần như chắc chắn được hỏi.",
+   "cards": [
+    "cpp-mem-new-malloc",
+    "jd-c-malloc",
+    "cpp-mem-leak",
+    "cpp-ptr-dangling",
+    "cpp-mem-errors",
+    "cpp-mem-segfault-causes",
+    "cpp-core-ub"
+   ],
+   "quiz": 6,
+   "sections": 10,
+   "examples": 2
+  },
+  {
+   "id": "const-static",
+   "part": "core",
+   "title": "const, static & constexpr",
+   "minutes": 20,
+   "hook": "Ba câu \"đọc code\" hay gặp nhất: `const int*` khác `int* const` chỗ nào, hàm `const` là gì, và `static` có mấy nghĩa. Trả lời mạch lạc là ghi điểm ngay.",
+   "cards": [
+    "cpp-ptr-const-pointer",
+    "cpp-class-const-member",
+    "cpp-core-static",
+    "cpp-core-const-constexpr"
+   ],
+   "quiz": 6,
+   "sections": 11,
+   "examples": 4
+  },
+  {
+   "id": "tu-khoa",
+   "part": "core",
+   "title": "extern, volatile, inline, sizeof & struct padding",
+   "minutes": 20,
+   "hook": "Nhóm từ khóa \"ít dùng mà hay hỏi\". Người phỏng vấn thích hỏi `volatile` có dùng cho đa luồng được không, và vì sao `sizeof` của struct lớn hơn tổng các thành viên.",
+   "cards": [
+    "cpp-core-extern",
+    "jd-c-volatile",
+    "cpp-core-inline",
+    "cpp-core-inline-macro",
+    "cpp-mem-padding",
+    "cpp-core-types"
+   ],
+   "quiz": 5,
+   "sections": 12,
+   "examples": 2
+  },
+  {
+   "id": "ep-kieu",
+   "part": "core",
+   "title": "Ép kiểu: static_cast, dynamic_cast, const_cast, reinterpret_cast",
+   "minutes": 15,
+   "hook": "\"Vì sao C++ có tới bốn kiểu cast, sao không dùng `(int)x` cho nhanh?\" Câu này kiểm tra bạn có hiểu an toàn kiểu, đa hình và RTTI hay không.",
+   "cards": [
+    "cpp-core-casts",
+    "cpp-core-four-casts",
+    "cpp-core-enum-class"
+   ],
+   "quiz": 5,
+   "sections": 7,
+   "examples": 2
+  },
+  {
+   "id": "bien-dich",
+   "part": "core",
+   "title": "Quá trình biên dịch: Preprocessor → Compiler → Assembler → Linker",
+   "minutes": 20,
+   "hook": "Ở dự án thật bạn sẽ gặp lỗi linker sớm hơn bạn nghĩ. Người phỏng vấn hỏi 4 bước biên dịch để xem bạn có tự đọc và sửa được `undefined reference` hay `multiple definition` không.",
+   "cards": [
+    "cpp-core-build-steps",
+    "cpp-core-headers",
+    "cpp-core-odr",
+    "cpp-core-namespace",
+    "cpp-tools-multi-file"
+   ],
+   "quiz": 5,
+   "sections": 8,
+   "examples": 1
+  },
+  {
+   "id": "ngon-ngu-c",
+   "part": "core",
+   "title": "C cho người viết C++: chuỗi C, struct, bit, endianness",
+   "minutes": 25,
+   "hook": "JD Endava ghi \"C/C++\": code viễn thông có nhiều phần C thuần (parse gói tin, bit cờ, thứ tự byte). Bạn cần đọc và viết C an toàn, không chỉ C++.",
+   "cards": [
+    "jd-c-vs-cpp",
+    "jd-c-strings",
+    "jd-c-unsafe-funcs",
+    "jd-c-struct",
+    "jd-c-bits",
+    "jd-c-endianness",
+    "jd-c-parse-buffer"
+   ],
+   "quiz": 5,
+   "sections": 13,
+   "examples": 3
+  },
+  {
+   "id": "oop",
+   "part": "oop",
+   "title": "OOP trong C++: 4 tính chất, struct vs class, thành phần vs kế thừa",
+   "minutes": 25,
+   "hook": "Vòng OOP bao giờ cũng bắt đầu bằng \"4 tính chất OOP là gì?\" rồi xoáy ngay vào khác biệt của C++: đóng gói, struct với class khác mỗi mặc định, khi nào dùng has-a thay cho is-a.",
+   "cards": [
+    "cpp-core-struct-class",
+    "cpp-oop-pillars",
+    "cpp-oop-inheritance-access",
+    "cpp-oop-composition",
+    "cpp-class-friend"
+   ],
+   "quiz": 5,
+   "sections": 7,
+   "examples": 1
+  },
+  {
+   "id": "da-hinh",
+   "part": "oop",
+   "title": "Đa hình: virtual, vtable/vptr, lớp trừu tượng và Diamond problem",
+   "minutes": 30,
+   "hook": "Câu hỏi \"tủ\" số 1 về OOP C++: Hàm `virtual` hoạt động bên dưới thế nào? Vtable nằm ở đâu, kích thước class tăng thêm bao nhiêu?",
+   "cards": [
+    "cpp-oop-vtable",
+    "cpp-oop-abstract",
+    "cpp-oop-override-final",
+    "cpp-oop-overload-override-hide",
+    "cpp-oop-static-dynamic",
+    "cpp-oop-diamond"
+   ],
+   "quiz": 5,
+   "sections": 7,
+   "examples": 1
+  },
+  {
+   "id": "virtual-dtor",
+   "part": "oop",
+   "title": "Virtual destructor, object slicing và gọi virtual trong constructor",
+   "minutes": 20,
+   "hook": "Ba cái bẫy kinh điển giết chết chương trình đa hình C++: xóa con qua con trỏ cha mà thiếu `virtual ~Base()`, gán theo giá trị làm cắt cụt đối tượng, và gọi hàm ảo ngay trong constructor.",
+   "cards": [
+    "cpp-oop-virtual-dtor",
+    "cpp-oop-slicing",
+    "cpp-oop-virtual-in-ctor"
+   ],
+   "quiz": 5,
+   "sections": 5,
+   "examples": 1
+  },
+  {
+   "id": "vong-doi",
+   "part": "oop",
+   "title": "Vòng đời đối tượng: Constructor, Initializer List, explicit, Destructor",
+   "minutes": 25,
+   "hook": "Một đối tượng sống từ lúc constructor chạy cho tới hết scope hoặc bị `delete`. Sai ở thứ tự member initializer list hay quên `explicit` rất hay gây bug ngầm.",
+   "cards": [
+    "cpp-class-ctors",
+    "cpp-class-init-list",
+    "cpp-class-explicit",
+    "cpp-class-destructor",
+    "cpp-class-empty-class",
+    "cpp-class-operators"
+   ],
+   "quiz": 5,
+   "sections": 6,
+   "examples": 1
+  },
+  {
+   "id": "copy-rule",
+   "part": "oop",
+   "title": "Copy nông vs Copy sâu & Rule of 3 / 5 / 0",
+   "minutes": 25,
+   "hook": "Nếu lớp của bạn nắm một con trỏ thô tự cấp phát mà không viết copy constructor / assignment, hai đối tượng sẽ trỏ vào cùng một vùng nhớ và cùng `delete` nó — chương trình nổ \"double free\" ngay lúc thoát hàm.",
+   "cards": [
+    "cpp-class-rule-of-five",
+    "cpp-class-copy-ops",
+    "cpp-class-shallow-deep",
+    "cpp-class-default-delete"
+   ],
+   "quiz": 5,
+   "sections": 5,
+   "examples": 1
+  },
+  {
+   "id": "raii",
+   "part": "oop",
+   "title": "RAII & Smart Pointers: unique_ptr, shared_ptr, weak_ptr",
+   "minutes": 25,
+   "hook": "Tại sao code C++ hiện đại hầu như không bao giờ gõ `delete`? Mọi bí mật nằm ở RAII và 3 smart pointer trong header `<memory>`.",
+   "cards": [
+    "cpp-mem-raii",
+    "cpp-mem-unique-ptr",
+    "cpp-mem-shared-ptr",
+    "cpp-mem-weak-ptr",
+    "cpp-mem-make-functions",
+    "cpp-mem-raw-pointers"
+   ],
+   "quiz": 5,
+   "sections": 6,
+   "examples": 1
+  },
+  {
+   "id": "move",
+   "part": "oop",
+   "title": "Move semantics: lvalue/rvalue, std::move, move constructor và RVO",
+   "minutes": 30,
+   "hook": "Sao C++11 tự hào \"trả về cả `std::vector` 1 triệu phần tử theo giá trị mà không tốn copy\"? Đó là nhờ move semantics và RVO (Copy Elision).",
+   "cards": [
+    "cpp-move-value-category",
+    "cpp-move-semantics",
+    "cpp-move-std-move",
+    "cpp-move-move-ctor",
+    "cpp-move-rvo",
+    "cpp-move-multi-return"
+   ],
+   "quiz": 5,
+   "sections": 5,
+   "examples": 1
+  },
+  {
+   "id": "modern",
+   "part": "oop",
+   "title": "C++ hiện đại (C++11/14/17/20): auto, lambda, optional, string_view",
+   "minutes": 25,
+   "hook": "Hầu hết công việc C++ ngày nay chạy chuẩn C++17 hoặc C++20. Phỏng vấn hay hỏi: các quy tắc của `auto`, lambda bắt biến (capture) thế nào, `optional` và `string_view` giải quyết vấn đề gì.",
+   "cards": [
+    "cpp-move-auto-decltype",
+    "cpp-move-lambda",
+    "cpp-move-range-for",
+    "cpp-move-cpp17",
+    "cpp-move-string-view",
+    "cpp-move-versions"
+   ],
+   "quiz": 5,
+   "sections": 6,
+   "examples": 1
+  },
+  {
+   "id": "template",
+   "part": "oop",
+   "title": "Template (Lập trình tổng quát): hàm, lớp, header & concepts",
+   "minutes": 25,
+   "hook": "Viết `std::vector<T>` một lần dùng cho mọi kiểu dữ liệu — vì sao code template hầu như luôn phải nằm trọn trong file header `.h`/`.hpp`?",
+   "cards": [
+    "cpp-tmpl-function",
+    "cpp-tmpl-class",
+    "cpp-tmpl-headers",
+    "cpp-tmpl-vs-overload",
+    "cpp-tmpl-concepts",
+    "cpp-tmpl-typename",
+    "cpp-tmpl-print-container"
+   ],
+   "quiz": 5,
+   "sections": 5,
+   "examples": 1
+  },
+  {
+   "id": "ngoai-le",
+   "part": "oop",
+   "title": "Ngoại lệ (Exceptions), noexcept & An toàn tài nguyên",
+   "minutes": 25,
+   "hook": "Một hàm ném `throw` giữa chừng khi bạn đang giữ khóa `mutex` hoặc vùng nhớ `new` — chương trình xử lý stack unwinding thế nào, và tại sao destructor KHÔNG BAO GIỜ nên ném ngoại lệ?",
+   "cards": [
+    "cpp-err-basics",
+    "cpp-err-hierarchy",
+    "cpp-err-noexcept",
+    "cpp-err-ctor-dtor",
+    "cpp-err-safety",
+    "cpp-err-vs-codes"
+   ],
+   "quiz": 5,
+   "sections": 6,
+   "examples": 1
+  },
+  {
+   "id": "vector-list",
+   "part": "stl",
+   "title": "Sequence Containers: vector, deque, list, array và std::string",
+   "minutes": 25,
+   "hook": "Dùng STL hằng ngày nhưng phỏng vấn vẫn hay vặn: `vector` mở rộng bên trong thế nào mà thêm cuối vẫn là O(1) amortized, `reserve` khác `resize` sao, và vì sao mảng liên tiếp thắng `std::list` hầu như mọi lúc?",
+   "cards": [
+    "cpp-stl-vector",
+    "cpp-stl-reserve-emplace",
+    "cpp-stl-sequence",
+    "cpp-stl-array",
+    "cpp-stl-string"
+   ],
+   "quiz": 5,
+   "sections": 6,
+   "examples": 1
+  },
+  {
+   "id": "map-hash",
+   "part": "stl",
+   "title": "Container kết hợp: map vs unordered_map, set, multiset & Hash Table",
+   "minutes": 25,
+   "hook": "Khi nào dùng `std::map`, khi nào đổi sang `std::unordered_map`? Đếm sai chỉ vì gọi `m[k]` để tra cứu hay quên cái giá phải trả khi bảng băm rehash là lỗi kinh điển.",
+   "cards": [
+    "cpp-stl-map-umap",
+    "cpp-stl-map-access",
+    "cpp-stl-set",
+    "cpp-stl-hash-collision",
+    "cpp-stl-choose"
+   ],
+   "quiz": 5,
+   "sections": 5,
+   "examples": 1
+  },
+  {
+   "id": "adapter-iterator",
+   "part": "stl",
+   "title": "Container Adapters (stack, queue, priority_queue) & Iterator Invalidation",
+   "minutes": 20,
+   "hook": "Xóa phần tử ngay giữa vòng `for (auto x : vec)` là nguồn crash âm thầm kinh điển — cùng nắm rõ container adapters, cặp `[begin, end)` và bảng quy tắc mất hiệu lực iterator.",
+   "cards": [
+    "cpp-stl-adapters",
+    "cpp-stl-iterators",
+    "cpp-stl-invalidation"
+   ],
+   "quiz": 5,
+   "sections": 5,
+   "examples": 1
+  },
+  {
+   "id": "big-o-sort",
+   "part": "stl",
+   "title": "Độ phức tạp Big-O, Tìm kiếm nhị phân, Sắp xếp O(n log n) & Đệ quy",
+   "minutes": 25,
+   "hook": "Phỏng vấn thuật toán mức intern không đòi thuật toán thi đấu quái dị: họ muốn bạn phân tích đúng Big-O, nói rành mạch Binary Search, Merge/Quick Sort và nhận ra rủi ro tràn stack của đệ quy.",
+   "cards": [
+    "cpp-algo-bigo",
+    "cpp-algo-search",
+    "cpp-algo-sort",
+    "cpp-algo-recursion"
+   ],
+   "quiz": 5,
+   "sections": 5,
+   "examples": 1
+  },
+  {
+   "id": "mang-chuoi",
+   "part": "stl",
+   "title": "Mẫu giải thuật Mảng & Chuỗi: Hash Map, Hai con trỏ, Cửa sổ trượt",
+   "minutes": 30,
+   "hook": "6 bài phỏng vấn mảng & chuỗi hay hỏi nhất của Endava đều quy về 3 mẫu cốt lõi giúp hạ từ O(n²) xuống O(n): Hash Map tra ngược / đếm tần suất, Hai con trỏ hai đầu, và Cửa sổ trượt.",
+   "cards": [
+    "cpp-algo-two-sum",
+    "cpp-algo-unique",
+    "cpp-algo-palindrome",
+    "cpp-algo-two-pointers",
+    "cpp-algo-sliding-window",
+    "cpp-algo-frequency"
+   ],
+   "quiz": 5,
+   "sections": 4,
+   "examples": 1
+  },
+  {
+   "id": "linked-list",
+   "part": "stl",
+   "title": "Linked List: Đảo danh sách, Phát hiện vòng (Floyd) & Trộn 2 danh sách",
+   "minutes": 20,
+   "hook": "Bài danh sách liên kết gần như lúc nào cũng kiểm tra kỹ năng vẽ 3 con trỏ và bất biến O(1) bộ nhớ phụ: đừng tạo node mới nếu đề chỉ bảo nối lại!",
+   "cards": [
+    "cpp-algo-reverse-list",
+    "cpp-algo-list-cycle",
+    "cpp-algo-merge-lists"
+   ],
+   "quiz": 5,
+   "sections": 3,
+   "examples": 1
+  },
+  {
+   "id": "stack-cay-do-thi",
+   "part": "stl",
+   "title": "Stack, Cây nhị phân (4 cách duyệt) & Đồ thị BFS / DFS",
+   "minutes": 25,
+   "hook": "Cấu trúc không tuyến tính nhưng rất gọn để giải thích miệng: kiểm tra ngoặc đúng bằng stack, 4 kiểu duyệt cây (biết ứng dụng từng kiểu) và lúc nào chọn BFS hay DFS.",
+   "cards": [
+    "cpp-algo-parentheses",
+    "cpp-algo-tree-traversal",
+    "cpp-algo-bfs-dfs"
+   ],
+   "quiz": 5,
+   "sections": 4,
+   "examples": 1
+  },
+  {
+   "id": "linux",
+   "part": "sys",
+   "title": "Lệnh Linux hằng ngày, xử lý log, Bash, SSH & Docker cơ bản",
+   "minutes": 30,
+   "hook": "Ứng dụng viễn thông C++ gần như luôn chạy trên server Linux. Phỏng vấn không bắt thuộc từ điển manpage — họ hỏi đúng câu: \"Giờ tìm Call-ID trong đống log, xem port 5060 ai giữ, sửa quyền chạy script thì gõ lệnh gì?\"",
+   "cards": [
+    "jd-linux-tail-log",
+    "jd-linux-grep-logs",
+    "jd-linux-find-files",
+    "jd-linux-process",
+    "jd-linux-ports",
+    "jd-linux-disk-mem",
+    "jd-linux-permissions",
+    "jd-linux-chown",
+    "jd-linux-pipes",
+    "jd-linux-script",
+    "jd-linux-ssh-scp",
+    "jd-linux-awk-sed",
+    "jd-linux-docker"
+   ],
+   "quiz": 5,
+   "sections": 4,
+   "examples": 0
+  },
+  {
+   "id": "build-debug",
+   "part": "sys",
+   "title": "Build & Debug C++: g++, Make/CMake, GDB, Core Dump & ASan/Valgrind",
+   "minutes": 30,
+   "hook": "Code C++ bị Segmentation Fault trên máy test hoặc chạy lâu ngày nghi rò RAM: đây là bộ công cụ sinh tồn mà bất kỳ ứng viên C++ nào cũng phải bấm được trên terminal.",
+   "cards": [
+    "cpp-tools-gcc-flags",
+    "cpp-tools-make-cmake",
+    "cpp-tools-gdb",
+    "cpp-tools-segfault",
+    "cpp-tools-core-dump",
+    "cpp-tools-leak-check"
+   ],
+   "quiz": 5,
+   "sections": 4,
+   "examples": 0
+  },
+  {
+   "id": "git",
+   "part": "sys",
+   "title": "Git thực chiến: nhánh, sửa/hoàn tác commit, stash, merge vs rebase",
+   "minutes": 25,
+   "hook": "Đi thực tập ngày đầu hầu như chắc chắn đụng quy trình nhánh/PR của nhóm và tình huống gõ nhầm commit hoặc đụng conflict khi kéo code mới từ `main`.",
+   "cards": [
+    "jd-linux-git-flow",
+    "jd-linux-git-diff",
+    "jd-linux-git-undo",
+    "jd-linux-git-update",
+    "jd-linux-git-stash",
+    "jd-linux-git-history",
+    "jd-linux-git-merge-rebase"
+   ],
+   "quiz": 5,
+   "sections": 4,
+   "examples": 0
+  },
+  {
+   "id": "da-luong",
+   "part": "sys",
+   "title": "Đa luồng C++: Thread vs Process, Race Condition, Mutex, Atomic, Condition Variable",
+   "minutes": 30,
+   "hook": "Server nhận hàng ngàn kết nối song song chạy trên nhiều luồng. Chỉ một dòng `counter++` không đồng bộ hay lấy khóa sai thứ tự là hệ thống treo cứng (deadlock) hoặc đếm thiếu âm thầm!",
+   "cards": [
+    "cpp-conc-process-thread",
+    "cpp-conc-thread",
+    "cpp-conc-race",
+    "cpp-conc-mutex",
+    "cpp-conc-deadlock",
+    "cpp-conc-condvar",
+    "cpp-conc-atomic",
+    "cpp-conc-semaphore",
+    "cpp-conc-singleton",
+    "cpp-conc-containers"
+   ],
+   "quiz": 5,
+   "sections": 5,
+   "examples": 1
+  },
+  {
+   "id": "mang",
+   "part": "sys",
+   "title": "Mạng cơ bản cho C++ Intern: OSI/TCP-IP, TCP/UDP/SCTP, Socket, HTTP & Wireshark",
+   "minutes": 25,
+   "hook": "JD Endava ghi mạng/viễn thông ở mức \"a plus\": bạn không cần thiết kế router, chỉ cần hiểu gọn 4 tầng TCP/IP, bắt tay 3 bước TCP, chuỗi lệnh socket, HTTP/HTTPS và cách dùng Wireshark soi gói tin!",
+   "cards": [
+    "jd-net-osi",
+    "jd-net-tcp-udp",
+    "jd-net-tcp-handshake",
+    "jd-net-flow-control",
+    "jd-net-sctp",
+    "jd-net-socket-flow",
+    "jd-net-dns",
+    "jd-net-http-https",
+    "jd-net-wireshark"
+   ],
+   "quiz": 5,
+   "sections": 5,
+   "examples": 0
+  },
+  {
+   "id": "vien-thong",
+   "part": "sys",
+   "title": "Viễn thông cơ bản (Endava IMS/CSCF): SIP, CSCF/HSS và Diameter",
+   "minutes": 25,
+   "hook": "Nhóm thực tập làm phần mềm lõi viễn thông IMS: JD chỉ đòi hiểu kiến thức **cơ bản nhất** của SIP, P-/I-/S-CSCF, HSS và Diameter (vì ghi là \"a plus\"), đủ để hình dung bối cảnh công việc của đội CSCF.",
+   "cards": [
+    "jd-sip-what",
+    "jd-sip-methods",
+    "jd-sip-responses",
+    "jd-sip-call-flow",
+    "jd-ims-what",
+    "jd-ims-cscf-roles",
+    "jd-ims-hss",
+    "jd-dia-what",
+    "jd-dia-avp",
+    "jd-dia-result-codes"
+   ],
+   "quiz": 5,
+   "sections": 5,
+   "examples": 1
+  },
+  {
+   "id": "giai-quyet",
+   "part": "ps",
+   "title": "Giải quyết vấn đề: Gặp bài lạ, Crash, Rò bộ nhớ, Chậm & Bug chập chờn",
+   "minutes": 30,
+   "hook": "Ở Endava, ngoài thuộc kiến thức, người phỏng vấn muốn thấy bạn phản xạ thế nào trước vấn đề thật: nhận được bài toán chưa gặp bao giờ, hoặc dịch vụ C++ đang chạy ngoài đời bỗng crash, phình RAM, chậm đi hay thỉnh thoảng mới lỗi.",
+   "cards": [
+    "jd-ps-approach",
+    "jd-ps-crash",
+    "jd-ps-memory-growth",
+    "jd-ps-slow",
+    "jd-ps-intermittent"
+   ],
+   "quiz": 5,
+   "sections": 5,
+   "examples": 1
+  },
+  {
+   "id": "trinh-bay",
+   "part": "ps",
+   "title": "Tự giới thiệu, Kể dự án, Why Endava & 11 câu hỏi hành vi chuẩn STAR",
+   "minutes": 25,
+   "hook": "Giỏi code mà trả lời ấp úng \"kể một dự án của em\" hay \"em có câu hỏi gì cho team không\" thì vẫn dễ mất điểm. Bài này chốt khung trả lời ngắn gọn, chân thực bằng tiếng Anh lẫn tiếng Việt — tuyệt đối không bịa kinh nghiệm.",
+   "cards": [
+    "jd-hr-intro",
+    "jd-hr-why-endava",
+    "jd-hr-why-cpp",
+    "jd-hr-project",
+    "jd-hr-bug-story",
+    "jd-hr-teamwork",
+    "jd-hr-stuck",
+    "jd-hr-learn-fast",
+    "jd-hr-ai-tools",
+    "jd-hr-agile",
+    "jd-hr-questions"
+   ],
+   "quiz": 5,
+   "sections": 5,
+   "examples": 0
+  },
+  {
+   "id": "du-an-travel",
+   "part": "du-an",
+   "title": "Dự án 1 · Travel Booking: web đặt tour và gợi ý tour thông minh",
+   "minutes": 40,
+   "hook": "Câu \"Kể về một dự án của bạn\" gần như chắc chắn xuất hiện. Bài này giúp bạn vẽ lại cả hệ thống Travel Booking trong đầu: ai dùng, request đi qua những lớp nào, dữ liệu nằm ở đâu, gọi dịch vụ ngoài nào. Sau đó là các câu hay bị hỏi về web bán hàng: chống bán trùng chỗ, kiểm tra thanh toán, phân quyền, hệ gợi ý.",
+   "cards": [
+    "cv-p1-mvc-routing",
+    "cv-p1-express-middleware",
+    "cv-p1-jwt-cookie-auth",
+    "cv-p1-rbac-permissions",
+    "cv-p1-joi-validation",
+    "cv-p1-tour-search-category",
+    "cv-p1-cart-to-order",
+    "cv-p1-vnpay-flow",
+    "cv-p1-zalopay-flow",
+    "cv-p1-cloudinary-upload",
+    "cv-p1-mongoose-schemas",
+    "cv-p1-rec-tracking-weights",
+    "cv-p1-rec-content-based",
+    "cv-p1-rec-collaborative-als",
+    "cv-p1-rec-hybrid-score",
+    "cv-p1-rec-client-tfjs",
+    "cv-p1-rec-cache-coldstart-scheduler",
+    "cv-p1-improvements"
+   ],
+   "quiz": 6,
+   "sections": 19,
+   "examples": 0
+  },
+  {
+   "id": "du-an-travel-ly-thuyet",
+   "part": "du-an",
+   "title": "Dự án 1 · Lý thuyết xoáy: hệ gợi ý, ALS, JWT, phân quyền, thanh toán",
+   "minutes": 45,
+   "hook": "CV ghi \"hybrid recommendation engine\", \"ALS matrix factorization\", \"JWT\", \"role-based access control\"… thì người ta có quyền hỏi \"ALS là gì, giải thích coi\". Bài này giảng từng chữ đó bằng lời dễ hiểu, có ví dụ tính tay và câu trả lời mẫu. Phần nào ghi [CV] là chữ nằm trong CV của bạn, phải nói được.",
+   "cards": [
+    "cv-p1-rec-tracking-weights",
+    "cv-p1-rec-content-based",
+    "cv-p1-rec-collaborative-als",
+    "cv-p1-rec-hybrid-score",
+    "cv-p1-rec-client-tfjs",
+    "cv-p1-jwt-cookie-auth",
+    "cv-p1-rbac-permissions",
+    "cv-p1-vnpay-flow",
+    "cv-p1-zalopay-flow",
+    "cvt-rec-cb-vs-cf",
+    "cvt-rec-cosine",
+    "cvt-rec-matrix-factorization",
+    "cvt-rec-cold-start",
+    "cvt-rec-evaluation"
+   ],
+   "quiz": 6,
+   "sections": 30,
+   "examples": 0
+  },
+  {
+   "id": "du-an-copypro",
+   "part": "du-an",
+   "title": "Dự án 2 · CopyPro: web viết quảng cáo bằng AI, kiểm đạo văn và fine-tune",
+   "minutes": 40,
+   "hook": "CopyPro là dự án \"AI\" trong CV, nên người phỏng vấn sẽ hỏi kỹ: gọi AI ở đâu, nhà cung cấp AI chết thì sao, giới hạn chi phí thế nào, đạo văn chấm ra sao, fine-tune khác viết prompt chỗ nào. Bài này vẽ lại toàn bộ hệ thống theo code mới nhất trên GitHub và tập trả lời các câu đó cho dễ hiểu.",
+   "cards": [
+    "cv-cp-architecture",
+    "cv-cp-generate-flow",
+    "cv-cp-quota-usage-log",
+    "cv-cp-multi-provider-fallback",
+    "cv-cp-plagiarism-scoring",
+    "cv-cp-plagiarism-web-files",
+    "cv-cp-finetune-dataset-job",
+    "cv-cp-finetune-open-models-registry",
+    "cv-cp-auth-security",
+    "cv-cp-data-modeling",
+    "cv-cp-billing-payments",
+    "cv-cp-challenges-improvements"
+   ],
+   "quiz": 6,
+   "sections": 17,
+   "examples": 0
+  },
+  {
+   "id": "du-an-copypro-ly-thuyet",
+   "part": "du-an",
+   "title": "Dự án 2 · Lý thuyết xoáy: đạo văn, SerpApi, Common Crawl, chấm điểm bài",
+   "minutes": 45,
+   "hook": "CV ghi \"Vietnamese–English plagiarism detection using n-gram matching, cosine similarity on embeddings, SerpApi source discovery, and Common Crawl comparison\". Một dòng mà có 5 thứ để hỏi xoáy. Bài này trả lời: so cái gì, so với ai, so làm sao, ra điểm thế nào, và từng công cụ dùng để làm gì.",
+   "cards": [
+    "cv-cp-plagiarism-scoring",
+    "cv-cp-plagiarism-web-files"
+   ],
+   "quiz": 7,
+   "sections": 33,
+   "examples": 0
+  },
+  {
+   "id": "du-an-aipower",
+   "part": "du-an",
+   "title": "Thực tập AIPOWER · Demand Planning: web dự báo nhu cầu cho doanh nghiệp",
+   "minutes": 40,
+   "hook": "Kỳ thực tập là kinh nghiệm làm dự án thật duy nhất trong CV, nên người phỏng vấn sẽ hỏi: hệ thống làm gì, bạn làm phần nào, khó ở đâu, học được gì. Bài này giải thích nghiệp vụ dự báo nhu cầu bằng lời dễ hiểu, vẽ kiến trúc hệ thống và tô xanh phần bạn tự làm. Bài cũng chỉ ra vài dòng CV đang ghi rộng hơn việc thật để bạn kể cho đúng.",
+   "cards": [
+    "cv-aipower-star-modules",
+    "cv-aipower-star-overlay-audit",
+    "cv-aipower-star-validation-testing",
+    "cv-aipower-react-ts-state-forms",
+    "cv-aipower-diff-highlight-history",
+    "cv-aipower-testing-business-rules"
+   ],
+   "quiz": 6,
+   "sections": 17,
+   "examples": 0
+  },
+  {
+   "id": "cv-node",
+   "part": "cv-be",
+   "title": "Node.js nền tảng: Event Loop, CPU-bound, Buffer/Stream, .env & Graceful Shutdown",
+   "minutes": 25,
+   "hook": "Cả Travel Booking lẫn CopyPro đều chạy backend trên Node.js. Trước khi học Express hay JWT, mình cần hiểu server Node.js chạy thế nào để biết vì sao nó phục vụ được nhiều người cùng lúc và khi nào nó bị đơ.",
+   "cards": [
+    "cvt-node-what",
+    "cvt-node-cpu-bound",
+    "cvt-node-npm",
+    "cvt-node-env-config",
+    "cvt-node-graceful-shutdown",
+    "cvt-node-streams-buffers",
+    "cvt-node-vs-browser",
+    "cvt-node-async-patterns"
+   ],
+   "quiz": 5,
+   "sections": 9,
+   "examples": 0
+  },
+  {
+   "id": "cv-express",
+   "part": "cv-be",
+   "title": "Express.js & Bảo vệ API: Middleware, Router, Error Handler, Helmet, CORS, Rate-limit",
+   "minutes": 30,
+   "hook": "Hiểu Node.js rồi, giờ tới Express — bộ khung nhận request và trả phản hồi của cả 2 dự án. Nắm chắc bài này (nhất là Middleware, CORS và Cookie) rồi qua bài JWT/SameSite phía sau sẽ thông suốt cực nhanh!",
+   "cards": [
+    "cvt-express-middleware",
+    "cvt-express-routing",
+    "cvt-express-error-handling",
+    "cvt-express-async-handler",
+    "cvt-express-helmet-cors",
+    "cvt-express-rate-limit",
+    "cvt-express-rest-status",
+    "cvt-express-body-parsing",
+    "cvt-express-session-flash",
+    "cvt-express-mvc"
+   ],
+   "quiz": 5,
+   "sections": 10,
+   "examples": 0
+  },
+  {
+   "id": "cv-joi",
+   "part": "cv-be",
+   "title": "Joi & Kiểm tra dữ liệu: Validate ở Server, stripUnknown, Mass Assignment & so với Mongoose",
+   "minutes": 20,
+   "hook": "Trước khi cho dữ liệu của khách đi vào bước đăng nhập hay lưu Database, cần có một anh bảo vệ kiểm tra từng món hàng gửi lên. Bài này giải thích Joi hoạt động thế nào và chặn lỗ hổng nhồi lén dữ liệu (Mass Assignment) ra sao.",
+   "cards": [
+    "cvt-joi-why-server",
+    "cvt-joi-schema",
+    "cvt-joi-middleware",
+    "cvt-joi-mass-assignment",
+    "cvt-joi-vs-mongoose"
+   ],
+   "quiz": 4,
+   "sections": 7,
+   "examples": 0
+  },
+  {
+   "id": "cv-auth",
+   "part": "cv-be",
+   "title": "Xác thực & Bảo mật: JWT, Cookie HttpOnly, SameSite, bcrypt, OTP, RBAC, XSS/CSRF",
+   "minutes": 35,
+   "hook": "Bài này có rất nhiều chữ tiếng Anh dễ làm rối (JWT, Cookie, HttpOnly, SameSite, lax, strict, XSS, CSRF, bcrypt, RBAC…). Mình đọc bảng từ điển ở ngay đầu trước cho quen mặt từng chữ, rồi xem hình minh họa đời thường, xong mới đi vào chi tiết từng phần nha!",
+   "cards": [
+    "cvt-auth-authn-authz",
+    "cvt-auth-jwt",
+    "cvt-auth-token-storage",
+    "cvt-auth-cookie-flags",
+    "cvt-auth-bcrypt",
+    "cvt-auth-otp",
+    "cvt-auth-rbac",
+    "cvt-auth-session-vs-jwt",
+    "cvt-auth-common-attacks",
+    "cvt-auth-open-redirect"
+   ],
+   "quiz": 5,
+   "sections": 10,
+   "examples": 0
+  },
+  {
+   "id": "cv-mongo",
+   "part": "cv-be",
+   "title": "MongoDB & Mongoose: Embed/Ref, Index, Populate N+1, Aggregation, Atomic $inc & Transaction",
+   "minutes": 35,
+   "hook": "Cả hai dự án đều dùng MongoDB + Mongoose. Trước khi đi vào lệnh `$inc`, `aggregate` hay lỗi N+1, đọc bảng từ điển ở dưới để hiểu mặt chữ từng khái niệm đã nha!",
+   "cards": [
+    "cvt-mongo-vs-sql",
+    "cvt-mongo-embed-reference",
+    "cvt-mongo-mongoose-basics",
+    "cvt-mongo-indexes",
+    "cvt-mongo-special-indexes",
+    "cvt-mongo-populate",
+    "cvt-mongo-aggregation",
+    "cvt-mongo-atomic-update",
+    "cvt-mongo-transactions",
+    "cvt-mongo-soft-delete",
+    "cvt-mongo-pagination",
+    "cvt-mongo-slug"
+   ],
+   "quiz": 5,
+   "sections": 8,
+   "examples": 0
+  },
+  {
+   "id": "cv-file-mail",
+   "part": "cv-be",
+   "title": "Upload File, Đọc PDF/DOCX & Gửi Email: Multer, Cloudinary, pdf-parse, mammoth, Nodemailer",
+   "minutes": 25,
+   "hook": "Upload ảnh tour ở Travel Booking, nạp file PDF/DOCX kiểm đạo văn ở CopyPro, và gửi mã OTP qua email — đọc nhanh bảng từ điển trước rồi đi qua từng bước rất dễ hiểu!",
+   "cards": [
+    "cvt-upload-multer",
+    "cvt-upload-storage-choice",
+    "cvt-upload-validation",
+    "cvt-upload-cloudinary",
+    "cvt-upload-parse-docs",
+    "cvt-mail-nodemailer",
+    "cvt-mail-gmail-smtp",
+    "cvt-mail-async-failure",
+    "cvt-mail-templates"
+   ],
+   "quiz": 4,
+   "sections": 7,
+   "examples": 0
+  },
+  {
+   "id": "cv-ssr-cache-deploy",
+   "part": "cv-be",
+   "title": "Pug SSR, Cache (LRU/HTTP), Deploy Vercel Serverless & Git Workflow",
+   "minutes": 30,
+   "hook": "Bốn mảnh ghép hạ tầng rất hay bị hỏi trong vòng kỹ thuật: Travel Booking dựng HTML bằng Pug và cache gợi ý kiểu LRU thế nào, chạy serverless trên Vercel có bẫy gì, và quy trình Git làm việc nhóm ra sao?",
+   "cards": [
+    "cvt-pug-basics",
+    "cvt-pug-ssr-vs-spa",
+    "cvt-pug-locals",
+    "cvt-pug-progressive",
+    "cvt-cache-basics",
+    "cvt-cache-lru",
+    "cvt-cache-invalidation",
+    "cvt-cache-http-cache",
+    "cvt-deploy-vercel",
+    "cvt-deploy-secrets",
+    "cvt-deploy-logging-monitoring",
+    "cvt-git-basics",
+    "cvt-git-merge-rebase",
+    "cvt-git-conflicts",
+    "cvt-git-pull-request",
+    "cvt-git-commit-messages",
+    "cvt-git-undo",
+    "cvt-git-workflow"
+   ],
+   "quiz": 5,
+   "sections": 8,
+   "examples": 0
+  },
+  {
+   "id": "cv-pay-ai",
+   "part": "cv-be",
+   "title": "Thanh toán Online (VNPay/ZaloPay/HMAC) & Tích hợp AI/LLM (Quota, Fallback, Fine-tune)",
+   "minutes": 35,
+   "hook": "Bài cuối của Phần Backend gom 2 tính năng ăn điểm nhất trong CV: Thanh toán online có chữ ký chống giả (cả 2 dự án) và Tích hợp nhiều AI + Fine-tune trên Vertex AI (CopyPro). Đọc bảng từ điển đầu bài trước cho mượt nha!",
+   "cards": [
+    "cvt-pay-flow",
+    "cvt-pay-hmac",
+    "cvt-pay-timing-safe",
+    "cvt-pay-idempotency",
+    "cvt-pay-amount-checks",
+    "cvt-pay-saas-billing",
+    "cvt-ai-llm-basics",
+    "cvt-ai-provider-abstraction",
+    "cvt-ai-timeouts-failures",
+    "cvt-ai-tokens-cost",
+    "cvt-ai-prompt-engineering",
+    "cvt-ai-fine-tuning",
+    "cvt-ai-output-quality"
+   ],
+   "quiz": 5,
+   "sections": 9,
+   "examples": 0
+  },
+  {
+   "id": "cv-js",
+   "part": "cv-fe",
+   "title": "JavaScript cốt lõi: Closure, Event Loop, Promise/async-await, this, Spread & Debounce/Throttle",
+   "minutes": 30,
+   "hook": "Bắt đầu Phần Frontend từ đúng gốc rễ JavaScript. Đọc bảng từ điển ở đầu bài để quen mặt mấy chữ hay bị hỏi xoáy như Hoisting, Closure, Microtask, Shallow Copy, Debounce, Throttle trước nha!",
+   "cards": [
+    "cvt-js-var-let-const",
+    "cvt-js-closure",
+    "cvt-js-this",
+    "cvt-js-equality-types",
+    "cvt-js-event-loop",
+    "cvt-js-promise-async",
+    "cvt-js-array-methods",
+    "cvt-js-destructuring-spread",
+    "cvt-js-prototype-class",
+    "cvt-js-modules",
+    "cvt-js-debounce-throttle",
+    "cvt-js-error-handling"
+   ],
+   "quiz": 5,
+   "sections": 7,
+   "examples": 0
+  },
+  {
+   "id": "cv-ts",
+   "part": "cv-fe",
+   "title": "TypeScript thực chiến: Interface/Type, Union, any/unknown/never, Generics, Utility Types & React",
+   "minutes": 25,
+   "hook": "Biết JS rồi thì thêm lớp áo giáp kiểu dữ liệu gọi là TypeScript (dùng ở CopyPro & AIPOWER). Đọc bảng từ điển đầu bài trước để mấy chữ Union, Narrowing, Generics, Utility Types trở nên siêu bình thường!",
+   "cards": [
+    "cvt-ts-why",
+    "cvt-ts-type-vs-interface",
+    "cvt-ts-union-narrowing",
+    "cvt-ts-any-unknown-never",
+    "cvt-ts-generics",
+    "cvt-ts-utility-types",
+    "cvt-ts-optional-nullish",
+    "cvt-ts-as-const",
+    "cvt-ts-react-typing",
+    "cvt-ts-tsconfig"
+   ],
+   "quiz": 5,
+   "sections": 6,
+   "examples": 0
+  },
+  {
+   "id": "cv-ui-css",
+   "part": "cv-fe",
+   "title": "HTML/CSS, Tailwind v4, shadcn/Radix, daisyUI & Thư viện UI trong 2 dự án",
+   "minutes": 25,
+   "hook": "Trước khi vào React và Next.js, chốt gọn toàn bộ nền tảng giao diện mà cả Travel Booking (Tailwind v4 + daisyUI trên Pug) và CopyPro (Tailwind v4 + shadcn/Radix + cva + cn) đều dùng. Đọc bảng từ điển đầu bài trước cho dễ nhớ!",
+   "cards": [
+    "cvt-web-semantic",
+    "cvt-web-box-model",
+    "cvt-web-flex-grid",
+    "cvt-web-position",
+    "cvt-web-responsive",
+    "cvt-web-specificity",
+    "cvt-web-units",
+    "cvt-tw-utility-first",
+    "cvt-tw-variants",
+    "cvt-tw-v4-setup",
+    "cvt-tw-daisyui",
+    "cvt-tw-shadcn-cn",
+    "cvt-tw-other-libs"
+   ],
+   "quiz": 5,
+   "sections": 8,
+   "examples": 0
+  },
+  {
+   "id": "cv-react",
+   "part": "cv-fe",
+   "title": "React cốt lõi: State/Props, Hooks (useState, useEffect, useRef), Keys, Re-render & Memo",
+   "minutes": 30,
+   "hook": "Đã chắc JS, TS và CSS rồi thì bước vào React rất nhẹ nhàng! Đọc bảng từ điển đầu bài để nắm rõ mấy chữ hay gặp (Props, State, Virtual DOM, Reconciliation, Batching, Cleanup, Controlled/Uncontrolled, Memo) trước khi vào chi tiết.",
+   "cards": [
+    "cvt-react-components-jsx",
+    "cvt-react-state-props",
+    "cvt-react-usestate",
+    "cvt-react-useeffect",
+    "cvt-react-keys",
+    "cvt-react-rerender-memo",
+    "cvt-react-controlled-forms",
+    "cvt-react-context",
+    "cvt-react-useref",
+    "cvt-react-custom-hooks",
+    "cvt-react-rules-of-hooks",
+    "cvt-react-render-commit"
+   ],
+   "quiz": 5,
+   "sections": 7,
+   "examples": 0
+  },
+  {
+   "id": "cv-nextjs",
+   "part": "cv-fe",
+   "title": "Next.js 14 (App Router): Server vs Client Components, SSR/SSG/ISR, Layout, Env & Migration",
+   "minutes": 30,
+   "hook": "React là bộ linh kiện, còn Next.js 14 là khung xe lắp sẵn cho frontend CopyPro. Đọc bảng từ điển đầu bài trước để mấy chữ App Router, Server Component, SSG, ISR, Hydration, CLS thành chuyện nhỏ nha!",
+   "cards": [
+    "cvt-next-why",
+    "cvt-next-app-router",
+    "cvt-next-server-client",
+    "cvt-next-rendering",
+    "cvt-next-navigation",
+    "cvt-next-env",
+    "cvt-next-providers-layout",
+    "cvt-next-data-fetching",
+    "cvt-next-migration",
+    "cvt-next-image-seo"
+   ],
+   "quiz": 5,
+   "sections": 7,
+   "examples": 0
+  },
+  {
+   "id": "cv-axios-rhf",
+   "part": "cv-fe",
+   "title": "Axios, React Hook Form & Kiến trúc tầng Frontend (CopyPro)",
+   "minutes": 25,
+   "hook": "Hai công cụ chạy xuyên suốt mọi màn hình CopyPro: Axios làm \"anh shipper\" gọi API Express và React Hook Form giúp gõ form không bị giật. Đọc bảng từ điển đầu bài trước cho nhẹ đầu nha!",
+   "cards": [
+    "cvt-axios-vs-fetch",
+    "cvt-axios-instance",
+    "cvt-axios-interceptors",
+    "cvt-axios-errors",
+    "cvt-axios-service-layer",
+    "cvt-rhf-why",
+    "cvt-rhf-register-submit",
+    "cvt-rhf-validation",
+    "cvt-rhf-errors-state",
+    "cvt-rhf-watch",
+    "cvt-rhf-schema"
+   ],
+   "quiz": 4,
+   "sections": 8,
+   "examples": 0
+  },
+  {
+   "id": "cv-tq-zustand",
+   "part": "cv-fe",
+   "title": "TanStack Query & Zustand: Tách Server State vs Client State trong CopyPro",
+   "minutes": 30,
+   "hook": "Bài cuối cùng của Phần Frontend! Sau khi đã biết React, Next.js và Axios, giờ xem CopyPro quản lý dữ liệu siêu gọn bằng bộ đôi TanStack Query + Zustand thế nào. Đọc bảng từ điển đầu bài trước cho quen hết các khái niệm nha!",
+   "cards": [
+    "cvt-tq-why",
+    "cvt-tq-setup",
+    "cvt-tq-usequery",
+    "cvt-tq-query-keys",
+    "cvt-tq-usemutation",
+    "cvt-tq-invalidate-setdata",
+    "cvt-tq-stale-gc",
+    "cvt-tq-optimistic",
+    "cvt-tq-vs-zustand",
+    "cvt-zustand-basics",
+    "cvt-zustand-selectors",
+    "cvt-zustand-async-actions",
+    "cvt-zustand-vs-redux-context",
+    "cvt-zustand-persistence"
+   ],
+   "quiz": 5,
+   "sections": 7,
+   "examples": 0
+  }
+ ]
+}

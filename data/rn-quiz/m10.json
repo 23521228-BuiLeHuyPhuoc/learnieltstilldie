@@ -1,0 +1,2553 @@
+{
+  "module": 10,
+  "title": "Authentication trong React Native",
+  "lessons": [
+    {
+      "lesson": 56,
+      "title": "Auth: Xây dựng chức năng Login",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Đăng nhập bằng email và mật khẩu là điểm bắt đầu của hầu hết luồng xác thực trong app mobile. Bài này hướng dẫn xây dựng form Login đúng chuẩn trên React Native, xử lý bàn phím ảo, chống gửi trùng request và gửi yêu cầu POST để nhận token từ server.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Thuộc khung form và hàm gửi `POST` này là tự viết lại được màn hình Login:\n\n```tsx\nconst handleLogin = async () => {\n  if (!email.trim() || !password) return Alert.alert('Lỗi', 'Nhập đủ thông tin'); // chặn rỗng\n  setIsLoading(true); // bật loading để khóa nút\n  try {\n    const response = await fetch(`${API_URL}/auth/login`, {\n      method: 'POST', // gửi đăng nhập bằng POST\n      headers: { 'Content-Type': 'application/json' }, // khai báo body là JSON\n      body: JSON.stringify({ email: email.trim(), password }),\n    });\n    if (!response.ok) throw new Error('Sai tài khoản'); // bắt lỗi 400/401\n    const { access_token, refresh_token } = await response.json(); // lấy cặp token\n  } catch { Alert.alert('Lỗi', 'Email hoặc mật khẩu không đúng'); }\n  finally { setIsLoading(false); } // luôn tắt loading để mở lại nút\n};\n// Chạm ngoài để hạ bàn phím; tắt viết hoa ô email; ẩn mật khẩu; khóa nút lúc gửi\n<TouchableWithoutFeedback onPress={Keyboard.dismiss}>\n  <View style={styles.container}>\n    <TextInput value={email} onChangeText={setEmail} autoCapitalize=\"none\" keyboardType=\"email-address\" />\n    <TextInput value={password} onChangeText={setPassword} secureTextEntry />\n    <TouchableOpacity disabled={isLoading} onPress={handleLogin}><Text>Đăng nhập</Text></TouchableOpacity>\n  </View>\n</TouchableWithoutFeedback>\n```\n\n- **`fetch` không tự nhảy vào `catch` khi server trả `400`/`401`**: phải tự kiểm tra `if (!response.ok) throw ...` trước khi gọi `response.json()`.\n- **Luôn đặt `setIsLoading(false)` trong `finally`**: để nút `disabled={isLoading}` chắc chắn mở lại dù thành công hay gặp lỗi.\n- **`TouchableWithoutFeedback` chỉ nhận 1 con duy nhất** (bọc form trong một `<View>`), và không dùng `secureTextEntry` chung với `multiline`."
+          },
+          {
+            "id": "s1",
+            "title": "Luồng xử lý đăng nhập cơ bản",
+            "md": "Một màn hình đăng nhập hoạt động theo trình tự 5 bước rõ ràng:\n\n1. Người dùng nhập email và mật khẩu vào hai ô `TextInput` được quản lý bằng state cục bộ (`useState`).\n2. Khi bấm nút đăng nhập, app kiểm tra nhanh dữ liệu rỗng hoặc sai định dạng ở phía client trước khi gọi mạng.\n3. Bật trạng thái đang gửi (ví dụ `isLoading = true` hoặc `status = 'pending'`) để hiện chỉ báo tải và khóa nút bấm.\n4. Gửi request `POST` kèm email và mật khẩu lên endpoint đăng nhập của server.\n5. Nếu thành công, nhận cặp `access_token` và `refresh_token`, lưu trữ an toàn rồi chuyển màn hình; nếu thất bại thì báo lỗi. Dù thành công hay lỗi, luôn tắt trạng thái đang gửi trong khối `finally`."
+          },
+          {
+            "id": "s2",
+            "title": "Cấu hình TextInput cho Email và Password",
+            "md": "Ô nhập email và ô nhập mật khẩu cần vài prop chuyên dụng của `TextInput` để tránh lỗi nhập liệu trên điện thoại:\n\n```tsx\n<TextInput\n  placeholder=\"Nhập email\"\n  value={email}\n  onChangeText={setEmail}\n  autoCapitalize=\"none\"\n  keyboardType=\"email-address\"\n/>\n<TextInput\n  placeholder=\"Nhập mật khẩu\"\n  value={password}\n  onChangeText={setPassword}\n  secureTextEntry\n/>\n```\n\n- `secureTextEntry`: ẩn ký tự người dùng gõ thành dấu chấm tròn, bắt buộc dùng cho ô nhập mật khẩu (hoặc bật/tắt theo nút hiện mật khẩu). Lưu ý không dùng chung với `multiline={true}`.\n- `autoCapitalize`: kiểm soát tự động viết hoa. Mặc định bàn phím mobile thường viết hoa chữ cái đầu câu (`\"sentences\"`), rất dễ làm sai email hoặc username; đặt `autoCapitalize=\"none\"` cho ô email.\n- `keyboardType`: chọn kiểu bàn phím phù hợp. Đặt `keyboardType=\"email-address\"` để bàn phím hiển thị sẵn phím `@` và `.` giúp gõ email nhanh hơn."
+          },
+          {
+            "id": "s3",
+            "title": "Ẩn bàn phím khi chạm ra ngoài ô nhập",
+            "md": "Trên mobile, khi người dùng đang gõ trong `TextInput` rồi chạm vào vùng trống trên màn hình, bàn phím ảo không tự đóng như trên web. Cách xử lý phổ biến là bọc vùng chứa màn hình bằng `TouchableWithoutFeedback` và gọi `Keyboard.dismiss` trong `onPress`:\n\n```tsx\n<TouchableWithoutFeedback onPress={Keyboard.dismiss}>\n  <View style={styles.container}>\n    {/* Các TextInput và nút Login */}\n  </View>\n</TouchableWithoutFeedback>\n```\n\n- `Keyboard.dismiss` là hàm của module `Keyboard` trong `react-native`, dùng để hạ bàn phím đang mở và bỏ focus khỏi ô nhập hiện tại.\n- `TouchableWithoutFeedback` bắt thao tác chạm nhưng không tạo hiệu ứng mờ hay đổi màu nền như `TouchableOpacity`, nên phù hợp bọc toàn màn hình. Component này chỉ nhận **một** component con duy nhất (thường là một thẻ `View`)."
+          },
+          {
+            "id": "s4",
+            "title": "Kiểm tra dữ liệu và chống gửi trùng request",
+            "md": "Trước khi gọi API, cần kiểm tra nhanh trường rỗng (và nên `.trim()` email) để tránh gửi request vô ích. Khi thiếu thông tin hoặc đăng nhập sai, dùng `Alert.alert` của `react-native` để hiện hộp thoại thông báo gốc của hệ điều hành:\n\n```tsx\nif (!email.trim() || !password) {\n  Alert.alert('Thiếu thông tin', 'Vui lòng nhập email và mật khẩu');\n  return;\n}\n```\n\nTrong lúc request đang chạy, người dùng có thể bấm nút Login nhiều lần liên tiếp gây gửi trùng request. Cách chặn là truyền prop `disabled` cho nút (`Pressable` / `TouchableOpacity` / `Button`) dựa trên state loading:\n\n```tsx\n<TouchableOpacity disabled={isLoading} onPress={handleLogin}>\n  <Text>{isLoading ? 'Đang đăng nhập...' : 'Đăng nhập'}</Text>\n</TouchableOpacity>\n```\n\nLuôn đặt `setIsLoading(false)` trong khối `finally` của `try / catch / finally` để nút chắc chắn mở lại ngay cả khi mạng lỗi hoặc API trả lỗi."
+          },
+          {
+            "id": "s5",
+            "title": "Gửi request POST đăng nhập và kiểm tra response.ok",
+            "md": "Khi gửi thông tin đăng nhập bằng `fetch`, phải dùng phương thức `POST`, đặt header `Content-Type: application/json` và chuyển object dữ liệu thành chuỗi JSON bằng `JSON.stringify`:\n\n```tsx\nconst response = await fetch('https://api.example.com/auth/login', {\n  method: 'POST',\n  headers: { 'Content-Type': 'application/json' },\n  body: JSON.stringify({ email: email.trim(), password }),\n});\nif (!response.ok) {\n  throw new Error('Sai email hoặc mật khẩu');\n}\nconst data = await response.json();\n```\n\nChỗ rất hay nhầm với `fetch`: khi server trả mã lỗi HTTP như `400` hay `401` (sai mật khẩu), **`fetch` không ném lỗi (không nhảy vào `catch`)**. `fetch` chỉ reject khi gặp lỗi mạng hoặc không kết nối được server. Do đó bắt buộc kiểm tra `response.ok` (trả `true` khi status nằm trong 200–299) rồi tự `throw` lỗi nếu `false`."
+          },
+          {
+            "id": "s6",
+            "title": "Cặp token trả về và lưu ý bảo mật khi Login",
+            "md": "Nếu thông tin hợp lệ, server trả về cặp token (thường dưới dạng JWT):\n\n- `access_token`: thẻ xác thực ngắn hạn, đính kèm vào các request API cần đăng nhập sau này.\n- `refresh_token`: khóa dài hạn hơn, dùng để xin cấp `access_token` mới khi thẻ cũ hết hạn.\n\nHai lưu ý bảo mật quan trọng khi làm chức năng Login:\n\n- Không in mật khẩu hay token thật ra `console.log` trong bản chạy thật để tránh lộ dữ liệu nhạy cảm qua log thiết bị.\n- Khi đăng nhập thất bại (HTTP `401`), nên hiện thông báo chung như \"Email hoặc mật khẩu không đúng\" thay vì nói rõ email có tồn tại hay không, giúp hạn chế bị dò tài khoản."
+          }
+        ],
+        "recap_vi": [
+          "Ô mật khẩu dùng secureTextEntry; ô email dùng autoCapitalize=\"none\" và keyboardType=\"email-address\".",
+          "Bọc màn hình bằng TouchableWithoutFeedback với onPress={Keyboard.dismiss} để chạm ngoài sẽ đóng bàn phím.",
+          "Kiểm tra rỗng rồi báo lỗi bằng Alert.alert; khóa nút bấm bằng disabled={isLoading} và tắt loading trong finally.",
+          "Gửi POST login bằng fetch cần header Content-Type: application/json và body qua JSON.stringify.",
+          "fetch không tự reject khi server trả 400/401, nên bắt buộc kiểm tra if (!response.ok) trước khi đọc response.json()."
+        ],
+        "sources": [
+          "https://reactnative.dev/docs/textinput",
+          "https://reactnative.dev/docs/keyboard",
+          "https://reactnative.dev/docs/touchablewithoutfeedback",
+          "https://reactnative.dev/docs/alert",
+          "https://reactnative.dev/docs/network",
+          "E:\\ReactNative\\project-04\\src\\app\\(profile)\\login.tsx"
+        ]
+      },
+      "items": [
+        {
+          "id": "m10-l56-secure-text-entry",
+          "section": "cot-loi",
+          "name": "secureTextEntry",
+          "kind": "prop",
+          "pkg": "react-native",
+          "purpose_vi": "Ẩn ký tự mật khẩu đang gõ thành dấu chấm trên TextInput.",
+          "source": "docs:https://reactnative.dev/docs/textinput#securetextentry"
+        },
+        {
+          "id": "m10-l56-auto-capitalize",
+          "section": "cot-loi",
+          "name": "autoCapitalize",
+          "kind": "prop",
+          "pkg": "react-native",
+          "purpose_vi": "Chỉnh việc bàn phím tự viết hoa; đặt \"none\" cho ô nhập email.",
+          "source": "docs:https://reactnative.dev/docs/textinput#autocapitalize"
+        },
+        {
+          "id": "m10-l56-keyboard-type",
+          "section": "cot-loi",
+          "name": "keyboardType",
+          "kind": "prop",
+          "pkg": "react-native",
+          "purpose_vi": "Chọn loại bàn phím hiển thị cho TextInput, ví dụ \"email-address\" có phím @.",
+          "source": "docs:https://reactnative.dev/docs/textinput#keyboardtype"
+        },
+        {
+          "id": "m10-l56-keyboard-dismiss",
+          "section": "cot-loi",
+          "name": "Keyboard.dismiss",
+          "kind": "function",
+          "pkg": "react-native",
+          "purpose_vi": "Đóng bàn phím ảo đang mở và bỏ focus khỏi ô TextInput.",
+          "source": "docs:https://reactnative.dev/docs/keyboard#dismiss"
+        },
+        {
+          "id": "m10-l56-alert",
+          "section": "cot-loi",
+          "name": "Alert.alert",
+          "kind": "function",
+          "pkg": "react-native",
+          "purpose_vi": "Hiện hộp thoại thông báo gốc của hệ điều hành với tiêu đề và nội dung.",
+          "source": "docs:https://reactnative.dev/docs/alert"
+        },
+        {
+          "id": "m10-l56-disabled-loading",
+          "section": "cot-loi",
+          "name": "disabled",
+          "kind": "prop",
+          "pkg": "react-native",
+          "purpose_vi": "Khóa nút bấm trong lúc đang gửi request để tránh bấm gửi trùng.",
+          "source": "docs:https://reactnative.dev/docs/touchableopacity#disabled"
+        },
+        {
+          "id": "m10-l56-post-login-fetch",
+          "section": "cot-loi",
+          "name": "Gửi POST đăng nhập và kiểm tra response.ok",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Gửi JSON qua POST bằng fetch và tự kiểm tra response.ok vì 401 không tự reject.",
+          "source": "docs:https://reactnative.dev/docs/network"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m10-l56-q01",
+          "item": "m10-l56-secure-text-entry",
+          "type": "code-dien-cho-trong",
+          "q": "Điền prop để ẩn ký tự mật khẩu thành dấu chấm trên TextInput.",
+          "code": "<TextInput\n  placeholder=\"Nhập mật khẩu\"\n  value={password}\n  onChangeText={setPassword}\n  ____\n/>",
+          "options": [
+            "multiline",
+            "autoCorrect",
+            "secureTextEntry",
+            "clearTextOnFocus"
+          ],
+          "answer": 2,
+          "explain_vi": "secureTextEntry che ký tự đang gõ thành dấu chấm. multiline dùng cho ô nhiều dòng và không tương thích với secureTextEntry."
+        },
+        {
+          "id": "m10-l56-q02",
+          "item": "m10-l56-secure-text-entry",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn ô mật khẩu che chữ đang gõ thành dấu chấm tròn, dùng prop nào của TextInput?",
+          "options": [
+            "secureTextEntry",
+            "autoCapitalize",
+            "textContentType",
+            "selectTextOnFocus"
+          ],
+          "answer": 0,
+          "explain_vi": "secureTextEntry ẩn ký tự mật khẩu trên cả Android và iOS. autoCapitalize chỉ chỉnh tự viết hoa, còn selectTextOnFocus bôi đen chữ khi focus."
+        },
+        {
+          "id": "m10-l56-q03",
+          "item": "m10-l56-auto-capitalize",
+          "type": "code-lam-gi",
+          "q": "Prop autoCapitalize=\"none\" trong đoạn code này giúp gì khi gõ email?",
+          "code": "<TextInput\n  value={email}\n  onChangeText={setEmail}\n  autoCapitalize=\"none\"\n/>",
+          "options": [
+            "Ẩn email thành dấu chấm khi gõ",
+            "Tắt tự động viết hoa chữ đầu tiên",
+            "Tự kiểm tra xem email có đúng định dạng không",
+            "Chặn không cho người dùng bấm phím Shift nữa"
+          ],
+          "answer": 1,
+          "explain_vi": "Bàn phím mobile mặc định hay viết hoa chữ đầu câu; autoCapitalize=\"none\" tắt hành vi đó để nhập email chính xác mà không cấm bấm Shift."
+        },
+        {
+          "id": "m10-l56-q04",
+          "item": "m10-l56-auto-capitalize",
+          "type": "code-dien-cho-trong",
+          "q": "Điền prop để bàn phím mobile không tự viết hoa chữ cái đầu ở ô email.",
+          "code": "<TextInput\n  placeholder=\"Email\"\n  value={email}\n  onChangeText={setEmail}\n  ____=\"none\"\n/>",
+          "options": [
+            "keyboardAppearance",
+            "textContentType",
+            "importantForAutofill",
+            "autoCapitalize"
+          ],
+          "answer": 3,
+          "explain_vi": "autoCapitalize=\"none\" tắt tự động viết hoa chữ cái đầu khi nhập email. textContentType chỉ gợi ý điền tự động trên iOS."
+        },
+        {
+          "id": "m10-l56-q05",
+          "item": "m10-l56-keyboard-type",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn bàn phím hiện sẵn phím @ và dấu chấm khi nhập email, thêm prop nào?",
+          "options": [
+            "keyboardType=\"email-address\"",
+            "autoComplete=\"email\"",
+            "autoCapitalize=\"email-address\"",
+            "returnKeyType=\"email-address\""
+          ],
+          "answer": 0,
+          "explain_vi": "keyboardType=\"email-address\" đổi bố cục bàn phím có sẵn @ và dấu chấm. returnKeyType chỉ đổi nhãn nút Enter/Done."
+        },
+        {
+          "id": "m10-l56-q06",
+          "item": "m10-l56-keyboard-type",
+          "type": "code-dien-cho-trong",
+          "q": "Điền giá trị cho keyboardType để mở bàn phím tối ưu cho nhập email.",
+          "code": "<TextInput\n  value={email}\n  onChangeText={setEmail}\n  keyboardType=\"____\"\n/>",
+          "options": [
+            "phone-pad",
+            "decimal-pad",
+            "email-address",
+            "visible-password"
+          ],
+          "answer": 2,
+          "explain_vi": "Giá trị \"email-address\" hiện bố cục bàn phím có sẵn phím @. phone-pad và decimal-pad dùng để nhập số."
+        },
+        {
+          "id": "m10-l56-q07",
+          "item": "m10-l56-keyboard-dismiss",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm vào onPress để chạm ra vùng trống sẽ đóng bàn phím ảo.",
+          "code": "<TouchableWithoutFeedback onPress={____}>\n  <View style={styles.container}>\n    <TextInput placeholder=\"Email\" />\n  </View>\n</TouchableWithoutFeedback>",
+          "options": [
+            "Keyboard.removeAll",
+            "Keyboard.dismiss",
+            "Keyboard.isVisible",
+            "TextInput.State.blur"
+          ],
+          "answer": 1,
+          "explain_vi": "Keyboard.dismiss hạ bàn phím đang mở và bỏ focus ô nhập. Keyboard.isVisible chỉ kiểm tra bàn phím có đang hiện không."
+        },
+        {
+          "id": "m10-l56-q08",
+          "item": "m10-l56-keyboard-dismiss",
+          "type": "code-lam-gi",
+          "q": "Bọc màn hình bằng đoạn code này có tác dụng gì khi người dùng đang gõ?",
+          "code": "<TouchableWithoutFeedback onPress={Keyboard.dismiss}>\n  <View style={styles.container}>\n    <TextInput value={email} onChangeText={setEmail} />\n  </View>\n</TouchableWithoutFeedback>",
+          "options": [
+            "Xóa hết chữ đang có trong ô email",
+            "Đẩy form lên cao để không bị bàn phím che khuất",
+            "Khóa toàn bộ các ô TextInput không cho người dùng gõ",
+            "Chạm vùng trống thì hạ bàn phím và bỏ focus ô nhập"
+          ],
+          "answer": 3,
+          "explain_vi": "TouchableWithoutFeedback bắt chạm ngoài không gây nháy mờ, gọi Keyboard.dismiss để đóng bàn phím. Đẩy form tránh bàn phím là việc của KeyboardAvoidingView."
+        },
+        {
+          "id": "m10-l56-q09",
+          "item": "m10-l56-alert",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn bật hộp thoại thông báo gốc của Android/iOS khi thiếu email, gọi hàm nào?",
+          "options": [
+            "Modal.show()",
+            "Toast.show()",
+            "Alert.alert()",
+            "ToastAndroid.show()"
+          ],
+          "answer": 2,
+          "explain_vi": "Alert.alert(tiêuĐề, nộiDung) bật hộp thoại gốc chạy trên cả Android và iOS. ToastAndroid.show chỉ chạy trên Android và không phải hộp thoại."
+        },
+        {
+          "id": "m10-l56-q10",
+          "item": "m10-l56-alert",
+          "type": "code-lam-gi",
+          "q": "Đoạn kiểm tra đầu hàm handleLogin này làm gì khi người dùng chỉ gõ dấu cách vào ô email?",
+          "code": "if (!email.trim() || !password) {\n  Alert.alert('Lỗi', 'Nhập đủ thông tin');\n  return;\n}",
+          "options": [
+            "Hiện hộp thoại báo lỗi rồi dừng, không gọi API",
+            "Xóa dấu cách rồi vẫn tiếp tục gửi request đăng nhập",
+            "Tự động đóng bàn phím ảo rồi giữ nguyên màn hình",
+            "Báo lỗi nhưng vẫn gọi fetch"
+          ],
+          "answer": 0,
+          "explain_vi": "email.trim() xóa khoảng trắng thừa nên chuỗi toàn dấu cách thành rỗng; lệnh hiện Alert.alert rồi return ngay để tránh gọi mạng vô ích."
+        },
+        {
+          "id": "m10-l56-q11",
+          "item": "m10-l56-disabled-loading",
+          "type": "code-dien-cho-trong",
+          "q": "Điền prop khóa nút Đăng nhập trong lúc request đang chờ phản hồi.",
+          "code": "<TouchableOpacity\n  ____={isLoading}\n  onPress={handleLogin}\n>\n  <Text>Đăng nhập</Text>\n</TouchableOpacity>",
+          "options": [
+            "loading",
+            "disabled",
+            "readOnly",
+            "accessible"
+          ],
+          "answer": 1,
+          "explain_vi": "Prop disabled={isLoading} vô hiệu hóa onPress của nút trong khi đang gửi request, chống bấm trùng. TouchableOpacity không có prop loading."
+        },
+        {
+          "id": "m10-l56-q12",
+          "item": "m10-l56-disabled-loading",
+          "type": "code-lam-gi",
+          "q": "Đặt setIsLoading(false) trong finally giúp gì cho nút <TouchableOpacity disabled={isLoading}>?",
+          "code": "try {\n  await login();\n} catch {\n  Alert.alert('Lỗi', 'Sai tài khoản');\n} finally {\n  setIsLoading(false);\n}",
+          "options": [
+            "Giữ nút bị khóa luôn nếu đăng nhập bị lỗi mạng",
+            "Ẩn luôn nút Đăng nhập khỏi màn hình sau khi bấm",
+            "Gửi lại request một lần nữa nếu gặp lỗi 401",
+            "Nút luôn mở lại dù đăng nhập đúng hay lỗi"
+          ],
+          "answer": 3,
+          "explain_vi": "Khối finally luôn chạy sau try và catch, đảm bảo isLoading trở về false để nút bấm không bị kẹt khóa mãi khi gặp lỗi."
+        },
+        {
+          "id": "m10-l56-q13",
+          "item": "m10-l56-post-login-fetch",
+          "type": "code-dien-cho-trong",
+          "q": "Điền điều kiện để bắt mã lỗi HTTP 400/401 khi gọi login bằng fetch.",
+          "code": "const response = await fetch(url, { method: 'POST', body });\nif (____) {\n  throw new Error('Sai tài khoản');\n}\nconst data = await response.json();",
+          "options": [
+            "!response.ok",
+            "response.error",
+            "response.failed",
+            "!response.success"
+          ],
+          "answer": 0,
+          "explain_vi": "response.ok là true khi HTTP status từ 200–299. Khi !response.ok cần tự throw để nhảy vào catch; Response không có thuộc tính error hay failed."
+        },
+        {
+          "id": "m10-l56-q14",
+          "item": "m10-l56-post-login-fetch",
+          "type": "code-lam-gi",
+          "q": "Đoạn fetch này thiếu gì khiến server có thể không đọc được JSON email và password?",
+          "code": "const response = await fetch(`${API_URL}/auth/login`, {\n  method: 'POST',\n  body: JSON.stringify({ email, password }),\n});",
+          "options": [
+            "Cache-Control: no-cache",
+            "Accept-Language: vi-VN",
+            "Content-Type: application/json",
+            "Authorization: Bearer access_token"
+          ],
+          "answer": 2,
+          "explain_vi": "Gửi chuỗi JSON trong body cần header Content-Type: application/json để server parse được. Lúc đăng nhập chưa có token nên chưa cần Authorization."
+        },
+        {
+          "id": "m10-l56-q15",
+          "item": "m10-l56-post-login-fetch",
+          "type": "ten-ra-cong-dung",
+          "q": "Khi server trả HTTP 401 (sai mật khẩu), hàm fetch xử lý Promise thế nào?",
+          "options": [
+            "Tự reject và nhảy vào catch",
+            "Tự gửi lại request đăng nhập thêm lần nữa",
+            "Tự hiện Alert.alert báo sai mật khẩu lên màn hình",
+            "Vẫn resolve, phải tự kiểm tra response.ok"
+          ],
+          "answer": 3,
+          "explain_vi": "fetch chỉ reject khi lỗi mạng; với mã lỗi HTTP như 400/401/500, Promise vẫn resolve với response.ok === false nên phải tự kiểm tra."
+        }
+      ]
+    },
+    {
+      "lesson": 57,
+      "title": "Auth: Store Token, Profile, Logout",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Sau khi đăng nhập thành công và nhận token, ứng dụng cần lưu token an toàn trên máy, đính kèm token khi gọi API lấy thông tin người dùng và xóa sạch phiên khi đăng xuất. Bài này dùng expo-secure-store và expo-router để hoàn chỉnh vòng đời lưu token, tải Profile và Logout.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Đoạn code dưới gom đủ 3 việc: lưu token, tải Profile mỗi lần mở lại màn hình và Logout:\n\n```tsx\nimport { useCallback } from 'react';\nimport * as SecureStore from 'expo-secure-store';\nimport { router, useFocusEffect } from 'expo-router';\n// 1. Lưu cặp token có mã hóa sau khi login\nawait SecureStore.setItemAsync('access_token', data.access_token);\nawait SecureStore.setItemAsync('refresh_token', data.refresh_token);\n// 2. Chạy lại mỗi khi màn hình Profile được focus (nhớ bọc useCallback)\nuseFocusEffect(useCallback(() => {\n  (async () => {\n    const token = await SecureStore.getItemAsync('access_token'); // chưa lưu trả về null\n    if (!token) return router.replace('/login'); // thiếu token thì chuyển sang /login\n    const res = await fetch(`${API_URL}/auth/profile`, {\n      headers: { Authorization: `Bearer ${token}` }, // gửi token theo chuẩn Bearer\n    });\n    setUser(await res.json());\n  })();\n}, []));\n// 3. Logout: xóa cả 2 token, đặt user về null rồi thay màn sang /login\nconst handleLogout = async () => {\n  await SecureStore.deleteItemAsync('access_token');\n  await SecureStore.deleteItemAsync('refresh_token');\n  setUser(null);\n  router.replace('/login');\n};\n```\n\n- **Lưu token bằng `expo-secure-store`, không dùng `AsyncStorage`**: `SecureStore` mã hóa qua Keychain/Keystore, còn `AsyncStorage` lưu văn bản thường.\n- **Dùng `router.replace('/login')` thay vì `router.push('/login')`**: `push` chồng trang mới lên stack nên bấm Back vẫn quay lại Profile.\n- **Luôn bọc callback của `useFocusEffect` trong `useCallback`**: tránh chạy lặp thừa mỗi lần render, đồng thời tải lại dữ liệu khi quay lại màn hình (khác `useEffect(..., [])` chỉ chạy 1 lần lúc mount)."
+          },
+          {
+            "id": "s1",
+            "title": "Lưu và đọc token an toàn với expo-secure-store",
+            "md": "Token xác thực là dữ liệu nhạy cảm, không nên lưu bằng `AsyncStorage` vì `AsyncStorage` lưu văn bản thường không mã hóa. Thay vào đó, dùng `expo-secure-store`: trên iOS dữ liệu nằm trong **Keychain**, còn trên Android được mã hóa bằng **Android Keystore**.\n\nHai hàm bất đồng bộ dùng nhiều nhất sau khi đăng nhập và khi kiểm tra phiên:\n\n```tsx\nimport * as SecureStore from 'expo-secure-store';\n\n// Lưu cặp token sau khi login\nawait SecureStore.setItemAsync('access_token', data.access_token);\nawait SecureStore.setItemAsync('refresh_token', data.refresh_token);\n\n// Đọc token khi cần gọi API\nconst token = await SecureStore.getItemAsync('access_token');\n```\n\n- `SecureStore.setItemAsync` lưu cặp khóa và giá trị dạng chuỗi có mã hóa.\n- `SecureStore.getItemAsync` trả về `Promise<string | null>`: nếu khóa chưa từng được lưu thì trả về `null`, không ném lỗi."
+          },
+          {
+            "id": "s2",
+            "title": "Gọi API Profile với header Authorization: Bearer",
+            "md": "Các endpoint cần xác thực (protected endpoint) như `GET /auth/profile` yêu cầu client gửi kèm `access_token` trong HTTP header `Authorization` theo chuẩn **Bearer Token** (có đúng một dấu cách giữa `Bearer` và chuỗi token):\n\n```tsx\nconst accessToken = await SecureStore.getItemAsync('access_token');\nif (!accessToken) {\n  router.replace('/login');\n  return;\n}\n\nconst response = await fetch('https://api.example.com/auth/profile', {\n  headers: {\n    Authorization: `Bearer ${accessToken}`,\n  },\n});\n```\n\n- Nếu `getItemAsync` trả về `null`, chuyển ngay sang màn hình đăng nhập mà không cần gọi mạng vô ích.\n- Không đưa `access_token` lên query string của URL (như `?token=...`) vì URL dễ bị lưu lại trong log server hoặc lịch sử trình duyệt."
+          },
+          {
+            "id": "s3",
+            "title": "Tải lại Profile mỗi lần quay lại màn hình với useFocusEffect",
+            "md": "Trong app mobile dùng Stack hoặc Tabs của Expo Router, màn hình Profile thường vẫn được giữ nguyên (mounted) ngay cả khi người dùng chuyển sang tab khác hoặc mở trang Login rồi quay lại. Vì vậy `useEffect(..., [])` chỉ chạy **một lần duy nhất** lúc mount và sẽ không tự gọi lại API Profile khi quay lại.\n\nĐể chạy lại logic mỗi khi màn hình được nhìn thấy (focus), dùng hook `useFocusEffect` của `expo-router`, đồng thời bọc callback trong `useCallback` để tránh chạy thừa ở mỗi lần render:\n\n```tsx\nimport { useCallback } from 'react';\nimport { useFocusEffect } from 'expo-router';\n\nuseFocusEffect(\n  useCallback(() => {\n    fetchProfile();\n    return () => {\n      // Cleanup chạy khi màn hình mất focus (blur)\n    };\n  }, [])\n);\n```\n\n- Khác với `useEffect` (cleanup chạy khi unmount), hàm cleanup của `useFocusEffect` chạy mỗi khi màn hình mất focus."
+          },
+          {
+            "id": "s4",
+            "title": "Chức năng Logout: xóa token, dọn state và router.replace",
+            "md": "Đăng xuất đúng chuẩn phải dọn sạch cả bộ nhớ bền trên thiết bị lẫn state đang hiển thị trong RAM, rồi điều hướng về màn hình đăng nhập:\n\n1. (Nếu backend có API thu hồi token) Gửi yêu cầu logout lên server.\n2. Xóa cả `access_token` và `refresh_token` bằng `SecureStore.deleteItemAsync`.\n3. Đặt lại state thông tin người dùng về `null` (hoặc rỗng) để dữ liệu tài khoản cũ không còn trong bộ nhớ.\n4. Chuyển sang `/login` bằng `router.replace('/login')`.\n\n```tsx\nconst handleLogout = async () => {\n  await SecureStore.deleteItemAsync('access_token');\n  await SecureStore.deleteItemAsync('refresh_token');\n  setUser(null);\n  router.replace('/login');\n};\n```\n\nChỗ hay nhầm: dùng `router.push('/login')` sẽ chồng trang Login lên trên Profile, khiến người dùng bấm nút Back vẫn quay ngược vào màn hình Profile. Dùng `router.replace('/login')` sẽ thay thế màn hình hiện tại khỏi lịch sử stack."
+          },
+          {
+            "id": "s5",
+            "title": "Quy tắc key và lưu ý nền tảng của SecureStore",
+            "md": "Khi làm việc với `expo-secure-store`, cần nhớ ba ràng buộc từ tài liệu Expo:\n\n- **Quy tắc đặt tên key**: key chỉ được phép chứa chữ cái, chữ số và ba ký tự `.`, `-`, `_`. Đặt dấu cách hoặc dấu `/` trong key sẽ gây lỗi.\n- **Chỉ lưu dữ liệu nhỏ dạng chuỗi**: SecureStore được thiết kế cho bí mật ngắn như token (có giới hạn kích thước giá trị khoảng 2048 byte). Không lưu cả danh sách sản phẩm hay chuỗi ảnh base64 vào SecureStore.\n- **Khác biệt khi gỡ cài đặt app**: trên Android, dữ liệu SecureStore bị xóa khi gỡ app; trên iOS, dữ liệu trong Keychain có thể vẫn còn lại nếu người dùng cài lại app cùng bundle identifier."
+          }
+        ],
+        "recap_vi": [
+          "Lưu token bằng SecureStore.setItemAsync và đọc bằng SecureStore.getItemAsync (chưa có trả null).",
+          "Đính kèm access_token khi gọi API bảo vệ qua header Authorization: Bearer <token>.",
+          "Dùng useFocusEffect bọc trong useCallback để tải lại Profile mỗi lần màn hình được focus.",
+          "Đăng xuất cần gọi SecureStore.deleteItemAsync cho cả access_token lẫn refresh_token và đặt user về null.",
+          "Chuyển về /login sau logout bằng router.replace('/login') để nút Back không quay lại Profile."
+        ],
+        "sources": [
+          "https://docs.expo.dev/versions/v57.0.0/sdk/securestore/",
+          "https://docs.expo.dev/router/reference/hooks/#usefocuseffect",
+          "https://docs.expo.dev/router/basics/navigation/",
+          "E:\\ReactNative\\project-04\\src\\app\\(profile)\\profile.tsx",
+          "E:\\ReactNative\\project-04\\src\\utils\\utils.ts"
+        ]
+      },
+      "items": [
+        {
+          "id": "m10-l57-set-item-async",
+          "section": "cot-loi",
+          "name": "SecureStore.setItemAsync",
+          "kind": "function",
+          "pkg": "expo-secure-store",
+          "purpose_vi": "Lưu cặp key và chuỗi có mã hóa vào Keychain (iOS) hoặc Keystore (Android).",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/securestore/"
+        },
+        {
+          "id": "m10-l57-get-item-async",
+          "section": "cot-loi",
+          "name": "SecureStore.getItemAsync",
+          "kind": "function",
+          "pkg": "expo-secure-store",
+          "purpose_vi": "Đọc chuỗi đã lưu trong SecureStore theo key; trả về null nếu chưa có.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/securestore/"
+        },
+        {
+          "id": "m10-l57-authorization-bearer",
+          "section": "cot-loi",
+          "name": "Header Authorization: Bearer",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Header HTTP chuẩn đính kèm access_token khi gọi các API cần xác thực.",
+          "source": "code:project-04/src/app/(profile)/profile.tsx"
+        },
+        {
+          "id": "m10-l57-use-focus-effect",
+          "section": "cot-loi",
+          "name": "useFocusEffect",
+          "kind": "hook",
+          "pkg": "expo-router",
+          "purpose_vi": "Chạy lại effect mỗi khi màn hình được focus (phải bọc trong useCallback).",
+          "source": "docs:https://docs.expo.dev/router/reference/hooks/#usefocuseffect"
+        },
+        {
+          "id": "m10-l57-delete-item-async",
+          "section": "cot-loi",
+          "name": "SecureStore.deleteItemAsync",
+          "kind": "function",
+          "pkg": "expo-secure-store",
+          "purpose_vi": "Xóa một key đã lưu trong SecureStore khi đăng xuất hoặc thu hồi phiên.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/securestore/"
+        },
+        {
+          "id": "m10-l57-router-replace",
+          "section": "cot-loi",
+          "name": "router.replace",
+          "kind": "function",
+          "pkg": "expo-router",
+          "purpose_vi": "Chuyển màn hình bằng cách thay thế trang hiện tại thay vì chồng thêm lên stack.",
+          "source": "docs:https://docs.expo.dev/router/basics/navigation/"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m10-l57-q01",
+          "item": "m10-l57-set-item-async",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm của expo-secure-store để lưu access_token có mã hóa sau khi login.",
+          "code": "await SecureStore.____('access_token', data.access_token);",
+          "options": [
+            "setItemAsync",
+            "saveItemAsync",
+            "storeTokenAsync",
+            "writeStringAsync"
+          ],
+          "answer": 0,
+          "explain_vi": "expo-secure-store dùng setItemAsync(key, value) để lưu chuỗi có mã hóa. Các tên saveItemAsync hay storeTokenAsync không tồn tại."
+        },
+        {
+          "id": "m10-l57-q02",
+          "item": "m10-l57-set-item-async",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn lưu refresh_token an toàn có mã hóa trên thiết bị, viết dòng nào?",
+          "options": [
+            "AsyncStorage.setItem('refresh_token', t)",
+            "SecureStore.getItemAsync('refresh_token')",
+            "SecureStore.setItemAsync('refresh_token', t)",
+            "SecureStore.deleteItemAsync('refresh_token', t)"
+          ],
+          "answer": 2,
+          "explain_vi": "SecureStore.setItemAsync lưu chuỗi có mã hóa qua Keychain/Keystore. AsyncStorage lưu văn bản thường nên không an toàn cho token."
+        },
+        {
+          "id": "m10-l57-q03",
+          "item": "m10-l57-get-item-async",
+          "type": "code-lam-gi",
+          "q": "Đoạn code trên làm gì khi người dùng chưa đăng nhập (chưa lưu token)?",
+          "code": "const token = await SecureStore.getItemAsync('access_token');\nif (!token) {\n  router.replace('/login');\n  return;\n}",
+          "options": [
+            "Ném lỗi văng xuống khối catch ngay",
+            "Tự gọi API xin cấp access_token mới từ server ngay",
+            "Lưu tạm một chuỗi token rỗng vào SecureStore rồi đi tiếp",
+            "Nhận về null, thay màn hình sang /login và dừng hàm"
+          ],
+          "answer": 3,
+          "explain_vi": "getItemAsync trả về null nếu key chưa tồn tại (không ném lỗi). Điều kiện !token khớp nên chuyển ngay sang /login và dừng hàm."
+        },
+        {
+          "id": "m10-l57-q04",
+          "item": "m10-l57-get-item-async",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm đọc lại chuỗi access_token đã lưu trong expo-secure-store.",
+          "code": "const accessToken = await SecureStore.____('access_token');",
+          "options": [
+            "getItem",
+            "getItemAsync",
+            "readItemAsync",
+            "fetchItemAsync"
+          ],
+          "answer": 1,
+          "explain_vi": "expo-secure-store dùng hàm bất đồng bộ getItemAsync(key) để đọc dữ liệu đã lưu. getItem là phương thức đồng bộ khác tên."
+        },
+        {
+          "id": "m10-l57-q05",
+          "item": "m10-l57-authorization-bearer",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tiền tố chuẩn vào header Authorization để gửi kèm access_token.",
+          "code": "const res = await fetch(`${API_URL}/auth/profile`, {\n  headers: {\n    Authorization: `____ ${token}`,\n  },\n});",
+          "options": [
+            "Basic",
+            "Token",
+            "Bearer",
+            "AuthToken"
+          ],
+          "answer": 2,
+          "explain_vi": "Chuẩn gửi access token qua HTTP là Authorization: Bearer <token>, có một dấu cách sau Bearer. Basic dùng cho username:password dạng Base64."
+        },
+        {
+          "id": "m10-l57-q06",
+          "item": "m10-l57-authorization-bearer",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn đính kèm access_token vào request GET /auth/profile theo chuẩn HTTP, truyền headers nào?",
+          "options": [
+            "{ Authorization: `Bearer ${token}` }",
+            "{ Authorization: token }",
+            "{ 'Content-Type': `Bearer ${token}` }",
+            "{ Authorization: `Basic ${token}` }"
+          ],
+          "answer": 0,
+          "explain_vi": "Endpoint bảo vệ đọc token từ header Authorization kèm tiền tố Bearer và dấu cách. Content-Type dùng khai báo định dạng dữ liệu body."
+        },
+        {
+          "id": "m10-l57-q07",
+          "item": "m10-l57-use-focus-effect",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hook bọc callback của useFocusEffect để tránh chạy lặp mỗi lần render.",
+          "code": "useFocusEffect(\n  ____(() => {\n    fetchProfile();\n  }, [])\n);",
+          "options": [
+            "useMemo",
+            "useState",
+            "useLayoutEffect",
+            "useCallback"
+          ],
+          "answer": 3,
+          "explain_vi": "useFocusEffect yêu cầu callback được ghi nhớ bằng useCallback; nếu không bọc, hàm mới tạo ở mỗi lần render sẽ làm effect chạy lại liên tục."
+        },
+        {
+          "id": "m10-l57-q08",
+          "item": "m10-l57-use-focus-effect",
+          "type": "cong-dung-ra-ten",
+          "q": "Màn hình Profile trong Tab vẫn giữ mount; muốn tải lại dữ liệu mỗi lần mở lại màn hình này, dùng hook nào?",
+          "options": [
+            "useEffect",
+            "useFocusEffect",
+            "useLayoutEffect",
+            "useInsertionEffect"
+          ],
+          "answer": 1,
+          "explain_vi": "useFocusEffect của expo-router chạy lại mỗi khi màn hình nhận focus. useEffect(..., []) chỉ chạy một lần duy nhất lúc mount."
+        },
+        {
+          "id": "m10-l57-q09",
+          "item": "m10-l57-use-focus-effect",
+          "type": "phan-biet",
+          "q": "Vì sao tải Profile bằng useFocusEffect khác với useEffect(..., []) trong Tab/Stack?",
+          "options": [
+            "useFocusEffect chạy lại mỗi khi quay về màn hình",
+            "useEffect không cho phép gọi hàm async để đọc từ SecureStore",
+            "useFocusEffect tự động lưu cache dữ liệu hồ sơ xuống máy luôn",
+            "useEffect chạy liên tục mỗi giây còn useFocusEffect chỉ chạy 1 lần"
+          ],
+          "answer": 0,
+          "explain_vi": "Màn hình trong Stack/Tabs thường giữ nguyên mount khi rời đi nên useEffect(..., []) không chạy lại lúc quay về; useFocusEffect chạy mỗi khi màn hình được focus."
+        },
+        {
+          "id": "m10-l57-q10",
+          "item": "m10-l57-delete-item-async",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm của expo-secure-store để xóa token khi người dùng bấm Logout.",
+          "code": "await SecureStore.____('access_token');\nsetUser(null);\nrouter.replace('/login');",
+          "options": [
+            "removeItem",
+            "clearItemAsync",
+            "deleteItemAsync",
+            "removeAllItemsAsync"
+          ],
+          "answer": 2,
+          "explain_vi": "expo-secure-store dùng deleteItemAsync(key) để xóa mục đã lưu. removeItem là tên hàm của AsyncStorage."
+        },
+        {
+          "id": "m10-l57-q11",
+          "item": "m10-l57-delete-item-async",
+          "type": "code-lam-gi",
+          "q": "Hai dòng code này thực hiện việc gì trong hàm handleLogout?",
+          "code": "await SecureStore.deleteItemAsync('access_token');\nawait SecureStore.deleteItemAsync('refresh_token');",
+          "options": [
+            "Gửi yêu cầu lên server khóa vĩnh viễn tài khoản người dùng",
+            "Xóa toàn bộ ảnh và bộ nhớ đệm của ứng dụng trên điện thoại",
+            "Ghi đè hai token thành chuỗi rỗng trong AsyncStorage của máy",
+            "Xóa cả access_token và refresh_token khỏi SecureStore"
+          ],
+          "answer": 3,
+          "explain_vi": "Đăng xuất phải xóa cả access_token lẫn refresh_token trong SecureStore; nếu sót refresh_token thì phiên cũ có thể tự được cấp mới lại."
+        },
+        {
+          "id": "m10-l57-q12",
+          "item": "m10-l57-router-replace",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm của router để chuyển về /login mà không cho bấm Back quay lại Profile.",
+          "code": "await SecureStore.deleteItemAsync('access_token');\nawait SecureStore.deleteItemAsync('refresh_token');\nsetUser(null);\nrouter.____('/login');",
+          "options": [
+            "push",
+            "replace",
+            "navigate",
+            "prefetch"
+          ],
+          "answer": 1,
+          "explain_vi": "router.replace('/login') thay màn hình hiện tại khỏi lịch sử stack. push và navigate chồng trang mới lên trên Profile."
+        },
+        {
+          "id": "m10-l57-q13",
+          "item": "m10-l57-router-replace",
+          "type": "cong-dung-ra-ten",
+          "q": "Sau khi xóa token ở màn hình Profile, viết lệnh nào để thay trang hiện tại sang /login?",
+          "options": [
+            "router.replace('/login')",
+            "router.push('/login')",
+            "router.navigate('/login')",
+            "router.prefetch('/login')"
+          ],
+          "answer": 0,
+          "explain_vi": "router.replace('/login') thay thế màn hình Profile bằng /login nên nút Back không quay ngược về trang cũ. router.push sẽ xếp chồng lên trên."
+        },
+        {
+          "id": "m10-l57-q14",
+          "item": "m10-l57-router-replace",
+          "type": "phan-biet",
+          "q": "Khi Logout, vì sao dùng router.replace('/login') thay vì router.push('/login')?",
+          "options": [
+            "router.push không thể chuyển sang trang nằm cùng thư mục",
+            "router.replace tự động xóa luôn cả hai token trong SecureStore",
+            "Thay màn hình hiện tại, tránh bấm Back quay lại Profile",
+            "router.push chỉ chạy được trên iOS, không hỗ trợ trên Android"
+          ],
+          "answer": 2,
+          "explain_vi": "router.push chồng Login lên trên Profile nên bấm Back vẫn quay về Profile; router.replace thay thế trang hiện tại khỏi stack."
+        }
+      ]
+    },
+    {
+      "lesson": 58,
+      "title": "Auth: Refresh Token và Refresh Token Rotation",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Access token có thời hạn ngắn để giảm rủi ro khi bị lộ, nhưng app không thể bắt người dùng đăng nhập lại sau mỗi vài phút. Bài này giải thích cơ chế Refresh Token để tự động gia hạn phiên và cơ chế bảo mật Refresh Token Rotation kèm Reuse Detection theo chuẩn OAuth 2.0 (RFC 9700).",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Đoạn code dưới minh họa trọn vẹn luồng gặp `401`, đổi token mới và xoay vòng `refresh_token`:\n\n```tsx\n// 1. Gọi POST /auth/refresh-token để đổi cặp token mới\nconst requestRefreshToken = async (refreshToken: string) => {\n  const res = await fetch(`${API_URL}/auth/refresh-token`, {\n    method: 'POST', // gửi refreshToken trong body JSON\n    headers: { 'Content-Type': 'application/json' },\n    body: JSON.stringify({ refreshToken }),\n  });\n  if (!res.ok) return null; // refresh token hết hạn hoặc bị thu hồi\n  return await res.json(); // nhận access_token và refresh_token mới\n};\n// 2. Gặp 401 (hết hạn token, khác 403 thiếu quyền) thì refresh rồi gọi lại API\nif (res.status === 401) {\n  const oldRefresh = await SecureStore.getItemAsync('refresh_token');\n  const newTokens = oldRefresh ? await requestRefreshToken(oldRefresh) : null;\n  if (!newTokens) { // thiếu refresh_token hoặc refresh lỗi -> dọn sạch và về /login\n    await SecureStore.deleteItemAsync('access_token');\n    await SecureStore.deleteItemAsync('refresh_token');\n    return router.replace('/login');\n  }\n  // Rotation: bắt buộc lưu đè CẢ access_token lẫn refresh_token mới\n  await SecureStore.setItemAsync('access_token', newTokens.access_token);\n  await SecureStore.setItemAsync('refresh_token', newTokens.refresh_token);\n  return fetchProfile(); // gọi lại API gốc với access_token mới\n}\n```\n\n- **`access_token` ngắn hạn** gửi kèm mọi API bảo vệ; **`refresh_token` dài hạn** chỉ gửi tới endpoint refresh để xin token mới mà không bắt đăng nhập lại.\n- **Chỉ refresh khi gặp `401` (hết hạn/chưa xác thực), không refresh khi gặp `403`** (tài khoản thiếu quyền).\n- **Refresh Token Rotation**: mỗi `refresh_token` chỉ dùng đúng 1 lần; client phải lưu đè `refresh_token` mới, nếu gửi lại bản cũ sẽ bị từ chối và server có thể thu hồi cả phiên."
+          },
+          {
+            "id": "s1",
+            "title": "Vì sao tách Access Token ngắn hạn và Refresh Token dài hạn",
+            "md": "Nếu chỉ dùng một token duy nhất có hạn dài nhiều tháng, kẻ gian đánh cắp được token sẽ truy cập API trong thời gian rất lâu, nhất là với JWT dạng stateless khó thu hồi tức thì trước khi hết hạn. Do đó hệ thống tách làm hai loại:\n\n- **Access token** (thời hạn ngắn, thường 5–30 phút): đính kèm trong header `Authorization: Bearer` của mọi request API cần bảo vệ. Vì hết hạn nhanh nên nếu lỡ bị lộ, thời gian kẻ gian lợi dụng được bị thu hẹp tối đa.\n- **Refresh token** (thời hạn dài hơn, nhiều ngày hoặc nhiều tuần): không bao giờ gửi kèm các API nghiệp vụ thông thường, mà chỉ gửi tới duy nhất endpoint làm mới token (ví dụ `POST /auth/refresh-token`) để xin cặp token mới mà không bắt người dùng nhập lại mật khẩu."
+          },
+          {
+            "id": "s2",
+            "title": "Phân biệt mã lỗi HTTP 401 và 403",
+            "md": "Trước khi kích hoạt luồng refresh token, cần phân biệt đúng hai mã lỗi xác thực rất dễ nhầm:\n\n- **401 Unauthorized**: yêu cầu chưa được xác thực, thiếu token, hoặc `access_token` sai / đã hết hạn. Đây mới là tín hiệu để app thử gọi refresh token.\n- **403 Forbidden**: server đã xác thực được bạn là ai, nhưng tài khoản không đủ quyền truy cập tài nguyên này (ví dụ tài khoản người dùng thường gọi API quản trị). Refresh token không thay đổi quyền của tài khoản, nên gặp `403` chỉ báo lỗi quyền truy cập chứ **không** gọi refresh."
+          },
+          {
+            "id": "s3",
+            "title": "Luồng làm mới token khi gặp lỗi 401",
+            "md": "Khi gọi API bảo vệ như `/auth/profile` bị trả về `401`, app thực hiện quy trình làm mới token:\n\n1. Đọc `refresh_token` đang lưu trong `SecureStore`.\n2. Gửi `POST /auth/refresh-token` kèm `refreshToken` trong body JSON.\n3. Nếu server trả cặp token mới, lưu đè cả `access_token` và `refresh_token` mới vào `SecureStore`.\n4. Gọi lại request API gốc với `access_token` mới.\n\n```tsx\nconst requestRefreshToken = async (refreshToken: string) => {\n  const res = await fetch(`${API_URL}/auth/refresh-token`, {\n    method: 'POST',\n    headers: { 'Content-Type': 'application/json' },\n    body: JSON.stringify({ refreshToken }),\n  });\n  if (!res.ok) return null;\n  return await res.json();\n};\n```\n\nNếu trên máy không có `refresh_token` hoặc endpoint refresh trả lỗi (refresh token cũng hết hạn hay bị thu hồi), app **phải xóa sạch toàn bộ token đã lưu** (`access_token` và `refresh_token`) rồi chuyển người dùng về `/login` để đăng nhập lại."
+          },
+          {
+            "id": "s4",
+            "title": "Refresh Token Rotation là gì",
+            "md": "Với mô hình truyền thống, một `refresh_token` tĩnh được dùng lặp lại nhiều lần cho đến hết hạn. Nếu kẻ gian lấy được refresh token tĩnh trên app mobile (public client không giấu được client secret), chúng có thể âm thầm tạo access token mới mãi mãi.\n\n**Refresh Token Rotation** (chuẩn OAuth 2.0 Security BCP — RFC 9700) khắc phục bằng cách: mỗi lần client dùng `refresh_token` hợp lệ để đổi `access_token`, server đồng thời **cấp một `refresh_token` hoàn toàn mới** và **vô hiệu hóa ngay `refresh_token` cũ**. Nói ngắn gọn, mỗi refresh token chỉ dùng được **đúng một lần**.\n\nỞ phía client, bắt buộc phải lưu đè cả `access_token` lẫn `refresh_token` mới vào `SecureStore` ngay khi nhận kết quả; nếu quên lưu `refresh_token` mới, lần refresh kế tiếp gửi lại token cũ đã bị vô hiệu sẽ bị từ chối."
+          },
+          {
+            "id": "s5",
+            "title": "Phát hiện tái sử dụng (Reuse Detection) và thu hồi họ token",
+            "md": "Sức mạnh thật sự của Refresh Token Rotation nằm ở **Reuse Detection** (phát hiện tái sử dụng):\n\n1. Server liên kết các refresh token sinh nối tiếp nhau từ cùng một lần đăng nhập thành một **token family** (họ token).\n2. Giả sử kẻ gian đánh cắp `refresh_token` của người dùng. Một trong hai bên (kẻ gian hoặc người dùng thật) sẽ gửi token đi xoay vòng trước và nhận token mới.\n3. Khi bên còn lại gửi lại bản `refresh_token` cũ vốn **đã từng dùng**, server nhận ra token cũ bị tái sử dụng — dấu hiệu rõ ràng của việc rò rỉ.\n4. Vì server không thể phân biệt chắc chắn request nào của kẻ gian và request nào của chủ tài khoản, server lập tức **thu hồi toàn bộ token family** của phiên đó. Token kẻ gian vừa xoay cũng bị vô hiệu, còn người dùng thật buộc đăng nhập lại để đảm bảo an toàn."
+          },
+          {
+            "id": "s6",
+            "title": "Rủi ro xoay vòng token trên mạng di động",
+            "md": "Cơ chế xoay vòng một lần dùng kéo theo hai tình huống thực tế trên app mobile cần lưu ý:\n\n- **Gửi nhiều lệnh refresh song song**: nếu một màn hình gọi đồng thời 2–3 API khi `access_token` vừa hết hạn, cả 2–3 API cùng trả về `401`. Nếu mỗi API tự gọi refresh bằng cùng một `refresh_token`, lệnh thứ hai sẽ gửi đúng token mà lệnh thứ nhất vừa xoay vòng, dẫn đến bị từ chối hoặc kích hoạt Reuse Detection làm đăng xuất oan. Phía client cần cơ chế khóa/hàng đợi request (học kỹ ở Bài 63).\n- **Rớt phản hồi mạng**: client gửi refresh tới server thành công, server đã xoay vòng token nhưng mạng rớt nên client không nhận được phản hồi rồi gửi lại token cũ. Nhiều hệ thống production thêm một khoảng đệm ngắn vài giây (**grace window**) ở server để retry hợp lệ nhận lại token vừa sinh mà không bị khóa oan."
+          }
+        ],
+        "recap_vi": [
+          "access_token ngắn hạn gọi API bảo vệ; refresh_token dài hạn chỉ gửi tới endpoint refresh để đổi token mới.",
+          "Chỉ refresh khi nhận 401 (chưa xác thực/hết hạn token); gặp 403 (không đủ quyền) thì không refresh.",
+          "Luồng refresh: gặp 401 -> đọc refresh_token -> POST refresh -> lưu đè cặp token mới -> gọi lại API gốc.",
+          "Nếu thiếu refresh_token hoặc refresh thất bại, xóa cả hai token khỏi SecureStore và chuyển về /login.",
+          "Refresh Token Rotation cấp refresh_token mới và vô hiệu cái cũ mỗi lần đổi; phải lưu đè cả hai token."
+        ],
+        "sources": [
+          "https://datatracker.ietf.org/doc/html/rfc9700",
+          "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/401",
+          "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/403",
+          "E:\\ReactNative\\project-04\\src\\utils\\utils.ts",
+          "E:\\ReactNative\\project-04\\src\\app\\(profile)\\profile.tsx"
+        ]
+      },
+      "items": [
+        {
+          "id": "m10-l58-refresh-token-vai-tro",
+          "section": "cot-loi",
+          "name": "Vai trò của Refresh Token",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Token dài hạn chỉ gửi tới endpoint làm mới để xin access_token mới không cần login lại.",
+          "source": "docs:https://datatracker.ietf.org/doc/html/rfc9700"
+        },
+        {
+          "id": "m10-l58-401-vs-403",
+          "section": "cot-loi",
+          "name": "Phân biệt HTTP 401 và 403",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "401 là hết hạn/chưa xác thực (cần refresh), 403 là thiếu quyền (không refresh).",
+          "source": "docs:https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/401"
+        },
+        {
+          "id": "m10-l58-luong-refresh-token",
+          "section": "cot-loi",
+          "name": "Luồng làm mới token khi gặp 401",
+          "kind": "flow",
+          "pkg": "",
+          "purpose_vi": "Gặp 401 -> đọc refresh_token -> POST refresh -> lưu cặp token mới -> gọi lại API gốc.",
+          "source": "code:project-04/src/utils/utils.ts"
+        },
+        {
+          "id": "m10-l58-refresh-that-bai",
+          "section": "cot-loi",
+          "name": "Xử lý khi Refresh Token hết hạn hoặc thất bại",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Thiếu refresh_token hoặc refresh lỗi thì xóa sạch cả hai token và chuyển về /login.",
+          "source": "code:project-04/src/app/(profile)/profile.tsx"
+        },
+        {
+          "id": "m10-l58-refresh-token-rotation",
+          "section": "cot-loi",
+          "name": "Refresh Token Rotation",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Mỗi lần refresh cấp refresh_token mới và vô hiệu cái cũ; client phải lưu đè cả hai.",
+          "source": "docs:https://datatracker.ietf.org/doc/html/rfc9700"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m10-l58-q01",
+          "item": "m10-l58-refresh-token-vai-tro",
+          "type": "phan-biet",
+          "q": "Khác nhau chính về cách dùng giữa access_token và refresh_token là gì?",
+          "options": [
+            "Cả hai luôn gửi chung trong mọi API",
+            "access_token chỉ dùng lúc đăng xuất, refresh_token gửi cho mọi API bảo vệ",
+            "access_token gọi API bảo vệ, refresh_token chỉ gửi để đổi token",
+            "access_token giữ ở server, còn refresh_token chỉ dùng để đăng nhập lần đầu"
+          ],
+          "answer": 2,
+          "explain_vi": "access_token có hạn ngắn và đính vào mọi API cần xác thực; refresh_token có hạn dài và chỉ gửi tới endpoint làm mới token."
+        },
+        {
+          "id": "m10-l58-q02",
+          "item": "m10-l58-refresh-token-vai-tro",
+          "type": "code-dien-cho-trong",
+          "q": "Điền khóa cần đọc từ SecureStore để gửi lên POST /auth/refresh-token khi access_token hết hạn.",
+          "code": "const token = await SecureStore.getItemAsync('____');\nawait fetch(`${API_URL}/auth/refresh-token`, {\n  method: 'POST',\n  body: JSON.stringify({ refreshToken: token }),\n});",
+          "options": [
+            "refresh_token",
+            "access_token",
+            "user_password",
+            "session_profile"
+          ],
+          "answer": 0,
+          "explain_vi": "Endpoint làm mới nhận refresh_token đang lưu trong SecureStore để cấp cặp token mới, không dùng access_token cũ hay mật khẩu."
+        },
+        {
+          "id": "m10-l58-q03",
+          "item": "m10-l58-401-vs-403",
+          "type": "code-dien-cho-trong",
+          "q": "Điền điều kiện kiểm tra để chỉ kích hoạt luồng refresh token khi access_token hết hạn.",
+          "code": "const res = await fetch(`${API_URL}/auth/profile`, { headers });\nif (____) {\n  // Đọc refresh_token và đổi cặp token mới\n}",
+          "options": [
+            "res.status === 403",
+            "res.status === 401",
+            "res.status >= 500",
+            "res.status === 403 || !res.ok"
+          ],
+          "answer": 1,
+          "explain_vi": "401 Unauthorized báo chưa xác thực hoặc token hết hạn nên mới gọi refresh. 403 là thiếu quyền và 5xx là lỗi máy chủ, không nên refresh."
+        },
+        {
+          "id": "m10-l58-q04",
+          "item": "m10-l58-401-vs-403",
+          "type": "code-lam-gi",
+          "q": "Nếu tài khoản thường gọi API quản trị và server trả về HTTP 403, đoạn code này làm gì?",
+          "code": "if (res.status === 401) {\n  await refreshAndRetry();\n} else if (res.status === 403) {\n  Alert.alert('Không đủ quyền');\n}",
+          "options": [
+            "Xóa sạch token rồi về /login",
+            "Gọi refreshAndRetry() để tự nâng quyền lên tài khoản quản trị",
+            "Bỏ qua lỗi 403 rồi gọi lại API quản trị thêm một lần nữa",
+            "Báo không đủ quyền và không kích hoạt luồng refresh"
+          ],
+          "answer": 3,
+          "explain_vi": "Gặp 403 Forbidden, code chỉ báo không đủ quyền chứ không gọi refresh vì đổi access_token mới cũng không thay đổi vai trò tài khoản."
+        },
+        {
+          "id": "m10-l58-q05",
+          "item": "m10-l58-401-vs-403",
+          "type": "phan-biet",
+          "q": "Khác nhau giữa lỗi HTTP 401 và 403 khi gọi API bảo vệ là gì?",
+          "options": [
+            "401 là hết hạn/chưa xác thực, 403 là thiếu quyền",
+            "401 là thiếu quyền truy cập, 403 là access_token hết hạn",
+            "401 là mất mạng di động, 403 là server không tìm thấy URL",
+            "Cả 401 và 403 đều phải gọi refresh_token để lấy phiên mới"
+          ],
+          "answer": 0,
+          "explain_vi": "401 Unauthorized nghĩa là thiếu/hết hạn token nên cần refresh; 403 Forbidden nghĩa là đã biết người dùng nhưng không đủ quyền."
+        },
+        {
+          "id": "m10-l58-q06",
+          "item": "m10-l58-luong-refresh-token",
+          "type": "code-lam-gi",
+          "q": "Hàm requestRefreshToken trả về gì khi refresh_token đã hết hạn hoặc bị thu hồi?",
+          "code": "const res = await fetch(`${API_URL}/auth/refresh-token`, {\n  method: 'POST',\n  headers: { 'Content-Type': 'application/json' },\n  body: JSON.stringify({ refreshToken }),\n});\nif (!res.ok) return null;\nreturn await res.json();",
+          "options": [
+            "Chuỗi access_token cũ đang có",
+            "Cặp token mới dù server trả về mã lỗi 401",
+            "Trả về null vì res.ok là false",
+            "Tự chuyển người dùng sang trang /login luôn"
+          ],
+          "answer": 2,
+          "explain_vi": "Server từ chối bằng mã lỗi (thường 401) khiến res.ok là false, nên hàm trả về null để nơi gọi biết phiên đã hết và xử lý logout."
+        },
+        {
+          "id": "m10-l58-q07",
+          "item": "m10-l58-luong-refresh-token",
+          "type": "code-dien-cho-trong",
+          "q": "Điền method HTTP đúng khi gửi refreshToken trong body JSON lên endpoint /auth/refresh-token.",
+          "code": "const res = await fetch(`${API_URL}/auth/refresh-token`, {\n  ____,\n  headers: { 'Content-Type': 'application/json' },\n  body: JSON.stringify({ refreshToken }),\n});",
+          "options": [
+            "method: 'GET'",
+            "method: 'DELETE'",
+            "method: 'OPTIONS'",
+            "method: 'POST'"
+          ],
+          "answer": 3,
+          "explain_vi": "Gửi refreshToken trong thân JSON phải dùng method: 'POST'. Phương thức GET không gửi body JSON theo chuẩn HTTP."
+        },
+        {
+          "id": "m10-l58-q08",
+          "item": "m10-l58-luong-refresh-token",
+          "type": "luong-thu-tu",
+          "q": "Thứ tự đúng khi API Profile trả 401: (a) Lưu cặp token mới; (b) Gọi lại API Profile; (c) Đọc refresh_token; (d) Gửi POST refresh.",
+          "options": [
+            "c → a → d → b (lưu trước)",
+            "c → d → a → b (đọc, đổi, lưu, gọi lại)",
+            "d → c → b → a (gọi lại trước khi lưu token)",
+            "b → c → d → a (thử lại API trước khi đọc)"
+          ],
+          "answer": 1,
+          "explain_vi": "Đọc refresh_token (c), gửi POST refresh lấy cặp mới (d), lưu đè cặp token mới vào SecureStore (a), cuối cùng gọi lại API Profile (b)."
+        },
+        {
+          "id": "m10-l58-q09",
+          "item": "m10-l58-refresh-that-bai",
+          "type": "code-lam-gi",
+          "q": "Khi refresh token hết hạn (newTokens là null), đoạn code này xử lý thế nào?",
+          "code": "if (!newTokens) {\n  await SecureStore.deleteItemAsync('access_token');\n  await SecureStore.deleteItemAsync('refresh_token');\n  return router.replace('/login');\n}",
+          "options": [
+            "Gọi lại endpoint refresh liên tục cho tới khi nhận được token mới",
+            "Chỉ giữ nguyên access_token cũ trong máy rồi tự động thử lại API",
+            "Xóa sạch cả hai token trong SecureStore rồi về /login",
+            "Chồng thêm màn hình /login lên trên mà không xóa các token cũ đi"
+          ],
+          "answer": 2,
+          "explain_vi": "Khi không thể làm mới phiên, code xóa cả access_token lẫn refresh_token rồi thay màn hình sang /login để người dùng đăng nhập lại."
+        },
+        {
+          "id": "m10-l58-q10",
+          "item": "m10-l58-refresh-that-bai",
+          "type": "code-dien-cho-trong",
+          "q": "Điền lệnh dọn sạch refresh_token khỏi thiết bị khi phiên đã hết hạn không refresh được nữa.",
+          "code": "if (!newTokens) {\n  await SecureStore.deleteItemAsync('access_token');\n  await ____('refresh_token');\n  return router.replace('/login');\n}",
+          "options": [
+            "SecureStore.deleteItemAsync",
+            "SecureStore.getItemAsync",
+            "AsyncStorage.removeItem",
+            "SecureStore.isAvailableAsync"
+          ],
+          "answer": 0,
+          "explain_vi": "Phải dùng SecureStore.deleteItemAsync để xóa refresh_token đã lưu trong SecureStore. AsyncStorage.removeItem xóa nhầm kho lưu khác."
+        },
+        {
+          "id": "m10-l58-q11",
+          "item": "m10-l58-refresh-token-rotation",
+          "type": "code-dien-cho-trong",
+          "q": "Khi server bật Refresh Token Rotation, điền giá trị phải lưu đè vào key 'refresh_token'.",
+          "code": "const newTokens = await requestRefreshToken(currentRefresh);\nif (newTokens) {\n  await SecureStore.setItemAsync('access_token', newTokens.access_token);\n  await SecureStore.setItemAsync('refresh_token', ____);\n}",
+          "options": [
+            "currentRefresh",
+            "newTokens.access_token",
+            "JSON.stringify(newTokens)",
+            "newTokens.refresh_token"
+          ],
+          "answer": 3,
+          "explain_vi": "Với Rotation, server cấp refresh_token mới và vô hiệu cái cũ, nên phải lưu đè newTokens.refresh_token chứ không giữ lại currentRefresh."
+        },
+        {
+          "id": "m10-l58-q12",
+          "item": "m10-l58-refresh-token-rotation",
+          "type": "code-lam-gi",
+          "q": "Nếu server bật Refresh Token Rotation mà code chỉ lưu access_token như trên, lần refresh sau sẽ bị gì?",
+          "code": "const newTokens = await requestRefreshToken(oldRefresh);\nif (newTokens) {\n  await SecureStore.setItemAsync('access_token', newTokens.access_token);\n  // Quên lưu đè newTokens.refresh_token\n}",
+          "options": [
+            "Server tự động nhận diện thiết bị và cấp tiếp access_token mới",
+            "Gửi lại token cũ đã vô hiệu nên bị từ chối phiên",
+            "App tự sao chép access_token mới sang làm refresh_token dùng tiếp",
+            "SecureStore tự đồng bộ refresh_token mới từ bộ nhớ của server"
+          ],
+          "answer": 1,
+          "explain_vi": "Mỗi refresh_token chỉ dùng 1 lần khi bật Rotation; gửi lại bản cũ đã bị đánh dấu sử dụng sẽ bị từ chối và có thể làm thu hồi cả phiên."
+        },
+        {
+          "id": "m10-l58-q13",
+          "item": "m10-l58-refresh-token-rotation",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn lưu đè refresh_token mới vừa xoay vòng vào SecureStore sau khi refresh, viết dòng nào?",
+          "options": [
+            "SecureStore.getItemAsync('refresh_token')",
+            "SecureStore.deleteItemAsync('refresh_token')",
+            "SecureStore.setItemAsync('refresh_token', newRefresh)",
+            "SecureStore.setItemAsync('access_token', newRefreshToken)"
+          ],
+          "answer": 2,
+          "explain_vi": "SecureStore.setItemAsync('refresh_token', newRefresh) ghi đè key refresh_token bằng chuỗi mới. Lưu nhầm vào access_token sẽ hỏng phiên."
+        }
+      ]
+    },
+    {
+      "lesson": 59,
+      "title": "Auth: Setup Axios và Axios Error Handling",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Thay vì lặp lại địa chỉ server, header JSON và kiểm tra response.ok ở từng lệnh fetch, Axios cho phép tạo một instance dùng chung và xử lý lỗi HTTP có cấu trúc rõ ràng. Bài này hướng dẫn cấu hình Axios instance bằng axios.create và bắt lỗi đúng chuẩn TypeScript với AxiosError.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Cấu hình 1 lần bằng `axios.create`, gọi API gọn qua `response.data` và phân loại lỗi an toàn với `axios.isAxiosError`:\n\n```tsx\nimport axios from 'axios';\n\n// 1. Tạo instance Axios riêng có sẵn URL gốc, giới hạn chờ (ms) và header JSON\nexport const api = axios.create({\n  baseURL: 'https://api.example.com/v1', // tự nối trước path ngắn khi gọi\n  timeout: 10000, // tự hủy request nếu quá 10 giây (mặc định 0 là không giới hạn)\n  headers: { 'Content-Type': 'application/json' },\n});\n\n// 2. Gọi API và bắt lỗi đúng kiểu TypeScript\ntry {\n  const response = await api.post('/auth/login', { email, password }); // tự stringify JSON\n  const { access_token, refresh_token } = response.data; // dữ liệu JSON đã parse sẵn\n} catch (error) {\n  if (axios.isAxiosError(error)) { // thu hẹp kiểu unknown -> AxiosError an toàn\n    if (error.response) { // server có trả mã lỗi ngoài 2xx (400, 401, 500...)\n      console.log(error.response.status, error.response.data);\n    } else if (error.request) { // đã gửi nhưng không nhận phản hồi (mất mạng, timeout)\n      Alert.alert('Lỗi mạng', 'Không kết nối được tới máy chủ');\n    }\n  }\n}\n```\n\n- **Khác `fetch`**: Axios tự `JSON.stringify` body, tự parse JSON vào `response.data` và **tự reject xuống `catch`** khi HTTP status ngoài `200–299`.\n- **Đơn vị `timeout` là mili giây**: `10000` là 10 giây; nếu bỏ trống thì mặc định `0` (không giới hạn thời gian chờ).\n- **Phân biệt `error.response` và `error.request`**: có `error.response` là server đã trả mã lỗi HTTP; chỉ có `error.request` (không có `error.response`) là mất mạng hoặc hết timeout."
+          },
+          {
+            "id": "s1",
+            "title": "Tạo Axios instance riêng với axios.create",
+            "md": "Trong ứng dụng thật, không nên sửa trực tiếp cấu hình toàn cục của `axios`, mà nên tạo một instance riêng bằng `axios.create`. Cách này giúp tách biệt cấu hình (và interceptor sau này) cho từng backend API:\n\n```tsx\nimport axios from 'axios';\n\nexport const api = axios.create({\n  baseURL: 'https://api.example.com/v1',\n  timeout: 10000,\n  headers: { 'Content-Type': 'application/json' },\n});\n```\n\n- `baseURL`: tiền tố đường dẫn chung. Khi gọi `api.post('/auth/login', ...)`, Axios tự nối thành `https://api.example.com/v1/auth/login`.\n- `timeout`: thời gian chờ tối đa tính bằng mili giây (ví dụ `10000` là 10 giây). Quá hạn mà server chưa phản hồi thì request tự hủy. Mặc định `timeout` là `0`, nghĩa là không giới hạn thời gian chờ.\n- `headers`: các header mặc định áp dụng cho mọi request tạo từ instance này."
+          },
+          {
+            "id": "s2",
+            "title": "Gửi request với Axios và khác biệt so với fetch",
+            "md": "Sau khi có instance, gọi API bằng các phương thức ngắn gọn như `api.get`, `api.post`, `api.put`, `api.delete`:\n\n```tsx\nconst response = await api.post('/auth/login', { email, password });\nconst { access_token, refresh_token } = response.data;\n```\n\nHai điểm khác biệt lớn giúp Axios gọn hơn `fetch`:\n\n- **Tự động xử lý JSON**: Axios tự tuần tự hóa object truyền vào `post`/`put`/`patch` thành JSON và tự phân tích phản hồi JSON vào `response.data`, không cần tự gọi `JSON.stringify` hay `await response.json()`.\n- **Tự reject khi ngoài 2xx**: theo cấu hình `validateStatus` mặc định (`status >= 200 && status < 300`), mọi mã lỗi như `400`, `401`, `404`, `500` đều tự động **reject Promise** và nhảy xuống khối `catch`. Ngược lại, `fetch` chỉ reject khi lỗi mạng và bắt bạn tự kiểm tra `response.ok`."
+          },
+          {
+            "id": "s3",
+            "title": "Ba nhánh phân loại lỗi của Axios: response, request và message",
+            "md": "Theo tài liệu chính thức của Axios, khi request thất bại và rơi vào khối `catch`, đối tượng lỗi chia thành ba tình huống rõ ràng:\n\n1. **`error.response` có giá trị**: request đã tới server và server phản hồi với mã trạng thái **nằm ngoài dải 2xx** (400, 401, 403, 500...). Đọc mã lỗi ở `error.response.status` và thông báo JSON từ server ở `error.response.data`.\n2. **`error.request` có giá trị (nhưng không có `error.response`)**: request đã gửi đi nhưng **không nhận được bất kỳ phản hồi nào** — thường do mất mạng, server sập, sai IP/cổng hoặc vượt quá `timeout`.\n3. **Cả hai đều không có**: lỗi xảy ra ngay từ khâu thiết lập request trước khi kịp gửi (đọc nguyên nhân ở `error.message`).\n\nPhân biệt đúng `error.response` và `error.request` rất quan trọng trong Authentication: gặp `401` (`error.response.status === 401`) mới xử lý hết hạn token, còn mất mạng (`!error.response`) chỉ nên báo người dùng kiểm tra kết nối."
+          },
+          {
+            "id": "s4",
+            "title": "Kiểm tra kiểu an toàn trong TypeScript với axios.isAxiosError",
+            "md": "Trong TypeScript ở chế độ strict, biến `error` trong khối `catch (error)` có kiểu `unknown`. Bạn không thể đọc trực tiếp `error.response`, và dùng `catch (error: any)` sẽ làm mất kiểm tra kiểu.\n\nCách chuẩn là dùng hàm type guard `axios.isAxiosError` để kiểm tra xem lỗi có phải một đối tượng `AxiosError` hay không:\n\n```tsx\nimport axios from 'axios';\n\ntry {\n  const res = await api.post('/auth/login', { email, password });\n} catch (error) {\n  if (axios.isAxiosError(error)) {\n    console.log(error.response?.status, error.response?.data);\n  } else {\n    // Lỗi JavaScript thông thường (không phải từ Axios)\n  }\n}\n```\n\n`AxiosError` kế thừa từ lớp `Error` chuẩn của JavaScript và bổ sung các thuộc tính chuyên biệt gồm `response`, `request`, `config`, `code` và `status`. Nhờ `axios.isAxiosError`, bạn vừa có gợi ý kiểu đầy đủ vừa phân tách rạch ròi lỗi HTTP với lỗi lập trình thông thường."
+          },
+          {
+            "id": "s5",
+            "title": "Mã lỗi error.code và thông báo thân thiện cho người dùng",
+            "md": "Bên cạnh HTTP status trong `error.response`, `AxiosError` còn có thuộc tính `error.code` giúp nhận diện nhanh các lỗi kết nối:\n\n- `ECONNABORTED`: request bị hủy do vượt quá thời gian cấu hình trong `timeout`.\n- `ERR_NETWORK`: lỗi mạng, thiết bị ngoại tuyến hoặc không kết nối được tới máy chủ.\n- `ERR_BAD_REQUEST`: server trả lỗi phía client (nhóm `4xx`).\n- `ERR_BAD_RESPONSE`: server trả lỗi phía máy chủ (nhóm `5xx`).\n\nKhông nên hiển thị trực tiếp `error.message` mặc định của Axios (như `\"Request failed with status code 401\"`) lên giao diện. Thay vào đó, ánh xạ `error.code` và `error.response?.status` sang câu tiếng Việt dễ hiểu (ví dụ: quá thời gian chờ, không có mạng, sai email hoặc mật khẩu)."
+          }
+        ],
+        "recap_vi": [
+          "Dùng axios.create({ baseURL, timeout, headers }) để tạo Axios instance riêng, không sửa axios toàn cục.",
+          "baseURL là tiền tố địa chỉ chung; timeout tính bằng mili giây (mặc định 0 là không giới hạn).",
+          "Axios tự chuyển body sang JSON, tự parse kết quả vào response.data và tự nhảy vào catch khi status ngoài 2xx.",
+          "Phân loại lỗi: có error.response là server trả mã lỗi HTTP; chỉ có error.request là mất mạng hoặc timeout.",
+          "Dùng axios.isAxiosError(error) trong catch để thu hẹp kiểu unknown về AxiosError an toàn."
+        ],
+        "sources": [
+          "https://axios-http.com/docs/instance",
+          "https://axios-http.com/docs/req_config",
+          "https://axios-http.com/docs/handling_errors",
+          "E:\\ReactNative\\project-04\\libs\\axios.ts",
+          "E:\\ReactNative\\project-04\\node_modules\\axios\\index.d.ts"
+        ]
+      },
+      "items": [
+        {
+          "id": "m10-l59-axios-create",
+          "section": "cot-loi",
+          "name": "axios.create",
+          "kind": "function",
+          "pkg": "axios",
+          "purpose_vi": "Tạo một Axios instance riêng có sẵn baseURL, timeout và headers mặc định.",
+          "source": "docs:https://axios-http.com/docs/instance"
+        },
+        {
+          "id": "m10-l59-base-url",
+          "section": "cot-loi",
+          "name": "baseURL",
+          "kind": "prop",
+          "pkg": "axios",
+          "purpose_vi": "Tiền tố URL gốc của Axios instance, tự nối trước các đường dẫn ngắn.",
+          "source": "docs:https://axios-http.com/docs/req_config"
+        },
+        {
+          "id": "m10-l59-timeout",
+          "section": "cot-loi",
+          "name": "timeout",
+          "kind": "prop",
+          "pkg": "axios",
+          "purpose_vi": "Thời gian chờ tối đa (ms) trước khi hủy request; mặc định 0 là không giới hạn.",
+          "source": "docs:https://axios-http.com/docs/req_config"
+        },
+        {
+          "id": "m10-l59-response-data",
+          "section": "cot-loi",
+          "name": "response.data",
+          "kind": "prop",
+          "pkg": "axios",
+          "purpose_vi": "Chứa dữ liệu phản hồi đã được Axios tự parse sẵn từ JSON.",
+          "source": "docs:https://axios-http.com/docs/res_schema"
+        },
+        {
+          "id": "m10-l59-error-response",
+          "section": "cot-loi",
+          "name": "error.response",
+          "kind": "prop",
+          "pkg": "axios",
+          "purpose_vi": "Chứa status và data khi server phản hồi mã lỗi nằm ngoài dải 2xx.",
+          "source": "docs:https://axios-http.com/docs/handling_errors"
+        },
+        {
+          "id": "m10-l59-error-request",
+          "section": "cot-loi",
+          "name": "error.request",
+          "kind": "prop",
+          "pkg": "axios",
+          "purpose_vi": "Tồn tại khi request đã gửi đi nhưng không nhận phản hồi (mất mạng, timeout).",
+          "source": "docs:https://axios-http.com/docs/handling_errors"
+        },
+        {
+          "id": "m10-l59-is-axios-error",
+          "section": "cot-loi",
+          "name": "axios.isAxiosError",
+          "kind": "function",
+          "pkg": "axios",
+          "purpose_vi": "Kiểm tra và thu hẹp lỗi unknown trong catch về kiểu AxiosError an toàn.",
+          "source": "docs:https://axios-http.com/docs/handling_errors"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m10-l59-q01",
+          "item": "m10-l59-axios-create",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm của Axios để tạo một instance có cấu hình baseURL và timeout riêng.",
+          "code": "export const api = axios.____({\n  baseURL: 'https://api.example.com/v1',\n  timeout: 10000,\n});",
+          "options": [
+            "setup",
+            "create",
+            "configure",
+            "newInstance"
+          ],
+          "answer": 1,
+          "explain_vi": "Axios dùng axios.create(config) để tạo instance độc lập. Các tên setup, configure, newInstance không tồn tại."
+        },
+        {
+          "id": "m10-l59-q02",
+          "item": "m10-l59-axios-create",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn tạo một client Axios riêng cho backend mà không đụng cấu hình axios mặc định, gọi hàm nào?",
+          "options": [
+            "axios.init()",
+            "axios.default()",
+            "axios.configure()",
+            "axios.create()"
+          ],
+          "answer": 3,
+          "explain_vi": "axios.create() trả về một instance riêng với baseURL, timeout và interceptor độc lập. Axios không có init hay configure."
+        },
+        {
+          "id": "m10-l59-q03",
+          "item": "m10-l59-base-url",
+          "type": "code-lam-gi",
+          "q": "Đoạn code trên gửi request POST tới địa chỉ URL đầy đủ nào?",
+          "code": "const api = axios.create({\n  baseURL: 'https://api.example.com/v1',\n});\nawait api.post('/auth/login', { email, password });",
+          "options": [
+            "https://api.example.com/login",
+            "https://api.example.com/v1/api/auth/login",
+            "https://api.example.com/v1/auth/login",
+            "https://api.example.com/auth/login/v1"
+          ],
+          "answer": 2,
+          "explain_vi": "Axios tự ghép path tương đối '/auth/login' ngay sau baseURL 'https://api.example.com/v1', tạo thành 'https://api.example.com/v1/auth/login'."
+        },
+        {
+          "id": "m10-l59-q04",
+          "item": "m10-l59-base-url",
+          "type": "code-dien-cho-trong",
+          "q": "Điền thuộc tính cấu hình tiền tố URL chung cho mọi lời gọi của Axios instance.",
+          "code": "export const api = axios.create({\n  ____: 'https://api.example.com/v1',\n  timeout: 10000,\n});",
+          "options": [
+            "baseURL",
+            "rootPath",
+            "endpointUrl",
+            "defaultHost"
+          ],
+          "answer": 0,
+          "explain_vi": "Thuộc tính tên chính xác trong cấu hình Axios là baseURL (viết hoa URL). Ba tên còn lại không phải tùy chọn của Axios."
+        },
+        {
+          "id": "m10-l59-q05",
+          "item": "m10-l59-timeout",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn Axios tự hủy request nếu server không phản hồi sau 10 giây, truyền cấu hình nào vào axios.create?",
+          "options": [
+            "timeout: 10",
+            "timeout: 10000",
+            "maxWaitMs: 10000",
+            "timeoutSeconds: 10"
+          ],
+          "answer": 1,
+          "explain_vi": "timeout trong Axios tính bằng mili giây nên 10 giây là 10000. Truyền 10 chỉ tương đương 10 mili giây."
+        },
+        {
+          "id": "m10-l59-q06",
+          "item": "m10-l59-timeout",
+          "type": "code-lam-gi",
+          "q": "Nếu bỏ trống timeout (mặc định là 0) trong đoạn code này, Axios xử lý thời gian chờ thế nào?",
+          "code": "export const api = axios.create({\n  baseURL: 'https://api.example.com/v1',\n});",
+          "options": [
+            "Hủy request ngay sau 0 giây",
+            "Tự động chờ đúng 5 giây rồi báo lỗi hết hạn",
+            "Không đặt giới hạn thời gian chờ phản hồi",
+            "Chuyển sang chế độ đồng bộ và khóa giao diện lại"
+          ],
+          "answer": 2,
+          "explain_vi": "timeout mặc định bằng 0 nghĩa là không giới hạn thời gian chờ. Nên đặt timeout cụ thể (như 10000 ms) để app không bị treo loading vô hạn."
+        },
+        {
+          "id": "m10-l59-q07",
+          "item": "m10-l59-response-data",
+          "type": "code-dien-cho-trong",
+          "q": "Điền thuộc tính chứa dữ liệu JSON đã được Axios tự parse sẵn từ phản hồi.",
+          "code": "const response = await api.get<User>('/auth/profile');\nsetUser(____);",
+          "options": [
+            "response.data",
+            "response.ok",
+            "response.body",
+            "response.json()"
+          ],
+          "answer": 0,
+          "explain_vi": "Axios đặt nội dung JSON đã parse sẵn vào response.data. response.ok và response.json() là thuộc tính của fetch."
+        },
+        {
+          "id": "m10-l59-q08",
+          "item": "m10-l59-response-data",
+          "type": "code-lam-gi",
+          "q": "So với fetch, đoạn code Axios này giúp bỏ qua bước nào?",
+          "code": "const res = await api.post('/auth/login', { email, password });\nconst { access_token } = res.data;",
+          "options": [
+            "Không cần dùng từ khóa await khi gọi API đăng nhập",
+            "Không cần try/catch vì Axios tự ẩn mọi lỗi HTTP 401",
+            "Không cần gửi mật khẩu vì Axios tự lấy từ SecureStore",
+            "Không cần JSON.stringify và await res.json()"
+          ],
+          "answer": 3,
+          "explain_vi": "Axios tự chuyển object gửi đi sang JSON và tự parse JSON trả về vào res.data. Bạn vẫn cần await và try/catch để bắt lỗi."
+        },
+        {
+          "id": "m10-l59-q09",
+          "item": "m10-l59-error-response",
+          "type": "code-lam-gi",
+          "q": "Khi server trả HTTP 401 kèm JSON { message: 'Unauthorized' }, hai dòng trong if lấy được gì?",
+          "code": "if (axios.isAxiosError(error) && error.response) {\n  const status = error.response.status;\n  const msg = error.response.data?.message;\n}",
+          "options": [
+            "URL gốc và thời gian timeout",
+            "Mã HTTP 401 và thông báo lỗi từ JSON server",
+            "Chuỗi access_token đã gửi và tên màn hình hiện tại",
+            "Trạng thái bật Wi-Fi và tiêu đề hộp thoại cảnh báo"
+          ],
+          "answer": 1,
+          "explain_vi": "error.response.status chứa mã trạng thái HTTP (401), còn error.response.data chứa thân JSON mà server gửi về."
+        },
+        {
+          "id": "m10-l59-q10",
+          "item": "m10-l59-error-response",
+          "type": "code-dien-cho-trong",
+          "q": "Điền biểu thức đọc mã trạng thái HTTP từ AxiosError khi server trả lỗi.",
+          "code": "catch (error) {\n  if (axios.isAxiosError(error)) {\n    console.log(____);\n  }\n}",
+          "options": [
+            "error.request.status",
+            "error.config?.status",
+            "error.response?.status",
+            "error.response?.statusCode"
+          ],
+          "answer": 2,
+          "explain_vi": "Mã lỗi HTTP nằm ở error.response?.status. Đối tượng response của Axios dùng thuộc tính status, không phải statusCode."
+        },
+        {
+          "id": "m10-l59-q11",
+          "item": "m10-l59-error-response",
+          "type": "phan-biet",
+          "q": "Khi server trả HTTP 401 hoặc 500, cách xử lý của Axios khác fetch ở điểm nào?",
+          "options": [
+            "Axios tự nhảy vào catch, còn fetch vẫn resolve",
+            "Cả Axios và fetch đều tự động reject Promise khi gặp lỗi 401",
+            "fetch tự nhảy xuống catch, còn Axios bắt tự kiểm tra response.ok",
+            "Axios bỏ qua mã lỗi và tự trả response.data về null"
+          ],
+          "answer": 0,
+          "explain_vi": "Axios tự reject Promise với mọi status ngoài 200–299 để nhảy xuống catch; còn fetch vẫn resolve với response.ok === false."
+        },
+        {
+          "id": "m10-l59-q12",
+          "item": "m10-l59-error-request",
+          "type": "cong-dung-ra-ten",
+          "q": "Điện thoại bật chế độ máy bay nên request gửi đi nhưng không nhận phản hồi nào. Thuộc tính nào trên AxiosError có giá trị?",
+          "options": [
+            "error.status",
+            "error.response",
+            "error.response.data",
+            "error.request"
+          ],
+          "answer": 3,
+          "explain_vi": "Khi mất mạng hoặc quá timeout không nhận được phản hồi từ server, error.response là undefined trong khi error.request có giá trị."
+        },
+        {
+          "id": "m10-l59-q13",
+          "item": "m10-l59-error-request",
+          "type": "phan-biet",
+          "q": "Trong catch của Axios, nhánh có error.response khác nhánh chỉ có error.request ở đâu?",
+          "options": [
+            "error.response chỉ xuất hiện ở GET, còn error.request chỉ ở POST",
+            "error.response: có phản hồi lỗi; error.request: mất phản hồi",
+            "error.response là lỗi mất kết nối mạng, error.request là mã HTTP 500",
+            "Cả hai thuộc tính luôn có giá trị cùng nhau trong mọi lỗi gửi mạng"
+          ],
+          "answer": 1,
+          "explain_vi": "error.response xuất hiện khi server đã phản hồi mã lỗi HTTP; chỉ có error.request (không có error.response) là gửi đi nhưng không nhận được phản hồi."
+        },
+        {
+          "id": "m10-l59-q14",
+          "item": "m10-l59-is-axios-error",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm kiểm tra kiểu để đọc error.response?.status an toàn trong TypeScript.",
+          "code": "try {\n  await api.post('/auth/login', { email, password });\n} catch (error) {\n  if (axios.____(error)) {\n    console.log(error.response?.status);\n  }\n}",
+          "options": [
+            "isCancel",
+            "isErrorType",
+            "isAxiosError",
+            "isNetworkError"
+          ],
+          "answer": 2,
+          "explain_vi": "axios.isAxiosError(error) là type guard thu hẹp unknown về AxiosError. axios.isCancel chỉ kiểm tra lỗi chủ động hủy request."
+        },
+        {
+          "id": "m10-l59-q15",
+          "item": "m10-l59-is-axios-error",
+          "type": "code-lam-gi",
+          "q": "Vì sao viết if (axios.isAxiosError(error)) thay vì ép kiểu catch (error: any)?",
+          "code": "catch (error) {\n  if (axios.isAxiosError(error)) {\n    Alert.alert('Lỗi', String(error.response?.status));\n  }\n}",
+          "options": [
+            "Giữ an toàn kiểu và tách lỗi Axios khỏi lỗi JS thường",
+            "Vì catch (error: any) không chạy được trong Expo",
+            "Vì dùng any sẽ khiến Axios ngừng tự nhảy vào catch khi 401",
+            "Để tự động gửi lại request bị lỗi thêm một lần nữa trước khi báo"
+          ],
+          "answer": 0,
+          "explain_vi": "axios.isAxiosError vừa giúp TypeScript gợi ý đúng thuộc tính response/request vừa tránh nhầm lỗi JS thông thường (như TypeError) với lỗi HTTP."
+        }
+      ]
+    },
+    {
+      "lesson": 60,
+      "title": "Auth: Axios Interceptor và cách xử lý Refresh Token tự động",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Interceptor giống một trạm kiểm soát trung tâm đứng chặn mọi request trước khi gửi đi và mọi response trước khi trả về component. Bài này hướng dẫn dùng Request Interceptor để tự gắn access_token, dùng Response Interceptor để tự động Refresh Token khi gặp 401, chống lặp vô hạn bằng cờ _retry và gỡ interceptor đúng cách.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Thuộc hai interceptor này là đủ tự gắn token cho mọi request và tự động refresh khi gặp `401`:\n\n```tsx\n// 1. Request Interceptor: tự động gắn access_token trước khi gửi mọi request\napi.interceptors.request.use(async (config) => {\n  const token = await SecureStore.getItemAsync('access_token');\n  if (token) config.headers.Authorization = `Bearer ${token}`; // gắn Bearer token\n  return config; // bắt buộc return config để request đi tiếp\n});\n// 2. Response Interceptor: bắt 401, tự refresh token và gọi lại request gốc\napi.interceptors.response.use(\n  (response) => response, // 2xx thì trả nguyên phản hồi\n  async (error) => {\n    const originalRequest = error.config; // cấu hình request gốc bị lỗi (url, headers, data...)\n    if (error.response?.status === 401 && originalRequest && !originalRequest._retry) {\n      originalRequest._retry = true; // đánh dấu chỉ thử refresh tối đa 1 lần\n      const refresh = await SecureStore.getItemAsync('refresh_token');\n      // Gọi refresh bằng axios.post gốc (không qua api) để tránh lặp interceptor\n      const { data } = await axios.post(`${BASE_URL}/auth/refresh-token`, { refreshToken: refresh });\n      await SecureStore.setItemAsync('access_token', data.access_token);\n      await SecureStore.setItemAsync('refresh_token', data.refresh_token);\n      originalRequest.headers.Authorization = `Bearer ${data.access_token}`; // cập nhật token mới\n      return api(originalRequest); // gửi lại đúng request gốc vừa bị 401\n    }\n    return Promise.reject(error); // không khôi phục được phải reject để rơi về catch\n  }\n);\n```\n\n- **Quên `return config`** trong request interceptor thì request bị kẹt; **quên `return Promise.reject(error)`** trong nhánh lỗi response interceptor thì `await api.get(...)` lại resolve `undefined` và bỏ qua `catch`.\n- **Cờ `originalRequest._retry = true`** ngăn vòng lặp refresh vô hạn khi request gửi lại vẫn tiếp tục bị `401`.\n- **Gọi `/auth/refresh-token` bằng `axios.post` gốc hoặc `fetch` riêng** (không dùng instance `api`) để lỗi `401` của chính lệnh refresh không quay lại interceptor; đồng thời bỏ qua refresh cho `/auth/login`."
+          },
+          {
+            "id": "s1",
+            "title": "Request Interceptor: tự động gắn Authorization header",
+            "md": "Thay vì màn hình nào cũng tự đọc `SecureStore` rồi truyền `headers: { Authorization: ... }`, bạn đăng ký một Request Interceptor qua `interceptors.request.use` trên Axios instance:\n\n```tsx\nimport type { InternalAxiosRequestConfig } from 'axios';\n\napi.interceptors.request.use(\n  async (config: InternalAxiosRequestConfig) => {\n    const accessToken = await SecureStore.getItemAsync('access_token');\n    if (accessToken) {\n      config.headers.Authorization = `Bearer ${accessToken}`;\n    }\n    return config;\n  },\n  (error) => Promise.reject(error)\n);\n```\n\n- Callback `onFulfilled` nhận `config` kiểu `InternalAxiosRequestConfig` (trong Axios 1.x, kiểu này bảo đảm `config.headers` luôn tồn tại để gán header không bị báo lỗi `undefined`).\n- **Bắt buộc phải `return config`** ở cuối hàm; nếu quên `return`, request không thể đi tiếp.\n- Callback thứ hai (`onRejected`) xử lý lỗi xảy ra trong lúc chuẩn bị request và trả về `Promise.reject(error)`."
+          },
+          {
+            "id": "s2",
+            "title": "Response Interceptor và quy tắc Promise.reject",
+            "md": "Response Interceptor đăng ký bằng `interceptors.response.use(onFulfilled, onRejected)`:\n\n- `onFulfilled`: chạy khi server phản hồi mã thành công trong dải `2xx`. Bắt buộc `return response` (hoặc dữ liệu đã biến đổi) để nơi gọi `await api.get(...)` nhận được kết quả.\n- `onRejected`: chạy khi server phản hồi ngoài `2xx` (400, 401, 500...) hoặc khi gặp lỗi mạng / timeout.\n\n```tsx\napi.interceptors.response.use(\n  (response) => response,\n  async (error) => {\n    // Xử lý lỗi chung tại đây\n    return Promise.reject(error);\n  }\n);\n```\n\nChỗ rất hay sai: trong `onRejected`, nếu bạn không khôi phục được lỗi mà **quên `return Promise.reject(error)`**, Promise sẽ bị coi là **thành công (resolve `undefined`)** và khối `catch` ở màn hình gọi API sẽ bị bỏ qua hoàn toàn."
+          },
+          {
+            "id": "s3",
+            "title": "Luồng tự động Refresh Token khi gặp 401",
+            "md": "Khi bất kỳ API bảo vệ nào trả về `401 Unauthorized`, Response Interceptor sẽ tự động làm mới token rồi gửi lại đúng request ban đầu mà màn hình gọi API không hề hay biết:\n\n1. Lấy cấu hình của request vừa lỗi từ `error.config` (chứa `url`, `method`, `headers`, `data`, `params`).\n2. Kiểm tra `error.response?.status === 401` và chưa từng thử lại (`!originalRequest._retry`).\n3. Đánh dấu `originalRequest._retry = true`.\n4. Đọc `refresh_token` từ `SecureStore` và gọi endpoint `/auth/refresh-token`.\n5. Lưu đè cặp `access_token` và `refresh_token` mới vào `SecureStore`.\n6. Cập nhật `originalRequest.headers.Authorization = 'Bearer ' + newAccessToken` rồi gọi lại `return api(originalRequest)`.\n\nNếu không có `refresh_token` hoặc bước refresh thất bại, xóa toàn bộ token đã lưu, chuyển về `/login` và `return Promise.reject(error)`."
+          },
+          {
+            "id": "s4",
+            "title": "Chống vòng lặp vô hạn bằng cờ _retry và client refresh riêng",
+            "md": "Hai bẫy lặp vô hạn rất dễ gặp khi tự động refresh token trong Response Interceptor:\n\n- **Cờ `_retry`**: giả sử request gốc bị `401`, interceptor refresh xong rồi gọi lại `api(originalRequest)`, nhưng request gọi lại vẫn tiếp tục bị `401` (ví dụ tài khoản vừa bị khóa). Nếu không gắn cờ `originalRequest._retry = true` trước khi thử lại, interceptor sẽ lặp refresh vô tận.\n- **Gọi endpoint refresh bằng `axios.post` gốc hoặc `fetch` riêng**: tuyệt đối không gọi `/auth/refresh-token` qua chính instance `api` đang gắn interceptor. Nếu `/auth/refresh-token` cũng trả về `401` mà đi qua chính interceptor đó, nó sẽ tự kích hoạt lại chính mình theo vòng lặp. Ngoài ra, nên bỏ qua nhánh refresh cho các URL đăng nhập như `/auth/login` để lỗi sai mật khẩu trả thẳng về form Login."
+          },
+          {
+            "id": "s5",
+            "title": "Gỡ bỏ interceptor với eject và clear",
+            "md": "Mỗi lần gọi `.use(...)`, Axios trả về một số nguyên `id` đại diện cho interceptor vừa đăng ký. Nếu đăng ký interceptor bên trong component hoặc trong bài kiểm thử, cần gỡ ra để tránh gắn trùng nhiều lần:\n\n```tsx\nconst resId = api.interceptors.response.use(\n  (res) => res,\n  (err) => Promise.reject(err)\n);\n\n// Gỡ đúng một interceptor theo id\napi.interceptors.response.eject(resId);\n\n// Hoặc gỡ toàn bộ response interceptor của instance\napi.interceptors.response.clear();\n```\n\n- `interceptors.response.eject` (và `interceptors.request.eject`) nhận `id` để gỡ đúng một interceptor cụ thể.\n- `interceptors.response.clear` (và `interceptors.request.clear`) xóa toàn bộ interceptor đang gắn trên nhánh đó mà không cần lưu từng `id`."
+          }
+        ],
+        "recap_vi": [
+          "interceptors.request.use tự đọc access_token gắn vào Authorization header và bắt buộc return config.",
+          "interceptors.response.use nhận 2xx ở callback đầu và lỗi ở callback hai; luôn return Promise.reject(error) khi không khôi phục lỗi.",
+          "error.config chứa cấu hình request gốc để cập nhật header mới rồi gửi lại bằng api(originalRequest).",
+          "Đánh dấu originalRequest._retry = true để mỗi request 401 chỉ thử refresh tối đa 1 lần, tránh lặp vô hạn.",
+          "Gọi API refresh bằng axios.post gốc hoặc fetch riêng (không dùng instance api) và bỏ qua refresh cho /auth/login."
+        ],
+        "sources": [
+          "https://axios-http.com/docs/interceptors",
+          "E:\\ReactNative\\project-04\\libs\\axios.ts",
+          "E:\\ReactNative\\project-04\\node_modules\\axios\\index.d.ts"
+        ]
+      },
+      "items": [
+        {
+          "id": "m10-l60-request-interceptor",
+          "section": "cot-loi",
+          "name": "interceptors.request.use",
+          "kind": "function",
+          "pkg": "axios",
+          "purpose_vi": "Chặn mọi request trước khi gửi để chỉnh config, thường dùng gắn Bearer token.",
+          "source": "docs:https://axios-http.com/docs/interceptors"
+        },
+        {
+          "id": "m10-l60-response-interceptor",
+          "section": "cot-loi",
+          "name": "interceptors.response.use",
+          "kind": "function",
+          "pkg": "axios",
+          "purpose_vi": "Chặn mọi phản hồi 2xx và lỗi (401, 500, mất mạng) trên Axios instance.",
+          "source": "docs:https://axios-http.com/docs/interceptors"
+        },
+        {
+          "id": "m10-l60-promise-reject-interceptor",
+          "section": "cot-loi",
+          "name": "Luôn trả Promise.reject(error) khi không khôi phục lỗi",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Quên return Promise.reject(error) trong nhánh lỗi sẽ khiến Promise resolve undefined và bỏ qua catch.",
+          "source": "docs:https://axios-http.com/docs/interceptors"
+        },
+        {
+          "id": "m10-l60-error-config",
+          "section": "cot-loi",
+          "name": "error.config",
+          "kind": "prop",
+          "pkg": "axios",
+          "purpose_vi": "Chứa cấu hình request gốc bị lỗi để cập nhật token mới rồi gửi lại.",
+          "source": "docs:https://axios-http.com/docs/handling_errors"
+        },
+        {
+          "id": "m10-l60-retry-flag",
+          "section": "cot-loi",
+          "name": "Cờ _retry chống lặp vô hạn khi refresh",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Đặt originalRequest._retry = true để mỗi request 401 chỉ thử refresh tối đa một lần.",
+          "source": "docs:https://axios-http.com/docs/interceptors"
+        },
+        {
+          "id": "m10-l60-separate-refresh-client",
+          "section": "cot-loi",
+          "name": "Gọi API refresh bằng axios gốc hoặc fetch riêng",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Tránh lỗi 401 của endpoint refresh quay ngược vào response interceptor gây lặp vô hạn.",
+          "source": "code:project-04/src/utils/utils.ts"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m10-l60-q01",
+          "item": "m10-l60-request-interceptor",
+          "type": "code-dien-cho-trong",
+          "q": "Điền giá trị bắt buộc phải trả về ở cuối request interceptor để request được gửi đi.",
+          "code": "api.interceptors.request.use(async (config) => {\n  const token = await SecureStore.getItemAsync('access_token');\n  if (token) config.headers.Authorization = `Bearer ${token}`;\n  return ____;\n});",
+          "options": [
+            "token",
+            "config",
+            "headers",
+            "response"
+          ],
+          "answer": 1,
+          "explain_vi": "Request interceptor bắt buộc return config để Axios mang cấu hình đã gắn header đi thực thi request."
+        },
+        {
+          "id": "m10-l60-q02",
+          "item": "m10-l60-request-interceptor",
+          "type": "code-lam-gi",
+          "q": "Nhờ interceptor này, khi gọi api.get('/auth/profile') ở màn hình Profile thì điều gì tự xảy ra?",
+          "code": "api.interceptors.request.use(async (config) => {\n  const token = await SecureStore.getItemAsync('access_token');\n  if (token) config.headers.Authorization = `Bearer ${token}`;\n  return config;\n});",
+          "options": [
+            "Vẫn phải tự gắn Authorization mỗi lần",
+            "Nếu thiếu token thì tự điều hướng người dùng về màn hình /login",
+            "Tự đọc access_token và gắn vào header Authorization",
+            "Axios tự gọi thêm một lệnh refresh_token trước khi tải Profile"
+          ],
+          "answer": 2,
+          "explain_vi": "Trước khi request rời app, request interceptor tự đọc access_token từ SecureStore và gắn sẵn header Authorization: Bearer."
+        },
+        {
+          "id": "m10-l60-q03",
+          "item": "m10-l60-request-interceptor",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn đăng ký hàm chạy trước mọi request để tự đính kèm Bearer token, gọi phương thức nào trên api?",
+          "options": [
+            "api.interceptors.request.use",
+            "api.defaults.headers.use",
+            "api.interceptors.response.use",
+            "api.interceptors.request.eject"
+          ],
+          "answer": 0,
+          "explain_vi": "api.interceptors.request.use đăng ký hàm chạy trước mỗi request. interceptors.response.use chạy sau khi nhận phản hồi, còn eject dùng để gỡ."
+        },
+        {
+          "id": "m10-l60-q04",
+          "item": "m10-l60-response-interceptor",
+          "type": "code-dien-cho-trong",
+          "q": "Điền nhánh interceptor đúng để chặn mã lỗi 401 từ server và tự động refresh token.",
+          "code": "api.interceptors.____.use(\n  (response) => response,\n  async (error) => {\n    if (error.response?.status === 401) { /* refresh */ }\n    return Promise.reject(error);\n  }\n);",
+          "options": [
+            "error",
+            "request",
+            "middleware",
+            "response"
+          ],
+          "answer": 3,
+          "explain_vi": "Mã lỗi 401 nằm trong phản hồi trả về nên phải đăng ký ở api.interceptors.response.use. Nhánh request chỉ chạy trước khi gửi đi."
+        },
+        {
+          "id": "m10-l60-q05",
+          "item": "m10-l60-response-interceptor",
+          "type": "code-lam-gi",
+          "q": "Hai callback trong api.interceptors.response.use lần lượt chạy khi nào?",
+          "code": "api.interceptors.response.use(\n  (response) => response,\n  async (error) => Promise.reject(error)\n);",
+          "options": [
+            "Callback đầu chạy trước khi gửi, callback hai chạy sau khi nhận",
+            "Callback đầu chạy cho 2xx, callback hai chạy khi lỗi",
+            "Callback đầu chỉ chạy cho GET, callback hai chỉ chạy cho POST",
+            "Callback đầu chạy khi gặp 401, callback hai chạy khi mất Wi-Fi"
+          ],
+          "answer": 1,
+          "explain_vi": "Callback thứ nhất xử lý phản hồi thành công 2xx; callback thứ hai chạy cho mọi status ngoài 2xx (như 401, 500) cũng như lỗi mạng/timeout."
+        },
+        {
+          "id": "m10-l60-q06",
+          "item": "m10-l60-promise-reject-interceptor",
+          "type": "code-lam-gi",
+          "q": "Khi API trả 500, đoạn interceptor thiếu dòng cuối này gây ra lỗi gì ở nơi gọi await api.get(...)?",
+          "code": "api.interceptors.response.use(\n  (res) => res,\n  (error) => {\n    console.log(error.response?.status);\n    // Quên return Promise.reject(error)\n  }\n);",
+          "options": [
+            "Nhận về undefined và bỏ qua hoàn toàn khối catch",
+            "Bị treo vô hạn vì Promise không bao giờ kết thúc được",
+            "Axios tự động thử gửi lại endpoint vừa lỗi cho đến khi hết giờ",
+            "Response interceptor tự gọi ngược vào request interceptor liên tục"
+          ],
+          "answer": 0,
+          "explain_vi": "Callback lỗi kết thúc mà không throw hay return Promise.reject(error) sẽ biến lỗi thành resolve undefined, khiến khối catch bị bỏ qua."
+        },
+        {
+          "id": "m10-l60-q07",
+          "item": "m10-l60-promise-reject-interceptor",
+          "type": "code-dien-cho-trong",
+          "q": "Điền lệnh ở cuối callback lỗi để lỗi không xử lý được vẫn đi xuống khối catch ở màn hình.",
+          "code": "api.interceptors.response.use(\n  (res) => res,\n  async (error) => {\n    // Không phải 401\n    return ____;\n  }\n);",
+          "options": [
+            "Promise.resolve(error)",
+            "api(error.config)",
+            "Promise.reject(error)",
+            "Promise.resolve(undefined)"
+          ],
+          "answer": 2,
+          "explain_vi": "return Promise.reject(error) giữ trạng thái lỗi để màn hình gọi API nhận được trong khối catch. Promise.resolve sẽ làm lỗi biến thành thành công."
+        },
+        {
+          "id": "m10-l60-q08",
+          "item": "m10-l60-error-config",
+          "type": "code-dien-cho-trong",
+          "q": "Điền thuộc tính trên error để lấy lại cấu hình của request gốc vừa bị 401.",
+          "code": "const originalRequest = error.____;\nif (error.response?.status === 401 && originalRequest) {\n  // Refresh rồi gọi lại originalRequest\n}",
+          "options": [
+            "state",
+            "config",
+            "request",
+            "response"
+          ],
+          "answer": 1,
+          "explain_vi": "error.config giữ toàn bộ cấu hình request gốc (url, method, headers, data) để gửi lại. error.response chứa phản hồi lỗi từ server."
+        },
+        {
+          "id": "m10-l60-q09",
+          "item": "m10-l60-error-config",
+          "type": "code-lam-gi",
+          "q": "Hai dòng cuối trong response interceptor này làm gì sau khi đã lấy được token mới?",
+          "code": "originalRequest.headers.Authorization = `Bearer ${data.access_token}`;\nreturn api(originalRequest);",
+          "options": [
+            "Gắn token mới rồi gửi lại đúng request gốc vừa bị 401",
+            "Đổi header mặc định nhưng không gửi lại request gốc",
+            "Tạo một Axios instance mới hoàn toàn rồi xóa bỏ instance cũ",
+            "Hủy yêu cầu gốc đang lỗi và chuyển thẳng người dùng về trang chủ"
+          ],
+          "answer": 0,
+          "explain_vi": "Cập nhật header Authorization mới vào originalRequest rồi return api(originalRequest) giúp màn hình ban đầu nhận kết quả như chưa từng hết hạn token."
+        },
+        {
+          "id": "m10-l60-q10",
+          "item": "m10-l60-retry-flag",
+          "type": "code-lam-gi",
+          "q": "Nếu sau khi refresh và gọi lại api(originalRequest), server vẫn trả 401 thì nhánh if trên chạy ra sao?",
+          "code": "if (error.response?.status === 401 && !originalRequest._retry) {\n  originalRequest._retry = true;\n  // refresh token rồi return api(originalRequest)\n}",
+          "options": [
+            "Tiếp tục gọi refresh thêm lần nữa cho đến khi có mã 200",
+            "Tự đổi _retry về false rồi thử lại thêm đúng ba lần nữa",
+            "Bỏ qua lỗi 401 lần hai và trả về object rỗng cho màn hình",
+            "Bỏ qua nhánh if vì _retry đã là true, tránh lặp vô hạn"
+          ],
+          "answer": 3,
+          "explain_vi": "Lần gọi lại mang theo _retry === true nên !originalRequest._retry thành false; interceptor bỏ qua nhánh refresh và reject lỗi ra ngoài."
+        },
+        {
+          "id": "m10-l60-q11",
+          "item": "m10-l60-retry-flag",
+          "type": "code-dien-cho-trong",
+          "q": "Điền dòng đánh dấu để mỗi request 401 chỉ thử refresh tối đa một lần, tránh lặp vô hạn.",
+          "code": "if (error.response?.status === 401 && !originalRequest._retry) {\n  ____;\n  // gọi refresh token và gửi lại originalRequest\n}",
+          "options": [
+            "originalRequest._retry = false",
+            "error.response.status = 200",
+            "originalRequest._retry = true",
+            "delete originalRequest.headers"
+          ],
+          "answer": 2,
+          "explain_vi": "Gán originalRequest._retry = true trước khi refresh giúp chặn lần thử lại thứ hai nếu request gửi lại vẫn trả về 401."
+        },
+        {
+          "id": "m10-l60-q12",
+          "item": "m10-l60-separate-refresh-client",
+          "type": "phan-biet",
+          "q": "Bên trong response interceptor của api, vì sao nên gọi POST /auth/refresh-token bằng axios.post gốc thay vì api.post?",
+          "options": [
+            "Tránh lỗi 401 của lệnh refresh quay lại chính interceptor",
+            "Vì instance tạo từ axios.create không gọi được POST với body JSON",
+            "Vì axios.post gốc tự mã hóa refresh_token còn api.post thì không",
+            "Vì api.post không gửi được request đến đường dẫn có tiền tố /auth/"
+          ],
+          "answer": 0,
+          "explain_vi": "Gọi qua api.post sẽ khiến lỗi 401 của chính endpoint refresh đi ngược vào response interceptor và lặp đệ quy. Dùng axios.post gốc tách khỏi interceptor."
+        },
+        {
+          "id": "m10-l60-q13",
+          "item": "m10-l60-separate-refresh-client",
+          "type": "code-dien-cho-trong",
+          "q": "Điền lệnh gọi endpoint refresh bên trong response interceptor để không đi qua lại chính interceptor của api.",
+          "code": "const refresh = await SecureStore.getItemAsync('refresh_token');\nconst { data } = await ____(`${BASE_URL}/auth/refresh-token`, {\n  refreshToken: refresh,\n});",
+          "options": [
+            "api.post",
+            "api.request",
+            "axios.create",
+            "axios.post"
+          ],
+          "answer": 3,
+          "explain_vi": "Dùng axios.post gốc (không gắn interceptor của api) để gọi endpoint refresh. Dùng api.post hoặc api.request dễ gây lặp interceptor khi 401."
+        },
+        {
+          "id": "m10-l60-q14",
+          "item": "m10-l60-separate-refresh-client",
+          "type": "ten-ra-cong-dung",
+          "q": "Khi endpoint /auth/login trả 401 do người dùng nhập sai mật khẩu, response interceptor nên làm gì?",
+          "options": [
+            "Gọi refresh token rồi gửi lại login",
+            "Đổi mã 401 thành 200 để đi thẳng vào màn hình chính của ứng dụng",
+            "Bỏ qua nhánh refresh, trả lỗi 401 về màn hình Login",
+            "Xóa baseURL của Axios instance rồi bắt người dùng mở lại app"
+          ],
+          "answer": 2,
+          "explain_vi": "401 ở /auth/login là sai email/mật khẩu chứ không phải hết hạn token; interceptor cần bỏ qua nhánh refresh và trả lỗi về form Login."
+        }
+      ]
+    },
+    {
+      "lesson": 61,
+      "title": "Auth: Hoàn thiện Authentication - Phần 1",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Khi ứng dụng có nhiều màn hình cùng cần biết người dùng đã đăng nhập hay chưa, giữ state rời rạc trong từng màn hình sẽ dễ lệch dữ liệu và gây nhấp nháy màn hình Login lúc khởi động. Phần 1 hoàn thiện lớp trạng thái xác thực: quản lý phiên tập trung bằng Auth Context, khôi phục phiên khi mở app, giữ SplashScreen và đồng bộ đăng xuất từ Axios interceptor.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Khung khởi động Auth trong Root Layout giúp khôi phục phiên mượt mà, không nhấp nháy màn hình Login:\n\n```tsx\nimport * as SplashScreen from 'expo-splash-screen';\nimport { router } from 'expo-router'; // dùng được ngoài component (vd: trong axios.ts)\nimport { ActivityIndicator } from 'react-native';\n\nSplashScreen.preventAutoHideAsync(); // gọi ở ngoài component để giữ màn hình chờ native\n\nexport default function RootLayout() {\n  const [user, setUser] = useState<User | null>(null);\n  const [isLoading, setIsLoading] = useState(true); // trạng thái thứ 3 tránh nhấp nháy Login\n\n  useEffect(() => { // khôi phục phiên 1 lần lúc mở app\n    (async () => {\n      try {\n        const token = await SecureStore.getItemAsync('access_token');\n        if (token) setUser((await api.get('/auth/profile')).data); // xác minh token còn hạn\n      } catch { setUser(null); }\n      finally { setIsLoading(false); } // luôn tắt loading để app không kẹt\n    })();\n  }, []);\n\n  useEffect(() => { if (!isLoading) SplashScreen.hideAsync(); }, [isLoading]); // ẩn splash khi xong\n  if (isLoading) return <ActivityIndicator size=\"large\" />; // hoặc return null nếu giữ splash\n  return <RootNavigator user={user} />;\n}\n```\n\n- **Gọi `SplashScreen.preventAutoHideAsync()` ở ngoài component (global scope)** và không cần `await`; khi `isLoading` thành `false` mới gọi `SplashScreen.hideAsync()`.\n- **Có chuỗi token trong `SecureStore` chưa chắc phiên còn hạn**: nên gọi `/auth/profile` để xác minh (interceptor sẽ tự refresh nếu cần) và luôn đặt `setIsLoading(false)` trong `finally`.\n- **Trong file ngoài React (như `axios.ts`) không gọi được hook `useRouter()`**: import đối tượng `router` từ `expo-router` để gọi `router.replace('/login')` và đăng ký callback báo về Auth Context đặt `setUser(null)`."
+          },
+          {
+            "id": "s1",
+            "title": "Ba trạng thái phiên trong Auth Context",
+            "md": "Thay vì mỗi màn hình tự giữ `useState` riêng cho `user`, một ứng dụng hoàn chỉnh đặt trạng thái xác thực vào một **Auth Context** bọc ở root layout (`_layout.tsx`) để mọi màn hình đọc chung một nguồn sự thật (`user`, `isLoading`, `signIn`, `signOut`).\n\nTrạng thái xác thực không chỉ có 2 giá trị (đã đăng nhập / chưa đăng nhập) mà cần **3 trạng thái rõ ràng**:\n\n1. **Đang kiểm tra (`isLoading: true`)**: app vừa mở và đang đọc token bất đồng bộ từ `SecureStore`.\n2. **Đã đăng nhập (`isLoading: false`, `user !== null`)**: phiên hợp lệ, cho phép vào các màn hình bảo vệ.\n3. **Chưa đăng nhập (`isLoading: false`, `user === null`)**: không có phiên hợp lệ, chỉ cho vào luồng đăng nhập.\n\nNếu bỏ qua trạng thái `isLoading` mà mặc định coi `user === null` là chưa đăng nhập ngay lúc vừa mở app, người dùng đã đăng nhập vẫn bị nhấp nháy màn hình Login trong tích tắc trước khi `SecureStore` đọc xong."
+          },
+          {
+            "id": "s2",
+            "title": "Khôi phục phiên khi mở app (Session Hydration)",
+            "md": "Khi người dùng tắt hẳn ứng dụng rồi mở lại, toàn bộ state trong RAM (`user`) bị xóa trắng, chỉ còn token lưu bền trong `SecureStore`. Quá trình đọc token và dựng lại trạng thái đăng nhập gọi là **khôi phục phiên (session hydration)**:\n\n```tsx\nuseEffect(() => {\n  (async () => {\n    try {\n      const token = await SecureStore.getItemAsync('access_token');\n      if (token) {\n        const res = await api.get('/auth/profile');\n        setUser(res.data);\n      }\n    } catch {\n      setUser(null);\n    } finally {\n      setIsLoading(false);\n    }\n  })();\n}, []);\n```\n\nChỗ cần hiểu rõ: **có chuỗi token trong SecureStore chưa chắc phiên còn hợp lệ**, vì token có thể đã hết hạn hoặc bị server thu hồi từ trước. Khi gọi `GET /auth/profile` qua Axios instance đã gắn interceptor:\n\n- Nếu `access_token` còn hạn: server trả ngay thông tin `user`.\n- Nếu `access_token` hết hạn nhưng `refresh_token` còn hạn: response interceptor tự bắt `401`, refresh lấy cặp token mới rồi gọi lại `/auth/profile` thành công.\n- Luôn đặt `setIsLoading(false)` trong `finally` để app không bao giờ kẹt ở màn hình chờ."
+          },
+          {
+            "id": "s3",
+            "title": "Giữ SplashScreen và màn hình tải tránh nhấp nháy",
+            "md": "Để người dùng không thấy màn hình Login lóe lên trong lúc `isLoading` là `true`, Expo khuyến nghị hai cách:\n\n1. **Giữ màn hình chờ native bằng `expo-splash-screen`**: gọi `SplashScreen.preventAutoHideAsync` ở **phạm vi ngoài component (module/global scope)** và không cần `await`, để ngăn splash screen tự tắt quá sớm. Khi `isLoading` chuyển sang `false`, gọi `SplashScreen.hideAsync` để mở giao diện chính mượt mà.\n\n```tsx\nimport * as SplashScreen from 'expo-splash-screen';\n\nSplashScreen.preventAutoHideAsync();\n\nexport default function RootLayout() {\n  const { isLoading } = useAuth();\n  useEffect(() => {\n    if (!isLoading) SplashScreen.hideAsync();\n  }, [isLoading]);\n  if (isLoading) return null;\n  return <RootNavigator />;\n}\n```\n\n2. **Hiển thị vòng xoay chờ**: nếu không giữ splash screen, render tạm component `ActivityIndicator` của `react-native` ở giữa màn hình cho đến khi `isLoading` trở thành `false`."
+          },
+          {
+            "id": "s4",
+            "title": "Đồng bộ buộc đăng xuất từ Axios interceptor về React",
+            "md": "File cấu hình Axios interceptor nằm ngoài cây React component nên **không thể gọi hook** như `useRouter()` hay `useContext()`. Khi refresh token thất bại và cần buộc đăng xuất (forced logout), bạn có hai cơ chế phối hợp:\n\n- **Điều hướng ngoài component bằng đối tượng `router`**: `expo-router` export sẵn đối tượng `router` (imperative API) để gọi `router.replace('/login')` từ bất kỳ file TypeScript nào ngoài component, khác với hook `useRouter()` chỉ dùng được bên trong component hoặc custom hook.\n- **Đồng bộ state về Auth Context bằng callback**: nếu chỉ xóa token và gọi `router.replace`, biến `user` trong Auth Context vẫn còn dữ liệu cũ. Cách gọn là để `AuthProvider` đăng ký một callback (ví dụ `onUnauthorized`) vào module Axios lúc mount và gỡ ở cleanup khi unmount; khi refresh thất bại, interceptor gọi callback này để đặt `setUser(null)` đồng bộ cả UI lẫn route guard.\n\n```tsx\nuseEffect(() => {\n  setOnUnauthorized(() => setUser(null));\n  return () => setOnUnauthorized(null);\n}, []);\n```"
+          }
+        ],
+        "recap_vi": [
+          "Auth cần 3 trạng thái (đang kiểm tra isLoading, đã đăng nhập, chưa đăng nhập) để tránh nhấp nháy màn hình Login.",
+          "Khôi phục phiên lúc mở app: khởi tạo isLoading = true, đọc SecureStore, gọi /auth/profile xác minh và tắt isLoading trong finally.",
+          "Gọi SplashScreen.preventAutoHideAsync() ở ngoài component (global scope) và SplashScreen.hideAsync() khi isLoading thành false.",
+          "Có thể dùng ActivityIndicator của react-native để vẽ vòng xoay tải trong lúc chờ kiểm tra phiên.",
+          "Ngoài React component (như axios.ts) không gọi được useRouter(); phải import đối tượng router từ expo-router."
+        ],
+        "sources": [
+          "https://docs.expo.dev/router/advanced/authentication/",
+          "https://docs.expo.dev/versions/v57.0.0/sdk/splash-screen/",
+          "https://reactnative.dev/docs/activityindicator",
+          "E:\\ReactNative\\project-04\\libs\\axios.ts",
+          "E:\\ReactNative\\project-04\\node_modules\\expo-splash-screen\\build\\SplashScreen.d.ts"
+        ]
+      },
+      "items": [
+        {
+          "id": "m10-l61-ba-trang-thai-auth",
+          "section": "cot-loi",
+          "name": "Ba trạng thái phiên Auth: loading, authenticated, unauthenticated",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Tách trạng thái isLoading lúc đọc SecureStore để tránh nhấp nháy màn hình Login.",
+          "source": "docs:https://docs.expo.dev/router/advanced/authentication/"
+        },
+        {
+          "id": "m10-l61-luong-khoi-phuc-phien",
+          "section": "cot-loi",
+          "name": "Luồng khôi phục phiên khi mở app",
+          "kind": "flow",
+          "pkg": "",
+          "purpose_vi": "Đọc token từ SecureStore khi mở app, gọi /auth/profile dựng lại user rồi tắt isLoading ở finally.",
+          "source": "docs:https://docs.expo.dev/router/advanced/authentication/"
+        },
+        {
+          "id": "m10-l61-prevent-auto-hide",
+          "section": "cot-loi",
+          "name": "SplashScreen.preventAutoHideAsync",
+          "kind": "function",
+          "pkg": "expo-splash-screen",
+          "purpose_vi": "Giữ màn hình chờ native mở cho tới khi app tự ẩn, gọi ngoài component.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/splash-screen/"
+        },
+        {
+          "id": "m10-l61-hide-async",
+          "section": "cot-loi",
+          "name": "SplashScreen.hideAsync",
+          "kind": "function",
+          "pkg": "expo-splash-screen",
+          "purpose_vi": "Ẩn màn hình chờ native sau khi kiểm tra xong phiên và UI đã sẵn sàng.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/splash-screen/"
+        },
+        {
+          "id": "m10-l61-activity-indicator",
+          "section": "cot-loi",
+          "name": "ActivityIndicator",
+          "kind": "component",
+          "pkg": "react-native",
+          "purpose_vi": "Hiển thị vòng xoay tải gốc của hệ điều hành trong lúc chờ đọc token.",
+          "source": "docs:https://reactnative.dev/docs/activityindicator"
+        },
+        {
+          "id": "m10-l61-router-vs-use-router",
+          "section": "cot-loi",
+          "name": "Đối tượng router ngoài component so với hook useRouter",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Đối tượng router của expo-router gọi được ở mọi file như axios.ts, còn useRouter chỉ gọi trong React.",
+          "source": "docs:https://docs.expo.dev/router/basics/navigation/"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m10-l61-q01",
+          "item": "m10-l61-ba-trang-thai-auth",
+          "type": "code-lam-gi",
+          "q": "Nếu bỏ state isLoading mà chỉ dùng user (khởi tạo null), chuyện gì xảy ra khi người dùng đã đăng nhập mở lại app?",
+          "code": "const [user, setUser] = useState<User | null>(null);\nconst [isLoading, setIsLoading] = useState(true);\nif (isLoading) return null;",
+          "options": [
+            "Nhấp nháy màn hình Login trước khi đọc xong token",
+            "SecureStore sẽ tự xóa hết token cũ",
+            "React Context báo lỗi không cho phép lưu giá trị null nữa",
+            "App không thể gọi API /auth/profile vì chưa vào màn hình Login"
+          ],
+          "answer": 0,
+          "explain_vi": "Đọc SecureStore là bất đồng bộ; thiếu trạng thái isLoading khiến app lập tức thấy user === null và lóe màn hình Login trong tích tắc."
+        },
+        {
+          "id": "m10-l61-q02",
+          "item": "m10-l61-ba-trang-thai-auth",
+          "type": "code-dien-cho-trong",
+          "q": "Điền giá trị khởi tạo đúng cho isLoading để app chờ đọc SecureStore trước khi quyết định hiện Login hay Home.",
+          "code": "const [user, setUser] = useState<User | null>(null);\nconst [isLoading, setIsLoading] = useState(____);\nif (isLoading) return null;",
+          "options": [
+            "false",
+            "'idle'",
+            "true",
+            "undefined"
+          ],
+          "answer": 2,
+          "explain_vi": "isLoading bắt đầu bằng true để giữ màn hình chờ trong lúc đọc token, tránh coi nhầm user === null là chưa đăng nhập ngay lần render đầu."
+        },
+        {
+          "id": "m10-l61-q03",
+          "item": "m10-l61-luong-khoi-phuc-phien",
+          "type": "code-lam-gi",
+          "q": "Đoạn useEffect này chạy lúc nào và làm nhiệm vụ gì?",
+          "code": "useEffect(() => {\n  (async () => {\n    try {\n      const token = await SecureStore.getItemAsync('access_token');\n      if (token) setUser((await api.get('/auth/profile')).data);\n    } catch { setUser(null); } finally { setIsLoading(false); }\n  })();\n}, []);",
+          "options": [
+            "Chạy khi bấm Logout để xóa sạch hồ sơ",
+            "Chạy lặp mỗi giây để kiểm tra điện thoại có còn kết nối Wi-Fi không",
+            "Chạy mỗi khi người dùng gõ thêm ký tự vào ô mật khẩu ở màn hình Login",
+            "Chạy một lần khi mở app để khôi phục phiên từ SecureStore"
+          ],
+          "answer": 3,
+          "explain_vi": "Mảng dependency rỗng [] khiến effect chạy 1 lần lúc mount: đọc token, gọi /auth/profile xác minh phiên, dựng lại user rồi tắt isLoading."
+        },
+        {
+          "id": "m10-l61-q04",
+          "item": "m10-l61-luong-khoi-phuc-phien",
+          "type": "luong-thu-tu",
+          "q": "Thứ tự đúng của luồng khôi phục phiên khi mở app: (a) Tắt isLoading ở finally; (b) Đọc token ở SecureStore; (c) Đặt isLoading = true; (d) Gọi /auth/profile lấy user.",
+          "options": [
+            "b → a → d → c (tắt loading trước)",
+            "c → b → d → a (loading, đọc, xác minh, tắt)",
+            "c → d → b → a (gọi API trước khi đọc SecureStore)",
+            "d → b → c → a (xác minh xong rồi mới bật loading)"
+          ],
+          "answer": 1,
+          "explain_vi": "Bắt đầu với isLoading = true (c), đọc token từ SecureStore (b), nếu có thì gọi /auth/profile dựng lại user (d), rồi tắt isLoading trong finally (a)."
+        },
+        {
+          "id": "m10-l61-q05",
+          "item": "m10-l61-luong-khoi-phuc-phien",
+          "type": "code-dien-cho-trong",
+          "q": "Điền từ khóa khối lệnh để chắc chắn setIsLoading(false) luôn chạy dù đọc token hay gọi API bị lỗi.",
+          "code": "try {\n  const token = await SecureStore.getItemAsync('access_token');\n  if (token) setUser((await api.get('/auth/profile')).data);\n} catch {\n  setUser(null);\n} ____ {\n  setIsLoading(false);\n}",
+          "options": [
+            "throw",
+            "return",
+            "finally",
+            "continue"
+          ],
+          "answer": 2,
+          "explain_vi": "Khối finally luôn chạy sau try và catch, đảm bảo isLoading chắc chắn tắt để app không kẹt mãi ở màn hình chờ."
+        },
+        {
+          "id": "m10-l61-q06",
+          "item": "m10-l61-prevent-auto-hide",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm của expo-splash-screen để giữ màn hình chờ native mở trong lúc kiểm tra phiên.",
+          "code": "import * as SplashScreen from 'expo-splash-screen';\n\nSplashScreen.____();\n\nexport default function RootLayout() {\n  // Khôi phục phiên rồi mới ẩn splash screen\n}",
+          "options": [
+            "preventAutoHideAsync",
+            "holdNativeSplashAsync",
+            "keepSplashVisibleAsync",
+            "pauseAutoDismissAsync"
+          ],
+          "answer": 0,
+          "explain_vi": "expo-splash-screen cung cấp hàm preventAutoHideAsync() để giữ màn hình chờ mở cho tới khi app tự gọi hideAsync()."
+        },
+        {
+          "id": "m10-l61-q07",
+          "item": "m10-l61-prevent-auto-hide",
+          "type": "code-lam-gi",
+          "q": "Vì sao SplashScreen.preventAutoHideAsync() được đặt ở ngoài component RootLayout?",
+          "code": "import * as SplashScreen from 'expo-splash-screen';\n\nSplashScreen.preventAutoHideAsync();\n\nexport default function RootLayout() {\n  // ...\n}",
+          "options": [
+            "Để tự ẩn splash ngay khi vừa mở app",
+            "Vì Expo cấm gọi hàm bất đồng bộ ở bên trong useEffect của React",
+            "Để khóa ứng dụng bắt người dùng nhập mật khẩu màn hình điện thoại",
+            "Gọi sớm ở global scope để splash không kịp tắt trước lúc render"
+          ],
+          "answer": 3,
+          "explain_vi": "Nếu gọi bên trong component hoặc useEffect thì có thể quá trễ khi splash native đã tự ẩn mất; tài liệu Expo yêu cầu gọi ở global scope và không await."
+        },
+        {
+          "id": "m10-l61-q08",
+          "item": "m10-l61-hide-async",
+          "type": "code-lam-gi",
+          "q": "Đoạn useEffect trên trong RootLayout thực hiện việc gì?",
+          "code": "useEffect(() => {\n  if (!isLoading) {\n    SplashScreen.hideAsync();\n  }\n}, [isLoading]);",
+          "options": [
+            "Thoát ứng dụng khi isLoading thành false",
+            "Gọi lại API đăng nhập mỗi khi biến isLoading đổi giá trị",
+            "Ẩn màn hình chờ ngay khi khôi phục xong phiên",
+            "Bật lại màn hình chờ che toàn màn hình khi tải xong user"
+          ],
+          "answer": 2,
+          "explain_vi": "Khi khôi phục phiên kết thúc (isLoading thành false), SplashScreen.hideAsync() ẩn màn hình chờ native để hiện màn hình đích mượt mà."
+        },
+        {
+          "id": "m10-l61-q09",
+          "item": "m10-l61-hide-async",
+          "type": "cong-dung-ra-ten",
+          "q": "Sau khi đã gọi preventAutoHideAsync() và khôi phục phiên xong (isLoading là false), gọi hàm nào để tắt màn hình chờ?",
+          "options": [
+            "SplashScreen.closeScreenAsync()",
+            "SplashScreen.hideAsync()",
+            "SplashScreen.dismissSplash()",
+            "SplashScreen.removeOverlay()"
+          ],
+          "answer": 1,
+          "explain_vi": "SplashScreen.hideAsync() tắt màn hình chờ native đang được giữ bởi preventAutoHideAsync(). Ba hàm còn lại không tồn tại."
+        },
+        {
+          "id": "m10-l61-q10",
+          "item": "m10-l61-activity-indicator",
+          "type": "code-dien-cho-trong",
+          "q": "Điền component của react-native để hiện vòng xoay chờ trong lúc đang đọc token.",
+          "code": "if (isLoading) {\n  return (\n    <View style={styles.center}>\n      <____ size=\"large\" />\n    </View>\n  );\n}",
+          "options": [
+            "ActivityIndicator",
+            "ProgressBar",
+            "RefreshControl",
+            "LoadingSpinnerView"
+          ],
+          "answer": 0,
+          "explain_vi": "ActivityIndicator là Core Component của react-native vẽ vòng xoay chờ gốc của Android/iOS. RefreshControl chỉ dùng cho kéo-để-làm-mới."
+        },
+        {
+          "id": "m10-l61-q11",
+          "item": "m10-l61-activity-indicator",
+          "type": "cong-dung-ra-ten",
+          "q": "Không giữ SplashScreen mà muốn vẽ vòng xoay loading gốc Android/iOS khi isLoading là true, dùng component nào của react-native?",
+          "options": [
+            "RefreshControl",
+            "ProgressBar",
+            "LoadingIndicatorView",
+            "ActivityIndicator"
+          ],
+          "answer": 3,
+          "explain_vi": "ActivityIndicator hiển thị vòng xoay loading mặc định trên cả Android và iOS. react-native không có ProgressBar hay LoadingIndicatorView dùng chung."
+        },
+        {
+          "id": "m10-l61-q12",
+          "item": "m10-l61-router-vs-use-router",
+          "type": "cong-dung-ra-ten",
+          "q": "Trong file libs/axios.ts (ngoài React component), muốn gọi .replace('/login') khi refresh thất bại thì import gì từ expo-router?",
+          "options": [
+            "import { Slot } from 'expo-router'",
+            "import { useRouter } from 'expo-router'",
+            "import { router } from 'expo-router'",
+            "import { useNavigation } from 'expo-router'"
+          ],
+          "answer": 2,
+          "explain_vi": "Đối tượng router gọi được ở file thường ngoài cây React. useRouter và useNavigation là hook nên chỉ gọi được trong component hoặc custom hook."
+        },
+        {
+          "id": "m10-l61-q13",
+          "item": "m10-l61-router-vs-use-router",
+          "type": "code-dien-cho-trong",
+          "q": "Điền đối tượng điều hướng gọi được ngay bên trong response interceptor (ngoài component).",
+          "code": "import { router } from 'expo-router';\n\n// Trong response interceptor khi refresh token thất bại:\nawait clearTokens();\n____.replace('/login');",
+          "options": [
+            "router",
+            "useRouter()",
+            "navigation",
+            "navigationRef"
+          ],
+          "answer": 0,
+          "explain_vi": "expo-router export đối tượng router (imperative API) để gọi router.replace('/login') ngoài component. Gọi useRouter() ngoài React sẽ vi phạm luật hook."
+        },
+        {
+          "id": "m10-l61-q14",
+          "item": "m10-l61-router-vs-use-router",
+          "type": "phan-biet",
+          "q": "Vì sao trong file cấu hình Axios interceptor dùng đối tượng router thay vì hook useRouter()?",
+          "options": [
+            "useRouter() không có hàm replace",
+            "Hook chỉ gọi trong component, còn router gọi ở mọi file",
+            "Đối tượng router tự xóa sạch toàn bộ token trong SecureStore luôn",
+            "Hook useRouter() chỉ chạy được trên web, không hỗ trợ trên mobile"
+          ],
+          "answer": 1,
+          "explain_vi": "Theo luật hook của React, useRouter() chỉ dùng trong component hoặc custom hook; đối tượng router của expo-router gọi được từ mọi file TypeScript."
+        }
+      ]
+    },
+    {
+      "lesson": 62,
+      "title": "Auth: Hoàn thiện Authentication - Phần 2",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Sau khi đã có Auth Context và khôi phục phiên lúc khởi động, ứng dụng cần khóa chặt các màn hình riêng tư để người dùng chưa đăng nhập không thể truy cập kể cả qua nút Back hay deep link. Phần 2 hoàn thiện lớp điều hướng xác thực trong Expo Router SDK 57 với Route Group, Stack.Protected, Redirect, dọn stack và xóa dữ liệu form nhạy cảm.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Các cú pháp điều hướng cốt lõi trong Expo Router SDK 57 để khóa màn hình bảo vệ, dọn stack và xóa trắng form Login:\n\n```tsx\nimport { Redirect, Stack, router, usePathname } from 'expo-router';\n\n// 1. Khóa màn hình theo đăng nhập trong Root Layout bằng Stack.Protected + guard\n// Thư mục (app) và (auth) là Route Group: tách _layout.tsx, KHÔNG thêm vào URL\n<Stack>\n  <Stack.Protected guard={!!user}>\n    <Stack.Screen name=\"(app)\" options={{ headerShown: false }} />\n  </Stack.Protected>\n  <Stack.Protected guard={!user}>\n    <Stack.Screen name=\"(auth)\" options={{ headerShown: false }} />\n  </Stack.Protected>\n</Stack>\n\n// 2. Hoặc chuyển hướng tức thì khi render bằng <Redirect />\nif (!user) return <Redirect href=\"/login\" />;\n\n// 3. Khi đang ở sâu trong stack và cần dọn sạch lịch sử rồi thay sang /login\nif (router.canDismiss()) router.dismissAll(); // đóng hết stack về màn hình đầu\nrouter.replace('/login');\n\n// 4. Dọn sạch email/password khi đổi route bằng usePathname() (trả về vd \"/login\")\nconst pathname = usePathname();\nuseEffect(() => { setEmail(''); setPassword(''); }, [pathname]);\n```\n\n- **Khi `guard` chuyển từ `true` sang `false` (lúc logout)**, `Stack.Protected` tự điều hướng sang nhóm hợp lệ và tự xóa lịch sử stack cũ nên nút Back không quay lại được.\n- **Bảo vệ route chỉ chạy ở client (UI/điều hướng)**: server vẫn bắt buộc kiểm tra `Authorization: Bearer` token ở mọi API bảo vệ.\n- **Route Group `(auth)` / `(app)` không xuất hiện trong URL**: file `(auth)/login.tsx` có đường dẫn thực tế là `/login`."
+          },
+          {
+            "id": "s1",
+            "title": "Tách luồng Auth và App bằng Route Group",
+            "md": "Trong Expo Router, đặt tên thư mục trong dấu ngoặc đơn như `(auth)` và `(app)` tạo thành **Route Group**. Các nhóm này giúp tách riêng file `_layout.tsx` (ví dụ nhóm `(auth)` dùng Stack ẩn thanh tab, còn nhóm `(app)` dùng Tabs) mà **không thêm tên nhóm vào đường dẫn URL**:\n\n```text\nsrc/app/\n  _layout.tsx        # Root Layout chứa AuthProvider\n  (auth)/\n    _layout.tsx      # Layout cho Login / Register\n    login.tsx        # URL thực tế: /login\n  (app)/\n    _layout.tsx      # Layout cho khu vực đã đăng nhập\n    profile.tsx      # URL thực tế: /profile\n```\n\nNhờ Route Group, bạn dễ dàng áp dụng quy tắc bảo vệ cho cả một nhánh màn hình tại một chỗ duy nhất thay vì kiểm tra token lặp lại ở từng màn hình con."
+          },
+          {
+            "id": "s2",
+            "title": "Bảo vệ route khai báo với Stack.Protected và prop guard",
+            "md": "Trong Expo Router SDK 57, cách chuẩn để khóa màn hình theo trạng thái đăng nhập là dùng `Stack.Protected` kèm prop boolean `guard` ngay trong Root Layout:\n\n```tsx\n<Stack>\n  <Stack.Protected guard={!!user}>\n    <Stack.Screen name=\"(app)\" options={{ headerShown: false }} />\n  </Stack.Protected>\n  <Stack.Protected guard={!user}>\n    <Stack.Screen name=\"(auth)\" options={{ headerShown: false }} />\n  </Stack.Protected>\n</Stack>\n```\n\nHai hành vi tự động rất đáng giá của `Stack.Protected`:\n\n- **Tự chặn và chuyển hướng**: nếu `guard` là `false` (chưa đăng nhập mà bấm deep link vào `/profile`), Expo Router tự chặn và chuyển sang màn hình hợp lệ đầu tiên.\n- **Tự dọn lịch sử điều hướng**: khi `guard` chuyển từ `true` sang `false` (ví dụ lúc đăng xuất), mọi bản ghi lịch sử của các màn hình bảo vệ cũ bị xóa khỏi stack ngay lập tức nên nút Back không thể quay ngược vào khu vực cũ.\n\n**Lưu ý bảo mật**: `Stack.Protected` chỉ chạy ở phía **client** để kiểm soát giao diện và điều hướng; kẻ tấn công vẫn có thể gọi thẳng API bằng công cụ ngoài. Mọi endpoint bảo vệ ở **server** vẫn bắt buộc phải xác minh `Authorization: Bearer` token."
+          },
+          {
+            "id": "s3",
+            "title": "Chuyển hướng tức thì bằng component Redirect",
+            "md": "Ngoài `Stack.Protected`, `expo-router` cung cấp component `Redirect` để chuyển hướng ngay khi một layout hoặc màn hình index được render:\n\n```tsx\nimport { Redirect, Stack } from 'expo-router';\n\nexport default function ProtectedLayout() {\n  const { user, isLoading } = useAuth();\n  if (isLoading) return null;\n  if (!user) return <Redirect href=\"/login\" />;\n  return <Stack />;\n}\n```\n\n- `Redirect` cũng hữu ích ở các file `index.tsx` trung gian để đẩy thẳng người dùng tới màn hình mặc định (ví dụ `<Redirect href=\"/profile\" />`).\n- So với `Redirect` kiểm tra thủ công bên trong từng layout, `Stack.Protected` kiểm soát ở ngay cấp navigator và tự dọn lịch sử stack sạch sẽ hơn khi trạng thái đăng nhập thay đổi."
+          },
+          {
+            "id": "s4",
+            "title": "Dọn lịch sử stack với router.replace và router.dismissAll",
+            "md": "Khi điều hướng thủ công trong luồng Auth, lỗi phổ biến nhất là dùng `router.push` cho màn hình Login hoặc sau khi Login thành công:\n\n- Sau khi Login xong mà gọi `router.push('/')`, màn hình Login vẫn nằm ngay dưới trong stack; người dùng bấm nút Back sẽ quay lại form Login.\n- Khi đang đứng sâu nhiều tầng trong stack (ví dụ Profile → Settings → ChangePassword) rồi đăng xuất, chỉ gọi `router.replace('/login')` có thể vẫn để lại các màn hình phía dưới.\n\nCách xử lý đúng chuẩn:\n\n- Dùng `router.replace('/login')` hoặc `Stack.Protected` để không chồng màn hình cũ trong lịch sử.\n- Khi cần thu gọn toàn bộ các màn hình đang mở trong stack về màn hình đầu tiên (tương đương `popToTop`), gọi `router.dismissAll()` của `expo-router` (nếu `router.canDismiss()` là `true`) rồi mới `router.replace('/login')`.\n- Nhớ lại hành vi của Expo Router SDK 57: `router.navigate('/home')` **không** quay lùi về màn hình đã có bên dưới trong stack mà sẽ đẩy màn hình mới nếu khác màn hình đang hiển thị; muốn thu gọn stack phải dùng `router.dismissAll()` hoặc `router.dismissTo(...)`."
+          },
+          {
+            "id": "s5",
+            "title": "Dọn dữ liệu form nhạy cảm theo đường dẫn với usePathname",
+            "md": "Vì các màn hình trong Stack hoặc Tabs có thể vẫn được giữ nguyên (mounted) sau khi người dùng chuyển trang, giá trị `email` và `password` đang lưu trong `useState` của màn hình Login có nguy cơ vẫn còn nguyên khi người dùng đăng xuất và quay lại màn hình đó.\n\nHook `usePathname` của `expo-router` trả về đường dẫn URL hiện tại (ví dụ `\"/login\"`, không gồm query params). Kết hợp `usePathname` trong `useEffect` giúp tự động xóa trắng ô nhập mỗi khi tuyến đường thay đổi:\n\n```tsx\nimport { usePathname } from 'expo-router';\n\nconst pathname = usePathname();\n\nuseEffect(() => {\n  setEmail('');\n  setPassword('');\n}, [pathname]);\n```\n\nCách này đảm bảo mật khẩu cũ không bị đọng lại trên giao diện khi chuyển qua lại giữa các màn hình."
+          }
+        ],
+        "recap_vi": [
+          "Route Group (auth), (app) tách riêng _layout.tsx mà không thêm tên nhóm vào đường dẫn URL.",
+          "Stack.Protected kết hợp prop boolean guard khóa màn hình theo trạng thái đăng nhập và tự dọn lịch sử khi guard thành false.",
+          "Component <Redirect href=\"/login\" /> chuyển hướng tức thì ngay khi render trong layout hoặc trang index.",
+          "Dùng router.dismissAll() để thu gọn toàn bộ stack về màn hình đầu trước khi router.replace('/login').",
+          "Hook usePathname() trả về đường dẫn hiện tại (không gồm query params), tiện xóa trắng form khi đổi route."
+        ],
+        "sources": [
+          "https://docs.expo.dev/router/advanced/authentication/",
+          "https://docs.expo.dev/router/advanced/protected/",
+          "https://docs.expo.dev/router/basics/notation/",
+          "https://docs.expo.dev/router/reference/hooks/#usepathname",
+          "E:\\ReactNative\\project-04\\src\\app\\(profile)\\index.tsx",
+          "E:\\ReactNative\\project-04\\src\\app\\(profile)\\login.tsx",
+          "E:\\ReactNative\\project-04\\node_modules\\expo-router\\build\\views\\Protected.d.ts"
+        ]
+      },
+      "items": [
+        {
+          "id": "m10-l62-route-group-auth",
+          "section": "cot-loi",
+          "name": "Route Group tách luồng Auth và App",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Thư mục dạng (auth), (app) tách layout công khai và bảo vệ mà không đổi URL.",
+          "source": "docs:https://docs.expo.dev/router/basics/notation/"
+        },
+        {
+          "id": "m10-l62-stack-protected",
+          "section": "cot-loi",
+          "name": "Stack.Protected",
+          "kind": "component",
+          "pkg": "expo-router",
+          "purpose_vi": "Bọc nhóm Stack.Screen chỉ cho truy cập khi guard là true và tự dọn lịch sử khi false.",
+          "source": "docs:https://docs.expo.dev/router/advanced/protected/"
+        },
+        {
+          "id": "m10-l62-guard-prop",
+          "section": "cot-loi",
+          "name": "guard",
+          "kind": "prop",
+          "pkg": "expo-router",
+          "purpose_vi": "Prop boolean của Stack.Protected quy định nhóm màn hình bên trong có hợp lệ không.",
+          "source": "docs:https://docs.expo.dev/router/advanced/protected/"
+        },
+        {
+          "id": "m10-l62-redirect",
+          "section": "cot-loi",
+          "name": "Redirect",
+          "kind": "component",
+          "pkg": "expo-router",
+          "purpose_vi": "Component chuyển hướng ngay sang đường dẫn href khi được render.",
+          "source": "docs:https://docs.expo.dev/router/reference/redirects/"
+        },
+        {
+          "id": "m10-l62-router-dismiss-all",
+          "section": "cot-loi",
+          "name": "router.dismissAll",
+          "kind": "function",
+          "pkg": "expo-router",
+          "purpose_vi": "Đóng toàn bộ màn hình chồng trong stack để quay về màn hình đầu (như popToTop).",
+          "source": "docs:https://docs.expo.dev/router/basics/navigation/"
+        },
+        {
+          "id": "m10-l62-use-pathname",
+          "section": "cot-loi",
+          "name": "usePathname",
+          "kind": "hook",
+          "pkg": "expo-router",
+          "purpose_vi": "Trả về đường dẫn URL hiện tại (không gồm query params), tiện dọn form khi đổi trang.",
+          "source": "docs:https://docs.expo.dev/router/reference/hooks/#usepathname"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m10-l62-q01",
+          "item": "m10-l62-route-group-auth",
+          "type": "code-lam-gi",
+          "q": "Với cấu trúc thư mục Expo Router này, đường dẫn URL thực tế của file login.tsx và profile.tsx là gì?",
+          "code": "src/app/\n  _layout.tsx\n  (auth)/\n    _layout.tsx\n    login.tsx\n  (app)/\n    _layout.tsx\n    profile.tsx",
+          "options": [
+            "/auth và /app",
+            "/login và /profile",
+            "/auth/login và /app/profile",
+            "/(auth)/login và /(app)/profile"
+          ],
+          "answer": 1,
+          "explain_vi": "Tên thư mục bọc trong dấu ngoặc đơn là Route Group nên không đưa vào URL; đường dẫn thực tế của hai file là /login và /profile."
+        },
+        {
+          "id": "m10-l62-q02",
+          "item": "m10-l62-route-group-auth",
+          "type": "ten-ra-cong-dung",
+          "q": "Đặt màn hình Login vào thư mục (auth) (tên bọc ngoặc đơn) trong Expo Router dùng để làm gì?",
+          "options": [
+            "Tách _layout.tsx riêng mà không thêm (auth) vào URL",
+            "Tự động mã hóa toàn bộ code trong thư mục khi đóng gói app",
+            "Bắt buộc đường dẫn đăng nhập phải có tiền tố /(auth)/login",
+            "Tự gọi API kiểm tra token trên server cho mọi file bên trong"
+          ],
+          "answer": 0,
+          "explain_vi": "Route Group giúp chia nhóm màn hình dùng _layout.tsx riêng (ví dụ ẩn thanh Tab ở Login) trong khi giữ URL ngắn gọn là /login."
+        },
+        {
+          "id": "m10-l62-q03",
+          "item": "m10-l62-stack-protected",
+          "type": "code-lam-gi",
+          "q": "Khi người dùng đang ở (app) rồi bấm Logout làm user về null, Stack.Protected xử lý lịch sử thế nào?",
+          "code": "<Stack>\n  <Stack.Protected guard={!!user}>\n    <Stack.Screen name=\"(app)\" />\n  </Stack.Protected>\n  <Stack.Protected guard={!user}>\n    <Stack.Screen name=\"(auth)\" />\n  </Stack.Protected>\n</Stack>",
+          "options": [
+            "Giữ nguyên màn (app) trong stack",
+            "Đóng hoàn toàn ứng dụng và yêu cầu mở lại từ màn hình chính",
+            "Chỉ in cảnh báo nhưng vẫn để người dùng đứng lại ở màn cũ",
+            "Tự chuyển sang (auth) và xóa sạch lịch sử màn (app) cũ"
+          ],
+          "answer": 3,
+          "explain_vi": "Khi guard đổi từ true sang false, Stack.Protected tự chuyển sang nhóm hợp lệ ((auth)) và xóa sạch lịch sử màn (app) nên nút Back không quay lại được."
+        },
+        {
+          "id": "m10-l62-q04",
+          "item": "m10-l62-stack-protected",
+          "type": "cong-dung-ra-ten",
+          "q": "Trong Expo Router SDK 57, muốn khóa cả một nhóm Stack.Screen theo trạng thái đăng nhập (kể cả deep link), dùng component nào?",
+          "options": [
+            "Stack.Screen",
+            "Stack.PrivateRoute",
+            "Stack.Protected",
+            "Stack.NavigatorGuard"
+          ],
+          "answer": 2,
+          "explain_vi": "Stack.Protected là component chính thức của Expo Router SDK 57 để bảo vệ route ở mức navigator. PrivateRoute và NavigatorGuard không tồn tại."
+        },
+        {
+          "id": "m10-l62-q05",
+          "item": "m10-l62-guard-prop",
+          "type": "code-dien-cho-trong",
+          "q": "Điền prop boolean của Stack.Protected quyết định nhóm màn hình bên trong có được mở hay không.",
+          "code": "<Stack>\n  <Stack.Protected ____={!!user}>\n    <Stack.Screen name=\"(app)\" />\n  </Stack.Protected>\n</Stack>",
+          "options": [
+            "guard",
+            "auth",
+            "enabled",
+            "canAccess"
+          ],
+          "answer": 0,
+          "explain_vi": "Stack.Protected nhận prop điều kiện bắt buộc tên là guard (kiểu boolean). Ba tên còn lại không phải prop của Stack.Protected."
+        },
+        {
+          "id": "m10-l62-q06",
+          "item": "m10-l62-guard-prop",
+          "type": "code-lam-gi",
+          "q": "Khi user là null (guard={!!user} thành false) mà người dùng bấm deep link vào /profile trong (app), chuyện gì xảy ra?",
+          "code": "<Stack>\n  <Stack.Protected guard={!!user}>\n    <Stack.Screen name=\"(app)\" />\n  </Stack.Protected>\n  <Stack.Protected guard={!user}>\n    <Stack.Screen name=\"(auth)\" />\n  </Stack.Protected>\n</Stack>",
+          "options": [
+            "Vẫn mở màn hình /profile rồi mới hỏi người dùng nhập mật khẩu",
+            "Ném lỗi văng app ngay lập tức vì biến trạng thái user đang là null",
+            "Chặn truy cập và tự chuyển sang màn hình hợp lệ trong (auth)",
+            "Tự động gọi endpoint refresh token trước khi quyết định có mở không"
+          ],
+          "answer": 2,
+          "explain_vi": "Expo Router kiểm tra guard trước khi khớp tuyến đường; khi guard là false, kể cả deep link cũng bị chặn và chuyển sang màn hình hợp lệ trong (auth)."
+        },
+        {
+          "id": "m10-l62-q07",
+          "item": "m10-l62-redirect",
+          "type": "code-dien-cho-trong",
+          "q": "Điền component của expo-router để chuyển hướng tức thì sang /login khi chưa có user.",
+          "code": "export default function ProtectedLayout() {\n  const { user, isLoading } = useAuth();\n  if (isLoading) return null;\n  if (!user) return <____ href=\"/login\" />;\n  return <Stack />;\n}",
+          "options": [
+            "Stack",
+            "Redirect",
+            "NavigateTo",
+            "RouteGuard"
+          ],
+          "answer": 1,
+          "explain_vi": "Redirect là component của expo-router nhận prop href để chuyển hướng ngay khi render. NavigateTo và RouteGuard không có trong expo-router."
+        },
+        {
+          "id": "m10-l62-q08",
+          "item": "m10-l62-redirect",
+          "type": "code-lam-gi",
+          "q": "Khi isLoading là false và user là null, component ProtectedLayout này làm gì?",
+          "code": "export default function ProtectedLayout() {\n  const { user, isLoading } = useAuth();\n  if (isLoading) return null;\n  if (!user) return <Redirect href=\"/login\" />;\n  return <Stack />;\n}",
+          "options": [
+            "Hiện màn hình trắng vĩnh viễn",
+            "Vẫn render toàn bộ Stack bên dưới rồi bật thêm modal Login lên trên",
+            "Gửi yêu cầu HTTP GET tới đường dẫn /login trên server để kiểm tra",
+            "Chuyển hướng ngay sang route /login mà không render Stack"
+          ],
+          "answer": 3,
+          "explain_vi": "Khi !user là true, component trả về <Redirect href=\"/login\" /> để chuyển hướng tức thì sang /login và bỏ qua phần render <Stack />."
+        },
+        {
+          "id": "m10-l62-q09",
+          "item": "m10-l62-redirect",
+          "type": "cong-dung-ra-ten",
+          "q": "Trong file index.tsx trung gian, muốn đẩy thẳng người dùng sang /profile ngay lúc render, viết thẻ JSX nào?",
+          "options": [
+            "<Redirect href=\"/profile\" />",
+            "<Link href=\"/profile\" replace />",
+            "<Stack.Screen name=\"/profile\" />",
+            "<Slot initialRoute=\"/profile\" />"
+          ],
+          "answer": 0,
+          "explain_vi": "<Redirect href=\"/profile\" /> tự chuyển trang ngay khi render. <Link> chỉ tạo liên kết chờ người dùng bấm vào."
+        },
+        {
+          "id": "m10-l62-q10",
+          "item": "m10-l62-router-dismiss-all",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm của router để đóng hết các màn đang chồng trong stack về màn đầu tiên trước khi replace sang /login.",
+          "code": "const handleLogout = async () => {\n  await clearTokens();\n  if (router.canDismiss()) router.____();\n  router.replace('/login');\n};",
+          "options": [
+            "goBack",
+            "dismiss",
+            "dismissAll",
+            "clearHistory"
+          ],
+          "answer": 2,
+          "explain_vi": "router.dismissAll() đóng tất cả màn hình phía trên để về màn đầu của stack. router.dismiss() chỉ đóng 1 bước (hoặc số bước truyền vào)."
+        },
+        {
+          "id": "m10-l62-q11",
+          "item": "m10-l62-router-dismiss-all",
+          "type": "cong-dung-ra-ten",
+          "q": "Người dùng đã mở sâu 4 màn trong stack (Profile → Settings → Security → Password). Muốn thu gọn hết về màn đầu (như popToTop), gọi hàm nào?",
+          "options": [
+            "router.dismiss()",
+            "router.dismissAll()",
+            "router.replace('/login')",
+            "router.navigate('/home')"
+          ],
+          "answer": 1,
+          "explain_vi": "router.dismissAll() thu gọn toàn bộ stack về màn hình gốc. router.dismiss() mặc định chỉ đóng 1 màn, còn router.navigate() đẩy màn mới."
+        },
+        {
+          "id": "m10-l62-q12",
+          "item": "m10-l62-router-dismiss-all",
+          "type": "phan-biet",
+          "q": "Trong Expo Router SDK 57, router.dismissAll() khác router.navigate('/home') thế nào khi đang đứng sâu trong stack?",
+          "options": [
+            "Cả hai hàm đều đóng hết các màn hình bên trên để quay về màn đầu",
+            "navigate() xóa sạch lịch sử stack còn dismissAll() chồng trang mới",
+            "dismissAll() chỉ lùi đúng một bước còn navigate() về màn đầu tiên",
+            "dismissAll() thu gọn về đầu stack, navigate() đẩy trang mới"
+          ],
+          "answer": 3,
+          "explain_vi": "Ở Expo Router SDK 57, router.navigate() đẩy thêm màn hình mới chứ không quay lùi xuống stack; muốn thu gọn stack phải dùng dismissAll() hoặc dismissTo()."
+        },
+        {
+          "id": "m10-l62-q13",
+          "item": "m10-l62-use-pathname",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hook của expo-router trả về đường dẫn URL hiện tại (ví dụ \"/login\") để tự xóa trắng form khi đổi trang.",
+          "code": "export default function LoginScreen() {\n  const pathname = ____();\n  useEffect(() => {\n    setEmail('');\n    setPassword('');\n  }, [pathname]);\n}",
+          "options": [
+            "usePathname",
+            "useRouter",
+            "useSegments",
+            "useLocalSearchParams"
+          ],
+          "answer": 0,
+          "explain_vi": "usePathname() trả về chuỗi đường dẫn đang mở (không gồm query params). useLocalSearchParams đọc tham số route/query, còn useRouter trả đối tượng điều hướng."
+        },
+        {
+          "id": "m10-l62-q14",
+          "item": "m10-l62-use-pathname",
+          "type": "code-lam-gi",
+          "q": "Đoạn useEffect theo dõi pathname trong LoginScreen giải quyết vấn đề gì?",
+          "code": "const pathname = usePathname();\n\nuseEffect(() => {\n  setEmail('');\n  setPassword('');\n}, [pathname]);",
+          "options": [
+            "Gửi tự động đường dẫn lên server",
+            "Chuyển ngay sang màn Profile mỗi khi người dùng gõ xong mật khẩu",
+            "Xóa trắng email và mật khẩu cũ mỗi khi chuyển route",
+            "Xóa toàn bộ access_token trong SecureStore mỗi khi đổi tab bất kỳ"
+          ],
+          "answer": 2,
+          "explain_vi": "Màn hình Login trong Stack/Tabs có thể vẫn giữ mount khi đổi trang; theo dõi pathname trong useEffect giúp dọn trắng email/password cũ."
+        }
+      ]
+    },
+    {
+      "lesson": 63,
+      "title": "Auth: Hoàn thiện Authentication - Phần 3",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Một hệ thống Authentication chỉ thực sự ổn định khi vượt qua được các tình huống khó trong môi trường mobile thực tế: nhiều API trả 401 cùng một lúc, người dùng rời màn hình khi request chưa xong, hay rớt sóng tạm thời. Phần 3 hoàn thiện kỹ thuật hàng đợi Refresh Token, hủy request với AbortController và các kịch bản kiểm thử biên quan trọng.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Hai mảnh ghép cuối giúp luồng Auth chạy ổn định ngoài thực tế: hàng đợi refresh khi nhiều API cùng `401`, và hủy request khi rời màn hình:\n\n```tsx\n// 1. Hàng đợi Refresh: nhiều API cùng 401 chỉ gửi 1 lệnh refresh duy nhất\nlet isRefreshing = false;\nlet failedQueue: Array<{ resolve: (t: string) => void; reject: (e: unknown) => void }> = [];\n// Request 401 đến sau lúc đang refresh -> xếp vào hàng đợi chờ token mới rồi gọi lại\nif (isRefreshing) {\n  return new Promise<string>((resolve, reject) => { failedQueue.push({ resolve, reject }); })\n    .then((newToken) => {\n      originalRequest.headers.Authorization = `Bearer ${newToken}`;\n      return api(originalRequest); // gửi lại sau khi có access_token mới\n    });\n}\n// Khi refresh xong: thành công -> resolve(newToken), lỗi -> reject(err); luôn tắt cờ ở finally:\n// finally { isRefreshing = false; failedQueue = []; }\n\n// 2. Hủy request khi rời màn hình bằng AbortController + signal, bỏ qua bằng axios.isCancel\nuseFocusEffect(useCallback(() => {\n  const controller = new AbortController();\n  api.get('/auth/profile', { signal: controller.signal }) // gắn signal để hủy được\n    .then((res) => setUser(res.data))\n    .catch((error) => {\n      if (axios.isCancel(error)) return; // chủ động hủy -> bỏ qua, không báo lỗi\n      if (!error.response) Alert.alert('Mất mạng', 'Giữ nguyên token để thử lại'); // không logout\n    });\n  return () => controller.abort(); // rời màn hình thì hủy request đang chạy\n}, []));\n```\n\n- **Quên đặt `isRefreshing = false` trong `finally`** (hoặc quên gọi `reject(err)` cho `failedQueue` khi refresh lỗi) sẽ làm mọi request `401` sau bị treo chờ vô hạn.\n- **Dùng `signal: controller.signal` của `AbortController`** (thay `CancelToken` cũ) để hủy request lúc cleanup, rồi kiểm tra `if (axios.isCancel(error)) return;` tránh hiện Alert lỗi thừa.\n- **Không xóa token khi chỉ mất mạng (`!error.response`) hoặc server lỗi `5xx`**: chỉ buộc đăng xuất khi phiên hết hạn (`401`) và không refresh được nữa."
+          },
+          {
+            "id": "s1",
+            "title": "Bài toán nhiều request 401 xảy ra đồng thời (Race Condition)",
+            "md": "Khi một màn hình vừa mở và gọi đồng thời nhiều API bảo vệ (ví dụ `/profile`, `/orders`, `/notifications`) đúng lúc `access_token` vừa hết hạn, cả 3 request đều trả về `401` gần như cùng một thời điểm.\n\nNếu Response Interceptor chưa có cơ chế phối hợp:\n\n1. Cả 3 request cùng chui vào nhánh refresh và gửi **3 lệnh `POST /auth/refresh-token` song song** bằng **cùng một `refresh_token`**.\n2. Với server bật **Refresh Token Rotation**, lệnh đầu tiên thành công và lập tức vô hiệu hóa `refresh_token` cũ.\n3. Hai lệnh tiếp theo đến sau vài mili giây mang đúng `refresh_token` đã xoay vòng → server phát hiện tái sử dụng (**Reuse Detection**) và **thu hồi toàn bộ phiên**, khiến người dùng bị đăng xuất oan dù không có ai đánh cắp token."
+          },
+          {
+            "id": "s2",
+            "title": "Mô hình Hàng đợi Refresh: cờ isRefreshing và mảng failedQueue",
+            "md": "Để đảm bảo tại một thời điểm chỉ có **duy nhất một** lệnh refresh chạy, ta đặt hai biến ở phạm vi module Axios: `isRefreshing` (boolean) và `failedQueue` (mảng chứa `{ resolve, reject }` của các request đang chờ).\n\n```tsx\nif (isRefreshing) {\n  return new Promise((resolve, reject) => {\n    failedQueue.push({ resolve, reject });\n  }).then((newToken) => {\n    originalRequest.headers.Authorization = `Bearer ${newToken}`;\n    return api(originalRequest);\n  });\n}\n```\n\nLuồng hoạt động đầy đủ:\n\n1. Request 401 đầu tiên thấy `isRefreshing === false` → bật `isRefreshing = true` và gọi `POST /auth/refresh-token` một lần duy nhất.\n2. Mọi request 401 đến sau trong lúc đang refresh thấy `isRefreshing === true` → không gọi refresh nữa mà xếp vào `failedQueue` dưới dạng Promise chờ.\n3. Nếu refresh **thành công**: lưu cặp token mới, duyệt `failedQueue` gọi `resolve(newAccessToken)` để từng request chờ gắn token mới và gọi lại `api(originalRequest)`, đồng thời gửi lại request đầu tiên.\n4. Nếu refresh **thất bại**: duyệt `failedQueue` gọi `reject(err)` để mọi request đang chờ kết thúc lỗi gọn gàng (không treo mãi), xóa sạch token và kích hoạt logout.\n5. Luôn đặt `isRefreshing = false` và làm rỗng `failedQueue = []` trong khối `finally` để các đợt 401 sau không bị kẹt chờ vô hạn."
+          },
+          {
+            "id": "s3",
+            "title": "Hủy request đang chạy với AbortController, signal và axios.isCancel",
+            "md": "Khi người dùng rời khỏi màn hình hoặc bấm Logout trong lúc request `GET /auth/profile` vẫn đang chạy trên mạng, nếu không hủy request thì phản hồi muộn có thể cập nhật state cũ hoặc gây điều hướng ngoài ý muốn.\n\nAxios 1.x hỗ trợ chuẩn `AbortController` thông qua thuộc tính `signal` trong cấu hình request (thay cho `CancelToken` đã cũ):\n\n```tsx\nuseFocusEffect(\n  useCallback(() => {\n    const controller = new AbortController();\n    api.get('/auth/profile', { signal: controller.signal })\n      .then((res) => setUser(res.data))\n      .catch((error) => {\n        if (axios.isCancel(error)) return;\n        Alert.alert('Lỗi', 'Không tải được hồ sơ');\n      });\n    return () => controller.abort();\n  }, [])\n);\n```\n\n- Khi gọi `controller.abort()`, Axios hủy request và ném ra lỗi thuộc lớp `CanceledError` (có `error.code === 'ERR_CANCELED'`).\n- Dùng `axios.isCancel` trong khối `catch` để phân biệt lỗi chủ động hủy với lỗi mạng thật hay timeout (`ECONNABORTED`), tránh hiện thông báo lỗi thừa lên giao diện."
+          },
+          {
+            "id": "s4",
+            "title": "Không xóa token khi chỉ gặp lỗi mạng hoặc lỗi 5xx",
+            "md": "Một lỗi rất hay gặp khi mới hoàn thiện Authentication là viết khối `catch` chung chung ở màn hình Profile: hễ gọi `/auth/profile` lỗi là lập tức xóa token trong `SecureStore` và đẩy người dùng về `/login`.\n\nHệ quả: người dùng chỉ đi vào thang máy mất sóng 4G (`!error.response`, `ERR_NETWORK`), mạng chậm quá `timeout` (`ECONNABORTED`), hay server bảo trì trả `500`/`503` cũng bị đá văng khỏi tài khoản dù token vẫn còn hạn.\n\nQuy tắc chuẩn:\n\n- **Chỉ** xóa token và buộc đăng xuất khi xác nhận lỗi xác thực thật sự (`401` không thể refresh được nữa hoặc thiếu/hỏng `refresh_token`).\n- Khi gặp lỗi mạng (`!error.response`) hoặc lỗi máy chủ (`5xx`), **giữ nguyên token** trong `SecureStore`, hiện thông báo mất kết nối và cung cấp nút thử lại."
+          },
+          {
+            "id": "s5",
+            "title": "Bốn kịch bản kiểm thử biên trước khi hoàn tất Authentication",
+            "md": "Trước khi coi luồng Authentication là hoàn chỉnh, nên chủ động kiểm thử đủ 4 kịch bản biên:\n\n1. **Làm hỏng hoặc cho hết hạn riêng `access_token` (giữ nguyên `refresh_token` hợp lệ)**: gọi API bảo vệ → interceptor tự refresh im lặng, lưu cặp token mới và tải dữ liệu thành công mà người dùng không bị đăng xuất.\n2. **Làm hỏng hoặc xóa cả `access_token` lẫn `refresh_token`**: gọi API bảo vệ → refresh thất bại → xóa sạch token trong `SecureStore`, đặt `user = null` và chuyển về `/login`.\n3. **Bật chế độ máy bay (mất mạng) rồi gọi API bảo vệ**: hiện thông báo lỗi mạng kèm nút thử lại, không xóa token đã lưu.\n4. **Gọi đồng thời 3 API bảo vệ lúc `access_token` hết hạn**: kiểm tra log mạng thấy **chỉ có đúng 1 request `POST /auth/refresh-token`**, sau đó cả 3 API đều được gửi lại và trả về `200`."
+          }
+        ],
+        "recap_vi": [
+          "Dùng cờ isRefreshing và mảng failedQueue để nhiều API cùng gặp 401 chỉ gọi duy nhất 1 lệnh refresh rồi cùng gửi lại.",
+          "Khi refresh thất bại phải gọi reject cho mọi mục trong failedQueue và luôn tắt isRefreshing = false trong finally.",
+          "Truyền { signal: controller.signal } của AbortController vào Axios và gọi controller.abort() trong cleanup khi rời màn hình.",
+          "Dùng axios.isCancel(error) trong catch để bỏ qua lỗi chủ động hủy request, không hiện Alert thừa.",
+          "Không xóa token khi chỉ gặp lỗi mạng (!error.response) hay lỗi 5xx; chỉ buộc đăng xuất khi phiên hết hạn không refresh được."
+        ],
+        "sources": [
+          "https://axios-http.com/docs/cancellation",
+          "https://axios-http.com/docs/interceptors",
+          "https://axios-http.com/docs/handling_errors",
+          "https://datatracker.ietf.org/doc/html/rfc9700",
+          "E:\\ReactNative\\project-04\\src\\app\\(profile)\\profile.tsx",
+          "E:\\ReactNative\\project-04\\node_modules\\axios\\index.d.ts"
+        ]
+      },
+      "items": [
+        {
+          "id": "m10-l63-refresh-queue-pattern",
+          "section": "cot-loi",
+          "name": "Cờ isRefreshing và hàng đợi failedQueue",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Chỉ cho 1 lệnh refresh chạy; các request 401 sau xếp Promise chờ trong failedQueue rồi cùng gửi lại.",
+          "source": "docs:https://axios-http.com/docs/interceptors"
+        },
+        {
+          "id": "m10-l63-luong-hang-doi-refresh",
+          "section": "cot-loi",
+          "name": "Luồng xử lý hàng đợi request khi đang refresh",
+          "kind": "flow",
+          "pkg": "",
+          "purpose_vi": "Request đầu bật isRefreshing và refresh, request sau xếp hàng; xong thì resolve/reject tất cả rồi tắt cờ ở finally.",
+          "source": "docs:https://axios-http.com/docs/interceptors"
+        },
+        {
+          "id": "m10-l63-signal",
+          "section": "cot-loi",
+          "name": "signal",
+          "kind": "prop",
+          "pkg": "axios",
+          "purpose_vi": "Tùy chọn của Axios nhận controller.signal từ AbortController để hủy request đang chạy.",
+          "source": "docs:https://axios-http.com/docs/cancellation"
+        },
+        {
+          "id": "m10-l63-is-cancel",
+          "section": "cot-loi",
+          "name": "axios.isCancel",
+          "kind": "function",
+          "pkg": "axios",
+          "purpose_vi": "Kiểm tra lỗi trong catch có phải do chủ động hủy request bằng AbortController hay không.",
+          "source": "docs:https://axios-http.com/docs/cancellation"
+        },
+        {
+          "id": "m10-l63-mat-mang-khong-logout",
+          "section": "cot-loi",
+          "name": "Không xóa token khi chỉ gặp lỗi mạng hoặc 5xx",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Chỉ xóa token khi phiên hết hạn không refresh được; mất mạng hay 5xx phải giữ token để thử lại.",
+          "source": "docs:https://axios-http.com/docs/handling_errors"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m10-l63-q01",
+          "item": "m10-l63-refresh-queue-pattern",
+          "type": "code-lam-gi",
+          "q": "Khi request 401 thứ hai đến trong lúc request đầu đang gọi refresh, đoạn code này làm gì?",
+          "code": "if (isRefreshing) {\n  return new Promise((resolve, reject) => {\n    failedQueue.push({ resolve, reject });\n  }).then((newToken) => {\n    originalRequest.headers.Authorization = `Bearer ${newToken}`;\n    return api(originalRequest);\n  });\n}",
+          "options": [
+            "Hủy ngay request thứ hai và báo mất mạng",
+            "Gọi thêm một lệnh POST /auth/refresh-token song song ngay lập tức",
+            "Chuyển người dùng về /login mà không chờ lệnh refresh đầu xong",
+            "Xếp vào failedQueue chờ token mới rồi gắn header và gửi lại"
+          ],
+          "answer": 3,
+          "explain_vi": "Request thứ hai không gọi refresh nữa mà chờ Promise trong failedQueue; khi có newToken, nó cập nhật Authorization rồi gọi lại api(originalRequest)."
+        },
+        {
+          "id": "m10-l63-q02",
+          "item": "m10-l63-refresh-queue-pattern",
+          "type": "code-dien-cho-trong",
+          "q": "Điền điều kiện kiểm tra để request 401 đến sau không gọi thêm lệnh refresh mà xếp hàng chờ.",
+          "code": "if (____) {\n  return new Promise((resolve, reject) => {\n    failedQueue.push({ resolve, reject });\n  }).then((newToken) => {\n    originalRequest.headers.Authorization = `Bearer ${newToken}`;\n    return api(originalRequest);\n  });\n}",
+          "options": [
+            "!isRefreshing",
+            "isRefreshing",
+            "failedQueue.length === 0",
+            "originalRequest._retry"
+          ],
+          "answer": 1,
+          "explain_vi": "Khi isRefreshing đang là true nghĩa là đã có một lệnh refresh đang chạy, nên request 401 đến sau xếp vào failedQueue thay vì gọi refresh song song."
+        },
+        {
+          "id": "m10-l63-q03",
+          "item": "m10-l63-refresh-queue-pattern",
+          "type": "phan-biet",
+          "q": "Nếu 3 API bảo vệ cùng bị 401 lúc access_token hết hạn mà không có isRefreshing và failedQueue, điều gì dễ xảy ra khi bật Rotation?",
+          "options": [
+            "Axios tự gộp cả 3 API thành 1 lệnh GET",
+            "Hệ điều hành tự động hủy hai request sau và giữ lại request đầu tiên",
+            "Gửi 3 lệnh refresh cùng token cũ, dễ kích hoạt thu hồi phiên",
+            "SecureStore tự động sinh ra ba cặp refresh_token mới khác nhau ngay"
+          ],
+          "answer": 2,
+          "explain_vi": "Lệnh refresh đầu xoay vòng và vô hiệu token cũ; hai lệnh sau đến với chính token cũ đó sẽ bị server coi là tái sử dụng và thu hồi cả phiên."
+        },
+        {
+          "id": "m10-l63-q04",
+          "item": "m10-l63-luong-hang-doi-refresh",
+          "type": "luong-thu-tu",
+          "q": "Thứ tự khi A và B cùng 401: (a) A bật isRefreshing và refresh; (b) Resolve hàng đợi, gửi lại A và B; (c) B xếp vào failedQueue; (d) Tắt cờ ở finally.",
+          "options": [
+            "a → c → b → d (A refresh, B chờ, cùng gửi lại)",
+            "a → d → c → b (tắt cờ trước khi B vào)",
+            "c → a → b → d (B vào chờ trước khi A bật cờ refresh)",
+            "a → b → c → d (gửi lại xong hết rồi B mới xếp hàng)"
+          ],
+          "answer": 0,
+          "explain_vi": "A vào trước bật isRefreshing và gọi refresh (a), B đến sau xếp vào failedQueue (c), nhận token mới thì resolve hàng đợi gửi lại cả hai (b), rồi tắt cờ trong finally (d)."
+        },
+        {
+          "id": "m10-l63-q05",
+          "item": "m10-l63-luong-hang-doi-refresh",
+          "type": "code-lam-gi",
+          "q": "Nếu quên gọi q.reject(err) cho các mục trong failedQueue khi refresh thất bại, các màn hình đang chờ những request đó sẽ bị gì?",
+          "code": "catch (err) {\n  failedQueue.forEach((q) => q.reject(err));\n  await clearTokens();\n  router.replace('/login');\n} finally {\n  isRefreshing = false;\n  failedQueue = [];\n}",
+          "options": [
+            "Tự nhận lại dữ liệu cũ trong cache",
+            "Các Promise đó tự động hủy và chạy lại API sau đúng một giây",
+            "Các Promise đang await bị treo mãi, kẹt loading",
+            "Axios tự động tạo lại một cặp access_token và refresh_token mới"
+          ],
+          "answer": 2,
+          "explain_vi": "Nếu không reject từng Promise đang chờ trong failedQueue, lệnh await ở các màn hình kia sẽ không bao giờ kết thúc và bị kẹt loading mãi."
+        },
+        {
+          "id": "m10-l63-q06",
+          "item": "m10-l63-luong-hang-doi-refresh",
+          "type": "code-dien-cho-trong",
+          "q": "Điền lệnh đặt trong khối finally để các đợt lỗi 401 về sau không bị kẹt xếp hàng chờ mãi.",
+          "code": "try {\n  const token = await refreshToken();\n  failedQueue.forEach((q) => q.resolve(token));\n} catch (err) {\n  failedQueue.forEach((q) => q.reject(err));\n} finally {\n  ____; failedQueue = [];\n}",
+          "options": [
+            "isRefreshing = true",
+            "failedQueue.pop()",
+            "originalRequest._retry = false",
+            "isRefreshing = false"
+          ],
+          "answer": 3,
+          "explain_vi": "Đặt lại isRefreshing = false trong finally đảm bảo đợt 401 tiếp theo có thể gọi refresh mới thay vì tưởng vẫn đang refresh rồi xếp hàng chờ vô hạn."
+        },
+        {
+          "id": "m10-l63-q07",
+          "item": "m10-l63-signal",
+          "type": "code-dien-cho-trong",
+          "q": "Điền cặp thuộc tính đúng của Axios 1.x để gắn tín hiệu hủy request từ AbortController.",
+          "code": "const controller = new AbortController();\napi.get('/auth/profile', { ____ });\n// Khi rời màn hình:\ncontroller.abort();",
+          "options": [
+            "signal: controller.signal",
+            "abortRef: controller.signal",
+            "abortSignal: controller.signal",
+            "cancelToken: controller.signal"
+          ],
+          "answer": 0,
+          "explain_vi": "Axios 1.x dùng thuộc tính signal nhận controller.signal. cancelToken thuộc kiểu cũ đã deprecated, còn abortRef và abortSignal không tồn tại."
+        },
+        {
+          "id": "m10-l63-q08",
+          "item": "m10-l63-signal",
+          "type": "code-lam-gi",
+          "q": "Hàm cleanup return () => controller.abort() làm gì khi người dùng rời màn Profile trước khi API trả về?",
+          "code": "useFocusEffect(useCallback(() => {\n  const controller = new AbortController();\n  api.get('/auth/profile', { signal: controller.signal })\n    .then((res) => setUser(res.data));\n  return () => controller.abort();\n}, []));",
+          "options": [
+            "Xóa ngay dữ liệu user khỏi SecureStore",
+            "Hủy request đang chạy, tránh cập nhật state muộn",
+            "Gửi thêm lệnh đăng xuất lên server để đóng phiên hiện tại",
+            "Tắt tạm thời toàn bộ Axios interceptor cho tới khi quay lại"
+          ],
+          "answer": 1,
+          "explain_vi": "Khi màn hình mất focus, cleanup gọi controller.abort() để hủy request đang chờ, tránh dữ liệu về muộn ghi đè state sau khi đã rời trang."
+        },
+        {
+          "id": "m10-l63-q09",
+          "item": "m10-l63-is-cancel",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm của Axios để bỏ qua lỗi chủ động hủy request, không hiện Alert báo lỗi thừa.",
+          "code": "try {\n  const res = await api.get('/auth/profile', { signal: controller.signal });\n  setUser(res.data);\n} catch (error) {\n  if (axios.____(error)) return;\n  Alert.alert('Lỗi', 'Không tải được hồ sơ');\n}",
+          "options": [
+            "isAbort",
+            "isAxiosError",
+            "isCancel",
+            "isCanceledError"
+          ],
+          "answer": 2,
+          "explain_vi": "axios.isCancel(error) trả về true khi request bị hủy chủ động bởi controller.abort(). Dùng isAxiosError sẽ trả true cho cả lỗi mạng và lỗi HTTP."
+        },
+        {
+          "id": "m10-l63-q10",
+          "item": "m10-l63-is-cancel",
+          "type": "cong-dung-ra-ten",
+          "q": "Trong khối catch sau khi gọi api.get(..., { signal }), dùng hàm nào để kiểm tra lỗi có phải do controller.abort() gây ra?",
+          "options": [
+            "axios.isAbort(error)",
+            "axios.isAxiosError(error)",
+            "axios.isCanceledError(error)",
+            "axios.isCancel(error)"
+          ],
+          "answer": 3,
+          "explain_vi": "axios.isCancel(error) nhận diện riêng lỗi hủy request (CanceledError) để bỏ qua gọn gàng. isAxiosError trả true cho mọi lỗi của Axios."
+        },
+        {
+          "id": "m10-l63-q11",
+          "item": "m10-l63-mat-mang-khong-logout",
+          "type": "code-lam-gi",
+          "q": "Đoạn bắt lỗi ở màn hình Profile này mắc lỗi trải nghiệm nào khi người dùng đi vào thang máy mất sóng 4G?",
+          "code": "try {\n  const res = await api.get('/auth/profile');\n  setUser(res.data);\n} catch (error) {\n  await removeTokens();\n  router.replace('/login');\n}",
+          "options": [
+            "Không thể bắt được mã lỗi 401",
+            "Xóa sạch token và đá về /login dù phiên vẫn còn hạn",
+            "Gửi lặp lại yêu cầu tải Profile liên tục cho tới khi hết pin",
+            "Hệ điều hành chặn không cho gọi router.replace khi mất mạng"
+          ],
+          "answer": 1,
+          "explain_vi": "Khối catch không phân loại lỗi mà xóa ngay token và chuyển về /login, khiến mất mạng tạm thời hay lỗi 500 cũng làm người dùng bị đăng xuất oan."
+        },
+        {
+          "id": "m10-l63-q12",
+          "item": "m10-l63-mat-mang-khong-logout",
+          "type": "phan-biet",
+          "q": "Khi gọi api.get('/auth/profile') bị lỗi, cách xử lý giữa mất mạng (!error.response) và refresh thất bại (401) khác nhau thế nào?",
+          "options": [
+            "Mất mạng giữ token để thử lại; hết phiên mới xóa token",
+            "Cả hai đều xóa sạch token trong SecureStore rồi chuyển về /login",
+            "Mất mạng phải xóa ngay SecureStore, còn 401 thì giữ nguyên token",
+            "Cả hai đều bỏ qua lỗi và tự động giữ nguyên dữ liệu cũ mãi mãi"
+          ],
+          "answer": 0,
+          "explain_vi": "Mất mạng hay lỗi 5xx chỉ là gián đoạn tạm thời nên phải giữ nguyên token để thử lại; chỉ khi lỗi 401 không refresh được mới xóa token và về /login."
+        },
+        {
+          "id": "m10-l63-q13",
+          "item": "m10-l63-mat-mang-khong-logout",
+          "type": "code-dien-cho-trong",
+          "q": "Điền điều kiện nhận diện lỗi mất mạng / không có phản hồi từ server để giữ nguyên token thay vì đăng xuất.",
+          "code": "catch (error) {\n  if (axios.isCancel(error)) return;\n  if (axios.isAxiosError(error) && ____) {\n    Alert.alert('Mất mạng', 'Kiểm tra kết nối rồi thử lại');\n  }\n}",
+          "options": [
+            "error.response",
+            "!error.config",
+            "!error.response",
+            "error.status === 401"
+          ],
+          "answer": 2,
+          "explain_vi": "Khi thiết bị mất mạng hoặc timeout không nhận phản hồi từ server, error.response là undefined (!error.response là true)."
+        }
+      ]
+    }
+  ]
+}

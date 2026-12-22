@@ -1,0 +1,186 @@
+{
+ "id": "vector-list",
+ "part": "stl",
+ "title": "Sequence Containers: vector, deque, list, array và std::string",
+ "minutes": 25,
+ "hook": "Dùng STL hằng ngày nhưng phỏng vấn vẫn hay vặn: `vector` mở rộng bên trong thế nào mà thêm cuối vẫn là O(1) amortized, `reserve` khác `resize` sao, và vì sao mảng liên tiếp thắng `std::list` hầu như mọi lúc?",
+ "goals": [
+  "Giải thích cấu trúc 3 con trỏ của `std::vector` (data/size/capacity), tăng cấp số nhân (1.5x–2x) và amortized O(1)",
+  "Phân biệt `reserve(n)` vs `resize(n)` và `push_back` vs `emplace_back`",
+  "So sánh `std::vector` vs `std::deque` vs `std::list`, và mảng C vs `std::array` vs `std::vector`",
+  "Hiểu SSO (Small String Optimization) của `std::string` và so sánh với chuỗi C (`char*`)"
+ ],
+ "sections": [
+  {
+   "type": "text",
+   "title": "std::vector hoạt động bên trong thế nào?",
+   "md": "`std::vector<T>` giữ một vùng nhớ **liên tiếp (contiguous)** trên heap cùng 3 con trỏ/kích thước:\n- **`size()`**: số phần tử hiện có.\n- **`capacity()`**: số phần tử chứa tối đa trước khi phải xin vùng nhớ mới.\n\nKhi `push_back` mà `size == capacity`, vector xin mảng mới lớn gấp ~1.5×–2×, move/copy phần tử cũ sang rồi giải phóng mảng cũ. Nhờ tăng theo cấp số nhân, tổng chi phí cho n lần `push_back` là O(n) → **trung bình phân bổ (amortized) O(1)** cho mỗi lần thêm cuối."
+  },
+  {
+   "type": "table",
+   "title": "reserve vs resize, push_back vs emplace_back",
+   "head": [
+    "Phép gọi",
+    "Thay đổi gì",
+    "Khi nào dùng"
+   ],
+   "rows": [
+    [
+     "`v.reserve(n)`",
+     "Tăng `capacity() >= n`, **không đổi `size()`**, không dựng phần tử mới",
+     "Biết trước sắp `push_back` ~n phần tử → tránh cấp phát/di chuyển lặp lại"
+    ],
+    [
+     "`v.resize(n)`",
+     "Đổi hẳn `size() == n` (dựng mặc định phần thêm hoặc cắt bớt cuối)",
+     "Muốn truy cập ngay bằng `v[0..n-1]` sau khi gọi"
+    ],
+    [
+     "`v.push_back(obj)`",
+     "Nhận một đối tượng T đã dựng rồi copy/move vào cuối",
+     "Khi bạn đã có sẵn biến hoặc muốn kiểm soát chuyển kiểu rõ ràng"
+    ],
+    [
+     "`v.emplace_back(args...)`",
+     "Dựng **tại chỗ (in-place)** ở cuối vector từ các đối số constructor",
+     "Tránh tạo biến tạm cho kiểu tự định nghĩa có nhiều tham số"
+    ]
+   ]
+  },
+  {
+   "type": "table",
+   "title": "Chọn container tuần tự đúng bài toán",
+   "head": [
+    "Kiểu",
+    "Vị trí dữ liệu",
+    "Truy cập ngẫu nhiên",
+    "Thêm/xóa đầu & giữa",
+    "Ghi chú thực tế"
+   ],
+   "rows": [
+    [
+     "`int a[N]` (mảng C)",
+     "Stack (cố định)",
+     "O(1)",
+     "Không co giãn",
+     "Tự phân rã thành con trỏ, quên kích thước"
+    ],
+    [
+     "`std::array<T, N>`",
+     "Stack / inline",
+     "O(1)",
+     "Cố định lúc compile",
+     "Thay mảng C tốt nhất khi N biết lúc biên dịch"
+    ],
+    [
+     "`std::vector<T>`",
+     "Heap liên tiếp",
+     "O(1)",
+     "Cuối O(1)*, đầu/giữa O(n)",
+     "Thân thiện CPU cache → lựa chọn mặc định số 1!"
+    ],
+    [
+     "`std::deque<T>`",
+     "Các khối nhỏ rời",
+     "O(1)",
+     "Đầu & cuối đều O(1)",
+     "Cần `push_front` + `pop_front` nhiều như queue hai đầu"
+    ],
+    [
+     "`std::list<T>`",
+     "Heap (node rời)",
+     "O(n)",
+     "O(1) khi đã có iterator",
+     "Tốn 2 con trỏ/node, cache miss nhiều → ít khi nhanh hơn vector"
+    ]
+   ]
+  },
+  {
+   "type": "text",
+   "title": "std::string vs Chuỗi C (char*)",
+   "md": "- `std::string` tự quản lý bộ nhớ (RAII), lưu sẵn **độ dài** nên `s.size()` là O(1) (còn `strlen` là O(n)), ghép chuỗi/cắt chuỗi an toàn không lo tràn buffer.\n- **SSO (Small String Optimization)**: chuỗi ngắn (thường ≤ 15–22 ký tự tùy thư viện) được cất **ngay bên trong object `std::string` trên stack**, **không hề gọi `new`/`malloc` trên heap**! Khi cần giao tiếp với hàm C, gọi `s.c_str()` (O(1), luôn kết thúc bằng `'\\\\0'`)."
+  },
+  {
+   "type": "example",
+   "title": "size vs capacity, reserve và std::array chạy thật",
+   "code": "#include <array>\n#include <iostream>\n#include <string>\n#include <vector>\n\nint main() {\n    std::vector<int> v;\n    v.reserve(10); // capacity >= 10, size van la 0!\n    v.push_back(1);\n    v.emplace_back(2);\n    std::cout << \"size=\" << v.size() << \" cap>=10? \" << (v.capacity() >= 10) << \"\\n\";\n\n    v.resize(4, 9); // size = 4: {1, 2, 9, 9}\n    std::cout << \"after resize size=\" << v.size() << \" back=\" << v.back() << \"\\n\";\n\n    std::array<int, 3> fixed = {5, 6, 7};\n    std::string tag = \"SIP\";\n    std::cout << \"array[1]=\" << fixed[1] << \" tag.size=\" << tag.size() << \"\\n\";\n}",
+   "output": "size=2 cap>=10? 1\nafter resize size=4 back=9\narray[1]=6 tag.size=3"
+  },
+  {
+   "type": "say",
+   "title": "Nói khi phỏng vấn",
+   "en": "std::vector keeps elements side by side on the heap, so index access is O(1) and cache-friendly. push_back is amortized O(1), because capacity grows by a factor. I call reserve when I know the size, to avoid reallocation; resize really changes the size and creates elements. I use std::array for fixed sizes, std::vector for dynamic ones, and std::string over char pointers, since it owns its memory and has small string optimization.",
+   "vi": "std::vector lưu phần tử liền nhau trên heap, nên truy cập theo chỉ số là O(1) và thân thiện với cache. push_back là O(1) amortized, vì capacity tăng theo cấp số nhân. Tôi gọi reserve khi biết trước số lượng để tránh cấp phát lại; resize thì đổi size thật và tạo phần tử. Tôi dùng std::array cho kích thước cố định, std::vector cho mảng động, và std::string thay cho char*, vì nó tự quản lý bộ nhớ và có tối ưu chuỗi nhỏ SSO."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Sau khi gọi `std::vector<int> v; v.reserve(100);` mà bạn truy cập `v[0] = 5;` thì điều gì xảy ra?",
+   "options": [
+    "Hợp lệ, `v.size()` thành 1",
+    "Undefined behavior vì `reserve` không tăng `size()`, vector vẫn rỗng",
+    "Tự giãn mảng lên 101 phần tử",
+    "Trả về lỗi ngoại lệ mọi lúc"
+   ],
+   "answer": 1,
+   "explain": "`reserve(n)` chỉ chuẩn bị vùng nhớ chưa khởi tạo; phải dùng `resize(100)` hoặc `push_back`."
+  },
+  {
+   "q": "Vì sao `std::vector` thường chạy nhanh hơn `std::list` kể cả khi đôi lúc chèn/xóa?",
+   "options": [
+    "`vector` dùng ít bit cho kiểu `int` hơn",
+    "Phần tử nằm liên tiếp nhau trên bộ nhớ nên tận dụng rất tốt CPU cache (ít cache miss)",
+    "`list` phải duyệt bảng băm",
+    "`vector` không bao giờ cấp phát heap"
+   ],
+   "answer": 1,
+   "explain": "Các node của `std::list` nằm rải rác trên heap; mỗi bước duyệt trỏ con trỏ đều dễ trượt L1/L2 cache."
+  },
+  {
+   "q": "Khác nhau chính giữa `v.push_back(args)` và `v.emplace_back(args)` là?",
+   "options": [
+    "`emplace_back` chạy song song đa luồng",
+    "`emplace_back` dựng trực tiếp phần tử tại chỗ cuối vector bằng tham số constructor, tránh đối tượng tạm",
+    "`push_back` chỉ nhận `int`",
+    "`emplace_back` chèn vào đầu vector"
+   ],
+   "answer": 1,
+   "explain": "Với kiểu lớn, `emplace_back` bỏ qua bước dựng tạm rồi move/copy."
+  },
+  {
+   "q": "Small String Optimization (SSO) trong `std::string` giúp gì?",
+   "options": [
+    "Nén chuỗi tự động bằng gzip",
+    "Chuỗi ngắn nằm ngay trong nội bộ đối tượng `std::string` mà không cần cấp phát heap",
+    "Chuyển chữ hoa thành chữ thường",
+    "Bỏ qua ký tự `\\0`"
+   ],
+   "answer": 1,
+   "explain": "Nhờ SSO, các khóa/từ ngắn dưới ngưỡng (khoảng 15–22 byte) tránh hoàn toàn chi phí `new/delete`."
+  },
+  {
+   "q": "Khi kích thước mảng biết sẵn lúc biên dịch (ví dụ 8 cờ cố định), lựa chọn chuẩn trong C++ là?",
+   "options": [
+    "`std::list`",
+    "`std::array<T, 8>`",
+    "Mảng động `new T[8]`",
+    "`std::deque`"
+   ],
+   "answer": 1,
+   "explain": "`std::array` có tốc độ/bộ nhớ hệt mảng C nhưng giữ nguyên kích thước qua `.size()` và không tự phân rã thành con trỏ."
+  }
+ ],
+ "cards": [
+  "cpp-stl-vector",
+  "cpp-stl-reserve-emplace",
+  "cpp-stl-sequence",
+  "cpp-stl-array",
+  "cpp-stl-string"
+ ],
+ "sources": [
+  "https://en.cppreference.com/w/cpp/container/vector",
+  "https://en.cppreference.com/w/cpp/container/array",
+  "https://en.cppreference.com/w/cpp/container/deque",
+  "https://en.cppreference.com/w/cpp/string/basic_string"
+ ]
+}

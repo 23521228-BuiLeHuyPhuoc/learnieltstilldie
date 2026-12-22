@@ -1,0 +1,112 @@
+{
+ "id": "virtual-dtor",
+ "part": "oop",
+ "title": "Virtual destructor, object slicing và gọi virtual trong constructor",
+ "minutes": 20,
+ "hook": "Ba cái bẫy kinh điển giết chết chương trình đa hình C++: xóa con qua con trỏ cha mà thiếu `virtual ~Base()`, gán theo giá trị làm cắt cụt đối tượng, và gọi hàm ảo ngay trong constructor.",
+ "goals": [
+  "Giải thích vì sao `delete basePtr` rò rỉ hoặc UB nếu thiếu `virtual ~Base()`",
+  "Nhận ra object slicing khi truyền/sao chép đối tượng đa hình theo giá trị",
+  "Giải thích vì sao không có virtual constructor và điều gì xảy ra nếu gọi `virtual` trong constructor/destructor"
+ ],
+ "sections": [
+  {
+   "type": "compare",
+   "title": "Bẫy 1: Thiếu virtual destructor khi xóa qua Base*",
+   "leftLabel": "Rò bộ nhớ / UB: thiếu virtual",
+   "rightLabel": "Chuẩn: virtual ~Base() = default;",
+   "left": "struct Base { ~Base() {} }; // KHÔNG virtual!\nstruct Derived : Base {\n    int* buf = new int[100];\n    ~Derived() { delete[] buf; }\n};\nBase* p = new Derived();\ndelete p; // CHỈ gọi ~Base(), ~Derived() KHÔNG CHẠY -> leak + UB!",
+   "right": "struct Base { virtual ~Base() = default; };\nstruct Derived : Base {\n    int* buf = new int[100];\n    ~Derived() override { delete[] buf; }\n};\nstd::unique_ptr<Base> p = std::make_unique<Derived>();\n// Hết scope: tra vtable -> gọi ~Derived() rồi mới ~Base()!",
+   "note": "Quy tắc vàng: hễ lớp có bất kỳ hàm `virtual` nào (hoặc được dùng làm lớp cha đa hình), hãy khai báo `virtual ~Base() = default;`."
+  },
+  {
+   "type": "text",
+   "title": "Bẫy 2: Object slicing (cắt cụt đối tượng)",
+   "md": "Khi truyền hoặc chứa đối tượng lớp con **theo giá trị** vào biến kiểu lớp cha (ví dụ `void log(Base b)` hoặc `std::vector<Base> v`), phần dữ liệu riêng và `vptr` của lớp con bị cắt mất — biến nhận được **chỉ là một `Base` thuần túy**.\n- Sửa rất đơn giản: truyền bằng **tham chiếu** `const Base&`, hoặc chứa con trỏ thông minh `std::vector<std::unique_ptr<Base>>`."
+  },
+  {
+   "type": "warn",
+   "title": "Bẫy 3: Gọi hàm virtual trong constructor hoặc destructor",
+   "md": "Khi **constructor của `Base` đang chạy**, phần của `Derived` **chưa được khởi tạo**; nên C++ ép mọi lời gọi hàm ảo bên trong constructor `Base` chỉ chạy phiên bản của `Base` (không xuống `Derived`). Tương tự, khi **destructor của `Base` chạy**, phần `Derived` đã bị hủy xong rồi nên cũng chỉ gọi phiên bản `Base`.\nNgoài ra C++ không có \"virtual constructor\": muốn tạo bản sao/nhân bản đa hình từ `Base*`, hãy dùng **mẫu Factory** hoặc hàm ảo `clone()`."
+  },
+  {
+   "type": "example",
+   "title": "Thứ tự hủy với virtual destructor và tránh slicing",
+   "code": "#include <iostream>\n#include <memory>\n\nstruct Base {\n    virtual ~Base() { std::cout << \"~Base\\n\"; }\n    virtual void who() const { std::cout << \"Base\\n\"; }\n};\nstruct Derived : Base {\n    int extra = 99;\n    ~Derived() override { std::cout << \"~Derived\\n\"; }\n    void who() const override { std::cout << \"Derived(\" << extra << \")\\n\"; }\n};\n\nvoid showRef(const Base& b) { b.who(); }     // giữ nguyên đa hình\nvoid showVal(Base b)        { b.who(); }     // bị object slicing!\n\nint main() {\n    Derived d;\n    showRef(d);\n    showVal(d);\n    std::unique_ptr<Base> p = std::make_unique<Derived>();\n    p->who();\n}",
+   "output": "Derived(99)\nBase\n~Base\nDerived(99)\n~Derived\n~Base\n~Derived\n~Base"
+  },
+  {
+   "type": "say",
+   "title": "Nói khi phỏng vấn",
+   "en": "A polymorphic base class needs a virtual destructor. Then deleting a derived object through a base pointer runs the derived destructor first, with no undefined behavior. Passing a derived object by value as a base causes slicing: the derived part is lost. So I pass by reference or use smart pointers. Inside a base constructor or destructor, virtual calls do not reach the derived class, because that part does not exist yet or is already gone.",
+   "vi": "Lớp cha đa hình cần virtual destructor. Khi đó, xóa đối tượng lớp con qua con trỏ lớp cha sẽ chạy destructor lớp con trước, không có undefined behavior. Truyền đối tượng con theo giá trị dưới dạng lớp cha gây slicing: phần lớp con bị mất. Vì vậy tôi truyền tham chiếu hoặc dùng smart pointer. Trong constructor hay destructor của lớp cha, lời gọi hàm ảo không tới lớp con, vì phần đó chưa có hoặc đã bị hủy."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Điều gì xảy ra khi chạy `Base* p = new Derived(); delete p;` nếu `~Base()` không `virtual`?",
+   "options": [
+    "Gọi đủ ~Derived rồi ~Base",
+    "Undefined behavior, thực tế thường bỏ qua ~Derived và gây rò tài nguyên",
+    "Lỗi biên dịch",
+    "Trình biên dịch tự thêm `virtual`"
+   ],
+   "answer": 1,
+   "explain": "Không có `virtual`, `delete p` ràng buộc tĩnh theo kiểu con trỏ `Base*` theo chuẩn là undefined behavior."
+  },
+  {
+   "q": "Object slicing xảy ra trong tình huống nào?",
+   "options": [
+    "Gọi hàm qua `const Base&`",
+    "Truyền hoặc gán đối tượng `Derived` vào biến `Base` theo giá trị",
+    "Dùng `std::unique_ptr<Base>`",
+    "Gọi hàm ảo thuần túy"
+   ],
+   "answer": 1,
+   "explain": "Sao chép giá trị vào đối tượng `Base` chỉ chép đúng phần kích thước của `Base`, mất phần thêm của `Derived` và `vptr` đổi về `Base`."
+  },
+  {
+   "q": "Trong thân constructor của lớp `Base` gọi một hàm `virtual f()` đã được `Derived` override. Phiên bản nào chạy khi tạo `Derived`?",
+   "options": [
+    "`Derived::f()`",
+    "`Base::f()`",
+    "Ngẫu nhiên",
+    "Lỗi runtime"
+   ],
+   "answer": 1,
+   "explain": "Lúc `Base()` chạy thì thành viên của `Derived` chưa được khởi tạo; nếu gọi `Derived::f()` sẽ chạm vào dữ liệu chưa khởi tạo nên C++ gọi `Base::f()`."
+  },
+  {
+   "q": "Muốn tạo bản sao đa hình từ một con trỏ `Base* p` mà không biết kiểu thật lúc biên dịch, ta làm gì?",
+   "options": [
+    "Đặt từ khóa `virtual` trước constructor sao chép",
+    "Viết hàm ảo `virtual std::unique_ptr<Base> clone() const = 0;` ở các lớp con",
+    "Ép kiểu bằng `reinterpret_cast`",
+    "Gán theo giá trị `Base b = *p;`"
+   ],
+   "answer": 1,
+   "explain": "C++ không có virtual constructor; mẫu chuẩn là hàm ảo `clone()` trả về bản sao của đúng lớp con."
+  },
+  {
+   "q": "Khi nào một lớp KHÔNG bắt buộc phải có `virtual` destructor?",
+   "options": [
+    "Lớp chỉ là kiểu giá trị nhỏ không dùng kế thừa (hoặc đánh dấu `final` không có hàm ảo)",
+    "Lớp có con trỏ `new` bên trong và được kế thừa",
+    "Lớp interface toàn hàm `= 0`",
+    "Lớp cha có nhiều hàm `virtual`"
+   ],
+   "answer": 0,
+   "explain": "Thêm `virtual` sẽ sinh thêm `vptr` (tăng 8 byte/object); lớp giá trị không làm cha đa hình không cần thêm `vptr`."
+  }
+ ],
+ "cards": [
+  "cpp-oop-virtual-dtor",
+  "cpp-oop-slicing",
+  "cpp-oop-virtual-in-ctor"
+ ],
+ "sources": [
+  "https://en.cppreference.com/w/cpp/language/destructor",
+  "https://en.cppreference.com/w/cpp/language/virtual",
+  "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#c35-a-base-class-destructor-should-be-either-public-and-virtual-or-protected-and-non-virtual"
+ ]
+}

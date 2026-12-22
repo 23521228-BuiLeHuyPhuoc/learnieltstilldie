@@ -1,0 +1,840 @@
+{
+ "lessons": [
+  {
+   "id": "bi-dong-co-ban",
+   "topics": [
+    "cau-bi-dong-co-ban-passive-voice"
+   ],
+   "title": "Câu bị động: be + V3",
+   "lead": "Học xong bài này bạn đổi được câu bị động ở mọi thì hay gặp, chỉ bằng cách chia **be**.",
+   "level": {"cefr": "B2", "why": "English Grammar Profile: bị động với động từ khuyết thiếu và hiện tại hoàn thành ở B2; hiện tại đơn, quá khứ đơn ở A2"},
+   "sections": [
+    {
+     "h": "Ý chính",
+     "blocks": [
+      {
+       "p": "Câu bị động đưa người hoặc vật **chịu tác động** lên đầu câu, rồi tới **be + V3**. Chỉ **be** đổi theo thì, V3 giữ nguyên."
+      },
+      {
+       "table": {
+        "head": [
+         "Thì",
+         "Be + V3",
+         "Ví dụ"
+        ],
+        "rows": [
+         [
+          "Hiện tại đơn",
+          "**am / is / are** + V3",
+          "Rice **is grown** here."
+         ],
+         [
+          "Hiện tại tiếp diễn",
+          "**is / are being** + V3",
+          "The road **is being repaired**."
+         ],
+         [
+          "Quá khứ đơn",
+          "**was / were** + V3",
+          "The house **was built** in 1950."
+         ],
+         [
+          "Quá khứ tiếp diễn",
+          "**was / were being** + V3",
+          "My car **was being washed**."
+         ],
+         [
+          "Hiện tại hoàn thành",
+          "**has / have been** + V3",
+          "The tickets **have been sold**."
+         ],
+         [
+          "Quá khứ hoàn thành",
+          "**had been** + V3",
+          "The room **had been cleaned**."
+         ],
+         [
+          "Tương lai với will",
+          "**will be** + V3",
+          "You **will be told** soon."
+         ],
+         [
+          "Can, must, should…",
+          "**can / must / should be** + V3",
+          "The form **must be signed**."
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Khi nào dùng",
+     "blocks": [
+      {
+       "list": [
+        "Không biết ai làm, ai cũng biết rồi, hoặc không muốn nói ra.",
+        "Muốn mở câu bằng thông tin quan trọng nhất.",
+        "Văn trang trọng và văn khoa học, nên hay gặp trong Writing Task 1."
+       ]
+      },
+      {
+       "p": "Thường không cần nhắc người làm. Nếu người làm quan trọng thì thêm **by**: The song was written **by** a student."
+      }
+     ]
+    },
+    {
+     "h": "Động từ không có bị động",
+     "blocks": [
+      {
+       "p": "Động từ không có tân ngữ thì không đổi sang bị động được, ví dụ **happen**, **arrive**."
+      }
+     ]
+    },
+    {
+     "h": "Lỗi hay gặp",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "The accident was happened at night.",
+         "right": "The accident happened at night.",
+         "why": "Happen không có bị động."
+        },
+        {
+         "wrong": "The road is repairing now.",
+         "right": "The road is being repaired now.",
+         "why": "Con đường được sửa, không tự đi sửa."
+        },
+        {
+         "wrong": "The letter was wrote by hand.",
+         "right": "The letter was written by hand.",
+         "why": "Sau be là V3, không phải V2."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "English ___ in many countries.",
+     "options": [
+      "speaks",
+      "is speaking",
+      "is spoken"
+     ],
+     "answer": [
+      "is spoken"
+     ],
+     "why": "Tiếng Anh được nói: is + V3."
+    },
+    {
+     "type": "gap",
+     "q": "The bridge ___ (build) in 1902.",
+     "answer": [
+      "was built"
+     ],
+     "why": "Có mốc 1902 nên dùng quá khứ đơn: was + V3."
+    },
+    {
+     "type": "mcq",
+     "q": "The lift ___ at the moment, so please use the stairs.",
+     "options": [
+      "is being repaired",
+      "is repaired",
+      "is repairing"
+     ],
+     "answer": [
+      "is being repaired"
+     ],
+     "why": "At the moment: đang được sửa."
+    },
+    {
+     "type": "mcq",
+     "q": "The form must ___ before Friday.",
+     "options": [
+      "sign",
+      "be signed",
+      "signed"
+     ],
+     "answer": [
+      "be signed"
+     ],
+     "why": "Must + be + V3."
+    },
+    {
+     "type": "gap",
+     "q": "Three new schools ___ (build) since 2020.",
+     "answer": [
+      "have been built"
+     ],
+     "why": "Since 2020 đi với hiện tại hoàn thành: have been + V3."
+    },
+    {
+     "type": "mcq",
+     "q": "This song was written ___ a 12-year-old girl.",
+     "options": [
+      "from",
+      "with",
+      "by"
+     ],
+     "answer": [
+      "by"
+     ],
+     "why": "Người làm đi sau by."
+    },
+    {
+     "type": "mcq",
+     "q": "What ___ after I left?",
+     "options": [
+      "happened",
+      "was happened",
+      "is happened"
+     ],
+     "answer": [
+      "happened"
+     ],
+     "why": "Happen không có bị động."
+    },
+    {
+     "type": "fix",
+     "q": "The windows were broke by the storm.",
+     "answer": [
+      "The windows were broken by the storm.",
+      "The storm broke the windows."
+     ],
+     "why": "Break, broke, broken: sau were là broken."
+    },
+    {
+     "type": "fix",
+     "q": "My parcel was arrived this morning.",
+     "answer": [
+      "My parcel arrived this morning.",
+      "My parcel has arrived this morning."
+     ],
+     "why": "Arrive không có tân ngữ nên không có bị động."
+    }
+   ],
+   "sources": [
+    {
+     "label": "British Council LearnEnglish, Passives",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/passives"
+    },
+    {
+     "label": "British Council LearnEnglish, Advanced passives review",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/c1/advanced-passives-review"
+    },
+    {
+     "label": "British Council LearnEnglish, Active and passive voice",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/active-passive-voice"
+    },
+    {
+     "label": "Cambridge Grammar, Passive: forms",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/passive-forms"
+    }
+   ]
+  },
+  {
+   "id": "bi-dong-hai-tan-ngu",
+   "topics": [
+    "cau-bi-dong-voi-hai-tan-ngu"
+   ],
+   "title": "Bị động khi câu có hai tân ngữ",
+   "lead": "Từ một câu “Trường tặng Lan cái máy tính”, bạn viết được hai câu bị động, tùy muốn nói về Lan hay về cái máy.",
+   "level": {"cefr": "B2", "why": "English Grammar Profile: bị động của động từ có hai tân ngữ ở B2"},
+   "sections": [
+    {
+     "h": "Hai cách đổi",
+     "blocks": [
+      {
+       "p": "Các động từ như **give, send, show, offer, tell, lend** có hai tân ngữ: người nhận và vật. Cái nào cũng lên làm chủ ngữ được."
+      },
+      {
+       "table": {
+        "head": [
+         "Câu",
+         "Đang nói về"
+        ],
+        "rows": [
+         [
+          "The school gave Lan a laptop.",
+          "nhà trường | câu chủ động"
+         ],
+         [
+          "**Lan was given** a laptop.",
+          "Lan | người nhận làm chủ ngữ"
+         ],
+         [
+          "**A laptop was given to** Lan.",
+          "cái máy | vật làm chủ ngữ, thêm to trước người nhận"
+         ]
+        ]
+       }
+      },
+      {
+       "p": "Chọn câu nào là tùy bạn muốn nhấn vào đâu."
+      }
+     ]
+    },
+    {
+     "h": "Người nhận làm chủ ngữ",
+     "blocks": [
+      {
+       "p": "Tiếng Việt hay nói “tui được tặng, được gửi, được báo”. Tiếng Anh cũng vậy:"
+      },
+      {
+       "ex": [
+        {
+         "en": "I **was sent** the wrong size.",
+         "vi": "Tui bị gửi nhầm cỡ."
+        },
+        {
+         "en": "We **were shown** three flats.",
+         "vi": "Tụi tui được dẫn đi xem ba căn hộ."
+        },
+        {
+         "en": "She **has been offered** a place at Hue University.",
+         "vi": "Bạn ấy được nhận vào Đại học Huế."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỗi hay gặp",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "Lan was given to a laptop.",
+         "right": "Lan was given a laptop.",
+         "why": "Người nhận đã làm chủ ngữ thì không còn to."
+        },
+        {
+         "wrong": "I was gave a free ticket.",
+         "right": "I was given a free ticket.",
+         "why": "Give, gave, given: sau was là given."
+        },
+        {
+         "wrong": "I sent an email from the bank this morning.",
+         "right": "I was sent an email from the bank this morning.",
+         "why": "Ngân hàng gửi cho mình, mình là người nhận."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "Each visitor ___ a free map by the staff.",
+     "options": [
+      "gives",
+      "is given",
+      "is giving"
+     ],
+     "answer": [
+      "is given"
+     ],
+     "why": "Khách là người nhận, nhân viên mới là người đưa."
+    },
+    {
+     "type": "mcq",
+     "q": "The gold medal was given ___ a 16-year-old swimmer.",
+     "options": [
+      "to",
+      "for",
+      "at"
+     ],
+     "answer": [
+      "to"
+     ],
+     "why": "Vật làm chủ ngữ thì trước người nhận có to."
+    },
+    {
+     "type": "mcq",
+     "q": "I ___ this email by mistake. It was meant for my manager.",
+     "options": [
+      "was send",
+      "sent to",
+      "was sent"
+     ],
+     "answer": [
+      "was sent"
+     ],
+     "why": "Mình là người nhận: was + V3."
+    },
+    {
+     "type": "gap",
+     "q": "Yesterday we ___ (tell) the news by our doctor.",
+     "answer": [
+      "were told"
+     ],
+     "why": "Bác sĩ báo cho mình: were + V3."
+    },
+    {
+     "type": "mcq",
+     "q": "The photos were shown ___ the whole class.",
+     "options": [
+      "for",
+      "to",
+      "at"
+     ],
+     "answer": [
+      "to"
+     ],
+     "why": "Show something to someone."
+    },
+    {
+     "type": "gap",
+     "q": "Last week Minh ___ (offer) a place on the team by the coach.",
+     "answer": [
+      "was offered"
+     ],
+     "why": "Huấn luyện viên mời Minh, nên Minh là người nhận."
+    },
+    {
+     "type": "fix",
+     "q": "My sister was offered to a job in Hanoi.",
+     "answer": [
+      "My sister was offered a job in Hanoi.",
+      "A job in Hanoi was offered to my sister."
+     ],
+     "why": "Người nhận làm chủ ngữ thì bỏ to."
+    },
+    {
+     "type": "fix",
+     "q": "A ticket was gave to every student.",
+     "answer": [
+      "A ticket was given to every student.",
+      "Every student was given a ticket."
+     ],
+     "why": "Sau was là V3: given."
+    }
+   ],
+   "sources": [
+    {
+     "label": "British Council LearnEnglish, Active and passive voice",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/active-passive-voice"
+    },
+    {
+     "label": "British Council LearnEnglish, Double object verbs",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/double-object-verbs"
+    },
+    {
+     "label": "Cambridge Grammar, Passive: forms",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/passive-forms"
+    }
+   ]
+  },
+  {
+   "id": "bi-dong-tuong-thuat",
+   "topics": [
+    "bi-dong-tuong-thuat-khach-quan"
+   ],
+   "title": "It is said that… và He is said to…",
+   "lead": "Cách nói “người ta cho rằng” mà không cần viết **people say**. Rất hợp với bài luận.",
+   "level": {"cefr": "C1", "why": "English Grammar Profile: bị động với it để tóm ý, đánh giá ở C1"},
+   "sections": [
+    {
+     "h": "Hai mẫu cùng một ý",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Mẫu",
+         "Ví dụ"
+        ],
+        "rows": [
+         [
+          "**It + be + V3 + (that)** + câu đầy đủ",
+          "**It is believed that** the temple is 900 years old."
+         ],
+         [
+          "**Chủ ngữ + be + V3 + to V**",
+          "The temple **is believed to be** 900 years old."
+         ]
+        ]
+       }
+      },
+      {
+       "p": "Động từ hay dùng: **say, think, believe, know, report, expect, estimate, consider, claim, understand**."
+      }
+     ]
+    },
+    {
+     "h": "Mẫu 2: chọn dạng sau to",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Dạng",
+         "Khi nào",
+         "Ví dụ"
+        ],
+        "rows": [
+         [
+          "**to V**",
+          "cùng thời điểm",
+          "She is said **to be** very rich."
+         ],
+         [
+          "**to be V-ing**",
+          "đang diễn ra",
+          "He is thought **to be living** abroad."
+         ],
+         [
+          "**to have V3**",
+          "xảy ra trước đó",
+          "The king is believed **to have died** in 1603."
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Dùng để làm gì",
+     "blocks": [
+      {
+       "p": "Mẫu này cho thấy đây không phải ý riêng của bạn, nên câu nghe khách quan hơn."
+      }
+     ]
+    },
+    {
+     "h": "Lỗi hay gặp",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "He is said that he is rich.",
+         "right": "He is said to be rich.",
+         "why": "Chủ ngữ là người, vật thì theo sau là to V. Muốn dùng that thì mở câu bằng it."
+        },
+        {
+         "wrong": "It says that the lake is haunted.",
+         "right": "It is said that the lake is haunted.",
+         "why": "Người ta nói vậy: is said."
+        },
+        {
+         "wrong": "The painting is thought to disappear in 1940.",
+         "right": "The painting is thought to have disappeared in 1940.",
+         "why": "Việc xảy ra trước đó: to have + V3."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "It ___ that the city will need more water by 2040.",
+     "options": [
+      "estimates",
+      "is estimated",
+      "is estimating"
+     ],
+     "answer": [
+      "is estimated"
+     ],
+     "why": "Người ta ước tính: it is + V3 + that."
+    },
+    {
+     "type": "mcq",
+     "q": "The company is said ___ losing money.",
+     "options": [
+      "to be",
+      "that",
+      "to"
+     ],
+     "answer": [
+      "to be"
+     ],
+     "why": "Đang thua lỗ: to be + V-ing."
+    },
+    {
+     "type": "mcq",
+     "q": "The painter is believed ___ in Paris in 1910.",
+     "options": [
+      "to die",
+      "died",
+      "to have died"
+     ],
+     "answer": [
+      "to have died"
+     ],
+     "why": "Việc xảy ra trước đó: to have + V3."
+    },
+    {
+     "type": "mcq",
+     "q": "The new line ___ to open next year.",
+     "options": [
+      "expects",
+      "is expected",
+      "is expecting"
+     ],
+     "answer": [
+      "is expected"
+     ],
+     "why": "Tuyến tàu được dự kiến mở, nên dùng bị động."
+    },
+    {
+     "type": "mcq",
+     "q": "It is thought ___ the wall was built by farmers.",
+     "options": [
+      "that",
+      "to",
+      "for"
+     ],
+     "answer": [
+      "that"
+     ],
+     "why": "Theo sau là một câu đầy đủ."
+    },
+    {
+     "type": "gap",
+     "q": "The suspect is thought ___ (leave) the country last night.",
+     "answer": [
+      "to have left"
+     ],
+     "why": "Last night là trước lúc nói: to have + V3."
+    },
+    {
+     "type": "fix",
+     "q": "This tea is said that it helps people sleep.",
+     "answer": [
+      "This tea is said to help people sleep.",
+      "It is said that this tea helps people sleep.",
+      "It is said this tea helps people sleep."
+     ],
+     "why": "Chủ ngữ là this tea thì theo sau là to V."
+    },
+    {
+     "type": "fix",
+     "q": "It believes that the fire started in the kitchen.",
+     "answer": [
+      "It is believed that the fire started in the kitchen.",
+      "It is believed the fire started in the kitchen.",
+      "The fire is believed to have started in the kitchen.",
+      "It was believed that the fire started in the kitchen.",
+      "It was believed that the fire had started in the kitchen.",
+      "People believe that the fire started in the kitchen.",
+      "People believe the fire started in the kitchen."
+     ],
+     "why": "It không tự tin được điều gì. Người ta tin: it is believed."
+    }
+   ],
+   "sources": [
+    {
+     "label": "British Council LearnEnglish, Advanced passives review",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/c1/advanced-passives-review"
+    },
+    {
+     "label": "Cambridge Grammar, Reported speech",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/reported-speech_2"
+    }
+   ]
+  },
+  {
+   "id": "bi-dong-get",
+   "topics": [
+    "bi-dong-voi-get-get-passive"
+   ],
+   "title": "Get + V3: bị động lúc nói chuyện",
+   "lead": "Vì sao người ta nói **My phone got stolen** thay vì **was stolen**, và khi nào không nên dùng.",
+   "level": {"cefr": "B1", "why": "English Grammar Profile: get + V3 ở B1"},
+   "sections": [
+    {
+     "h": "Ý chính",
+     "blocks": [
+      {
+       "p": "Trong văn nói, **get** có thể thay cho **be**. Nghĩa giống nhau, chỉ thân mật hơn."
+      },
+      {
+       "ex": [
+        {
+         "en": "My phone **got stolen**.",
+         "vi": "giống My phone was stolen."
+        },
+        {
+         "en": "Peter **got hurt** in the match.",
+         "vi": "Peter bị đau trong trận đấu."
+        }
+       ]
+      },
+      {
+       "p": "Mẫu này hay gặp khi kể chuyện xui, chuyện không ai muốn."
+      }
+     ]
+    },
+    {
+     "h": "Get là động từ thường",
+     "blocks": [
+      {
+       "p": "Câu hỏi và câu phủ định mượn **do, does, did**, không dùng **be**."
+      },
+      {
+       "table": {
+        "head": [
+         "Với be",
+         "Với get"
+        ],
+        "rows": [
+         [
+          "**Was** anyone hurt?",
+          "**Did** anyone **get** hurt?"
+         ],
+         [
+          "We **weren’t** invited.",
+          "We **didn’t get** invited."
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Đừng nhầm",
+     "blocks": [
+      {
+       "list": [
+        "**Get married** không phải bị động. Married ở đây là tính từ, cả cụm nghĩa là kết hôn.",
+        "Viết bài luận thì dùng **be + V3**."
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỗi hay gặp",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "He was got hurt.",
+         "right": "He got hurt.",
+         "why": "Chọn một trong hai: was hoặc got."
+        },
+        {
+         "wrong": "The box got break.",
+         "right": "The box got broken.",
+         "why": "Sau get là V3."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "My bike ___ last night.",
+     "options": [
+      "got steal",
+      "got stolen",
+      "was got stolen"
+     ],
+     "answer": [
+      "got stolen"
+     ],
+     "why": "Get + V3, không thêm was."
+    },
+    {
+     "type": "mcq",
+     "q": "Be careful or you will ___ hurt.",
+     "options": [
+      "be get",
+      "got",
+      "get"
+     ],
+     "answer": [
+      "get"
+     ],
+     "why": "Sau will là động từ nguyên mẫu."
+    },
+    {
+     "type": "mcq",
+     "q": "Câu này nằm trong bài luận, chọn cách viết trang trọng: The old law ___ in 2015.",
+     "options": [
+      "was changed",
+      "got changed",
+      "was got changed"
+     ],
+     "answer": [
+      "was changed"
+     ],
+     "why": "Got changed đúng ngữ pháp nhưng thân mật. Bài luận dùng be + V3."
+    },
+    {
+     "type": "gap",
+     "q": "A window ___ (get / break) during the party last night.",
+     "answer": [
+      "got broken"
+     ],
+     "why": "Get ở quá khứ là got, rồi tới V3."
+    },
+    {
+     "type": "mcq",
+     "q": "___ anyone get injured in the crash?",
+     "options": [
+      "Was",
+      "Did",
+      "Is"
+     ],
+     "answer": [
+      "Did"
+     ],
+     "why": "Get là động từ thường nên câu hỏi mượn did."
+    },
+    {
+     "type": "mcq",
+     "q": "Two of the parcels got ___ in the post.",
+     "options": [
+      "lost",
+      "lose",
+      "losing"
+     ],
+     "answer": [
+      "lost"
+     ],
+     "why": "Sau get là V3."
+    },
+    {
+     "type": "fix",
+     "q": "Two players got injure in the match.",
+     "answer": [
+      "Two players got injured in the match.",
+      "Two players were injured in the match."
+     ],
+     "why": "Sau got là V3: injured."
+    },
+    {
+     "type": "fix",
+     "q": "The dog was got hit by a car.",
+     "answer": [
+      "The dog got hit by a car.",
+      "The dog was hit by a car."
+     ],
+     "why": "Chỉ giữ một từ: got hoặc was."
+    }
+   ],
+   "sources": [
+    {
+     "label": "British Council LearnEnglish, Advanced passives review",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/c1/advanced-passives-review"
+    },
+    {
+     "label": "British Council LearnEnglish, Active and passive voice",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/active-passive-voice"
+    },
+    {
+     "label": "Cambridge Grammar, Get passive",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/get-passive"
+    }
+   ]
+  }
+ ]
+}

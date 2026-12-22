@@ -1,0 +1,1168 @@
+{
+ "id": "du-an-copypro",
+ "part": "du-an",
+ "title": "Dự án 2 · CopyPro: web viết quảng cáo bằng AI, kiểm đạo văn và fine-tune",
+ "minutes": 40,
+ "hook": "CopyPro là dự án \"AI\" trong CV, nên người phỏng vấn sẽ hỏi kỹ: gọi AI ở đâu, nhà cung cấp AI chết thì sao, giới hạn chi phí thế nào, đạo văn chấm ra sao, fine-tune khác viết prompt chỗ nào. Bài này vẽ lại toàn bộ hệ thống theo code mới nhất trên GitHub và tập trả lời các câu đó cho dễ hiểu.",
+ "goals": [
+  "Nói được CopyPro giải quyết vấn đề gì, ai dùng, gói gọn trong 30 giây",
+  "Vẽ lại kiến trúc: Next.js 14 (frontend) gọi REST API của Express (backend), MongoDB, các nhà cung cấp AI, SerpApi/Common Crawl, Vertex AI, VNPay/ZaloPay",
+  "Kể 4 luồng chính: Generate, kiểm đạo văn, fine-tune, giới hạn theo gói + thanh toán",
+  "Trả lời các câu hay hỏi về hệ thống dùng AI: giấu API key, nhà cung cấp lỗi, kiểm soát chi phí, báo nhầm đạo văn, fine-tune và prompt"
+ ],
+ "sections": [
+  {
+   "type": "text",
+   "title": "Dự án này để làm gì?",
+   "md": "CopyPro là website **viết nội dung marketing bằng AI**. Người dùng nhập brief (ngành, loại bài, giọng văn, độ dài, từ khóa, sản phẩm, khách hàng), hệ thống gọi AI viết **nhiều phiên bản**, lưu lại để sửa và quản lý theo project. Ngoài viết bài còn có 3 phần lớn:\n\n- **Kiểm đạo văn tiếng Việt và tiếng Anh**: so bài với bài cũ, nguồn mẫu, file tải lên và web.\n- **Fine-tune**: người dùng đưa các cặp ví dụ đầu vào/đầu ra để dạy AI viết theo giọng thương hiệu riêng.\n- **Gói dịch vụ và thanh toán**: mỗi gói giới hạn model được dùng và số token; trả tiền qua VNPay, ZaloPay hoặc VietQR.\n\nWeb có khu khách hàng và khu quản trị (người dùng, gói, template, model, nhật ký thao tác, thống kê). Frontend đang chạy trên Vercel."
+  },
+  {
+   "type": "table",
+   "title": "Từ điển nhanh trước khi xem sơ đồ CopyPro",
+   "head": [
+    "Chữ tiếng Anh",
+    "Nói tiếng Việt dễ hiểu",
+    "Vai trò trong CopyPro"
+   ],
+   "rows": [
+    [
+     "**Next.js App Router**",
+     "Framework React chia trang theo thư mục `app/`, hỗ trợ SEO và layout chung",
+     "Frontend của CopyPro"
+    ],
+    [
+     "**TanStack Query & Zustand**",
+     "TanStack Query lo dữ liệu từ server (cache/tải lại); Zustand chỉ nhớ ai đang đăng nhập",
+     "Tách bạch 2 loại state ở giao diện"
+    ],
+    [
+     "**REST API + Service Layer**",
+     "Backend Express tách Controller mỏng và lớp Service chứa nghiệp vụ (AI, đạo văn, gói)",
+     "Dễ bảo trì và đổi nhà cung cấp AI"
+    ],
+    [
+     "**JWT + HttpOnly Cookie**",
+     "Tấm vé đăng nhập đặt trong cookie JS không đọc được, `axios` tự gửi kèm",
+     "Middleware `protect()` kiểm vé & `locked`"
+    ],
+    [
+     "**Token & Quota**",
+     "AI tính tiền theo token chữ vào/ra; 1.000 token = 1 đơn vị quota",
+     "Chặn vượt hạn mức theo gói (403 / 429)"
+    ],
+    [
+     "**N-gram, Cosine & Common Crawl**",
+     "So cụm từ liền nhau + so ý nghĩa bằng vector; tìm link bằng SerpApi, dự phòng kho lưu cũ Common Crawl",
+     "Bộ kiểm đạo văn Việt–Anh"
+    ],
+    [
+     "**Fine-tuning (Vertex AI)**",
+     "Dạy thêm model AI bằng ≥ 10 cặp ví dụ mẫu (JSONL) để nhớ giọng thương hiệu",
+     "Xưởng Fine-tuning Studio"
+    ]
+   ]
+  },
+  {
+   "type": "say",
+   "title": "Giới thiệu dự án trong 30 giây",
+   "en": "CopyPro is an AI copywriting platform. A user enters a short brief, and the system asks an AI model to write several versions of a marketing post. It also has a plagiarism checker for Vietnamese and English, and a fine-tuning studio, so a brand can teach the AI its own writing style. The frontend is Next.js with TypeScript. The backend is Node.js, Express and MongoDB, with REST APIs. Each plan limits the models and the number of tokens a user can use.",
+   "vi": "CopyPro là nền tảng viết quảng cáo bằng AI. Người dùng nhập một brief ngắn, hệ thống nhờ model AI viết vài phiên bản bài marketing. Web còn có bộ kiểm đạo văn tiếng Việt và tiếng Anh, và xưởng fine-tune để thương hiệu dạy AI giọng viết riêng. Frontend dùng Next.js với TypeScript, backend dùng Node.js, Express, MongoDB qua REST API. Mỗi gói giới hạn model và số token được dùng."
+  },
+  {
+   "type": "sodo",
+   "title": "Sơ đồ kiến trúc CopyPro",
+   "w": 680,
+   "h": 1402,
+   "groups": [
+    {
+     "x": 20,
+     "y": 100,
+     "w": 640,
+     "h": 348,
+     "tone": "fe"
+    },
+    {
+     "x": 20,
+     "y": 496,
+     "w": 640,
+     "h": 168,
+     "tone": "be"
+    },
+    {
+     "x": 20,
+     "y": 708,
+     "w": 470,
+     "h": 564,
+     "tone": "be"
+    },
+    {
+     "x": 500,
+     "y": 708,
+     "w": 176,
+     "h": 564,
+     "tone": "ext"
+    }
+   ],
+   "nodes": [
+    {
+     "x": 210,
+     "y": 20,
+     "w": 260,
+     "h": 52,
+     "title": "Khách hàng · Admin",
+     "lines": [
+      "dùng web qua trình duyệt"
+     ]
+    },
+    {
+     "x": 40,
+     "y": 152,
+     "w": 180,
+     "h": 72,
+     "title": "Zustand · authStore",
+     "lines": [
+      "Nhớ ai đang đăng nhập,",
+      "khách hay admin → menu"
+     ]
+    },
+    {
+     "x": 250,
+     "y": 152,
+     "w": 180,
+     "h": 72,
+     "title": "Trang .tsx (App Router)",
+     "lines": [
+      "Thư mục app/ = 1 trang",
+      "khách, admin, công khai"
+     ]
+    },
+    {
+     "x": 460,
+     "y": 152,
+     "w": 180,
+     "h": 72,
+     "title": "Tailwind + shadcn/ui",
+     "lines": [
+      "Class CSS dựng sẵn; nút,",
+      "bảng, hộp thoại (Radix)"
+     ]
+    },
+    {
+     "x": 250,
+     "y": 254,
+     "w": 180,
+     "h": 72,
+     "title": "TanStack Query",
+     "lines": [
+      "Gọi API, cache kết quả,",
+      "tự làm mới sau Generate"
+     ]
+    },
+    {
+     "x": 250,
+     "y": 356,
+     "w": 180,
+     "h": 72,
+     "title": "axios",
+     "lines": [
+      "Một chỗ gọi REST, gửi kèm",
+      "cookie chứa JWT"
+     ]
+    },
+    {
+     "x": 40,
+     "y": 556,
+     "w": 180,
+     "h": 88,
+     "title": "Middleware chung",
+     "lines": [
+      "helmet: header an toàn",
+      "cors: chặn web lạ gọi API",
+      "đọc JSON, đọc cookie"
+     ]
+    },
+    {
+     "x": 250,
+     "y": 556,
+     "w": 180,
+     "h": 88,
+     "title": "Route + kiểm tra",
+     "lines": [
+      "protect: JWT + user/admin",
+      "Joi: kiểm dữ liệu gửi lên",
+      "rate-limit đăng nhập, OTP"
+     ]
+    },
+    {
+     "x": 460,
+     "y": 556,
+     "w": 180,
+     "h": 88,
+     "title": "Controller (C)",
+     "lines": [
+      "Mỏng: lấy dữ liệu từ req,",
+      "gọi service, trả JSON"
+     ]
+    },
+    {
+     "x": 66,
+     "y": 748,
+     "w": 160,
+     "h": 64,
+     "title": "billingService",
+     "lines": [
+      "Gói, quota theo token;",
+      "tạo hóa đơn, kiểm HMAC"
+     ]
+    },
+    {
+     "x": 508,
+     "y": 748,
+     "w": 160,
+     "h": 64,
+     "title": "Cổng thanh toán",
+     "lines": [
+      "VNPay, ZaloPay, VietQR",
+      "thu tiền, IPN báo lại"
+     ]
+    },
+    {
+     "x": 66,
+     "y": 836,
+     "w": 160,
+     "h": 64,
+     "title": "contentService",
+     "lines": [
+      "Điều phối Generate:",
+      "kiểm gói → AI → lưu bài"
+     ]
+    },
+    {
+     "x": 286,
+     "y": 836,
+     "w": 180,
+     "h": 64,
+     "title": "aiService",
+     "lines": [
+      "1 hàm generateCopy() chọn",
+      "nhà cung cấp theo model"
+     ]
+    },
+    {
+     "x": 508,
+     "y": 836,
+     "w": 160,
+     "h": 152,
+     "title": "Nhà cung cấp AI",
+     "lines": [
+      "Gemini, Groq, Vertex AI:",
+      "viết bài theo prompt;",
+      "Gemini còn tạo embedding",
+      "và dịch cho đạo văn"
+     ]
+    },
+    {
+     "x": 66,
+     "y": 924,
+     "w": 160,
+     "h": 152,
+     "title": "plagiarismService",
+     "lines": [
+      "So nguyên văn, n-gram,",
+      "từ khóa, embedding",
+      "→ lưu báo cáo đạo văn"
+     ]
+    },
+    {
+     "x": 508,
+     "y": 1012,
+     "w": 160,
+     "h": 64,
+     "title": "Nguồn trên web",
+     "lines": [
+      "SerpApi: tìm qua Google",
+      "Common Crawl: bản lưu"
+     ]
+    },
+    {
+     "x": 66,
+     "y": 1100,
+     "w": 160,
+     "h": 64,
+     "title": "fineTuneService",
+     "lines": [
+      "Ví dụ mẫu → job huấn",
+      "luyện → đăng ký model"
+     ]
+    },
+    {
+     "x": 508,
+     "y": 1100,
+     "w": 160,
+     "h": 64,
+     "title": "Google Cloud",
+     "lines": [
+      "Storage giữ file JSONL;",
+      "Vertex AI chạy job tune"
+     ]
+    },
+    {
+     "x": 66,
+     "y": 1188,
+     "w": 160,
+     "h": 64,
+     "title": "mail + cloudinary",
+     "lines": [
+      "Gửi mã OTP qua mail;",
+      "lưu ảnh, file tải lên"
+     ]
+    },
+    {
+     "x": 508,
+     "y": 1188,
+     "w": 160,
+     "h": 64,
+     "title": "Mail + kho ảnh",
+     "lines": [
+      "Nodemailer: gửi OTP",
+      "Cloudinary: lưu ảnh"
+     ]
+    },
+    {
+     "x": 60,
+     "y": 1310,
+     "w": 240,
+     "h": 72,
+     "title": "Model (M) · Mongoose",
+     "lines": [
+      "Schema cho 24 collection:",
+      "kiểu dữ liệu, ràng buộc, index"
+     ]
+    },
+    {
+     "x": 380,
+     "y": 1310,
+     "w": 240,
+     "h": 72,
+     "title": "MongoDB",
+     "lines": [
+      "Lưu bài, UsageLog, gói,",
+      "thanh toán, báo cáo, job…"
+     ],
+     "tone": "data"
+    }
+   ],
+   "edges": [
+    {
+     "pts": [
+      [
+       340,
+       72
+      ],
+      [
+       340,
+       150
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       250,
+       188
+      ],
+      [
+       222,
+       188
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       430,
+       188
+      ],
+      [
+       458,
+       188
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       340,
+       224
+      ],
+      [
+       340,
+       252
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       340,
+       326
+      ],
+      [
+       340,
+       354
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       130,
+       224
+      ],
+      [
+       130,
+       392
+      ],
+      [
+       248,
+       392
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       340,
+       428
+      ],
+      [
+       340,
+       474
+      ],
+      [
+       130,
+       474
+      ],
+      [
+       130,
+       554
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       220,
+       600
+      ],
+      [
+       248,
+       600
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       430,
+       600
+      ],
+      [
+       458,
+       600
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       550,
+       644
+      ],
+      [
+       550,
+       686
+      ],
+      [
+       40,
+       686
+      ],
+      [
+       40,
+       1220
+      ]
+     ],
+     "arrow": "none"
+    },
+    {
+     "pts": [
+      [
+       40,
+       780
+      ],
+      [
+       64,
+       780
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       40,
+       868
+      ],
+      [
+       64,
+       868
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       40,
+       1000
+      ],
+      [
+       64,
+       1000
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       40,
+       1132
+      ],
+      [
+       64,
+       1132
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       40,
+       1220
+      ],
+      [
+       64,
+       1220
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       228,
+       780
+      ],
+      [
+       506,
+       780
+      ]
+     ],
+     "arrow": "both"
+    },
+    {
+     "pts": [
+      [
+       146,
+       836
+      ],
+      [
+       146,
+       814
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       226,
+       868
+      ],
+      [
+       284,
+       868
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       466,
+       868
+      ],
+      [
+       506,
+       868
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       146,
+       900
+      ],
+      [
+       146,
+       922
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       226,
+       956
+      ],
+      [
+       506,
+       956
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       226,
+       1044
+      ],
+      [
+       506,
+       1044
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       226,
+       1132
+      ],
+      [
+       506,
+       1132
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       226,
+       1220
+      ],
+      [
+       506,
+       1220
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       180,
+       1272
+      ],
+      [
+       180,
+       1308
+      ]
+     ]
+    },
+    {
+     "pts": [
+      [
+       300,
+       1346
+      ],
+      [
+       378,
+       1346
+      ]
+     ]
+    }
+   ],
+   "texts": [
+    {
+     "x": 36,
+     "y": 122,
+     "t": "Frontend · Next.js 14",
+     "bold": true
+    },
+    {
+     "x": 36,
+     "y": 140,
+     "t": "đóng vai View (V) của MVC"
+    },
+    {
+     "x": 644,
+     "y": 122,
+     "t": "React 18 · TypeScript · App Router",
+     "anchor": "end"
+    },
+    {
+     "x": 644,
+     "y": 140,
+     "t": "chạy trên Vercel",
+     "anchor": "end"
+    },
+    {
+     "x": 140,
+     "y": 284,
+     "t": "đăng nhập,"
+    },
+    {
+     "x": 140,
+     "y": 300,
+     "t": "đăng xuất"
+    },
+    {
+     "x": 235,
+     "y": 462,
+     "t": "REST (JSON) + cookie JWT",
+     "anchor": "middle"
+    },
+    {
+     "x": 340,
+     "y": 518,
+     "t": "Backend · Node.js + Express",
+     "anchor": "middle",
+     "bold": true
+    },
+    {
+     "x": 340,
+     "y": 536,
+     "t": "REST API kiểu MVC: route → controller → service → model",
+     "anchor": "middle"
+    },
+    {
+     "x": 300,
+     "y": 698,
+     "t": "Controller gọi đúng service",
+     "anchor": "middle"
+    },
+    {
+     "x": 255,
+     "y": 728,
+     "t": "Service · nơi chứa nghiệp vụ",
+     "anchor": "middle",
+     "bold": true
+    },
+    {
+     "x": 588,
+     "y": 728,
+     "t": "Dịch vụ bên ngoài",
+     "anchor": "middle",
+     "bold": true
+    },
+    {
+     "x": 366,
+     "y": 768,
+     "t": "tạo link · IPN báo kết quả",
+     "anchor": "middle"
+    },
+    {
+     "x": 156,
+     "y": 825,
+     "t": "kiểm gói, quota"
+    },
+    {
+     "x": 156,
+     "y": 912,
+     "t": "kiểm bài vừa viết"
+    },
+    {
+     "x": 366,
+     "y": 944,
+     "t": "embedding, dịch Việt↔Anh",
+     "anchor": "middle"
+    },
+    {
+     "x": 366,
+     "y": 1032,
+     "t": "tìm đoạn giống trên web",
+     "anchor": "middle"
+    },
+    {
+     "x": 366,
+     "y": 1120,
+     "t": "gửi file JSONL, tạo job",
+     "anchor": "middle"
+    },
+    {
+     "x": 366,
+     "y": 1208,
+     "t": "gửi OTP, upload ảnh",
+     "anchor": "middle"
+    },
+    {
+     "x": 190,
+     "y": 1290,
+     "t": "mọi service gọi"
+    }
+   ],
+   "md": "Đọc từ trên xuống theo một lần bấm **Generate**: trang → TanStack Query → axios → middleware → route → controller → contentService (kiểm gói, quota) → aiService → nhà cung cấp AI, rồi lưu qua **Model** xuống MongoDB. Backend chỉ trả JSON nên phần **View nằm ở frontend** Next.js; lớp Service giữ nghiệp vụ để controller mỏng. Zustand chỉ lo giao diện (hiện đúng menu), bảo mật thật nằm ở `protect` trên backend."
+  },
+  {
+   "type": "table",
+   "title": "Công nghệ, dùng để làm gì, vì sao chọn",
+   "head": [
+    "Công nghệ",
+    "Dùng để làm gì",
+    "Vì sao chọn"
+   ],
+   "rows": [
+    [
+     "**Next.js 14 + TypeScript**",
+     "Frontend, định tuyến trang (App Router)",
+     "Kiểu dữ liệu rõ ràng khi app có rất nhiều màn hình; App Router chia trang khách, admin, trang công khai"
+    ],
+    [
+     "**TanStack Query**",
+     "Giữ dữ liệu lấy từ server (danh sách bài, gói, job…)",
+     "Tự cache, tự gọi lại, trạng thái đang tải/lỗi có sẵn; sau khi Generate thì làm mới các danh sách liên quan"
+    ],
+    [
+     "**Zustand**",
+     "Trạng thái đăng nhập ở frontend",
+     "Nhỏ gọn, ít code hơn Redux cho một store"
+    ],
+    [
+     "**axios** (`withCredentials`)",
+     "Gọi REST API",
+     "Một chỗ cấu hình chung, tự gửi cookie đăng nhập"
+    ],
+    [
+     "**Express + Joi**",
+     "Backend REST, kiểm dữ liệu",
+     "Middleware ghép thành chuỗi: đăng nhập → kiểm dữ liệu → controller"
+    ],
+    [
+     "**helmet, cors, express-rate-limit**",
+     "Bảo vệ API",
+     "Thêm header an toàn, chỉ cho frontend được phép gọi, chặn đoán mật khẩu/OTP"
+    ],
+    [
+     "**MongoDB + Mongoose**",
+     "Lưu bài, lịch sử dùng, báo cáo, job, gói, thanh toán",
+     "Bài viết và báo cáo đạo văn có nhiều trường lồng nhau; index theo đúng truy vấn thật"
+    ],
+    [
+     "**Gemini, Groq, Vertex AI**",
+     "Viết bài, sửa bài, embedding, fine-tune",
+     "Nhiều nhà cung cấp sau một hàm chung, một bên lỗi vẫn đổi được"
+    ],
+    [
+     "**SerpApi + Common Crawl**",
+     "Tìm nguồn trên web để so đạo văn",
+     "SerpApi tìm URL qua Google; Common Crawl có bản lưu khi trang thật không tải được"
+    ],
+    [
+     "**pdf-parse, mammoth**",
+     "Lấy chữ từ file PDF, DOCX tải lên",
+     "Kiểm đạo văn cả file, không chỉ chữ dán vào"
+    ],
+    [
+     "**Vitest + Testing Library**",
+     "Test frontend",
+     "Chạy nhanh, cùng cú pháp với Jest"
+    ]
+   ]
+  },
+  {
+   "type": "flow",
+   "title": "Luồng 1 · Bấm Generate",
+   "nodes": [
+    {
+     "h": "Nhập brief, ghép prompt",
+     "who": "Generator.tsx",
+     "md": "Hàm `buildPrompt()` ghép ngành, loại bài, giọng văn, sản phẩm, khách hàng thành một yêu cầu rõ ràng."
+    },
+    {
+     "h": "Gửi POST /api/contents/generate",
+     "who": "React Query + axios",
+     "md": "Hook `useGenerateContent()` gọi service frontend, gửi kèm model, template, project."
+    },
+    {
+     "h": "Kiểm đăng nhập và dữ liệu",
+     "who": "Middleware",
+     "md": "`protect('user')` chặn người chưa đăng nhập, Joi kiểm prompt, loại bài, giọng văn, model."
+    },
+    {
+     "h": "Kiểm nghiệp vụ trước khi gọi AI",
+     "who": "contentService",
+     "md": "Lựa chọn còn bật không, project có đúng của người này không, gói có cho dùng model này không (không thì 403), còn quota không (hết thì 429). Có template thì bọc `systemPrompt` của template quanh prompt."
+    },
+    {
+     "h": "Gọi AI qua một hàm chung",
+     "who": "aiService",
+     "md": "`generateCopy()` chọn nhà cung cấp theo model, thử lần lượt từng bên. Model đã chọn mà không gọi được thì báo lỗi 502, không lặng lẽ đổi model."
+    },
+    {
+     "h": "Sửa bài nếu cần",
+     "who": "contentService",
+     "md": "Bài từ model fine-tune Llama bị lỗi dấu tiếng Việt hoặc thiếu số phiên bản thì nhờ Gemini sửa lại."
+    },
+    {
+     "h": "Lưu và trả kết quả",
+     "who": "MongoDB",
+     "md": "Lưu bài vào **Content**, lưu token và đơn vị quota vào **UsageLog**. Frontend tách thành nhiều phiên bản, chấm điểm chất lượng, làm mới các danh sách liên quan."
+    }
+   ]
+  },
+  {
+   "type": "flow",
+   "title": "Luồng 2 · Kiểm đạo văn",
+   "nodes": [
+    {
+     "h": "Nhận chữ cần kiểm",
+     "who": "PlagiarismCheck.tsx",
+     "md": "Dán chữ hoặc tải file. File được đọc ra chữ: PDF bằng pdf-parse, DOCX bằng mammoth, TXT/MD/HTML đọc thẳng."
+    },
+    {
+     "h": "Che các cụm quá phổ biến",
+     "who": "plagiarismService",
+     "md": "Những cụm như \"mua ngay\", \"freeship\" xuất hiện ở mọi quảng cáo nên được che đi để không báo nhầm."
+    },
+    {
+     "h": "Gom nguồn để so",
+     "who": "plagiarismService",
+     "md": "Tối đa 80 bài cũ của chính người dùng, nguồn mẫu có sẵn, file tham chiếu tải lên, và web nếu bật."
+    },
+    {
+     "h": "Tìm nguồn trên web bằng hai thứ tiếng",
+     "who": "commonCrawlService",
+     "md": "Dịch đoạn văn sang thứ tiếng còn lại để tìm cả nguồn tiếng Việt lẫn tiếng Anh; gọi SerpApi lấy URL; đọc trang thật trước, trang nào không mở được thì đọc bản lưu Common Crawl; có tổng thời gian tối đa và timeout từng request."
+    },
+    {
+     "h": "Chấm điểm từng nguồn",
+     "who": "scoreTexts()",
+     "md": "Chuẩn hóa chữ (thường hóa, bỏ dấu, bỏ dấu câu). Tính 4 tín hiệu: **nguyên văn**, **cụm từ** (3-gram hoặc 5-gram), **từ khóa** (Jaccard), **ngữ nghĩa** (embedding + cosine)."
+    },
+    {
+     "h": "Tách \"chép\" với \"cùng chủ đề\"",
+     "who": "plagiarismService",
+     "md": "Điểm đạo văn lấy cao nhất của nguyên văn, cụm từ và embedding. Embedding chỉ được tính khi cosine từ 0,82 trở lên; ít từ trùng thì điểm bị hạ xuống. Trùng từ khóa đơn thuần chỉ báo \"giống chủ đề\"."
+    },
+    {
+     "h": "Lưu báo cáo",
+     "who": "MongoDB",
+     "md": "Độ giống, độ nguyên bản = 100 − độ giống, mức rủi ro, các đoạn trùng, nguồn trùng, lưu vào **PlagiarismReport**."
+    }
+   ]
+  },
+  {
+   "type": "flow",
+   "title": "Luồng 3 · Fine-tune: dạy AI giọng thương hiệu",
+   "nodes": [
+    {
+     "h": "Chuẩn bị ví dụ",
+     "who": "FineTuningStudio.tsx",
+     "md": "Nhập tay hoặc import từ CSV/Excel các cặp đầu vào → đầu ra mẫu. Mỗi ví dụ được kiểm: đủ dài, không chứa mật khẩu hay khóa bí mật."
+    },
+    {
+     "h": "Kiểm điều kiện tạo job",
+     "who": "fineTuneService",
+     "md": "Cần **ít nhất 10 ví dụ hợp lệ**, gói có quyền fine-tune, số job đang chạy chưa vượt giới hạn, nhà cung cấp đã cấu hình."
+    },
+    {
+     "h": "Gửi job sang nhà cung cấp",
+     "who": "Vertex AI",
+     "md": "Gemini: đổi ví dụ thành file JSONL, đưa lên Cloud Storage, tạo tuning job. Llama 3.3 70B / Qwen 3 14B: Node gọi một script Python dùng Vertex AI SDK. Claude: không train trọng số, chỉ tạo \"brand voice\" từ ví dụ."
+    },
+    {
+     "h": "Theo dõi trạng thái",
+     "who": "React Query + backend",
+     "md": "Frontend hỏi lại định kỳ, backend đồng bộ trạng thái, log, số liệu từ nhà cung cấp."
+    },
+    {
+     "h": "Đăng ký model (promote)",
+     "who": "fineTuneService",
+     "md": "Job xong **chưa dùng được ngay**: phải có model id hoặc endpoint rồi mới tạo bản ghi **FineTunedModel**. Mỗi ngành chỉ một model đang bật."
+    },
+    {
+     "h": "Dùng trong Generate",
+     "who": "contentService",
+     "md": "Chọn model `fine-tuned:<id>`, backend tìm đúng nhà cung cấp và endpoint rồi mới gọi AI."
+    }
+   ]
+  },
+  {
+   "type": "flow",
+   "title": "Luồng 4 · Giới hạn theo gói và thanh toán",
+   "nodes": [
+    {
+     "h": "Gói quy định model và giới hạn",
+     "who": "Plan",
+     "md": "Mỗi gói có danh sách model được dùng và các giới hạn: theo tháng, 7 ngày gần nhất, 5 giờ gần nhất, số model fine-tune, số lần kiểm đạo văn."
+    },
+    {
+     "h": "Đổi token thành đơn vị quota",
+     "who": "billingService",
+     "md": "1 đơn vị = 1.000 token, làm tròn lên, ít nhất 1. Ước tính trước khi gọi AI."
+    },
+    {
+     "h": "Đếm lượng đã dùng",
+     "who": "MongoDB",
+     "md": "Cộng từ UsageLog cho 3 khung thời gian, chạy song song. Vượt thì trả **429** kèm đã dùng, giới hạn, còn lại. Model ngoài gói thì trả **403**."
+    },
+    {
+     "h": "Mua gói",
+     "who": "billingService",
+     "md": "Mua lại đúng gói đang dùng hoặc mua gói thấp hơn thì trả **409**. Tạo hóa đơn trạng thái chờ, chuyển sang VNPay/ZaloPay/VietQR."
+    },
+    {
+     "h": "Xác nhận thanh toán",
+     "who": "paymentGatewayService",
+     "md": "Trang trình duyệt quay về (return) tách riêng với IPN/callback máy chủ gọi máy chủ. Kiểm chữ ký HMAC xong mới kích hoạt hoặc gia hạn gói."
+    }
+   ]
+  },
+  {
+   "type": "say",
+   "title": "Hỏi: Vì sao frontend không gọi thẳng Gemini hay OpenAI?",
+   "en": "There are four reasons. First, the API keys must stay on the server, not in the browser. Second, the backend checks if the user is logged in and if their plan allows that model. Third, it counts tokens for the quota. Fourth, it saves the result and the usage log. So the browser only talks to my API, and my API talks to the AI providers.",
+   "vi": "Có bốn lý do. Một, API key phải nằm ở server, không nằm trên trình duyệt. Hai, backend kiểm người dùng đã đăng nhập chưa và gói có cho dùng model đó không. Ba, backend đếm token để tính quota. Bốn, backend lưu kết quả và lịch sử dùng. Nên trình duyệt chỉ nói chuyện với API của tôi, còn API của tôi mới gọi nhà cung cấp AI."
+  },
+  {
+   "type": "say",
+   "title": "Hỏi: Một nhà cung cấp AI ngừng hoạt động thì sao?",
+   "en": "All providers sit behind one function, and each provider call returns the same result shape. So changing a provider does not touch the rest of the code. This really happened. At the end of October, Groq removed Llama 3.3 70B, and the free GPT-4 endpoint started to block our server. I tested every model, removed the broken ones, and added GPT-OSS and Qwen through Groq. I kept the old model ids, so old content and fine-tuning history still worked.",
+   "vi": "Mọi nhà cung cấp nằm sau một hàm chung, và mỗi lần gọi đều trả cùng một dạng kết quả. Nên đổi nhà cung cấp không đụng tới phần code còn lại. Chuyện này đã xảy ra thật: cuối tháng 10, Groq gỡ Llama 3.3 70B, còn endpoint GPT-4 miễn phí bắt đầu chặn server. Tôi gọi thử từng model, gỡ model hỏng, thêm GPT-OSS và Qwen qua Groq. Tôi giữ id model cũ để bài cũ và lịch sử fine-tune vẫn chạy."
+  },
+  {
+   "type": "say",
+   "title": "Hỏi: Làm sao kiểm soát chi phí gọi AI?",
+   "en": "There are two checks before every call. The plan check makes sure the user can use that model, or the API returns 403. The quota check counts tokens, not requests. One quota unit is one thousand tokens. I check three windows: this month, the last seven days and the last five hours. If the next call would go over a limit, the API returns 429 with the used and remaining numbers. Login and OTP routes also have rate limits.",
+   "vi": "Có hai lớp kiểm trước mỗi lần gọi. Kiểm gói để chắc người dùng được dùng model đó, không thì trả 403. Kiểm quota đếm theo token chứ không theo số lần gọi: một đơn vị là một nghìn token. Tôi kiểm ba khung: tháng này, 7 ngày gần nhất, 5 giờ gần nhất. Lần gọi tới mà vượt thì API trả 429 kèm số đã dùng và còn lại. Đăng nhập và OTP cũng bị giới hạn số lần thử."
+  },
+  {
+   "type": "say",
+   "title": "Hỏi: Kiểm đạo văn thế nào để không báo nhầm hai bài cùng chủ đề?",
+   "en": "I separate copying from sharing a topic. Exact match and phrase overlap with n-grams show real copying. An embedding score compares meaning, so it can catch paraphrasing, but it only counts when it is very high. If few words match, I lower that score. Plain keyword overlap only shows topic similarity. I also hide very common marketing phrases, like \"buy now\", before I compare.",
+   "vi": "Tôi tách \"chép\" khỏi \"cùng chủ đề\". Trùng nguyên văn và trùng cụm từ theo n-gram cho thấy chép thật. Điểm embedding so ý nghĩa nên bắt được kiểu viết lại câu, nhưng chỉ được tính khi rất cao. Nếu ít từ trùng thì tôi hạ điểm đó xuống. Trùng từ khóa đơn thuần chỉ báo giống chủ đề. Tôi cũng che các cụm marketing quá phổ biến như \"mua ngay\" trước khi so."
+  },
+  {
+   "type": "say",
+   "title": "Hỏi: Fine-tune khác dùng template hay viết prompt thế nào?",
+   "en": "A template only changes the prompt. The backend wraps the user input with the template instructions, and the model stays the same. Fine-tuning trains the model on at least ten example pairs, so the style is learned, not written in every prompt. It costs more and takes time, so it is for a brand that needs the same voice again and again.",
+   "vi": "Template chỉ thay đổi prompt: backend bọc yêu cầu của người dùng bằng hướng dẫn của template, model vẫn như cũ. Fine-tune huấn luyện model trên ít nhất mười cặp ví dụ, nên giọng văn được học chứ không phải viết lại trong mỗi prompt. Nó tốn tiền và thời gian hơn, nên dành cho thương hiệu cần một giọng viết lặp lại nhiều lần."
+  },
+  {
+   "type": "say",
+   "title": "Hỏi: Vì sao gọi một script Python từ Node?",
+   "en": "For open models like Llama and Qwen, Google's Python SDK supported tuning on Vertex AI, but the Node SDK did not. So Node still manages the data, the job state and the quota, and a small Python script only starts the training job and returns JSON. Each part does what it is good at.",
+   "vi": "Với các model mở như Llama và Qwen, SDK Python của Google hỗ trợ tune trên Vertex AI còn SDK Node thì chưa. Nên Node vẫn quản lý dữ liệu, trạng thái job và quota, còn một script Python nhỏ chỉ khởi động job và trả về JSON. Mỗi bên làm đúng việc mình mạnh."
+  },
+  {
+   "type": "say",
+   "title": "Hỏi: Việc chạy lâu như huấn luyện hay quét web xử lý thế nào?",
+   "en": "For a training job, the backend saves the job first and returns quickly. Then the frontend asks for the status again and again, and the backend syncs it with the provider. For web checks, I set a total time budget and a timeout for each request. If I continued the project, I would move these tasks to a background queue with Redis and show live progress.",
+   "vi": "Với job huấn luyện, backend lưu job trước rồi trả về ngay; frontend hỏi lại trạng thái định kỳ, backend đồng bộ với nhà cung cấp. Với kiểm web, tôi đặt tổng thời gian tối đa và timeout cho từng request. Nếu làm tiếp, tôi sẽ chuyển các việc này sang hàng đợi chạy nền dùng Redis và hiện tiến độ trực tiếp."
+  },
+  {
+   "type": "warn",
+   "title": "Bẫy hay bị hỏi vặn",
+   "md": "- **CV ghi \"Gemini 2.5 Flash, Llama 3.3 70B, GPT-4\"** nhưng từ 31/10/2026 trang Generate đã gỡ Llama (Groq) và GPT-4 Free vì không gọi được nữa. Hỏi tới thì kể thật như câu mẫu \"nhà cung cấp AI ngừng hoạt động\" ở trên. Llama 3.3 70B vẫn còn ở phần fine-tune trên Vertex AI.\n- \"GPT-4\" ở đây là một endpoint miễn phí bên ngoài, không phải OpenAI API trả phí. Đừng nói là đã tích hợp OpenAI GPT-4 chính thức.\n- Điểm chất lượng bài là **công thức tự viết** ở frontend (0–100), không phải AI tự chấm.\n- Job fine-tune xong **chưa dùng được** cho tới khi được đăng ký thành FineTunedModel. Claude không train trọng số, chỉ tạo brand voice."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Trước khi gọi AI ở luồng Generate, backend KHÔNG kiểm việc nào sau đây?",
+   "options": [
+    "Gói của người dùng có cho dùng model đã chọn không",
+    "Người dùng còn quota không",
+    "Bài viết sắp tạo có bị đạo văn không",
+    "Project có đúng là của người dùng không"
+   ],
+   "answer": 2,
+   "explain": "Kiểm đạo văn là một luồng riêng, chạy sau khi đã có bài. Trước khi gọi AI chỉ kiểm lựa chọn, project, template, gói (403) và quota (429)."
+  },
+  {
+   "q": "CopyPro tính quota theo cách nào?",
+   "options": [
+    "Mỗi lần bấm Generate tính 1 lượt, không quan tâm độ dài",
+    "Theo token: 1 đơn vị = 1.000 token (làm tròn lên, ít nhất 1), kiểm 3 khung tháng, 7 ngày, 5 giờ",
+    "Theo số ký tự của brief",
+    "Theo thời gian AI chạy"
+   ],
+   "answer": 1,
+   "explain": "Đếm theo token sát với chi phí thật hơn đếm số lần gọi. Ba khung thời gian chặn cả dùng nhiều trong tháng lẫn dồn dập trong vài giờ."
+  },
+  {
+   "q": "Vì sao trùng từ khóa (Jaccard) không bị tính là đạo văn?",
+   "options": [
+    "Vì Jaccard tính quá chậm",
+    "Vì hai quảng cáo cùng sản phẩm tự nhiên có nhiều từ giống nhau; trùng từ khóa chỉ báo \"giống chủ đề\"",
+    "Vì Jaccard chỉ dùng được cho tiếng Anh",
+    "Vì embedding đã thay hoàn toàn Jaccard"
+   ],
+   "answer": 1,
+   "explain": "Điểm đạo văn lấy từ nguyên văn, cụm từ và embedding (khi đủ cao). Trùng từ khóa được tách thành điểm giống chủ đề để tránh báo nhầm."
+  },
+  {
+   "q": "Một job fine-tune vừa chạy xong. Generate dùng được model đó khi nào?",
+   "options": [
+    "Ngay lập tức",
+    "Sau khi job được promote: có model id hoặc endpoint và được tạo thành bản ghi FineTunedModel",
+    "Sau khi admin khởi động lại server",
+    "Sau 24 giờ"
+   ],
+   "answer": 1,
+   "explain": "Job xong chỉ là đã huấn luyện. Phải đăng ký thành FineTunedModel (có model id/endpoint) thì Generate mới chọn được qua `fine-tuned:<id>`."
+  },
+  {
+   "q": "Gói không cho dùng model người dùng chọn. API trả mã gì?",
+   "options": [
+    "401",
+    "403",
+    "429",
+    "502"
+   ],
+   "answer": 1,
+   "explain": "403 = đã đăng nhập nhưng không có quyền dùng thứ đó. 429 dành cho vượt quota, 502 khi model đã chọn không gọi được."
+  },
+  {
+   "q": "Vì sao kiểm đạo văn trên web phải dịch đoạn văn sang thứ tiếng còn lại?",
+   "options": [
+    "Để hiển thị bản dịch cho người dùng",
+    "Để tìm được cả nguồn tiếng Việt lẫn tiếng Anh có cùng nội dung",
+    "Vì SerpApi chỉ nhận tiếng Anh",
+    "Để giảm số token phải trả"
+   ],
+   "answer": 1,
+   "explain": "Người chép có thể dịch bài từ tiếng Anh sang tiếng Việt. Tạo câu tìm kiếm ở cả hai thứ tiếng giúp tìm ra nguồn gốc ở thứ tiếng kia."
+  }
+ ],
+ "cards": [
+  "cv-cp-architecture",
+  "cv-cp-generate-flow",
+  "cv-cp-quota-usage-log",
+  "cv-cp-multi-provider-fallback",
+  "cv-cp-plagiarism-scoring",
+  "cv-cp-plagiarism-web-files",
+  "cv-cp-finetune-dataset-job",
+  "cv-cp-finetune-open-models-registry",
+  "cv-cp-auth-security",
+  "cv-cp-data-modeling",
+  "cv-cp-billing-payments",
+  "cv-cp-challenges-improvements"
+ ],
+ "sources": [
+  "https://github.com/23521228-BuiLeHuyPhuoc/NT114.Q21-Web-Copy-Writing",
+  "https://nextjs.org/docs/app",
+  "https://tanstack.com/query/latest/docs/framework/react/overview",
+  "https://expressjs.com/en/guide/using-middleware.html",
+  "https://ai.google.dev/gemini-api/docs/embeddings",
+  "https://cloud.google.com/vertex-ai/generative-ai/docs/models/gemini-use-supervised-tuning",
+  "https://serpapi.com/search-api",
+  "https://commoncrawl.org/get-started",
+  "https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429"
+ ]
+}

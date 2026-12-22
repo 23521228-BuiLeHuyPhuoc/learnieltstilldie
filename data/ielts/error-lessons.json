@@ -1,0 +1,211 @@
+{
+  "_note": "Bài học ngắn cho sổ lỗi IELTS (Đợt 2, tự soạn 18/12/2026). Mỗi nhóm lỗi có quy tắc, ví dụ và 5 câu luyện: câu sai (wrong) và các cách sửa được chấp nhận (right). id trùng khóa IELTS_ERR_CATS trong js/core.js. Đợt 6.0: mỗi nhóm có nguồn (Cambridge Grammar, Oxford Learner's Dictionaries).",
+  "lessons": [
+    {
+      "id": "article", "level": {"cefr":"B2","band":[6,6.5],"why":"Tiêu chí GRA: band 6 còn lỗi ngữ pháp và dấu câu, band 7 phần lớn được kiểm soát tốt"}, "sources": [{ "label": "Cambridge Grammar: từ hạn định và loại danh từ", "url": "https://dictionary.cambridge.org/grammar/british-grammar/determiners-and-types-of-noun" }, { "label": "Cambridge Grammar: danh từ đếm được và không đếm được", "url": "https://dictionary.cambridge.org/grammar/british-grammar/nouns-countable-and-uncountable" }],
+      "label": "Mạo từ",
+      "rules_vi": [
+        "Danh từ đếm được số ít luôn cần một từ đứng trước: a, an, the, my, this… Viết \"a student\", không viết \"student\" trơn.",
+        "Nói chung về cả một nhóm: dùng số nhiều không mạo từ (\"Students need more support\") hoặc danh từ không đếm được không mạo từ (\"Education is important\").",
+        "Dùng \"the\" khi người đọc biết đang nói tới cái nào: đã nhắc ở trước, có cụm bổ nghĩa xác định (\"the quality of education\"), hoặc chỉ có một (\"the government\", \"the environment\", \"the internet\").",
+        "Trong Task 1: \"the number of\", \"the proportion of\", \"the percentage of\". Còn \"a number of\" nghĩa là \"một số\" và đi với động từ số nhiều."
+      ],
+      "examples": [
+        { "wrong": "Internet has changed the way people shop.", "right": "The internet has changed the way people shop." },
+        { "wrong": "The pollution is a serious problem in big cities.", "right": "Pollution is a serious problem in big cities." }
+      ],
+      "practice": [
+        { "wrong": "Government should invest more in public transport.", "right": ["The government should invest more in public transport.", "Governments should invest more in public transport."], "hint_vi": "\"government\" là danh từ đếm được số ít." },
+        { "wrong": "The education is the key to a better life.", "right": ["Education is the key to a better life."], "hint_vi": "Câu nói về giáo dục nói chung." },
+        { "wrong": "Number of tourists visiting Hanoi rose sharply in 2019.", "right": ["The number of tourists visiting Hanoi rose sharply in 2019."], "hint_vi": "Cụm số liệu trong Task 1." },
+        { "wrong": "Many people believe that internet has changed the way we work.", "right": ["Many people believe that the internet has changed the way we work."], "hint_vi": "Chỉ có một mạng internet." },
+        { "wrong": "She is engineer at a large software company.", "right": ["She is an engineer at a large software company."], "hint_vi": "Nghề nghiệp là danh từ đếm được số ít." }
+      ]
+    },
+    {
+      "id": "plural", "level": {"cefr":"B2","band":[6,6.5],"why":"Tiêu chí GRA: band 6 còn lỗi ngữ pháp và dấu câu, band 7 phần lớn được kiểm soát tốt"}, "sources": [{ "label": "Cambridge Grammar: danh từ đếm được và không đếm được", "url": "https://dictionary.cambridge.org/grammar/british-grammar/nouns-countable-and-uncountable" }],
+      "label": "Số nhiều",
+      "rules_vi": [
+        "Sau many, several, a number of, a variety of, one of the, a proportion of là danh từ đếm được số nhiều: \"one of the main reasons\".",
+        "Danh từ không đếm được không thêm -s và không đi với a/an: information, advice, equipment, research, knowledge, traffic, pollution, evidence, homework. Muốn đếm thì dùng \"a piece of advice\", \"two pieces of equipment\".",
+        "Sau số lớn hơn 1 dùng số nhiều: \"three hours\", \"two million people\". Nhưng cụm số làm tính từ đứng trước danh từ thì không thêm -s: \"a three-hour journey\"."
+      ],
+      "examples": [
+        { "wrong": "A significant proportion of student choose to study abroad.", "right": "A significant proportion of students choose to study abroad." },
+        { "wrong": "Teachers give students a lot of homeworks.", "right": "Teachers give students a lot of homework." }
+      ],
+      "practice": [
+        { "wrong": "One of the biggest problem in big cities is traffic congestion.", "right": ["One of the biggest problems in big cities is traffic congestion."], "hint_vi": "Sau \"one of the\"." },
+        { "wrong": "The internet gives students useful informations.", "right": ["The internet gives students useful information."], "hint_vi": "\"information\" không đếm được." },
+        { "wrong": "A large number of student now study online.", "right": ["A large number of students now study online."], "hint_vi": "Sau \"a large number of\"." },
+        { "wrong": "Doctors gave him several advices about his diet.", "right": ["Doctors gave him several pieces of advice about his diet."], "hint_vi": "\"advice\" không đếm được, đếm bằng \"pieces of\"." },
+        { "wrong": "The journey takes about three hour by train.", "right": ["The journey takes about three hours by train."], "hint_vi": "Sau số lớn hơn 1." }
+      ]
+    },
+    {
+      "id": "verb_form", "level": {"cefr":"B2","band":[6,6.5],"why":"Tiêu chí GRA: band 6 còn lỗi ngữ pháp và dấu câu, band 7 phần lớn được kiểm soát tốt"}, "sources": [{ "label": "Cambridge Grammar: động từ + to-infinitive hay -ing", "url": "https://dictionary.cambridge.org/grammar/british-grammar/verb-patterns-verb-infinitive-or-verb-ing" }, { "label": "Cambridge Grammar: quá khứ đơn (cách đọc đuôi -ed)", "url": "https://dictionary.cambridge.org/grammar/british-grammar/past-simple-i-worked" }],
+      "label": "Chia động từ",
+      "rules_vi": [
+        "Hiện tại đơn, chủ ngữ số ít ngôi thứ ba thì động từ thêm -s/-es: \"The population grows\".",
+        "Chủ ngữ là cụm dài thì chia theo danh từ chính: \"The number of cars is rising\", \"The quality of public services has improved\". Riêng \"A number of people are…\" chia số nhiều.",
+        "Sau choose, decide, plan, want, hope, need, fail dùng \"to + động từ\". Sau enjoy, avoid, consider, suggest, spend time dùng V-ing. Sau giới từ (in, of, for, about, by) dùng V-ing.",
+        "Task 1: năm đã qua dùng quá khứ đơn (\"rose\", \"fell\"); dự báo dùng \"is expected to\", \"is predicted to\"."
+      ],
+      "examples": [
+        { "wrong": "The number of students increase every year.", "right": "The number of students increases every year." },
+        { "wrong": "Many people avoid to use public transport.", "right": "Many people avoid using public transport." }
+      ],
+      "practice": [
+        { "wrong": "The number of cars in the city increase every year.", "right": ["The number of cars in the city increases every year."], "hint_vi": "Danh từ chính là \"the number\"." },
+        { "wrong": "Many students choose study abroad after high school.", "right": ["Many students choose to study abroad after high school."], "hint_vi": "Sau \"choose\"." },
+        { "wrong": "People who lives in big cities often suffer from stress.", "right": ["People who live in big cities often suffer from stress."], "hint_vi": "\"who\" thay cho \"people\" (số nhiều)." },
+        { "wrong": "In 2010, the price of rice rise to its highest point.", "right": ["In 2010, the price of rice rose to its highest point."], "hint_vi": "Năm 2010 đã qua." },
+        { "wrong": "She is interested in learn new languages.", "right": ["She is interested in learning new languages."], "hint_vi": "Sau giới từ \"in\"." }
+      ]
+    },
+    {
+      "id": "word_form", "level": {"cefr":"B2","band":[6,6.5],"why":"Tiêu chí GRA: band 6 còn lỗi ngữ pháp và dấu câu, band 7 phần lớn được kiểm soát tốt"}, "sources": [{ "label": "Oxford Learner's Dictionaries: economic / economical (mục Which Word?)", "url": "https://www.oxfordlearnersdictionaries.com/definition/english/economic" }],
+      "label": "Dạng từ",
+      "rules_vi": [
+        "Trước danh từ là tính từ (\"an economic crisis\"); bổ nghĩa cho động từ hoặc tính từ là trạng từ (\"increased significantly\", \"highly effective\").",
+        "Sau mạo từ, tính từ sở hữu hoặc giới từ là danh từ: \"the importance of\", \"their success\", \"in development\".",
+        "Cặp hay nhầm: economic (thuộc kinh tế) và economical (tiết kiệm); benefit (danh từ, động từ) và beneficial (tính từ); success, succeed, successful, successfully; differ, different, difference."
+      ],
+      "examples": [
+        { "wrong": "The figure rose dramatic in 2015.", "right": "The figure rose dramatically in 2015." },
+        { "wrong": "Living in the countryside is very peace.", "right": "Living in the countryside is very peaceful." }
+      ],
+      "practice": [
+        { "wrong": "The number of visitors increased significant between 2000 and 2010.", "right": ["The number of visitors increased significantly between 2000 and 2010."], "hint_vi": "Bổ nghĩa cho động từ \"increased\"." },
+        { "wrong": "Regular exercise is very benefit for older people.", "right": ["Regular exercise is very beneficial for older people.", "Regular exercise is very beneficial to older people."], "hint_vi": "Sau \"very\" cần tính từ." },
+        { "wrong": "Many young people want to be success in their careers.", "right": ["Many young people want to be successful in their careers."], "hint_vi": "Sau \"be\" cần tính từ." },
+        { "wrong": "The government should consider the important of public parks.", "right": ["The government should consider the importance of public parks."], "hint_vi": "Sau \"the\" và trước \"of\" cần danh từ." },
+        { "wrong": "Tourism plays a key role in the economy growth of many countries.", "right": ["Tourism plays a key role in the economic growth of many countries."], "hint_vi": "Trước danh từ \"growth\" cần tính từ." }
+      ]
+    },
+    {
+      "id": "comma_splice", "level": {"cefr":"B2","band":[6,6.5],"why":"Tiêu chí GRA: band 6 còn lỗi ngữ pháp và dấu câu, band 7 phần lớn được kiểm soát tốt"}, "sources": [{ "label": "Cambridge Grammar: dấu câu", "url": "https://dictionary.cambridge.org/grammar/british-grammar/punctuation" }, { "label": "Cambridge Grammar: liên từ chỉ tương phản (however không thay được but)", "url": "https://dictionary.cambridge.org/grammar/british-grammar/conjunctions-contrasting" }],
+      "label": "Nối câu bằng dấu phẩy",
+      "rules_vi": [
+        "Hai mệnh đề độc lập (mỗi bên có chủ ngữ và động từ, đứng riêng được) không được nối chỉ bằng dấu phẩy.",
+        "Bốn cách sửa: tách bằng dấu chấm; dùng dấu chấm phẩy; thêm and, but, so sau dấu phẩy; hoặc biến một vế thành mệnh đề phụ với because, although, which…",
+        "However, therefore, moreover là trạng từ, không phải liên từ. Viết \"… . However, …\" hoặc \"…; however, …\", không viết \"…, however, …\" để nối hai mệnh đề."
+      ],
+      "examples": [
+        { "wrong": "Cities are growing fast, many people move there for work.", "right": "Cities are growing fast because many people move there for work." },
+        { "wrong": "Cars are convenient, however, they cause pollution.", "right": "Cars are convenient; however, they cause pollution." }
+      ],
+      "practice": [
+        { "wrong": "Many people work from home now, this saves them a lot of time.", "right": ["Many people work from home now. This saves them a lot of time.", "Many people work from home now, which saves them a lot of time.", "Many people work from home now; this saves them a lot of time.", "Many people work from home now, and this saves them a lot of time."], "hint_vi": "Hai mệnh đề: \"Many people work…\" và \"this saves…\"." },
+        { "wrong": "Public transport is cheap, however, it is often crowded.", "right": ["Public transport is cheap; however, it is often crowded.", "Public transport is cheap. However, it is often crowded.", "Public transport is cheap, but it is often crowded."], "hint_vi": "\"however\" không nối được hai mệnh đề." },
+        { "wrong": "The chart shows three countries, Japan had the highest figure.", "right": ["The chart shows three countries. Japan had the highest figure.", "The chart shows three countries, and Japan had the highest figure.", "The chart shows three countries; Japan had the highest figure."], "hint_vi": "Hai mệnh đề độc lập." },
+        { "wrong": "Online courses are flexible, students can study at any time.", "right": ["Online courses are flexible, so students can study at any time.", "Online courses are flexible. Students can study at any time.", "Online courses are flexible; students can study at any time.", "Because online courses are flexible, students can study at any time."], "hint_vi": "Vế sau là kết quả của vế trước." },
+        { "wrong": "Fast food is convenient, it is not healthy.", "right": ["Fast food is convenient, but it is not healthy.", "Although fast food is convenient, it is not healthy.", "Fast food is convenient. However, it is not healthy.", "Fast food is convenient; however, it is not healthy."], "hint_vi": "Hai vế đối lập nhau." }
+      ]
+    },
+    {
+      "id": "preposition", "level": {"cefr":"B2","band":[6,6.5],"why":"Tiêu chí GRA: band 6 còn lỗi ngữ pháp và dấu câu, band 7 phần lớn được kiểm soát tốt"}, "sources": [{ "label": "Oxford Learner's Dictionaries: increase (Language Bank mô tả mức tăng)", "url": "https://www.oxfordlearnersdictionaries.com/definition/english/increase_2" }, { "label": "Oxford Learner's Dictionaries: impact on", "url": "https://www.oxfordlearnersdictionaries.com/definition/english/impact_1" }, { "label": "Oxford Learner's Dictionaries: contribute to", "url": "https://www.oxfordlearnersdictionaries.com/definition/english/contribute" }, { "label": "Oxford Learner's Dictionaries: responsible for", "url": "https://www.oxfordlearnersdictionaries.com/definition/english/responsible" }, { "label": "Oxford Learner's Dictionaries: discuss (không dùng \"discuss about\")", "url": "https://www.oxfordlearnersdictionaries.com/definition/english/discuss" }],
+      "label": "Giới từ",
+      "rules_vi": [
+        "Số liệu: \"increase by 10%\" là mức tăng thêm, \"increase to 50%\" là mức đạt tới; \"from 2000 to 2010\", \"between 2000 and 2010\", \"in 2010\", \"in the 1990s\".",
+        "Cụm hay dùng: have an impact on, have an effect on, depend on, focus on, be responsible for, contribute to, lead to, be interested in, the reason for.",
+        "Không thêm giới từ sau discuss, emphasise, reach, approach, enter: \"discuss the issue\", không viết \"discuss about the issue\"."
+      ],
+      "examples": [
+        { "wrong": "The population of the town increased to 5,000 people, from 20,000 to 25,000.", "right": "The population of the town increased by 5,000 people, from 20,000 to 25,000." },
+        { "wrong": "Technology has a big impact to our daily lives.", "right": "Technology has a big impact on our daily lives." }
+      ],
+      "practice": [
+        { "wrong": "The percentage of households with a car rose from 40% in 2000 to 65% on 2020.", "right": ["The percentage of households with a car rose from 40% in 2000 to 65% in 2020."], "hint_vi": "Giới từ đi với năm." },
+        { "wrong": "Social media has a negative effect to young people.", "right": ["Social media has a negative effect on young people."], "hint_vi": "\"have an effect …\"." },
+        { "wrong": "This essay will discuss about the advantages of online learning.", "right": ["This essay will discuss the advantages of online learning."], "hint_vi": "\"discuss\" không cần giới từ." },
+        { "wrong": "The success of a business depends in its employees.", "right": ["The success of a business depends on its employees."], "hint_vi": "\"depend …\"." },
+        { "wrong": "Sales increased with 15% in the second quarter.", "right": ["Sales increased by 15% in the second quarter."], "hint_vi": "Mức tăng thêm." }
+      ]
+    },
+    {
+      "id": "agreement", "level": { "cefr": "B2", "band": [6, 6.5], "why": "Tiêu chí GRA: band 6 còn lỗi ngữ pháp và dấu câu, band 7 phần lớn được kiểm soát tốt" }, "sources": [{ "label": "IDP IELTS: lỗi ngữ pháp hay gặp trong Writing", "url": "https://ielts.idp.com/prepare/article-avoid-these-common-grammar-mistakes-in-ielts-writing" }, { "label": "British Council LearnEnglish: Quantifiers", "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/quantifiers" }, { "label": "Oxford Learner's Dictionaries: number", "url": "https://www.oxfordlearnersdictionaries.com/definition/english/number_1" }, { "label": "British Council LearnEnglish: Group nouns", "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/group-nouns" }],
+      "label": "Hòa hợp chủ vị",
+      "rules_vi": [
+        "Động từ chia theo danh từ chính, không theo danh từ đứng sát nó: \"The price of these houses is high\" (chia theo price).",
+        "\"One of\" + danh từ số nhiều + động từ số ít: \"One of my friends lives in Hue\".",
+        "Each, every, either, neither đi với động từ số ít: \"Each child has a desk\".",
+        "\"The number of\" + danh từ số nhiều + động từ số ít. \"A number of\" nghĩa là \"một số\", động từ số nhiều.",
+        "People và police luôn đi với động từ số nhiều: \"The police are here\"."
+      ],
+      "examples": [
+        { "wrong": "The head of the two schools are very young.", "right": "The head of the two schools is very young." },
+        { "wrong": "Every room have a window.", "right": "Every room has a window." }
+      ],
+      "practice": [
+        { "wrong": "The quality of the roads are poor in rural areas.", "right": ["The quality of the roads is poor in rural areas."], "hint_vi": "Danh từ chính là \"quality\"." },
+        { "wrong": "One of the biggest problems are the lack of clean water.", "right": ["One of the biggest problems is the lack of clean water."], "hint_vi": "\"One of\" đi với động từ số ít." },
+        { "wrong": "The number of tourists have doubled since 2010.", "right": ["The number of tourists has doubled since 2010."], "hint_vi": "\"The number of\" khác \"a number of\"." },
+        { "wrong": "Each student have to write a short report.", "right": ["Each student has to write a short report."], "hint_vi": "Sau \"each\" động từ chia số ít." },
+        { "wrong": "The police is looking for the driver of the car.", "right": ["The police are looking for the driver of the car."], "hint_vi": "\"Police\" luôn là số nhiều." }
+      ]
+    },
+    {
+      "id": "collocation", "level": { "cefr": "C1", "band": [7, 7.5], "why": "Tiêu chí LR: band 7 cho thấy có ý thức về văn phong và kết hợp từ, dù còn chỗ chưa hợp" }, "sources": [{ "label": "Oxford Learner's Dictionaries: effect", "url": "https://www.oxfordlearnersdictionaries.com/definition/english/effect_1" }, { "label": "Oxford Learner's Dictionaries: measure", "url": "https://www.oxfordlearnersdictionaries.com/definition/english/measure_2" }, { "label": "Oxford Learner's Dictionaries: progress", "url": "https://www.oxfordlearnersdictionaries.com/definition/english/progress_1" }, { "label": "Oxford Learner's Dictionaries: attention", "url": "https://www.oxfordlearnersdictionaries.com/definition/english/attention_1" }, { "label": "Oxford Learner's Dictionaries: threat", "url": "https://www.oxfordlearnersdictionaries.com/definition/english/threat" }, { "label": "Oxford Learner's Dictionaries: rain", "url": "https://www.oxfordlearnersdictionaries.com/definition/english/rain_1" }],
+      "label": "Kết hợp từ",
+      "rules_vi": [
+        "Học động từ cùng danh từ: make a decision, make progress, have an effect on, take measures, pay attention to, pose a threat to.",
+        "Tính từ cũng đi theo cặp: heavy rain, heavy traffic, high price, poor quality.",
+        "Không chắc thì tra danh từ trong từ điển Oxford, xem câu ví dụ để biết động từ và tính từ đi cùng."
+      ],
+      "examples": [
+        { "wrong": "She did a difficult decision.", "right": "She made a difficult decision." },
+        { "wrong": "The country has a strong rain in July.", "right": "The country has heavy rain in July." }
+      ],
+      "practice": [
+        { "wrong": "The new road did a big effect on small shops.", "right": ["The new road had a big effect on small shops."], "hint_vi": "Động từ nào đi với \"an effect\"?" },
+        { "wrong": "The city must do measures to reduce noise.", "right": ["The city must take measures to reduce noise.", "The city must introduce measures to reduce noise.", "The city must adopt measures to reduce noise."], "hint_vi": "Động từ nào đi với \"measures\"?" },
+        { "wrong": "The students have done a lot of progress this year.", "right": ["The students have made a lot of progress this year."], "hint_vi": "Động từ nào đi với \"progress\"?" },
+        { "wrong": "Many drivers do not put attention to road signs.", "right": ["Many drivers do not pay attention to road signs.", "Many drivers don't pay attention to road signs."], "hint_vi": "Động từ nào đi với \"attention\"?" },
+        { "wrong": "The match was cancelled because of strong rain.", "right": ["The match was cancelled because of heavy rain."], "hint_vi": "Mưa to trong tiếng Anh là mưa \"nặng\"." }
+      ]
+    },
+    {
+      "id": "spelling", "level": { "cefr": "B2", "band": [6, 6.5], "why": "Tiêu chí LR: band 6 còn một số lỗi chính tả và dạng từ, band 7 chỉ còn vài lỗi" }, "sources": [{ "label": "Cambridge Grammar: Spelling", "url": "https://dictionary.cambridge.org/grammar/british-grammar/spelling_2" }, { "label": "Cambridge Dictionary: spelling (quy tắc ie, ei)", "url": "https://dictionary.cambridge.org/dictionary/english/spelling" }],
+      "label": "Chính tả",
+      "rules_vi": [
+        "Gấp đôi phụ âm cuối khi thêm -ed, -ing nếu âm tiết cuối có trọng âm: stop → stopped, occur → occurred. Visit có trọng âm ở đầu nên là visited.",
+        "Bỏ -e trước đuôi bắt đầu bằng nguyên âm: use → using. Giữ -e trước -ly, -ful: complete → completely.",
+        "Phụ âm + y thì đổi y thành i: country → countries, easy → easily.",
+        "Âm /iː/ viết là ie, sau chữ c thì viết ei: believe, receive."
+      ],
+      "examples": [
+        { "wrong": "The number of visitors droped in 2015.", "right": "The number of visitors dropped in 2015." },
+        { "wrong": "Many familys moved to the city.", "right": "Many families moved to the city." }
+      ],
+      "practice": [
+        { "wrong": "The biggest change occured in 2015.", "right": ["The biggest change occurred in 2015."], "hint_vi": "\"Occur\" có trọng âm ở âm tiết cuối." },
+        { "wrong": "Smoking is definitly bad for your health.", "right": ["Smoking is definitely bad for your health."], "hint_vi": "\"Definite\" + -ly thì giữ chữ e." },
+        { "wrong": "Students recieve help from their teachers every week.", "right": ["Students receive help from their teachers every week."], "hint_vi": "Sau chữ c viết ie hay ei?" },
+        { "wrong": "More people are useing public transport than before.", "right": ["More people are using public transport than before."], "hint_vi": "Thêm -ing vào \"use\" thì bỏ chữ nào?" },
+        { "wrong": "Several citys have closed their old factories.", "right": ["Several cities have closed their old factories."], "hint_vi": "Số nhiều của từ có phụ âm + y." }
+      ]
+    },
+    {
+      "id": "punctuation", "level": { "cefr": "B2", "band": [6, 6.5], "why": "Tiêu chí GRA: band 6 còn lỗi ngữ pháp và dấu câu, band 7 phần lớn được kiểm soát tốt" }, "sources": [{ "label": "Cambridge Grammar: Punctuation", "url": "https://dictionary.cambridge.org/grammar/british-grammar/punctuation" }, { "label": "Cambridge Grammar: It's or its?", "url": "https://dictionary.cambridge.org/grammar/british-grammar/it-s-or-its" }, { "label": "Cambridge Grammar: Relative clauses, defining and non-defining", "url": "https://dictionary.cambridge.org/grammar/british-grammar/relative-clauses-defining-and-non-defining" }, { "label": "IDP IELTS: lỗi ngữ pháp hay gặp trong Writing", "url": "https://ielts.idp.com/prepare/article-avoid-these-common-grammar-mistakes-in-ielts-writing" }],
+      "label": "Dấu câu",
+      "rules_vi": [
+        "Mệnh đề phụ hoặc từ nối đứng đầu câu thì có dấu phẩy sau nó: \"When prices rise, people spend less.\" \"However, some people disagree.\"",
+        "Its = của nó. It's = it is hoặc it has.",
+        "Danh từ số nhiều chỉ thêm -s, không thêm 's: \"cars\", không viết \"car's\".",
+        "Mệnh đề who, which, that cho biết đang nói tới ai, cái nào thì không có dấu phẩy: \"People who smoke get ill more often.\""
+      ],
+      "examples": [
+        { "wrong": "Unfortunately the plan failed.", "right": "Unfortunately, the plan failed." },
+        { "wrong": "The company changed it's name.", "right": "The company changed its name." }
+      ],
+      "practice": [
+        { "wrong": "When the weather is bad many people stay at home.", "right": ["When the weather is bad, many people stay at home.", "Many people stay at home when the weather is bad."], "hint_vi": "Mệnh đề \"when\" đang đứng đầu câu." },
+        { "wrong": "The city has lost much of it's green space.", "right": ["The city has lost much of its green space."], "hint_vi": "\"Của nó\" viết thế nào?" },
+        { "wrong": "Car's cause most of the pollution in the city.", "right": ["Cars cause most of the pollution in the city."], "hint_vi": "Đây chỉ là số nhiều." },
+        { "wrong": "However many experts disagree with this view.", "right": ["However, many experts disagree with this view.", "Many experts, however, disagree with this view.", "Many experts disagree with this view, however."], "hint_vi": "Từ nối đứng đầu câu." },
+        { "wrong": "People, who exercise every day, usually sleep better.", "right": ["People who exercise every day usually sleep better."], "hint_vi": "Mệnh đề \"who\" cho biết đang nói tới nhóm người nào." }
+      ]
+    }
+  ]
+}

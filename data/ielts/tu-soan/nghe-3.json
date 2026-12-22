@@ -1,0 +1,1112 @@
+{
+ "id": "ts-nghe-3",
+ "skill": "listening",
+ "name": "Đề nghe tự soạn 3",
+ "note": "Đề do Trạm học soạn mới, theo khuôn Listening của ielts.org. Lời thoại và câu hỏi không lấy từ sách hay đề thi. Sơ đồ ở Part 2 là hình gốc trong đề mẫu của Cambridge. Dồn vào các dạng còn ít đề: trả lời ngắn, sơ đồ, hoàn thành câu.",
+ "parts": [
+  {
+   "id": "ts-n3-p1",
+   "part": 1,
+   "title": "Northfield Community Gardens",
+   "topic": "Đời sống",
+   "ctx": "You will hear a woman phoning a community garden to ask about renting a plot.",
+   "voices": {
+    "A": "bm_fable",
+    "B": "bf_emma"
+   },
+   "names": {
+    "A": "Garden manager",
+    "B": "Caller"
+   },
+   "lines": [
+    [
+     "A",
+     "Good morning, Northfield Community Gardens."
+    ],
+    [
+     "B",
+     "Oh, hello. I live in a flat, and I only have a tiny balcony. I was wondering whether I could rent some land from you to grow vegetables."
+    ],
+    [
+     "A",
+     "You've called at a good time. We usually have a waiting list, but three people gave up their plots last month. Can I take your surname?"
+    ],
+    [
+     "B",
+     "It's Pallister. That's P, A, double L, I, S, T, E, R."
+    ],
+    [
+     "A",
+     "Thank you. And do you live in Northfield? I'm afraid we can only offer plots to people who do."
+    ],
+    [
+     "B",
+     "I do now. I used to be out in Miller's Lane, but in the spring I moved to Orchard Road, number sixteen."
+    ],
+    [
+     "A",
+     "Lovely, that's only five minutes from here. Now, we have full plots and half plots. Which would you prefer?"
+    ],
+    [
+     "B",
+     "I'd been thinking of a full one, but I work long hours, and I don't want it to turn into a jungle. I'd better say a half."
+    ],
+    [
+     "A",
+     "That's very sensible. People often start small and move up later. The rent for that size used to be twenty-five pounds a year, but it went up in January, so it's twenty-eight now."
+    ],
+    [
+     "B",
+     "That's still cheaper than I expected. Is there anything else to pay?"
+    ],
+    [
+     "A",
+     "Only a deposit of ten pounds for the key to the main gate. You get the money back when you give up your plot."
+    ],
+    [
+     "B",
+     "Fine. Could I come and have a look round?"
+    ],
+    [
+     "A",
+     "Of course. I can meet people on Thursday evenings or on Sunday mornings."
+    ],
+    [
+     "B",
+     "I never get away from work on time on a Thursday, so it'll have to be the Sunday, please."
+    ],
+    [
+     "A",
+     "Good. I'll need to see something with your new address on it. A driving licence is no good, because people forget to change them. An electricity bill would be fine."
+    ],
+    [
+     "B",
+     "I've got one of those. Are there any rules I should know about?"
+    ],
+    [
+     "A",
+     "Not many. You can bring children, and you can have a small bonfire in the autumn. The one thing we don't allow is dogs, not even on a lead."
+    ],
+    [
+     "B",
+     "That's all right, I haven't got one. And what about water? Do I need to bring a hose?"
+    ],
+    [
+     "A",
+     "No, hoses aren't used here. We don't take water from the tap at all. We collect rainwater in big tanks, and you fill a can from those."
+    ],
+    [
+     "B",
+     "What a good idea."
+    ],
+    [
+     "A",
+     "Oh, and we all give up one morning a month to work together on the shared parts of the garden. We've just finished painting the fence, so from now until the autumn we'll be cutting the hedges."
+    ],
+    [
+     "B",
+     "I'd enjoy that. It's a good way to meet people. Well, thank you very much. See you at the weekend."
+    ]
+   ],
+   "groups": [
+    {
+     "type": "form",
+     "from": 1,
+     "to": 6,
+     "title": "Request for a garden plot",
+     "words": 1,
+     "ins": "Complete the form. Write ONE WORD AND/OR A NUMBER for each answer.",
+     "body": [
+      "Surname: {1}",
+      "Address: 16 {2} Road",
+      "Size of plot: {3}",
+      "Rent for one year: £ {4}",
+      "Deposit of £10 for the {5}",
+      "First visit: {6} morning"
+     ],
+     "qs": [
+      {
+       "n": 1,
+       "a": "Pallister",
+       "ev": [
+        3
+       ],
+       "pair": [
+        "surname",
+        "double L"
+       ],
+       "why": "Tên được đánh vần. \"Double L\" là hai chữ l liền nhau."
+      },
+      {
+       "n": 2,
+       "a": "Orchard",
+       "ev": [
+        5
+       ],
+       "pair": [
+        "address",
+        "I moved to"
+       ],
+       "trap": {
+        "miller's": "Miller's Lane là chỗ ở cũ: \"I used to be out in…\".",
+        "miller": "Miller's Lane là chỗ ở cũ: \"I used to be out in…\"."
+       },
+       "why": "\"Used to be… but… I moved to\": địa chỉ cần ghi là địa chỉ mới."
+      },
+      {
+       "n": 3,
+       "a": "half",
+       "ev": [
+        7
+       ],
+       "pair": [
+        "size of plot",
+        "I'd better say a"
+       ],
+       "trap": {
+        "full": "Full là ý định ban đầu: \"I'd been thinking of a full one, but…\"."
+       },
+       "why": "\"I'd been thinking of… but\" báo người nói đổi ý. Chốt ở \"I'd better say\"."
+      },
+      {
+       "n": 4,
+       "a": "28/twenty-eight",
+       "ev": [
+        8
+       ],
+       "pair": [
+        "rent for one year",
+        "it's twenty-eight now"
+       ],
+       "trap": {
+        "25": "25 là giá trước tháng Một."
+       },
+       "why": "\"Used to be… but it went up\": lấy giá đi với now."
+      },
+      {
+       "n": 5,
+       "a": "key",
+       "ev": [
+        10
+       ],
+       "pair": [
+        "deposit for",
+        "a deposit of ten pounds for the"
+       ],
+       "trap": {
+        "gate": "Tiền cọc là cho chìa khóa. Gate chỉ nói chìa khóa của cửa nào."
+       },
+       "why": "Danh từ ngay sau \"for the\"."
+      },
+      {
+       "n": 6,
+       "a": "Sunday",
+       "ev": [
+        13
+       ],
+       "pair": [
+        "first visit",
+        "it'll have to be the"
+       ],
+       "trap": {
+        "thursday": "Thursday được đưa ra trước nhưng cô không về kịp."
+       },
+       "why": "Hai lựa chọn được đưa ra, một bị loại. Chờ người gọi chọn."
+      }
+     ]
+    },
+    {
+     "type": "short",
+     "from": 7,
+     "to": 10,
+     "title": "Using the gardens",
+     "words": 2,
+     "ins": "Answer the questions. Write NO MORE THAN TWO WORDS for each answer.",
+     "qs": [
+      {
+       "n": 7,
+       "q": "What can the caller bring to prove her address?",
+       "a": "electricity bill/bill",
+       "ev": [
+        14
+       ],
+       "pair": [
+        "prove her address",
+        "something with your new address on it"
+       ],
+       "trap": {
+        "driving licence": "Bằng lái bị từ chối: \"is no good\".",
+        "licence": "Bằng lái bị từ chối: \"is no good\"."
+       },
+       "why": "Thứ nhắc đầu tiên bị bác. \"Would be fine\" mới là câu trả lời."
+      },
+      {
+       "n": 8,
+       "q": "What are people not allowed to bring into the gardens?",
+       "a": "dogs/dog/a dog",
+       "ev": [
+        16
+       ],
+       "pair": [
+        "not allowed",
+        "The one thing we don't allow is"
+       ],
+       "trap": {
+        "children": "Trẻ em thì được: \"You can bring children\"."
+       },
+       "why": "Hai thứ được phép kể trước, thứ cấm đứng sau \"don't allow\"."
+      },
+      {
+       "n": 9,
+       "q": "What kind of water is used on the plots?",
+       "a": "rainwater/rain water/rain",
+       "ev": [
+        18
+       ],
+       "pair": [
+        "is used on the plots",
+        "you fill a can from those"
+       ],
+       "trap": {
+        "tap water": "Nước máy bị loại: \"We don't take water from the tap at all\".",
+        "tap": "Nước máy bị loại: \"We don't take water from the tap at all\"."
+       },
+       "why": "Rainwater viết liền một từ."
+      },
+      {
+       "n": 10,
+       "q": "What are the members going to cut together?",
+       "a": "hedges/the hedges/hedge",
+       "ev": [
+        20
+       ],
+       "pair": [
+        "going to cut",
+        "we'll be cutting the"
+       ],
+       "trap": {
+        "fence": "Hàng rào là việc vừa làm xong, và là sơn chứ không cắt.",
+        "grass": "Không ai nhắc tới cỏ."
+       },
+       "why": "\"We've just finished… so from now\": việc cũ đứng trước, việc sắp làm đứng sau."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ts-n3-p2",
+   "part": 2,
+   "title": "The new town library",
+   "topic": "Đời sống",
+   "ctx": "You will hear a library manager talking to a group of members.",
+   "voices": {
+    "G": "bf_isabella"
+   },
+   "names": {
+    "G": "Helen"
+   },
+   "lines": [
+    [
+     "G",
+     "Good morning, everybody, and welcome back to Eastmere Town Library. My name's Helen, and I'm the manager. We've been closed for six months because of building work, so I'd like to show you what's changed. You should all have a copy of the new plan."
+    ],
+    [
+     "G",
+     "We're standing at the entrance, at the bottom of your plan. There's a corridor straight ahead of us, and as you go in, you'll see the librarian's desk on your right."
+    ],
+    [
+     "G",
+     "The first room on your left is where you can now sit down with a hot drink and a sandwich. Local artists used to show their paintings in there, but they've been given a better space at the town hall."
+    ],
+    [
+     "G",
+     "Across the corridor, just past the librarian's desk, is a room where you can borrow things like drills, ladders and sewing machines. If you've left your umbrella here, though, please ask at the desk, because we don't keep it in that room."
+    ],
+    [
+     "G",
+     "At the end of the corridor, you come into the main library area. Fiction is all along the left-hand wall, and that includes the stories for teenagers. Non-fiction is on the opposite wall."
+    ],
+    [
+     "G",
+     "At the far end of that area, straight in front of you, we've put every title that has arrived in the last month. Please try to bring those back quickly, because there's usually somebody waiting for them."
+    ],
+    [
+     "G",
+     "Behind that, you'll see two doors. The one on the left takes you into the seminar room, which any group can book."
+    ],
+    [
+     "G",
+     "The room next to it is where people meet to chat in Spanish, Polish or Arabic. There's a different group each evening, and beginners are welcome. We thought about putting a piano in there too, but the walls are too thin."
+    ],
+    [
+     "G",
+     "And the long room in the top right-hand corner is for people who need to work without any noise. You go in through the door beside the non-fiction shelves. Please don't talk in there, and switch off your phone."
+    ],
+    [
+     "G",
+     "Now, some people think that the council paid for all this. It did help, but most of the money was a gift from a retired teacher, who'd been a member here for fifty years."
+    ],
+    [
+     "G",
+     "Our opening hours have changed a little. We used to stay open late on Tuesdays, but very few people came. So from this week, our late evening is Thursday, when you can stay until nine."
+    ],
+    [
+     "G",
+     "You'll also need a new card, because the old ones don't work in our machines. It's free, and it only takes a minute. You don't have to bring a photo. We just need to see an electricity bill with your address on it."
+    ],
+    [
+     "G",
+     "There's now a box outside the entrance, so you can return things when we're closed. Audiobooks can go in there as well. But please hand in board games at the desk, because the pieces fall out and get lost."
+    ],
+    [
+     "G",
+     "Finally, we'd love to have more volunteers. We've got plenty of people to put books back on the shelves. What we're short of is drivers, because we take books to members who can't leave their homes. If you're interested, come and talk to me."
+    ]
+   ],
+   "groups": [
+    {
+     "type": "map",
+     "from": 11,
+     "to": 15,
+     "title": "Eastmere Town Library",
+     "ins": "Label the plan. Choose FIVE answers from the box and write the correct letter, A–I, next to questions 11–15.",
+     "fig": {
+      "ma": "mau-thu-vien",
+      "alt": "Sơ đồ một thư viện, cửa vào ở phía dưới. Bên phải cửa vào là bàn thủ thư (Librarian’s desk). Hành lang dẫn lên khu sách (Library area), Fiction ở tường trái, Non-fiction ở tường phải. Góc trên bên trái là Seminar room, góc dưới bên phải là Library office. Năm chỗ trống ghi số 11 tới 15."
+     },
+     "boxTitle": "Rooms and areas",
+     "box": [
+      "café",
+      "exhibitions",
+      "language practice",
+      "lost property",
+      "music practice",
+      "new books",
+      "quiet study",
+      "teenagers' books",
+      "tools and equipment"
+     ],
+     "qs": [
+      {
+       "n": 11,
+       "q": "Number 11 on the plan",
+       "a": "A",
+       "ev": [
+        2
+       ],
+       "pair": [
+        "café",
+        "a hot drink and a sandwich"
+       ],
+       "trap": {
+        "B": "Tranh của họa sĩ địa phương là chuyện trước đây (used to). Giờ đã chuyển sang tòa thị chính."
+       },
+       "why": "Chỗ ngồi uống đồ nóng, ăn bánh mì kẹp là quán cà phê. Phòng đầu tiên bên trái là số 11."
+      },
+      {
+       "n": 12,
+       "q": "Number 12 on the plan",
+       "a": "I",
+       "ev": [
+        3
+       ],
+       "pair": [
+        "tools and equipment",
+        "drills, ladders and sewing machines"
+       ],
+       "trap": {
+        "D": "Đồ để quên thì hỏi ở bàn thủ thư, không để trong phòng này."
+       },
+       "why": "Máy khoan, thang, máy may là dụng cụ. Phòng bên kia hành lang, ngay sau bàn thủ thư, là số 12."
+      },
+      {
+       "n": 13,
+       "q": "Number 13 on the plan",
+       "a": "F",
+       "ev": [
+        5
+       ],
+       "pair": [
+        "new books",
+        "every title that has arrived in the last month"
+       ],
+       "trap": {
+        "H": "Truyện cho tuổi teen nằm chung với Fiction ở tường bên trái."
+       },
+       "why": "Title ở đây là một đầu sách. Sách mới về trong tháng nằm ở phần trong cùng của khu sách, chỗ ghi số 13."
+      },
+      {
+       "n": 14,
+       "q": "Number 14 on the plan",
+       "a": "C",
+       "ev": [
+        7
+       ],
+       "pair": [
+        "language practice",
+        "meet to chat in Spanish, Polish or Arabic"
+       ],
+       "trap": {
+        "E": "Từng định đặt đàn piano nhưng bỏ ý đó vì tường mỏng."
+       },
+       "why": "Gặp nhau trò chuyện bằng tiếng nước ngoài là luyện ngôn ngữ. Next to it là phòng ngay cạnh Seminar room."
+      },
+      {
+       "n": 15,
+       "q": "Number 15 on the plan",
+       "a": "G",
+       "ev": [
+        8
+       ],
+       "pair": [
+        "quiet study",
+        "work without any noise"
+       ],
+       "why": "Without any noise là quiet. Góc trên bên phải, vào bằng cửa cạnh kệ Non-fiction, là số 15."
+      }
+     ]
+    },
+    {
+     "type": "sentence",
+     "from": 16,
+     "to": 20,
+     "title": "Information for members",
+     "words": 2,
+     "ins": "Complete the sentences. Write NO MORE THAN TWO WORDS for each answer.",
+     "qs": [
+      {
+       "n": 16,
+       "q": "Most of the money for the building work was given by a {16}.",
+       "a": "retired teacher/teacher",
+       "ev": [
+        9
+       ],
+       "pair": [
+        "was given by",
+        "was a gift from"
+       ],
+       "trap": {
+        "council": "Hội đồng chỉ góp một phần. Nói council trả hết là điều nhiều người tưởng nhầm."
+       },
+       "why": "\"Some people think… but\": điều đúng đứng sau but. A gift from = was given by."
+      },
+      {
+       "n": 17,
+       "q": "The library now stays open late on {17}.",
+       "a": "Thursdays/Thursday",
+       "ev": [
+        10
+       ],
+       "pair": [
+        "now",
+        "from this week"
+       ],
+       "trap": {
+        "Tuesday": "Tuesday là lịch cũ (used to), đã bỏ vì ít người tới.",
+        "Tuesdays": "Tuesday là lịch cũ (used to), đã bỏ vì ít người tới."
+       },
+       "why": "Có hai ngày được nhắc. From this week cho biết ngày nào là lịch mới."
+      },
+      {
+       "n": 18,
+       "q": "To get a new card, members have to show an {18}.",
+       "a": "electricity bill",
+       "ev": [
+        11
+       ],
+       "pair": [
+        "have to show",
+        "We just need to see"
+       ],
+       "trap": {
+        "photo": "Bà nói không cần mang ảnh.",
+        "photograph": "Bà nói không cần mang ảnh."
+       },
+       "why": "Need to see đổi góc nhìn thành members have to show. Chữ an trước chỗ trống báo từ bắt đầu bằng nguyên âm."
+      },
+      {
+       "n": 19,
+       "q": "Members should not put {19} in the box outside.",
+       "a": "board games/games",
+       "ev": [
+        12
+       ],
+       "pair": [
+        "should not put",
+        "please hand in board games at the desk"
+       ],
+       "trap": {
+        "audiobooks": "Sách nói bỏ vào hộp được (as well).",
+        "audiobook": "Sách nói bỏ vào hộp được (as well)."
+       },
+       "why": "Phải trả ở bàn thủ thư nghĩa là không được bỏ vào hộp. Chữ but báo có ngoại lệ."
+      },
+      {
+       "n": 20,
+       "q": "The library needs more volunteers who can work as {20}.",
+       "a": "drivers",
+       "ev": [
+        13
+       ],
+       "pair": [
+        "needs more",
+        "What we're short of is"
+       ],
+       "why": "Short of là đang thiếu. Việc xếp sách đã đủ người. Danh từ số nhiều, đừng quên chữ s."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ts-n3-p3",
+   "part": 3,
+   "title": "How people use the square",
+   "topic": "Giáo dục",
+   "ctx": "You will hear two students, Maya and Dan, planning a study of a public square.",
+   "voices": {
+    "M": "af_bella",
+    "D": "am_puck"
+   },
+   "names": {
+    "M": "Maya",
+    "D": "Dan"
+   },
+   "lines": [
+    [
+     "D",
+     "Right, Maya. We've got to decide how we're going to study the square in front of the library. I've made a list of possible methods. Shall we go through them?"
+    ],
+    [
+     "M",
+     "Yes, let's. What's the first one? Counting people by hand?"
+    ],
+    [
+     "D",
+     "That's it. We'd stand in a corner and write down everybody who walks past. My brother did that for his course, though, and he said that after half an hour he was missing people all the time."
+    ],
+    [
+     "M",
+     "So the numbers would be wrong. I don't like the sound of that. What about putting a camera on the library roof?"
+    ],
+    [
+     "D",
+     "The library has one we could use for nothing. But if we film people, we have to get permission from the ethics committee, and they need six weeks to decide."
+    ],
+    [
+     "M",
+     "And we've only got four. Well, that rules it out."
+    ],
+    [
+     "D",
+     "Next, interviews. We'd just talk to people who are sitting on the benches."
+    ],
+    [
+     "M",
+     "I'm in favour of that. The other methods tell you how many people come, but they never tell you why. This one does."
+    ],
+    [
+     "D",
+     "I agree. Let's put a star next to that. Then there's an online survey. It's quick, and we wouldn't have to stand in the rain."
+    ],
+    [
+     "M",
+     "True, but think about who would fill it in. Students, mostly. You know the old men who play chess there every morning? We'd never hear from them."
+    ],
+    [
+     "D",
+     "Good point. And the last idea is asking visitors to draw a map of the square from memory."
+    ],
+    [
+     "M",
+     "I love that idea, and people would enjoy it. But imagine it afterwards. We'd have fifty drawings, all in different styles. How would you put them side by side and say anything useful?"
+    ],
+    [
+     "D",
+     "You couldn't, really. So it's interviews. When shall we do them? I'm free at the weekend."
+    ],
+    [
+     "M",
+     "So am I, but there's a market in the square on both days, and it's nothing like normal. Let's go in the middle of the week."
+    ],
+    [
+     "D",
+     "OK. And how do we keep a record of what people say? We could borrow a proper recorder from the department."
+    ],
+    [
+     "M",
+     "We could, but there's a form to fill in, and you have to take it back the same day. Your phone will do the job just as well."
+    ],
+    [
+     "D",
+     "Fine by me. What should we ask first? Their age?"
+    ],
+    [
+     "M",
+     "No, people hate that. Leave it until the end. I'd begin with transport. You know, how they got to the square today. It's easy to answer, and it gets them talking."
+    ],
+    [
+     "D",
+     "Nice. Oh, and Doctor Lee says we have to give everybody we speak to something in writing about the project, with her email address on it."
+    ],
+    [
+     "M",
+     "I'll make a leaflet, then. One side of paper should be enough."
+    ],
+    [
+     "D",
+     "Great. And at the end, do we have to give a talk?"
+    ],
+    [
+     "M",
+     "That's what last year's students did. This time we've been asked for a poster, and it'll go on the wall outside the library."
+    ],
+    [
+     "D",
+     "Good. I'd much rather do that than stand up in front of the whole class."
+    ]
+   ],
+   "groups": [
+    {
+     "type": "matching",
+     "from": 21,
+     "to": 25,
+     "title": "Possible methods",
+     "ins": "What do the students say about each method? Choose FIVE answers from the box, A–G.",
+     "box": [
+      "It would take too long to get approval.",
+      "It could be dangerous.",
+      "It would leave out some groups of people.",
+      "It would cost too much.",
+      "It would explain why people behave as they do.",
+      "It would probably produce mistakes.",
+      "It would give results that are hard to compare."
+     ],
+     "qs": [
+      {
+       "n": 21,
+       "q": "counting people by hand",
+       "a": "F",
+       "ev": [
+        2,
+        3
+       ],
+       "pair": [
+        "mistakes",
+        "he was missing people all the time… the numbers would be wrong"
+       ],
+       "trap": {
+        "C": "\"Missing people\" ở đây là đếm sót, không phải bỏ qua một nhóm người."
+       },
+       "why": "Maya chốt lại ý của Dan: số đếm sẽ sai."
+      },
+      {
+       "n": 22,
+       "q": "using a camera",
+       "a": "A",
+       "ev": [
+        4,
+        5
+       ],
+       "pair": [
+        "take too long to get approval",
+        "permission from the ethics committee… need six weeks… only got four"
+       ],
+       "trap": {
+        "D": "Máy quay mượn được miễn phí: \"for nothing\"."
+       },
+       "why": "Permission = approval. Cần sáu tuần mà chỉ có bốn."
+      },
+      {
+       "n": 23,
+       "q": "interviewing people",
+       "a": "E",
+       "ev": [
+        7
+       ],
+       "pair": [
+        "explain why",
+        "they never tell you why. This one does"
+       ],
+       "why": "\"This one does\" = cách này cho biết lý do."
+      },
+      {
+       "n": 24,
+       "q": "an online survey",
+       "a": "C",
+       "ev": [
+        9
+       ],
+       "pair": [
+        "leave out some groups",
+        "We'd never hear from them"
+       ],
+       "trap": {
+        "F": "Không ai nói câu trả lời sẽ sai, chỉ nói thiếu người lớn tuổi."
+       },
+       "why": "Ví dụ các cụ chơi cờ: cả một nhóm người sẽ không có mặt trong kết quả."
+      },
+      {
+       "n": 25,
+       "q": "asking people to draw maps",
+       "a": "G",
+       "ev": [
+        11
+       ],
+       "pair": [
+        "hard to compare",
+        "How would you put them side by side"
+       ],
+       "why": "Put them side by side = compare. Câu hỏi tu từ mang nghĩa phủ định."
+      }
+     ]
+    },
+    {
+     "type": "sentence",
+     "from": 26,
+     "to": 30,
+     "title": "Plans for the interviews",
+     "words": 1,
+     "ins": "Complete the sentences. Write ONE WORD ONLY for each answer.",
+     "qs": [
+      {
+       "n": 26,
+       "q": "The students will not go at the weekend because there is a {26} in the square.",
+       "a": "market",
+       "ev": [
+        13
+       ],
+       "pair": [
+        "at the weekend",
+        "on both days"
+       ],
+       "why": "Both days = Saturday and Sunday. Lý do đứng ngay sau \"there's a\"."
+      },
+      {
+       "n": 27,
+       "q": "They will record the interviews on Dan's {27}.",
+       "a": "phone",
+       "ev": [
+        15
+       ],
+       "pair": [
+        "record the interviews on",
+        "will do the job just as well"
+       ],
+       "trap": {
+        "recorder": "Máy ghi âm của khoa bị gạt đi vì phải điền đơn và trả trong ngày."
+       },
+       "why": "Đề nghị đầu bị bác bằng \"We could, but\". Chờ ý thay thế."
+      },
+      {
+       "n": 28,
+       "q": "The first question will be about {28}.",
+       "a": "transport",
+       "ev": [
+        17
+       ],
+       "pair": [
+        "the first question will be about",
+        "I'd begin with"
+       ],
+       "trap": {
+        "age": "Tuổi để hỏi sau cùng: \"Leave it until the end\"."
+       },
+       "why": "Begin with = the first question."
+      },
+      {
+       "n": 29,
+       "q": "Maya will prepare a {29} for the people they interview.",
+       "a": "leaflet",
+       "ev": [
+        19
+       ],
+       "pair": [
+        "prepare",
+        "I'll make a"
+       ],
+       "trap": {
+        "form": "Form là đơn mượn máy ghi âm."
+       },
+       "why": "\"Something in writing\" ở câu trước là gợi ý, tên cụ thể ở câu sau."
+      },
+      {
+       "n": 30,
+       "q": "The students have to present their results as a {30}.",
+       "a": "poster",
+       "ev": [
+        21
+       ],
+       "pair": [
+        "have to present",
+        "we've been asked for a"
+       ],
+       "trap": {
+        "talk": "Talk là việc của khóa năm ngoái."
+       },
+       "why": "\"Last year… This time\": lấy yêu cầu của năm nay."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ts-n3-p4",
+   "part": 4,
+   "title": "Can birds sleep while they fly?",
+   "topic": "Động vật",
+   "ctx": "You will hear part of a lecture about a study of sleep in birds.",
+   "facts": [
+    {
+     "label": "Rattenborg và cộng sự (2016), Nature Communications: chim cốc biển ngủ khi đang bay",
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4976198/"
+    }
+   ],
+   "voices": {
+    "L": "bm_george"
+   },
+   "names": {
+    "L": "Lecturer"
+   },
+   "lines": [
+    [
+     "L",
+     "Good morning. Last week we looked at sleep and memory. Today I'd like to turn to a stranger question. What does an animal do about sleep if it's in the air for days, with nowhere to land?"
+    ],
+    [
+     "L",
+     "Our example is the great frigatebird. It hunts over the open ocean, where it catches flying fish and squid that have been driven up to the surface by larger hunters."
+    ],
+    [
+     "L",
+     "Now, you might think it could simply sit down on the sea for a rest. But it has very long wings, and its feathers aren't completely waterproof. So once it's on the water, taking off again is extremely difficult."
+    ],
+    [
+     "L",
+     "For years, people assumed that birds like this must sleep in the air. But nobody had recorded it. So in 2014 a team went to one of the Galápagos Islands. All the birds they worked with were females, and at the time these females were raising chicks."
+    ],
+    [
+     "L",
+     "Each bird carried two instruments. One was on its head, and it recorded the activity of the brain. The other was on its back, and its job was to record the bird's position every five minutes."
+    ],
+    [
+     "L",
+     "You may be wondering how heavy all this was for the birds. Well, the two instruments together came to about four per cent of the bird's own weight."
+    ],
+    [
+     "L",
+     "Fifteen birds were fitted with the equipment, and fourteen of them were caught again. So what did the recordings show? First, how long these birds stay out at sea. An average trip lasted almost six days. The longest one lasted ten."
+    ],
+    [
+     "L",
+     "And yes, they did sleep in the air. But they slept astonishingly little: around forty minutes a day in total. And that wasn't all in one go. A typical sleep lasted about twelve seconds. On land, the same birds spent roughly half their time asleep."
+    ],
+    [
+     "L",
+     "Nearly all of this sleep came after dark, while the birds were circling on rising air without moving their wings. So as they slept, they weren't falling, as you might fear. They were actually gaining height."
+    ],
+    [
+     "L",
+     "Was only half of the brain asleep, as people had always supposed? Sometimes, yes. In that case, the bird probably kept one eye open, and it was the eye that looked towards the direction of the turn. In flight these birds have no enemies to watch for. The researchers think they may be trying not to hit other birds."
+    ],
+    [
+     "L",
+     "At other times, though, both halves of the brain were asleep at once, and the bird went on flying perfectly well."
+    ],
+    [
+     "L",
+     "So how do they manage on so little? We don't know yet. One suggestion is that these very short sleeps work rather like the power naps that some people take in the afternoon."
+    ],
+    [
+     "L",
+     "Let me finish with a warning. This was one species, on one island, and only nine of the birds were also recorded on land. So we need more studies before we can say anything about birds in general."
+    ]
+   ],
+   "groups": [
+    {
+     "type": "sentence",
+     "from": 31,
+     "to": 34,
+     "title": "The birds and the study",
+     "words": 1,
+     "ins": "Complete the sentences. Write ONE WORD AND/OR A NUMBER for each answer.",
+     "qs": [
+      {
+       "n": 31,
+       "q": "Frigatebirds avoid sitting on the sea because their {31} can let in water.",
+       "a": "feathers",
+       "ev": [
+        2
+       ],
+       "pair": [
+        "can let in water",
+        "aren't completely waterproof"
+       ],
+       "trap": {
+        "wings": "Cánh được nhắc vì dài, khó cất cánh, không phải vì thấm nước."
+       },
+       "why": "Not waterproof = let in water."
+      },
+      {
+       "n": 32,
+       "q": "The birds chosen for the study were females that had {32}.",
+       "a": "chicks",
+       "ev": [
+        3
+       ],
+       "pair": [
+        "females that had",
+        "these females were raising"
+       ],
+       "trap": {
+        "eggs": "Bài nói chim đang nuôi con, không nói trứng."
+       },
+       "why": "Raising chicks = đang nuôi chim non. Chú ý đuôi s."
+      },
+      {
+       "n": 33,
+       "q": "The instrument on the bird's back recorded its {33}.",
+       "a": "position",
+       "ev": [
+        4
+       ],
+       "pair": [
+        "on the bird's back",
+        "The other was on its back"
+       ],
+       "trap": {
+        "brain": "Não là việc của máy gắn trên đầu.",
+        "activity": "Activity đi với brain, ở máy gắn trên đầu."
+       },
+       "why": "Hai máy hai việc. Câu hỏi hỏi máy trên lưng."
+      },
+      {
+       "n": 34,
+       "q": "The two instruments weighed about {34} per cent as much as the bird.",
+       "a": "4/four",
+       "ev": [
+        5
+       ],
+       "pair": [
+        "weighed about",
+        "came to about four per cent"
+       ],
+       "why": "Come to = tổng cộng là."
+      }
+     ]
+    },
+    {
+     "type": "short",
+     "from": 35,
+     "to": 40,
+     "title": "What the study found",
+     "words": 3,
+     "ins": "Answer the questions. Write NO MORE THAN THREE WORDS AND/OR A NUMBER for each answer.",
+     "qs": [
+      {
+       "n": 35,
+       "q": "How long was the longest trip?",
+       "a": "10 days/ten days/10/ten",
+       "ev": [
+        6
+       ],
+       "pair": [
+        "the longest trip",
+        "The longest one lasted"
+       ],
+       "trap": {
+        "six days": "Sáu ngày là mức trung bình.",
+        "6 days": "Sáu ngày là mức trung bình."
+       },
+       "why": "Hai số liền nhau: average rồi longest."
+      },
+      {
+       "n": 36,
+       "q": "How much did the birds sleep each day while they were flying?",
+       "a": "40 minutes/forty minutes/around 40 minutes/around forty minutes/about 40 minutes/about forty minutes",
+       "ev": [
+        7
+       ],
+       "pair": [
+        "each day",
+        "around forty minutes a day in total"
+       ],
+       "trap": {
+        "12 seconds": "Mười hai giây là độ dài của một lần ngủ.",
+        "twelve seconds": "Mười hai giây là độ dài của một lần ngủ."
+       },
+       "why": "Tổng cả ngày khác với một lần ngủ. Phải viết cả đơn vị."
+      },
+      {
+       "n": 37,
+       "q": "What did the birds gain while they were asleep?",
+       "a": "height",
+       "ev": [
+        8
+       ],
+       "pair": [
+        "while they were asleep",
+        "as they slept… gaining"
+       ],
+       "trap": {
+        "speed": "Bài không nói chim bay nhanh hơn.",
+        "weight": "Weight ở câu trước, nói về máy đo."
+       },
+       "why": "Actually báo điều ngược với suy nghĩ thường: không rơi mà bay cao lên."
+      },
+      {
+       "n": 38,
+       "q": "What may a bird that is only half asleep be trying not to hit?",
+       "a": "other birds/birds/another bird",
+       "ev": [
+        9
+       ],
+       "pair": [
+        "trying not to hit",
+        "may be trying not to hit"
+       ],
+       "trap": {
+        "enemies": "Khi bay chúng không có kẻ thù nào.",
+        "an enemy": "Khi bay chúng không có kẻ thù nào."
+       },
+       "why": "Enemies bị loại trước, lý do thật ở câu cuối."
+      },
+      {
+       "n": 39,
+       "q": "What human habit are the very short sleeps compared to?",
+       "a": "power naps/power nap/naps/nap/a power nap",
+       "ev": [
+        11
+       ],
+       "pair": [
+        "are compared to",
+        "work rather like the"
+       ],
+       "why": "Rather like = khá giống. Danh từ sau like là đáp án."
+      },
+      {
+       "n": 40,
+       "q": "How many birds were studied both in the air and on land?",
+       "a": "9/nine/nine birds/9 birds",
+       "ev": [
+        12
+       ],
+       "pair": [
+        "both in the air and on land",
+        "were also recorded on land"
+       ],
+       "trap": {
+        "14": "14 là số chim bắt lại được.",
+        "15": "15 là số chim được gắn máy.",
+        "fourteen": "14 là số chim bắt lại được.",
+        "fifteen": "15 là số chim được gắn máy."
+       },
+       "why": "Also cho biết nhóm này đã có số liệu khi bay rồi, giờ thêm số liệu trên đất liền."
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

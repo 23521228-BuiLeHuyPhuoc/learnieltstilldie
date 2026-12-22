@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ôn thi ĐGNL · AI Thực Chiến</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2318181b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='10'/><circle cx='12' cy='12' r='6'/><circle cx='12' cy='12' r='2'/></svg>">
+  <script>
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('aitc.theme'); } catch (e) {}
+      if (t !== 'light' && t !== 'dark') t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <link rel="stylesheet" href="vendor/fonts/fonts.css?v=5">
+  <link rel="stylesheet" href="css/style.css?v=5">
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Mở menu"></button>
+    <a class="brand" href="#/"><span class="brand-mark" id="brandMark"></span><span>Ôn ĐGNL</span><span class="brand-sub">AI Thực Chiến</span></a>
+    <div class="topbar-right">
+      <span id="countdown"></span>
+      <button class="icon-btn" id="themeBtn" aria-label="Đổi giao diện sáng/tối"></button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="backdrop" id="backdrop"></div>
+    <main class="view" id="view" tabindex="-1"></main>
+  </div>
+
+  <script src="js/core.js?v=5"></script>
+  <script src="js/icons.js?v=5"></script>
+  <script src="data/overview.js?v=5"></script>
+  <script src="data/notes.js?v=5"></script>
+  <script src="data/mcq-a.js?v=5"></script>
+  <script src="data/mcq-b.js?v=5"></script>
+  <script src="data/mcq-c.js?v=5"></script>
+  <script src="data/mcq-d.js?v=5"></script>
+  <script src="data/essays.js?v=5"></script>
+  <script src="js/app.js?v=5"></script>
+</body>
+</html>

@@ -1,0 +1,149 @@
+{
+ "id": "map-hash",
+ "part": "stl",
+ "title": "Container kết hợp: map vs unordered_map, set, multiset & Hash Table",
+ "minutes": 25,
+ "hook": "Khi nào dùng `std::map`, khi nào đổi sang `std::unordered_map`? Đếm sai chỉ vì gọi `m[k]` để tra cứu hay quên cái giá phải trả khi bảng băm rehash là lỗi kinh điển.",
+ "goals": [
+  "Phân biệt `std::map` (cây đỏ-đen, O(log n), có thứ tự) và `std::unordered_map` (bảng băm, O(1) trung bình / O(n) xấu nhất)",
+  "Tránh bẫy `m[k]` tự chèn key rỗng: chọn `find(k)` / `count(k)` / `contains(k)` / `at(k)`",
+  "Hiểu bucket, hash collision (separate chaining), load factor và rehash trong `unordered_map`",
+  "Phân biệt `set`, `multiset`, `unordered_set` và quy trình chọn container STL đúng bài"
+ ],
+ "sections": [
+  {
+   "type": "table",
+   "title": "map vs unordered_map và set vs multiset vs unordered_set",
+   "head": [
+    "Container",
+    "Cài đặt bên trong",
+    "Thứ tự & Trùng lặp",
+    "Tìm / Thêm / Xóa"
+   ],
+   "rows": [
+    [
+     "`std::map<K,V>`",
+     "Cây đỏ-đen (Red-Black Tree)",
+     "Khóa tăng dần, duy nhất",
+     "O(log n) ổn định"
+    ],
+    [
+     "`std::unordered_map<K,V>`",
+     "Mảng bucket + bảng băm",
+     "Không thứ tự, khóa duy nhất",
+     "Trung bình O(1), xấu nhất O(n)"
+    ],
+    [
+     "`std::set<T>`",
+     "Cây đỏ-đen",
+     "Tăng dần, mỗi giá trị 1 bản",
+     "O(log n), hỗ trợ `lower_bound`"
+    ],
+    [
+     "`std::multiset<T>`",
+     "Cây đỏ-đen",
+     "Tăng dần, **cho phép trùng**",
+     "O(log n) (chú ý `erase(ms.find(x))`)"
+    ],
+    [
+     "`std::unordered_set<T>`",
+     "Bảng băm",
+     "Không thứ tự, duy nhất",
+     "Trung bình O(1), không hỗ trợ `lower_bound`"
+    ]
+   ]
+  },
+  {
+   "type": "warn",
+   "title": "Bẫy operator[] trên std::map / unordered_map",
+   "md": "Viết `if (m[\"sip\"] == 1)` khi `\"sip\"` chưa từng tồn tại sẽ **lẳng lặng tạo luôn phần tử `{\"sip\", 0}`** bên trong map! Ngoài ra `operator[]` không chạy trên `const map&`!\n- **Chỉ đọc an toàn**: dùng `auto it = m.find(k); if (it != m.end()) ...` (O(1)/O(log n), không thêm rác, tra xong đọc ngay `it->second` mà không cần tìm lại lần 2!).\n- **Biết chắc key phải có**: `m.at(k)` trả tham chiếu, nếu vắng sẽ ném `std::out_of_range`.\n- **Đếm tần suất**: mới dùng `++cnt[x]` (cố tình tận dụng mặc định = 0)."
+  },
+  {
+   "type": "text",
+   "title": "Bên trong unordered_map: Buckets, Collision, Load Factor & Rehash",
+   "md": "1. Tính giá trị băm `hash(key) % bucket_count` để xác định phần tử rơi vào bucket nào.\n2. **Va chạm băm (Hash collision)**: nhiều key rơi vào cùng một bucket. Thư viện chuẩn dùng **separate chaining** (mỗi bucket là một danh sách liên kết đơn chứa các cặp key-value có cùng chỉ số bucket, sau đó so sánh chính xác bằng `operator==`).\n3. **Load factor** = `size() / bucket_count()`. Khi vượt quá `max_load_factor()` (mặc định `1.0`), bảng tự **rehash** sang nhiều bucket hơn: tốn **O(n)** một lần, **làm mất hiệu lực toàn bộ iterator** (nhưng con trỏ/tham chiếu tới từng phần tử riêng lẻ vẫn còn sống!). Nếu biết trước số lượng phần tử, gọi `m.reserve(n)` trước để tránh rehash nhiều lần."
+  },
+  {
+   "type": "example",
+   "title": "Tra cứu không chèn rác, lower_bound trên map và bucket_count",
+   "code": "#include <iostream>\n#include <map>\n#include <set>\n#include <string>\n#include <unordered_map>\n\nint main() {\n    std::map<int, std::string> ports = {{80, \"HTTP\"}, {443, \"HTTPS\"}, {5060, \"SIP\"}};\n    if (auto it = ports.find(5060); it != ports.end()) {\n        std::cout << \"Found \" << it->first << \"=\" << it->second << \"\\n\";\n    }\n    std::cout << \"size before check=\" << ports.size() << \"\\n\";\n    auto lb = ports.lower_bound(100);\n    std::cout << \"first >= 100 is \" << lb->first << \"\\n\";\n\n    std::unordered_map<std::string, int> counts;\n    counts.reserve(32);\n    ++counts[\"INVITE\"];\n    ++counts[\"INVITE\"];\n    std::cout << \"INVITE=\" << counts[\"INVITE\"] << \", buckets>=32? \" << (counts.bucket_count() >= 32) << \"\\n\";\n\n    std::multiset<int> ms = {10, 10, 20};\n    ms.erase(ms.find(10)); // xóa đúng 1 bản sao\n    std::cout << \"remaining 10s=\" << ms.count(10) << \"\\n\";\n}",
+   "output": "Found 5060=SIP\nsize before check=3\nfirst >= 100 is 443\nINVITE=2, buckets>=32? 1\nremaining 10s=1"
+  },
+  {
+   "type": "say",
+   "title": "Nói khi phỏng vấn",
+   "en": "std::map is a balanced binary search tree. Keys stay sorted and operations are O(log n), so it is good for ordered loops and range queries like lower_bound. std::unordered_map uses hash buckets: lookup is O(1) on average but O(n) in the worst case. When the load factor passes 1.0, it rehashes in O(n), which breaks iterators. To look up a key without adding it, I use find, not operator[].",
+   "vi": "std::map là cây tìm kiếm nhị phân cân bằng. Khóa luôn có thứ tự và thao tác là O(log n), nên hợp khi cần duyệt theo thứ tự hay tìm theo khoảng như lower_bound. std::unordered_map dùng bucket băm: tra cứu trung bình O(1) nhưng xấu nhất O(n). Khi load factor vượt 1.0, nó rehash trong O(n), làm hỏng iterator. Để tra một khóa mà không chèn thêm, tôi dùng find, không dùng operator[]."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Khác nhau cốt lõi về cấu trúc dữ liệu bên dưới giữa `std::map` và `std::unordered_map` là?",
+   "options": [
+    "`map` dùng mảng động, `unordered_map` dùng `std::list`",
+    "`map` dùng cây tìm kiếm nhị phân cân bằng (cây đỏ-đen), `unordered_map` dùng bảng băm (hash table)",
+    "`unordered_map` luôn tốn ít RAM hơn `map`",
+    "`map` không dùng được khóa `std::string`"
+   ],
+   "answer": 1,
+   "explain": "Cây cân bằng đảm bảo O(log n) tệ nhất và giữ khóa sắp xếp; bảng băm cho O(1) trung bình nhưng không thứ tự."
+  },
+  {
+   "q": "Chuyện gì xảy ra nếu chỉ viết `if (freq[\"abc\"] == 0)` trên `unordered_map<string, int> freq`?",
+   "options": [
+    "Ném ngoại lệ `out_of_range`",
+    "Tự chèn thêm cặp `{\"abc\", 0}` vào map dù bạn chỉ định đọc kiểm tra",
+    "Trả về `false` nhưng không sửa map",
+    "Lỗi biên dịch"
+   ],
+   "answer": 1,
+   "explain": "`operator[]` trên map luôn chèn key mới với giá trị mặc định nếu key chưa tồn tại; chỉ đọc nên dùng `find()`."
+  },
+  {
+   "q": "Trong `unordered_map` chuẩn C++, va chạm băm (nhiều key cùng bucket) thường được xử lý thế nào?",
+   "options": [
+    "Tắt chương trình",
+    "Separate chaining: mỗi bucket giữ danh sách các phần tử rơi vào đó rồi so bằng `==`",
+    "Tự chuyển sang cây đỏ-đen khi có 1 va chạm",
+    "Ghi đè giá trị cũ"
+   ],
+   "answer": 1,
+   "explain": "Mỗi bucket là một danh sách liên kết (C++ standard yêu cầu pointer stability nên dùng node-based chaining)."
+  },
+  {
+   "q": "Khi `unordered_map` vượt `max_load_factor` và chạy rehash, điều gì bị mất hiệu lực (invalidated)?",
+   "options": [
+    "Tham chiếu tới giá trị của các phần tử đã có",
+    "Tất cả các **iterator** đang trỏ vào map đó",
+    "Nội dung key bên trong",
+    "Không gì cả"
+   ],
+   "answer": 1,
+   "explain": "Chuẩn C++ quy định rehash làm vô hiệu mọi iterator (nhưng tham chiếu/con trỏ tới value từng phần tử vẫn hợp lệ)."
+  },
+  {
+   "q": "Cần tìm phần tử nhỏ nhất ≥ X trong tập động có thêm/xóa liên tục, nên chọn container nào?",
+   "options": [
+    "`std::unordered_set`",
+    "`std::set` (với `s.lower_bound(X)` trong O(log n))",
+    "`std::vector` không sắp xếp",
+    "`std::stack`"
+   ],
+   "answer": 1,
+   "explain": "`unordered_set` không sắp xếp nên không tìm cận dưới/trên được trong O(log n)."
+  }
+ ],
+ "cards": [
+  "cpp-stl-map-umap",
+  "cpp-stl-map-access",
+  "cpp-stl-set",
+  "cpp-stl-hash-collision",
+  "cpp-stl-choose"
+ ],
+ "sources": [
+  "https://en.cppreference.com/w/cpp/container/map",
+  "https://en.cppreference.com/w/cpp/container/unordered_map",
+  "https://en.cppreference.com/w/cpp/container/unordered_map/rehash",
+  "https://en.cppreference.com/w/cpp/container/set"
+ ]
+}

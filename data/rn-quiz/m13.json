@@ -1,0 +1,1901 @@
+{
+  "module": 13,
+  "title": "OAuth 2.0 Authentication trong React Native",
+  "lessons": [
+    {
+      "lesson": 71,
+      "title": "Flow tích hợp xác thực OAuth 2.0",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "OAuth 2.0 cho phép ứng dụng React Native xin quyền truy cập dữ liệu hoặc đăng nhập qua tài khoản bên thứ ba (Google, GitHub, Apple) mà không bao giờ nhận mật khẩu của người dùng. Bài này hệ thống hóa 4 vai trò trong OAuth 2.0, luồng Authorization Code kết hợp PKCE, các tham số bảo mật và sự khác nhau giữa access token với ID token.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Nhớ luồng Authorization Code + PKCE này là đủ hiểu cách tích hợp OAuth 2.0 trên mobile:\n\n```tsx\n// 1. Mở trình duyệt xin quyền (app chỉ gửi thông tin công khai + bản băm)\nconst authUrl = `${AUTH_ENDPOINT}?` + new URLSearchParams({\n  client_id: PUBLIC_CLIENT_ID,       // mã công khai của app\n  redirect_uri: 'oauth://callback',  // deep link quay lại app\n  scope: 'read:user user:email',     // danh sách quyền app xin\n  response_type: 'code',             // xin authorization code dùng 1 lần\n  code_challenge: sha256Verifier,    // bản băm SHA-256 của code_verifier (PKCE)\n  code_challenge_method: 'S256',\n  state: randomState,                // chống giả mạo CSRF khi redirect về\n});\n\n// 2. Sau khi redirect về kèm code, backend đổi lấy access_token\nconst body = new URLSearchParams({\n  client_id: process.env.CLIENT_ID,\n  client_secret: process.env.CLIENT_SECRET, // bí mật, chỉ đặt ở backend\n  code,                                     // mã tạm dùng 1 lần vừa nhận\n  redirect_uri: 'oauth://callback',         // phải khớp hệt lúc xin quyền\n  code_verifier: secretVerifier,            // chuỗi gốc PKCE để server băm đối chiếu\n});\nconst tokenRes = await fetch(TOKEN_ENDPOINT, { method: 'POST', body: body.toString() });\n\n// 3. Gọi API Resource Server bằng access_token (còn id_token là JWT chứng minh danh tính)\nconst userRes = await fetch('https://api.github.com/user', {\n  headers: { Authorization: `Bearer ${accessToken}` },\n});\n```\n\n- Không bao giờ đặt `client_secret` trong app mobile (có thể bị dịch ngược); bước đổi `code` cần secret phải chạy trên backend.\n- `redirect_uri` phải khớp từng ký tự với callback URL đã đăng ký; `code` chỉ dùng được một lần.\n- Lưu token trên điện thoại bằng `expo-secure-store`, không lưu trong `AsyncStorage`."
+          },
+          {
+            "id": "s1",
+            "title": "Ủy quyền khác xác thực, 4 vai trò và scope",
+            "md": "**Xác thực** (authentication) trả lời câu hỏi \"người này là ai\", còn **ủy quyền** (authorization) trả lời \"ứng dụng được phép làm gì thay người dùng\". **OAuth 2.0** (RFC 6749) là chuẩn ủy quyền: người dùng đăng nhập trực tiếp trên trang của nhà cung cấp rồi cấp quyền cho app, nhờ đó app không bao giờ thấy mật khẩu gốc của họ.\n\nOAuth 2.0 gồm 4 vai trò chính:\n\n- **Resource Owner**: người dùng sở hữu tài khoản và dữ liệu.\n- **Client**: ứng dụng React Native muốn xin quyền truy cập.\n- **Authorization Server**: máy chủ xác thực của nhà cung cấp (Google, GitHub), nơi người dùng đồng ý và nhận mã/token.\n- **Resource Server**: máy chủ API lưu dữ liệu (ví dụ `api.github.com`), chỉ trả dữ liệu khi nhận được access token hợp lệ.\n\nKhi gửi yêu cầu, app khai báo `scope` là danh sách quyền cụ thể muốn xin (ví dụ `read:user`, `user:email`, `openid`), nguyên tắc là chỉ xin đủ quyền cần dùng. Nhà cung cấp cũng cấp hai mã định danh cho ứng dụng:\n\n- `client_id`: mã định danh công khai của app, đặt được trong code React Native.\n- `client_secret`: khóa bí mật xác thực ứng dụng, **chỉ đặt ở backend server** (như file `.env` không đưa lên git). App mobile chạy trên máy người dùng có thể bị dịch ngược nên tuyệt đối không nhúng `client_secret` vào app."
+          },
+          {
+            "id": "s2",
+            "title": "Luồng Authorization Code (hai giai đoạn)",
+            "md": "Trên app mobile, luồng chuẩn là **Authorization Code Flow**, tách việc cấp quyền thành hai giai đoạn để không làm lộ token qua trình duyệt:\n\n1. **Mở trang cấp quyền (front-channel)**: app mở trình duyệt hệ thống tới Authorization Endpoint kèm `client_id`, `redirect_uri`, `scope`, `response_type=code`, `state` và `code_challenge`.\n2. **Người dùng đồng ý**: người dùng đăng nhập trên trang của nhà cung cấp và bấm cho phép (consent).\n3. **Nhận authorization code**: Authorization Server chuyển hướng trình duyệt về `redirect_uri` của app kèm `?code=...&state=...`. Mã `code` có thời hạn ngắn và **chỉ dùng được một lần**.\n4. **Đổi code lấy token (back-channel)**: app gửi `code` lên backend; backend gọi POST tới Token Endpoint kèm `client_id`, `client_secret`, `code`, `redirect_uri` và `code_verifier` để nhận `access_token` (và có thể kèm `refresh_token`, `id_token`).\n\nSo với Implicit Flow cũ (trả thẳng `access_token` trên URL redirect), Authorization Code Flow an toàn hơn vì `code` đi qua trình duyệt nếu bị lộ cũng không đổi được token khi thiếu `client_secret` và `code_verifier`, còn `access_token` chỉ đi qua kênh HTTPS kín giữa các máy chủ."
+          },
+          {
+            "id": "s3",
+            "title": "PKCE: bảo vệ public client bằng code_verifier và code_challenge",
+            "md": "App mobile là **public client** (không giữ được bí mật trong máy khách). Trên thiết bị di động, một ứng dụng độc hại có thể đăng ký cùng custom URL scheme để chặn `code` lúc redirect. **PKCE** (Proof Key for Code Exchange, RFC 7636) chống việc đánh cắp `code` bằng hai giá trị sinh mới cho mỗi lần đăng nhập:\n\n- `code_verifier`: chuỗi ngẫu nhiên bí mật do app tự tạo và giữ trong bộ nhớ cho phiên đó.\n- `code_challenge`: bản băm một chiều SHA-256 của `code_verifier` rồi mã hóa Base64URL (`code_challenge_method=S256`). Phương thức `plain` không băm nên không được khuyến khích dùng.\n\nLuồng kiểm tra diễn ra theo thứ tự:\n\n1. App sinh `code_verifier` và tính `code_challenge = Base64URL(SHA-256(code_verifier))`.\n2. Khi mở trình duyệt tới Authorization Endpoint, app chỉ gửi `code_challenge`, giữ kín `code_verifier`.\n3. Khi nhận `code` và gửi yêu cầu đổi token, app gửi kèm `code_verifier` gốc.\n4. Authorization Server tự băm `code_verifier` vừa nhận; chỉ khi khớp với `code_challenge` đã lưu ở bước đầu mới cấp token.\n\nNhờ hàm băm một chiều, kẻ gian dù chặn được cả `code` lẫn `code_challenge` trên trình duyệt cũng không thể suy ngược ra `code_verifier` để đổi token."
+          },
+          {
+            "id": "s4",
+            "title": "Redirect URI và tham số state chống CSRF",
+            "md": "`redirect_uri` (callback URL) là địa chỉ mà Authorization Server chuyển hướng trình duyệt về sau khi người dùng xác nhận. Trên app mobile, đây là một deep link dùng custom scheme khai báo trong `app.json` (ví dụ `oauth://oauth/callback`). Khi trình duyệt mở địa chỉ này, hệ điều hành nhận ra scheme và gọi app quay trở lại kèm query string chứa `code` và `state`.\n\n- `redirect_uri` gửi trong yêu cầu phải **khớp chính xác từng ký tự** với callback URL đã đăng ký trên trang cấu hình của nhà cung cấp; sai scheme hoặc sai đường dẫn sẽ bị từ chối ngay.\n\n`state` là chuỗi ngẫu nhiên app tự tạo trước khi mở trình duyệt, gửi kèm trong URL cấp quyền và được Authorization Server trả nguyên vẹn lại trên URL redirect. App kiểm tra `state` nhận về có trùng với `state` đã gửi hay không để chống tấn công **CSRF** (kẻ gian lừa trình duyệt chuyển hướng vào app một `code` thuộc tài khoản khác). Nếu hai giá trị lệch nhau, app phải hủy phiên đăng nhập."
+          },
+          {
+            "id": "s5",
+            "title": "Access Token và ID Token trong OpenID Connect",
+            "md": "OAuth 2.0 thuần chỉ giải quyết ủy quyền bằng **access token**. **OpenID Connect (OIDC)** là lớp xác thực xây phía trên OAuth 2.0 (bật bằng scope `openid`), bổ sung thêm **ID token** để chứng minh danh tính người dùng:\n\n- **Access token**: dùng để **gọi API** tới Resource Server bằng header `Authorization: Bearer <access_token>`. Nó xác nhận app có những `scope` nào. App xem access token là chuỗi mờ, không cần tự giải mã nội dung bên trong.\n- **ID token**: luôn là một **JWT** gồm ba phần `header.payload.signature`. Phần `payload` chứa các thông tin danh tính (claims) như `sub` (mã định danh người dùng ổn định), `email`, `name`, `iss` (nơi cấp), `aud` (client ID của app) và `exp` (hạn dùng).\n\n```tsx\nconst res = await fetch('https://api.github.com/user', {\n  headers: { Authorization: `Bearer ${accessToken}` },\n});\n```\n\nBất kỳ ai cũng giải mã Base64 phần payload của JWT để đọc được nên backend **không được tin ngay** ID token do app gửi lên. Backend phải xác minh chữ ký (`signature`) bằng khóa công khai của nhà cung cấp và kiểm tra `aud`, `iss`, `exp`. Ngoài ra nên dùng `sub` làm mã định danh người dùng trong cơ sở dữ liệu thay vì `email`, vì email có thể thay đổi hoặc bị ẩn."
+          },
+          {
+            "id": "s6",
+            "title": "Đổi code ở backend và lưu token an toàn",
+            "md": "Với những nhà cung cấp yêu cầu `client_secret` khi đổi `code` lấy token (như GitHub), app gửi `code` và `code_verifier` sang backend của mình qua HTTPS, rồi backend mới gọi Token Endpoint:\n\n```tsx\nconst body = new URLSearchParams({\n  client_id: process.env.CLIENT_ID,\n  client_secret: process.env.CLIENT_SECRET,\n  code,\n  redirect_uri: process.env.REDIRECT_URI,\n  code_verifier: codeVerifier,\n});\nawait fetch(tokenEndpoint, {\n  method: 'POST',\n  headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },\n  body: body.toString(),\n});\n```\n\nCách làm này vừa giấu kín `client_secret` trên server, vừa cho phép backend tạo phiên đăng nhập riêng cho app sau khi xác minh người dùng. Khi lưu token xuống thiết bị React Native, luôn dùng kho mã hóa như `expo-secure-store` (Keychain/Keystore), không lưu token trong `AsyncStorage` vì `AsyncStorage` không mã hóa dữ liệu."
+          }
+        ],
+        "recap_vi": [
+          "client_id công khai để trong app được; client_secret bí mật chỉ đặt trên backend.",
+          "scope khai báo danh sách quyền cụ thể app xin (ví dụ read:user, user:email, openid).",
+          "redirect_uri là deep link quay về app và phải khớp từng ký tự với cấu hình ở nhà cung cấp.",
+          "Authorization Code Flow nhận mã code dùng 1 lần qua trình duyệt rồi mới đổi sang access_token.",
+          "PKCE giữ kín code_verifier, chỉ gửi bản băm SHA-256 (code_challenge) ở bước đầu để chống đánh cắp code.",
+          "Access token gắn header Authorization: Bearer để gọi API; ID token là JWT chứng minh danh tính."
+        ],
+        "sources": [
+          "https://datatracker.ietf.org/doc/html/rfc6749",
+          "https://datatracker.ietf.org/doc/html/rfc7636",
+          "https://openid.net/specs/openid-connect-core-1_0.html",
+          "https://docs.expo.dev/guides/authentication/",
+          "E:\\ReactNative\\Oauth\\ON-TAP-OAUTH.md"
+        ]
+      },
+      "items": [
+        {
+          "id": "m13-l71-client-id-secret",
+          "section": "cot-loi",
+          "name": "client_id và client_secret",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "client_id công khai đặt trong app; client_secret bí mật chỉ đặt ở backend để đổi token.",
+          "source": "docs:https://datatracker.ietf.org/doc/html/rfc6749"
+        },
+        {
+          "id": "m13-l71-scope",
+          "section": "cot-loi",
+          "name": "scope",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Danh sách quyền cụ thể app xin phép người dùng, như read:user, user:email hay openid.",
+          "source": "docs:https://datatracker.ietf.org/doc/html/rfc6749"
+        },
+        {
+          "id": "m13-l71-redirect-uri",
+          "section": "cot-loi",
+          "name": "redirect_uri",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Địa chỉ deep link để nhà cung cấp chuyển hướng trình duyệt về lại app kèm code.",
+          "source": "docs:https://docs.expo.dev/guides/authentication/"
+        },
+        {
+          "id": "m13-l71-pkce",
+          "section": "cot-loi",
+          "name": "PKCE (code_verifier và code_challenge)",
+          "kind": "flow",
+          "pkg": "",
+          "purpose_vi": "Gửi bản băm SHA-256 lúc xin quyền và chuỗi gốc lúc đổi token để chống trộm code.",
+          "source": "docs:https://datatracker.ietf.org/doc/html/rfc7636"
+        },
+        {
+          "id": "m13-l71-authorization-code-flow",
+          "section": "cot-loi",
+          "name": "Authorization Code Flow",
+          "kind": "flow",
+          "pkg": "",
+          "purpose_vi": "Luồng OAuth 2 bước: nhận code tạm qua trình duyệt rồi đổi lấy access_token ở kênh kín.",
+          "source": "docs:https://datatracker.ietf.org/doc/html/rfc6749"
+        },
+        {
+          "id": "m13-l71-access-token-vs-id-token",
+          "section": "cot-loi",
+          "name": "Access Token và ID Token",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Access token gắn header Bearer gọi API; ID token là JWT chứng minh danh tính người dùng.",
+          "source": "docs:https://openid.net/specs/openid-connect-core-1_0.html"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m13-l71-q01",
+          "item": "m13-l71-client-id-secret",
+          "type": "code-dien-cho-trong",
+          "q": "Đoạn code trên backend đổi code lấy token. Điền tham số bí mật chỉ đặt ở server.",
+          "code": "const body = new URLSearchParams({\n  client_id: process.env.CLIENT_ID,\n  ____: process.env.CLIENT_SECRET,\n  code,\n});",
+          "options": [
+            "client_secret",
+            "code_verifier",
+            "grant_type",
+            "code_challenge_method"
+          ],
+          "answer": 0,
+          "explain_vi": "client_secret xác thực app ở backend khi đổi token, không được để trong app mobile. grant_type chỉ kiểu luồng, còn code_verifier dùng cho PKCE."
+        },
+        {
+          "id": "m13-l71-q02",
+          "item": "m13-l71-client-id-secret",
+          "type": "code-lam-gi",
+          "q": "Đoạn code dưới đây đặt trực tiếp trong app React Native có vấn đề bảo mật gì?",
+          "code": "const params = new URLSearchParams({\n  client_id: 'abc123',\n  client_secret: 'my-secret-key',\n  code,\n});",
+          "options": [
+            "Thiếu tham số scope khi đổi token",
+            "Để lộ client_secret trong app mobile",
+            "Không được dùng URLSearchParams trong React Native",
+            "Đặt client_id công khai trong code app là sai chuẩn"
+          ],
+          "answer": 1,
+          "explain_vi": "File build mobile có thể bị dịch ngược nên client_secret chỉ được đặt ở backend (.env). client_id là mã công khai nên đặt trong app được."
+        },
+        {
+          "id": "m13-l71-q03",
+          "item": "m13-l71-scope",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tham số OAuth để khai báo danh sách quyền mà app xin phép người dùng.",
+          "code": "const params = new URLSearchParams({\n  client_id: PUBLIC_CLIENT_ID,\n  redirect_uri: 'oauth://callback',\n  ____: 'read:user user:email',\n});",
+          "options": [
+            "prompt",
+            "grant_type",
+            "scope",
+            "token_type"
+          ],
+          "answer": 2,
+          "explain_vi": "scope liệt kê các quyền cụ thể app xin (như read:user, user:email). grant_type và token_type dùng ở bước đổi token, còn prompt chỉnh hành vi hỏi đăng nhập."
+        },
+        {
+          "id": "m13-l71-q04",
+          "item": "m13-l71-scope",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn bật OpenID Connect để nhận thêm ID token khi xin quyền OAuth 2.0, cần thêm giá trị nào vào scope?",
+          "options": [
+            "read:user",
+            "user:email",
+            "offline_access",
+            "openid"
+          ],
+          "answer": 3,
+          "explain_vi": "Scope openid kích hoạt OpenID Connect để Authorization Server trả thêm ID token (JWT). read:user và user:email chỉ xin đọc thông tin GitHub."
+        },
+        {
+          "id": "m13-l71-q05",
+          "item": "m13-l71-redirect-uri",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tham số chỉ địa chỉ deep link để nhà cung cấp chuyển hướng trình duyệt về lại app.",
+          "code": "const params = new URLSearchParams({\n  client_id: PUBLIC_CLIENT_ID,\n  ____: 'oauth://oauth/callback',\n  response_type: 'code',\n});",
+          "options": [
+            "redirect_uri",
+            "code_challenge",
+            "token_type",
+            "code_verifier"
+          ],
+          "answer": 0,
+          "explain_vi": "redirect_uri khai báo callback URL (deep link) quay lại app sau khi người dùng đồng ý. code_challenge và code_verifier thuộc cơ chế PKCE."
+        },
+        {
+          "id": "m13-l71-q06",
+          "item": "m13-l71-redirect-uri",
+          "type": "ten-ra-cong-dung",
+          "q": "Điều gì xảy ra nếu redirect_uri gửi đi lệch một ký tự so với callback URL đã đăng ký?",
+          "options": [
+            "Trình duyệt vẫn mở lại app nhưng bỏ qua state",
+            "Authorization Server từ chối ngay yêu cầu OAuth",
+            "Nhà cung cấp tự sửa lại theo scheme khai báo trong app.json",
+            "Hệ điều hành tự chuyển sang màn hình đăng nhập mặc định"
+          ],
+          "answer": 1,
+          "explain_vi": "redirect_uri phải khớp từng ký tự với callback URL đã đăng ký trên trang nhà cung cấp để tránh lộ mã code sang địa chỉ giả mạo."
+        },
+        {
+          "id": "m13-l71-q07",
+          "item": "m13-l71-pkce",
+          "type": "code-dien-cho-trong",
+          "q": "Ở bước mở trình duyệt xin quyền (PKCE), app chỉ gửi bản băm SHA-256 nào?",
+          "code": "const authParams = new URLSearchParams({\n  client_id: PUBLIC_CLIENT_ID,\n  response_type: 'code',\n  ____: sha256Verifier,\n  code_challenge_method: 'S256',\n});",
+          "options": [
+            "client_secret",
+            "code_verifier",
+            "code_challenge",
+            "authorization_code"
+          ],
+          "answer": 2,
+          "explain_vi": "Bước đầu app gửi code_challenge (bản băm SHA-256 của code_verifier) và giữ kín code_verifier đến bước đổi token mới gửi."
+        },
+        {
+          "id": "m13-l71-q08",
+          "item": "m13-l71-pkce",
+          "type": "code-lam-gi",
+          "q": "Dòng code_verifier trong bước POST đổi token này giúp server làm gì?",
+          "code": "const body = new URLSearchParams({\n  client_id: process.env.CLIENT_ID,\n  code,\n  redirect_uri: 'oauth://callback',\n  code_verifier: secretVerifier,\n});",
+          "options": [
+            "Thay thế cho redirect_uri đã đăng ký ở bước xin quyền",
+            "Mã hóa toàn bộ access_token trước khi lưu vào máy",
+            "Tạo mật khẩu tạm thời cho tài khoản người dùng trên máy chủ mới",
+            "Băm lại để đối chiếu với code_challenge đã gửi lúc đầu"
+          ],
+          "answer": 3,
+          "explain_vi": "Authorization Server tự băm SHA-256 chuỗi code_verifier rồi so với code_challenge ban đầu để chắc chắn bên đổi code chính là app đã xin code."
+        },
+        {
+          "id": "m13-l71-q09",
+          "item": "m13-l71-pkce",
+          "type": "phan-biet",
+          "q": "Trong PKCE, code_verifier khác code_challenge ở điểm nào?",
+          "options": [
+            "code_verifier giữ kín; code_challenge là bản băm gửi đầu",
+            "code_verifier gửi ở bước đầu; code_challenge giữ kín ở app",
+            "code_challenge do server tự sinh rồi gửi kèm về với mã code",
+            "Hai chuỗi giống hệt nhau, chỉ đổi tên tham số giữa hai bước"
+          ],
+          "answer": 0,
+          "explain_vi": "App giữ kín chuỗi ngẫu nhiên code_verifier và chỉ gửi bản băm SHA-256 là code_challenge ở bước đầu. Đến bước đổi token mới gửi code_verifier."
+        },
+        {
+          "id": "m13-l71-q10",
+          "item": "m13-l71-authorization-code-flow",
+          "type": "code-dien-cho-trong",
+          "q": "Điền giá trị response_type đúng cho Authorization Code Flow trên mobile.",
+          "code": "const authUrl = `${AUTH_ENDPOINT}?` + new URLSearchParams({\n  client_id: PUBLIC_CLIENT_ID,\n  redirect_uri: 'oauth://callback',\n  response_type: '____',\n});",
+          "options": [
+            "token",
+            "code",
+            "id_token",
+            "password"
+          ],
+          "answer": 1,
+          "explain_vi": "Authorization Code Flow đặt response_type='code' để chỉ nhận mã tạm dùng 1 lần qua trình duyệt. Đặt 'token' là Implicit Flow cũ kém an toàn hơn."
+        },
+        {
+          "id": "m13-l71-q11",
+          "item": "m13-l71-authorization-code-flow",
+          "type": "luong-thu-tu",
+          "q": "Thứ tự đúng của Authorization Code Flow: (a) Đổi code lấy token ở backend; (b) Mở trình duyệt xin quyền; (c) Nhận redirect kèm code; (d) Người dùng đồng ý.",
+          "options": [
+            "b → c → d → a (redirect trước khi đồng ý)",
+            "d → b → c → a (đồng ý trước khi mở trình duyệt)",
+            "b → d → c → a (xin quyền, đồng ý, nhận code, đổi token)",
+            "b → d → a → c (đổi token ở backend trước khi nhận redirect)"
+          ],
+          "answer": 2,
+          "explain_vi": "App mở trình duyệt xin quyền (b), người dùng đồng ý (d), nhà cung cấp redirect về kèm code ngắn hạn (c), rồi backend đổi code lấy token (a)."
+        },
+        {
+          "id": "m13-l71-q12",
+          "item": "m13-l71-access-token-vs-id-token",
+          "type": "code-dien-cho-trong",
+          "q": "Điền từ khóa chuẩn vào header Authorization khi dùng access token gọi API.",
+          "code": "const userRes = await fetch('https://api.github.com/user', {\n  headers: {\n    Authorization: `____ ${accessToken}`,\n  },\n});",
+          "options": [
+            "Basic",
+            "ClientId",
+            "AccessToken",
+            "Bearer"
+          ],
+          "answer": 3,
+          "explain_vi": "Access token OAuth 2.0 gửi trong header theo chuẩn Authorization: Bearer <token>. Basic chỉ dùng cho cặp tài khoản và mật khẩu mã hóa Base64."
+        },
+        {
+          "id": "m13-l71-q13",
+          "item": "m13-l71-access-token-vs-id-token",
+          "type": "code-lam-gi",
+          "q": "Đoạn code này gửi loại token nào tới Resource Server và để làm gì?",
+          "code": "const res = await fetch('https://api.github.com/user', {\n  headers: { Authorization: `Bearer ${accessToken}` },\n});",
+          "options": [
+            "Gửi access token để gọi API lấy dữ liệu người dùng",
+            "Gửi ID token để backend kiểm tra chữ ký JWT bằng khóa công khai",
+            "Gửi authorization code để đổi lấy refresh token mới",
+            "Gửi client_secret để đăng ký redirect_uri mới"
+          ],
+          "answer": 0,
+          "explain_vi": "Access token được gắn vào header Authorization: Bearer để gọi API của Resource Server. ID token dùng chứng minh danh tính (JWT), không thay access token gọi API."
+        },
+        {
+          "id": "m13-l71-q14",
+          "item": "m13-l71-access-token-vs-id-token",
+          "type": "phan-biet",
+          "q": "Phân biệt công dụng của access token và ID token trong OAuth 2.0 + OIDC.",
+          "options": [
+            "Cả hai đều gắn vào header Bearer để gọi mọi API",
+            "Access token gọi API; ID token là JWT xác minh danh tính",
+            "ID token gọi API Resource Server; access token chỉ lưu tên và email",
+            "Access token luôn là JWT cần giải mã ở app; ID token là chuỗi mờ"
+          ],
+          "answer": 1,
+          "explain_vi": "Access token chứng minh quyền truy cập để gọi API Resource Server. ID token (OIDC) luôn là JWT chứa claims danh tính (sub, email, aud, exp) để backend xác minh."
+        }
+      ]
+    },
+    {
+      "lesson": 72,
+      "title": "OAuth 2.0 Authentication - Tích hợp Login Google - Phần 1",
+      "watchOnly": true,
+      "theory": {
+        "intro_vi": "Bài này trình bày cách thiết lập Google Cloud Console và khởi tạo yêu cầu đăng nhập Google kiểu web bằng `expo-auth-session/providers/google`. Lưu ý quan trọng: ở Expo SDK 57, provider này đã bị đánh dấu `@deprecated` để chuyển sang thư viện Google Sign-In native (Bài 75–76), nên bài này ở chế độ chỉ xem nhưng phần cấu hình Google Cloud Console và cơ chế `useAuthRequest` vẫn dùng lại xuyên suốt module.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Cấu trúc khởi tạo Login Google kiểu web (bài chỉ xem vì đã `@deprecated` ở SDK 57, nhưng cơ chế hook vẫn dùng lại cho GitHub ở Bài 74):\n\n```tsx\nimport * as WebBrowser from 'expo-web-browser';\nimport * as Google from 'expo-auth-session/providers/google'; // @deprecated ở SDK 57\n\n// 1. Gọi ở đầu file để đóng cửa sổ popup sau khi redirect trên web\nWebBrowser.maybeCompleteAuthSession();\n\nexport default function GoogleLoginScreen() {\n  // 2. Tạo yêu cầu OAuth; hook tự chọn Client ID theo nền tảng\n  const [request, response, promptAsync] = Google.useAuthRequest({\n    androidClientId: '<ANDROID_CLIENT_ID>', // cần package name + SHA-1\n    iosClientId: '<IOS_CLIENT_ID>',         // cần bundle identifier\n    webClientId: '<WEB_CLIENT_ID>',         // dùng cho web và lấy idToken\n  });\n\n  // 3. Khóa nút khi request còn null; bấm để mở trình duyệt hệ thống\n  return <Button title=\"Login Google\" disabled={!request} onPress={() => promptAsync()} />;\n}\n```\n\n- Từ Expo SDK 57, `expo-auth-session/providers/google` đã `@deprecated`; dự án thật nên dùng `@react-native-google-signin/google-signin` (Bài 75–76).\n- Trên Google Cloud Console ở chế độ **Testing**, phải thêm email thử vào mục **Test users** (OAuth Consent Screen), nếu không sẽ bị chặn `Access blocked`.\n- `request` khởi tạo bất đồng bộ nên ban đầu là `null` — luôn đặt `disabled={!request}` cho nút bấm."
+          },
+          {
+            "id": "s1",
+            "title": "Trạng thái @deprecated ở Expo SDK 57 và hướng thay thế",
+            "md": "Trong khóa học, Bài 72–73 minh họa cách đăng nhập Google qua trình duyệt bằng `expo-auth-session/providers/google`. Tuy nhiên từ **Expo SDK 57**, `expo-auth-session/providers/google` đã bị đánh dấu `@deprecated` do Google siết chặt chính sách bảo mật với luồng web redirect trên ứng dụng di động.\n\n- Cách Expo khuyến nghị hiện nay cho đăng nhập Google trên mobile là dùng thư viện native như `@react-native-google-signin/google-signin` (học kỹ ở Bài 75 và Bài 76), gọi trực tiếp SDK native để hiển thị hộp chọn tài khoản ngay trong app thay vì chuyển qua trình duyệt.\n- Vì vậy bạn không cần code lại luồng cũ này, nhưng vẫn cần hiểu rõ các bước cấu hình trên **Google Cloud Console** và cơ chế khởi tạo yêu cầu của `expo-auth-session` vì chúng tái sử dụng trực tiếp ở các bài sau."
+          },
+          {
+            "id": "s2",
+            "title": "Cấu hình Google Cloud Console: OAuth Consent Screen và Test users",
+            "md": "Trước khi app có thể mở trang đăng nhập Google, bạn tạo một dự án trên **Google Cloud Console** và thiết lập **OAuth Consent Screen** (màn hình xin phép hiển thị tên app, logo và các quyền app yêu cầu):\n\n1. Tạo project mới trên Google Cloud Console.\n2. Mở mục **OAuth Consent Screen** (hoặc Google Auth Platform → Branding / Audience) và chọn kiểu **External** để mọi tài khoản Google cá nhân có thể đăng nhập.\n3. Điền tên ứng dụng, email hỗ trợ và các scope cơ bản.\n4. Khi ứng dụng đang ở trạng thái **Testing** (chưa gửi Google duyệt phát hành công khai), bạn bắt buộc phải thêm các địa chỉ email dùng để kiểm thử vào danh sách **Test users**. Tài khoản Google không có trong danh sách Test users sẽ bị Google chặn với lỗi truy cập (Access blocked / `access_denied`)."
+          },
+          {
+            "id": "s3",
+            "title": "Tạo OAuth Client ID theo từng nền tảng và GoogleAuthRequestConfig",
+            "md": "Trên Google Cloud Console → **Credentials** → **Create credentials** → **OAuth client ID**, mỗi nền tảng cần một Client ID riêng:\n\n- **Android client ID** (`androidClientId`): yêu cầu nhập **package name** (trùng `android.package` trong `app.json`) và dấu vân tay chữ ký **SHA-1** của keystore.\n- **iOS client ID** (`iosClientId`): yêu cầu nhập **bundle identifier** (trùng `ios.bundleIdentifier` trong `app.json`).\n- **Web client ID** (`webClientId`): dùng cho ứng dụng web, đồng thời rất quan trọng khi app mobile muốn nhận `idToken` để backend kiểm tra trường `aud`.\n\nTrong `expo-auth-session/providers/google`, kiểu cấu hình là `GoogleAuthRequestConfig` (đã `@deprecated`). Ngoài `webClientId`, `iosClientId`, `androidClientId` để hook tự chọn mã tương ứng theo hệ điều hành đang chạy, config này còn hỗ trợ các tùy chọn:\n\n- `selectAccount: true`: gửi `prompt=select_account` để Google luôn hiện danh sách cho người dùng chọn hoặc chuyển tài khoản.\n- `loginHint`: gợi ý sẵn địa chỉ email nếu app đã biết trước.\n- `scopes`: bổ sung thêm quyền ngoài bộ quyền mặc định."
+          },
+          {
+            "id": "s4",
+            "title": "Cài đặt và gọi WebBrowser.maybeCompleteAuthSession",
+            "md": "Luồng OAuth kiểu web dùng bộ ba gói Expo cài qua `npx expo install expo-auth-session expo-crypto expo-web-browser`.\n\nỞ cấp ngoài cùng (top-level) của file màn hình đăng nhập hoặc file gốc, cần gọi `WebBrowser.maybeCompleteAuthSession()` trước khi component render:\n\n```tsx\nimport * as WebBrowser from 'expo-web-browser';\nimport * as Google from 'expo-auth-session/providers/google';\n\nWebBrowser.maybeCompleteAuthSession();\n```\n\n- Trên **web**, hàm này hoàn tất phiên xác thực trong cửa sổ popup (đối chiếu trạng thái lưu ở `localStorage`) và đóng popup sau khi trang nhận redirect. Nếu quên gọi, cửa sổ popup trên web không tự đóng.\n- Trên **Android và iOS**, trình duyệt hệ thống tự trả kết quả cho `openAuthSessionAsync`, còn `maybeCompleteAuthSession()` an toàn khi gọi và trả về thông báo nền tảng không cần hỗ trợ, giúp giữ cùng một mã nguồn cho đa nền tảng."
+          },
+          {
+            "id": "s5",
+            "title": "Khởi tạo yêu cầu với Google.useAuthRequest và useIdTokenAuthRequest",
+            "md": "Trong `expo-auth-session/providers/google`, hai hook chính dùng để tạo yêu cầu xác thực là `useAuthRequest` và `useIdTokenAuthRequest`:\n\n```tsx\nconst [request, response, promptAsync] = Google.useAuthRequest({\n  androidClientId: '<ANDROID_CLIENT_ID>',\n  iosClientId: '<IOS_CLIENT_ID>',\n  webClientId: '<WEB_CLIENT_ID>',\n});\n```\n\n- `request`: đối tượng yêu cầu OAuth đã nạp cấu hình và tham số PKCE. Vì quá trình khởi tạo diễn ra **bất đồng bộ**, `request` ban đầu là `null`; nút đăng nhập phải đặt `disabled={!request}` để tránh người dùng bấm sớm.\n- `response`: kết quả phiên xác thực (ban đầu là `null`, cập nhật sau khi trình duyệt quay về).\n- `promptAsync`: hàm mở trình duyệt hệ thống (Chrome Custom Tabs trên Android, `ASWebAuthenticationSession` trên iOS) tới trang đăng nhập Google, an toàn hơn WebView nhúng vì app không chạm vào mật khẩu người dùng.\n- `useAuthRequest` tự động gộp các scope tối thiểu gồm `openid`, `userinfo.profile` và `userinfo.email`.\n- `useIdTokenAuthRequest` tương tự `useAuthRequest` nhưng tập trung xin `id_token` (ví dụ khi tích hợp với Firebase) để đọc từ `response.params.id_token`."
+          }
+        ],
+        "recap_vi": [
+          "expo-auth-session/providers/google đã @deprecated ở SDK 57; dự án thật chuyển sang Google Sign-In native (Bài 75–76).",
+          "Google Cloud Console cần OAuth Consent Screen và thêm email thử vào Test users khi còn ở chế độ Testing.",
+          "Android client ID cần package name + SHA-1; iOS cần bundle ID; Web client ID dùng cho web và xác minh idToken.",
+          "Gọi WebBrowser.maybeCompleteAuthSession() ở đầu file để tự đóng popup xác thực sau redirect trên web.",
+          "useAuthRequest trả [request, response, promptAsync]; luôn đặt disabled={!request} vì request khởi tạo bất đồng bộ."
+        ],
+        "sources": [
+          "https://docs.expo.dev/guides/google-authentication/",
+          "https://docs.expo.dev/versions/v57.0.0/sdk/auth-session/",
+          "https://docs.expo.dev/versions/v57.0.0/sdk/webbrowser/",
+          "E:\\ReactNative\\Oauth\\ON-TAP-OAUTH.md",
+          "E:\\ReactNative\\Oauth\\PROMPT-BAN-GIAO.md"
+        ]
+      },
+      "items": [
+        {
+          "id": "m13-l72-oauth-consent-screen",
+          "section": "cot-loi",
+          "name": "OAuth Consent Screen và Test users",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Cấu hình màn hình xin quyền Google; ở chế độ Testing chỉ email trong Test users đăng nhập được.",
+          "source": "docs:https://docs.expo.dev/guides/google-authentication/"
+        },
+        {
+          "id": "m13-l72-google-client-ids",
+          "section": "cot-loi",
+          "name": "Client ID Google theo nền tảng",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Android dùng package name + SHA-1, iOS dùng bundle ID, Web client ID dùng cho web và lấy idToken.",
+          "source": "docs:https://docs.expo.dev/guides/google-authentication/"
+        },
+        {
+          "id": "m13-l72-maybe-complete-auth-session",
+          "section": "cot-loi",
+          "name": "maybeCompleteAuthSession",
+          "kind": "function",
+          "pkg": "expo-web-browser",
+          "purpose_vi": "Gọi ở đầu file để hoàn tất xác thực OAuth và đóng cửa sổ popup sau redirect trên web.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/webbrowser/"
+        },
+        {
+          "id": "m13-l72-google-use-auth-request",
+          "section": "cot-loi",
+          "name": "useAuthRequest",
+          "kind": "hook",
+          "pkg": "expo-auth-session",
+          "purpose_vi": "Tạo yêu cầu OAuth Google trả [request, response, promptAsync] và tự chọn Client ID theo nền tảng.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/auth-session/",
+          "note_vi": "Google.useAuthRequest trong expo-auth-session/providers/google đã @deprecated từ SDK 57; nay dùng @react-native-google-signin/google-signin (Bài 75–76)."
+        }
+      ],
+      "questions": [
+        {
+          "id": "m13-l72-q01",
+          "item": "m13-l72-oauth-consent-screen",
+          "type": "ten-ra-cong-dung",
+          "q": "Mục OAuth Consent Screen trên Google Cloud Console dùng để làm gì?",
+          "options": [
+            "Tạo chứng chỉ APK và sinh mã vân tay SHA-1",
+            "Cấu hình màn hình xin quyền và danh sách Test users",
+            "Khai báo danh sách màn hình điều hướng của ứng dụng Expo Router",
+            "Lưu mã bí mật client_secret để mã hóa token trên máy khách"
+          ],
+          "answer": 1,
+          "explain_vi": "OAuth Consent Screen cấu hình tên app, quyền xin phép hiển thị cho người dùng và danh sách Test users khi app đang ở trạng thái Testing."
+        },
+        {
+          "id": "m13-l72-q02",
+          "item": "m13-l72-oauth-consent-screen",
+          "type": "cong-dung-ra-ten",
+          "q": "App ở chế độ Testing trên Google Cloud; bạn thử đăng nhập bằng tài khoản Google khác thì bị lỗi Access blocked. Cần làm gì?",
+          "options": [
+            "Thêm email đó vào mục Test users của OAuth Consent Screen",
+            "Tắt xác thực hai lớp trên tài khoản Google của người dùng thử",
+            "Đổi package name trong app.json sang tên miền khác",
+            "Bật thêm quyền đọc Google Drive trong danh sách scope"
+          ],
+          "answer": 0,
+          "explain_vi": "Ở chế độ Testing, Google chỉ cho các email có trong danh sách Test users đăng nhập. Tài khoản ngoài danh sách sẽ bị chặn Access blocked."
+        },
+        {
+          "id": "m13-l72-q03",
+          "item": "m13-l72-google-client-ids",
+          "type": "phan-biet",
+          "q": "Khi tạo OAuth Client ID trên Google Cloud Console, Android khác iOS ở thông tin nào?",
+          "options": [
+            "Android chỉ cần tên app; iOS cần mã vân tay SHA-1",
+            "Cả Android và iOS chỉ cần nhập URL trang chủ của dự án",
+            "Android cần package name + SHA-1; iOS cần bundle ID",
+            "Android dùng client_secret chung; iOS dùng khóa công khai Apple"
+          ],
+          "answer": 2,
+          "explain_vi": "Android client ID yêu cầu package name và mã chữ ký SHA-1 của keystore, còn iOS client ID yêu cầu bundle identifier khớp app.json."
+        },
+        {
+          "id": "m13-l72-q04",
+          "item": "m13-l72-google-client-ids",
+          "type": "cong-dung-ra-ten",
+          "q": "Ngoài Android/iOS Client ID, muốn nhận idToken để backend kiểm tra trường aud thì phải tạo thêm loại nào?",
+          "options": [
+            "Android client ID",
+            "Desktop client ID",
+            "Service account key",
+            "Web client ID"
+          ],
+          "answer": 3,
+          "explain_vi": "Web client ID vừa dùng cho bản web vừa bắt buộc để nhận idToken và để backend kiểm tra trường aud. Android client ID chỉ định danh app trên Android."
+        },
+        {
+          "id": "m13-l72-q05",
+          "item": "m13-l72-maybe-complete-auth-session",
+          "type": "ten-ra-cong-dung",
+          "q": "Gọi WebBrowser.maybeCompleteAuthSession() ở đầu file dùng để làm gì?",
+          "options": [
+            "Mở trình duyệt tới trang đăng nhập Google",
+            "Đổi mã authorization code trực tiếp lấy access token",
+            "Hoàn tất phiên xác thực và đóng popup sau redirect trên web",
+            "Xóa toàn bộ cookie và lịch sử đăng nhập của trình duyệt hệ thống"
+          ],
+          "answer": 2,
+          "explain_vi": "maybeCompleteAuthSession() hoàn tất phiên xác thực và đóng popup sau redirect trên web, còn trên Android/iOS vẫn gọi an toàn để dùng chung mã nguồn."
+        },
+        {
+          "id": "m13-l72-q06",
+          "item": "m13-l72-maybe-complete-auth-session",
+          "type": "cong-dung-ra-ten",
+          "q": "Để popup xác thực OAuth trên web tự đóng sau khi redirect xong, gọi hàm nào của expo-web-browser ở đầu file?",
+          "options": [
+            "WebBrowser.maybeCompleteAuthSession()",
+            "WebBrowser.warmUpAsync()",
+            "WebBrowser.openAuthSessionAsync(url, uri)",
+            "WebBrowser.dismissBrowser()"
+          ],
+          "answer": 0,
+          "explain_vi": "maybeCompleteAuthSession() đóng popup sau redirect trên web. warmUpAsync làm ấm Custom Tabs trên Android, còn openAuthSessionAsync dùng để mở phiên trình duyệt."
+        },
+        {
+          "id": "m13-l72-q07",
+          "item": "m13-l72-google-use-auth-request",
+          "type": "ten-ra-cong-dung",
+          "q": "Với Google.useAuthRequest trả [request, response, promptAsync], vì sao nút đăng nhập phải đặt disabled={!request}?",
+          "options": [
+            "Vì nút cần khóa lại sau khi đăng nhập xong",
+            "Vì request khởi tạo bất đồng bộ, ban đầu là null",
+            "Vì request chỉ có giá trị sau khi người dùng bấm nút đăng nhập",
+            "Vì request chứa sẵn access token tải về ngay lúc app vừa mở"
+          ],
+          "answer": 1,
+          "explain_vi": "useAuthRequest nạp cấu hình và sinh PKCE bất đồng bộ nên lúc đầu request là null. Đặt disabled={!request} tránh bấm gọi promptAsync() quá sớm."
+        },
+        {
+          "id": "m13-l72-q08",
+          "item": "m13-l72-google-use-auth-request",
+          "type": "cong-dung-ra-ten",
+          "q": "Trong [request, response, promptAsync] trả về từ useAuthRequest, hàm nào dùng để mở trình duyệt hệ thống tới trang đăng nhập?",
+          "options": [
+            "fetchUserInfoAsync()",
+            "exchangeCodeAsync()",
+            "promptAsync()",
+            "resolveDiscoveryAsync()"
+          ],
+          "answer": 2,
+          "explain_vi": "promptAsync() mở Chrome Custom Tabs (Android) hoặc ASWebAuthenticationSession (iOS) tới trang đăng nhập. exchangeCodeAsync dùng để đổi code lấy token."
+        },
+        {
+          "id": "m13-l72-q09",
+          "item": "m13-l72-google-use-auth-request",
+          "type": "phan-biet",
+          "q": "Trên Expo SDK 57, expo-auth-session/providers/google khác gì với thư viện Google Sign-In native (Bài 75–76)?",
+          "options": [
+            "Thư viện native chạy được ngay trong Expo Go",
+            "Provider web là cách mới nhất Expo khuyên dùng cho dự án Android",
+            "Thư viện native bắt buộc mở trình duyệt web ngoài rồi redirect về",
+            "Provider web đã @deprecated; native chọn tài khoản trong app"
+          ],
+          "answer": 3,
+          "explain_vi": "Từ Expo SDK 57, expo-auth-session/providers/google đã bị @deprecated. Thư viện native gọi SDK hệ điều hành mở hộp chọn ngay trong app (cần development build)."
+        }
+      ]
+    },
+    {
+      "lesson": 73,
+      "title": "OAuth 2.0 Authentication - Tích hợp Login Google - Phần 2",
+      "watchOnly": true,
+      "theory": {
+        "intro_vi": "Tiếp nối Phần 1, bài này giải thích cách xử lý kết quả trả về sau khi người dùng đăng nhập Google qua `expo-auth-session/providers/google`: kiểm tra `AuthSessionResult`, đổi mã lấy `TokenResponse`, lấy hồ sơ người dùng, làm mới hoặc thu hồi token và lưu phiên an toàn. Bài vẫn ở chế độ chỉ xem vì provider Google kiểu web này đã `@deprecated` từ Expo SDK 57.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Đoạn code xử lý kết quả sau khi trình duyệt quay về trong `expo-auth-session` (bài chỉ xem vì provider Google web đã `@deprecated` ở SDK 57):\n\n```tsx\n// 1. Lắng nghe response (AuthSessionResult) sau khi trình duyệt quay về\nuseEffect(() => {\n  const handleAuth = async () => {\n    if (response?.type !== 'success') return; // 'cancel' hoặc 'dismiss' thì thoát sớm\n\n    // 2. Lấy TokenResponse (hook Google tự đổi, hoặc tự đổi bằng exchangeCodeAsync)\n    const token = response.authentication\n      ?? await AuthSession.exchangeCodeAsync({ clientId, code: response.params.code, redirectUri }, discovery);\n\n    // 3. Lấy hồ sơ người dùng bằng accessToken (hoặc gửi idToken lên backend xác minh)\n    const user = await AuthSession.fetchUserInfoAsync({ accessToken: token.accessToken }, discovery);\n\n    // 4. Lưu token an toàn vào máy (không dùng AsyncStorage)\n    await SecureStore.setItemAsync('google_token', token.accessToken);\n  };\n  handleAuth();\n}, [response]);\n\n// 5. Khi đăng xuất: vô hiệu hóa token trên server Google và xóa trong SecureStore\nawait AuthSession.revokeAsync({ token: accessToken }, discovery);\nawait SecureStore.deleteItemAsync('google_token');\n```\n\n- Không truyền thẳng `async () => {}` vào `useEffect`; khai báo hàm `async` bên trong rồi gọi nó.\n- Nếu app có backend riêng, gửi `idToken` (JWT) để backend xác minh chữ ký thay vì tin JSON email/tên từ client.\n- Provider Google kiểu web này đã `@deprecated` ở SDK 57; dự án mới dùng `@react-native-google-signin/google-signin` (Bài 75–76)."
+          },
+          {
+            "id": "s1",
+            "title": "Lắng nghe AuthSessionResult trong useEffect",
+            "md": "Sau khi gọi `promptAsync()`, trình duyệt quay lại ứng dụng và hook cập nhật biến `response` có kiểu `AuthSessionResult`. Bạn theo dõi `response` bằng `useEffect` có mảng dependency `[response]`. Vì React không cho truyền trực tiếp hàm `async` làm callback của `useEffect`, hãy khai báo một hàm `async` bên trong rồi gọi nó.\n\nCác giá trị chính của `response.type` cần xử lý:\n\n- `'success'`: xác thực thành công; kết quả nằm ở `response.params` (như `code`, `id_token`) và `response.authentication` (đối tượng token nếu đã đổi xong).\n- `'cancel'`: người dùng tự đóng trình duyệt hoặc hủy đăng nhập; đây là hành vi bình thường, cần thoát sớm thay vì báo lỗi nghiêm trọng.\n- `'dismiss'`: phiên xác thực bị app đóng chủ động bằng `AuthSession.dismiss()`.\n- `'error'`: nhà cung cấp trả lỗi (chi tiết nằm trong `response.error`)."
+          },
+          {
+            "id": "s2",
+            "title": "Đổi code với shouldAutoExchangeCode, exchangeCodeAsync và TokenResponse",
+            "md": "Trong `expo-auth-session/providers/google` (đã `@deprecated` ở SDK 57), trên ứng dụng cài đặt native (Android, iOS), hook mặc định dùng Authorization Code + PKCE và bật `shouldAutoExchangeCode`: ngay khi nhận `response.params.code`, hook tự gửi yêu cầu kèm `code_verifier` tới `tokenEndpoint` (`https://oauth2.googleapis.com/token`) để nhận về đối tượng `TokenResponse` và gắn vào `response.authentication`.\n\n- `TokenResponse` chứa `accessToken` cùng các trường tùy chọn như `idToken`, `refreshToken`, `expiresIn`, `scope`, đồng thời có hàm `TokenResponse.isTokenFresh()` và `shouldRefresh()` để kiểm tra hạn dùng.\n- Nếu đặt `shouldAutoExchangeCode: false` (hoặc dùng `expo-auth-session` tổng quát), bạn tự đổi mã bằng `exchangeCodeAsync(config, discovery)` tại `tokenEndpoint`. Khi luồng yêu cầu `client_secret` (như backend cần tạo phiên riêng), không đặt secret trên app mà gửi `code` cùng `code_verifier` lên backend đổi hộ."
+          },
+          {
+            "id": "s3",
+            "title": "Lấy thông tin người dùng bằng fetchUserInfoAsync và xác minh idToken",
+            "md": "Khi đã có `accessToken` trong `response.authentication?.accessToken`, bạn có thể lấy thông tin hồ sơ (tên, email, ảnh đại diện) bằng hàm `fetchUserInfoAsync({ accessToken }, discovery)` của `expo-auth-session`. Hàm này gọi tới `discovery.userInfoEndpoint` (với Google là `https://openidconnect.googleapis.com/v1/userinfo`) kèm header `Authorization: Bearer <accessToken>`.\n\n- Nếu app chỉ hiển thị thông tin cục bộ, có thể đọc dữ liệu trả về từ `fetchUserInfoAsync`.\n- Nếu app có **backend riêng** để tạo tài khoản và cấp phiên đăng nhập, không nên chỉ gửi object email/tên lấy từ client lên vì dữ liệu này dễ bị sửa giả. Thay vào đó, gửi `idToken` (JWT) lên backend để backend tự xác minh chữ ký bằng khóa công khai của Google và kiểm tra `aud`, `iss`, `exp`."
+          },
+          {
+            "id": "s4",
+            "title": "Làm mới token (refreshAsync), thu hồi (revokeAsync) và lưu phiên",
+            "md": "`expo-auth-session` cung cấp hai hàm quản lý vòng đời token tương ứng với các endpoint trong `discovery`:\n\n- `refreshAsync(config, discovery)`: gửi `refreshToken` tới `tokenEndpoint` để xin `accessToken` mới khi token cũ hết hạn (chỉ hoạt động nếu nhà cung cấp trả về `refresh_token`).\n- `revokeAsync(config, discovery)`: gửi yêu cầu tới `revocationEndpoint` (với Google là `https://oauth2.googleapis.com/revoke`) để vô hiệu hóa token ngay phía nhà cung cấp. Khác với việc chỉ xóa token cục bộ trên điện thoại, `revokeAsync` làm token hết hiệu lực cả trên máy chủ, buộc người dùng đăng nhập lại.\n\nTrên thiết bị, lưu token nhận được bằng `expo-secure-store` (`setItemAsync`, `getItemAsync`, `deleteItemAsync`) thay vì `AsyncStorage`. Khi mở app, đọc lại token đã lưu để khôi phục phiên; khi đăng xuất, xóa sạch token trong `SecureStore`."
+          },
+          {
+            "id": "s5",
+            "title": "Tổng kết luồng web Google và lý do chuyển sang Google Native",
+            "md": "Toàn bộ luồng của Bài 72–73 diễn ra theo chuỗi: khởi tạo `Google.useAuthRequest` → người dùng bấm nút gọi `promptAsync()` → `useEffect` bắt `response.type === 'success'` và nhận `TokenResponse` → gọi `fetchUserInfoAsync` hoặc gửi `idToken` lên backend xác minh → lưu token vào `expo-secure-store`.\n\nTrên Expo SDK 57, `expo-auth-session/providers/google` đã bị đánh dấu `@deprecated` vì cách mở trình duyệt web dễ gặp lỗi cấu hình redirect trên bản build thật và trải nghiệm kém mượt hơn giao diện native. Vì vậy, sau khi nắm luồng chuẩn ở đây, bạn thực hành đăng nhập Google bằng thư viện native `@react-native-google-signin/google-signin` ở Bài 75 (Android) và Bài 76 (iOS)."
+          }
+        ],
+        "recap_vi": [
+          "Lắng nghe response (AuthSessionResult) trong useEffect([response]) bằng hàm async khai báo bên trong.",
+          "response.type gồm 'success', 'cancel' (người dùng hủy), 'dismiss' (app tự đóng), 'error'.",
+          "exchangeCodeAsync đổi code lấy TokenResponse; nếu cần client_secret thì gửi code sang backend đổi hộ.",
+          "fetchUserInfoAsync gọi userInfoEndpoint bằng accessToken; với backend riêng nên gửi idToken để xác minh chữ ký.",
+          "revokeAsync vô hiệu hóa token ngay trên máy chủ nhà cung cấp, khác với chỉ xóa token ở SecureStore."
+        ],
+        "sources": [
+          "https://docs.expo.dev/guides/google-authentication/",
+          "https://docs.expo.dev/versions/v57.0.0/sdk/auth-session/",
+          "E:\\ReactNative\\Oauth\\ON-TAP-OAUTH.md",
+          "E:\\ReactNative\\Oauth\\PROMPT-BAN-GIAO.md"
+        ]
+      },
+      "items": [
+        {
+          "id": "m13-l73-auth-session-result",
+          "section": "cot-loi",
+          "name": "AuthSessionResult",
+          "kind": "type",
+          "pkg": "expo-auth-session",
+          "purpose_vi": "Kiểu đối tượng response sau promptAsync(), phân loại success, cancel, dismiss hoặc error.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/auth-session/"
+        },
+        {
+          "id": "m13-l73-exchange-code-async",
+          "section": "cot-loi",
+          "name": "exchangeCodeAsync",
+          "kind": "function",
+          "pkg": "expo-auth-session",
+          "purpose_vi": "Gửi authorization code tới tokenEndpoint của nhà cung cấp để đổi lấy TokenResponse.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/auth-session/"
+        },
+        {
+          "id": "m13-l73-fetch-user-info-async",
+          "section": "cot-loi",
+          "name": "fetchUserInfoAsync",
+          "kind": "function",
+          "pkg": "expo-auth-session",
+          "purpose_vi": "Dùng accessToken gọi userInfoEndpoint của nhà cung cấp OIDC để lấy hồ sơ người dùng.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/auth-session/"
+        },
+        {
+          "id": "m13-l73-revoke-async",
+          "section": "cot-loi",
+          "name": "revokeAsync",
+          "kind": "function",
+          "pkg": "expo-auth-session",
+          "purpose_vi": "Gọi revocationEndpoint để vô hiệu hóa token ngay trên máy chủ nhà cung cấp.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/auth-session/"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m13-l73-q01",
+          "item": "m13-l73-auth-session-result",
+          "type": "ten-ra-cong-dung",
+          "q": "Khi người dùng tự đóng trình duyệt giữa chừng, response.type của AuthSessionResult là gì?",
+          "options": [
+            "'error' kèm mã lỗi 401",
+            "'cancel' vì người dùng hủy",
+            "'success' kèm đối tượng params rỗng",
+            "'opened' vì trình duyệt vừa bật lên"
+          ],
+          "answer": 1,
+          "explain_vi": "Khi người dùng tự đóng trình duyệt, response trả { type: 'cancel' }. Đây là tình huống bình thường nên chỉ cần thoát sớm thay vì báo lỗi."
+        },
+        {
+          "id": "m13-l73-q02",
+          "item": "m13-l73-auth-session-result",
+          "type": "phan-biet",
+          "q": "Trong AuthSessionResult, khác nhau giữa response.type === 'cancel' và 'dismiss' là gì?",
+          "options": [
+            "'cancel' do người dùng hủy; 'dismiss' do app đóng",
+            "'cancel' chỉ có trên iOS; 'dismiss' chỉ có trên Android",
+            "'cancel' do hết hạn mã code; 'dismiss' do sai redirect_uri",
+            "'dismiss' là đăng nhập xong; 'cancel' là lỗi mất mạng"
+          ],
+          "answer": 0,
+          "explain_vi": "'cancel' xảy ra khi người dùng chủ động đóng trình duyệt, còn 'dismiss' xảy ra khi code app gọi AuthSession.dismiss() để hủy phiên."
+        },
+        {
+          "id": "m13-l73-q03",
+          "item": "m13-l73-auth-session-result",
+          "type": "ten-ra-cong-dung",
+          "q": "Khi lắng nghe response trong useEffect([response]) để chạy lệnh async, cách viết đúng của React là gì?",
+          "options": [
+            "Truyền thẳng async () => {} vào useEffect",
+            "Bỏ mảng [response] để effect chỉ chạy một lần duy nhất",
+            "Khai báo hàm async bên trong useEffect rồi gọi nó",
+            "Gọi trực tiếp fetch ở ngoài component ngay trước dòng export"
+          ],
+          "answer": 2,
+          "explain_vi": "Callback của useEffect không được trả về Promise (chỉ trả cleanup hoặc undefined), nên cần khai báo hàm async bên trong rồi gọi ngay."
+        },
+        {
+          "id": "m13-l73-q04",
+          "item": "m13-l73-exchange-code-async",
+          "type": "ten-ra-cong-dung",
+          "q": "Hàm AuthSession.exchangeCodeAsync(config, discovery) dùng để làm gì?",
+          "options": [
+            "Tạo chuỗi deep link redirectUri cho app",
+            "Mở trình duyệt tới trang đăng nhập để xin quyền người dùng",
+            "Gọi userInfoEndpoint bằng accessToken để lấy tên và ảnh",
+            "Đổi mã code lấy TokenResponse tại tokenEndpoint"
+          ],
+          "answer": 3,
+          "explain_vi": "exchangeCodeAsync gửi mã code tới discovery.tokenEndpoint để đổi lấy TokenResponse. Mở trình duyệt là promptAsync, lấy hồ sơ là fetchUserInfoAsync."
+        },
+        {
+          "id": "m13-l73-q05",
+          "item": "m13-l73-exchange-code-async",
+          "type": "phan-biet",
+          "q": "Nếu nhà cung cấp đòi client_secret khi đổi code lấy token, nên gọi exchangeCodeAsync trên app hay đổi ở backend?",
+          "options": [
+            "Gọi trên app vì expo-auth-session tự mã hóa bí mật",
+            "Đổi ở backend để giấu kín client_secret",
+            "Cả hai cách đều an toàn miễn là kết nối qua giao thức HTTPS",
+            "Chỉ gọi trên app ở bản phát hành thật, còn bản thử dùng backend"
+          ],
+          "answer": 1,
+          "explain_vi": "App mobile có thể bị dịch ngược nên không được chứa client_secret. Khi đổi code cần secret, app phải gửi code và codeVerifier sang backend đổi hộ."
+        },
+        {
+          "id": "m13-l73-q06",
+          "item": "m13-l73-fetch-user-info-async",
+          "type": "cong-dung-ra-ten",
+          "q": "Đã có accessToken và discovery, gọi hàm nào của expo-auth-session để lấy tên và email từ userInfoEndpoint?",
+          "options": [
+            "AuthSession.fetchUserInfoAsync",
+            "AuthSession.revokeAsync",
+            "AuthSession.resolveDiscoveryAsync",
+            "AuthSession.refreshAsync"
+          ],
+          "answer": 0,
+          "explain_vi": "fetchUserInfoAsync gọi userInfoEndpoint kèm header Authorization: Bearer. revokeAsync dùng hủy token, còn refreshAsync dùng gia hạn token."
+        },
+        {
+          "id": "m13-l73-q07",
+          "item": "m13-l73-fetch-user-info-async",
+          "type": "phan-biet",
+          "q": "Khi tạo tài khoản trên backend riêng sau khi login Google, vì sao nên gửi idToken thay vì JSON tên/email từ fetchUserInfoAsync?",
+          "options": [
+            "Vì fetchUserInfoAsync không trả về email",
+            "Vì Google cấm app di động gọi tới userInfoEndpoint ở môi trường thật",
+            "Vì idToken có chữ ký JWT để backend xác minh, tránh bị sửa giả",
+            "Vì idToken không cần kết nối mạng vẫn tự tạo tài khoản trên server"
+          ],
+          "answer": 2,
+          "explain_vi": "JSON tên/email gửi từ app có thể bị sửa giả. idToken là JWT do Google ký số nên backend xác minh được chữ ký cùng aud, iss, exp."
+        },
+        {
+          "id": "m13-l73-q08",
+          "item": "m13-l73-revoke-async",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn vô hiệu hóa token ngay trên máy chủ nhà cung cấp khi đăng xuất, dùng hàm nào của expo-auth-session?",
+          "options": [
+            "dismiss",
+            "refreshAsync",
+            "exchangeCodeAsync",
+            "revokeAsync"
+          ],
+          "answer": 3,
+          "explain_vi": "revokeAsync gửi yêu cầu tới revocationEndpoint để hủy hiệu lực token ngay trên server. dismiss chỉ đóng phiên trình duyệt, còn refreshAsync gia hạn token."
+        },
+        {
+          "id": "m13-l73-q09",
+          "item": "m13-l73-revoke-async",
+          "type": "phan-biet",
+          "q": "Khi đăng xuất, gọi revokeAsync khác với việc chỉ xóa token trong expo-secure-store ở điểm nào?",
+          "options": [
+            "revokeAsync tự xóa luôn toàn bộ dữ liệu AsyncStorage",
+            "revokeAsync hủy token ngay trên server, không chỉ xóa ở máy",
+            "Xóa ở SecureStore cũng tự báo sang máy chủ Google hủy token ngay",
+            "revokeAsync chỉ chạy trong Expo Go chứ không chạy trên bản build"
+          ],
+          "answer": 1,
+          "explain_vi": "Xóa ở SecureStore chỉ xóa bản lưu trên điện thoại; nếu token từng bị lộ vẫn còn hạn. revokeAsync vô hiệu hóa token trực tiếp trên máy chủ nhà cung cấp."
+        }
+      ]
+    },
+    {
+      "lesson": 74,
+      "title": "OAuth 2.0 Authentication - Tích hợp Login Github",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "GitHub hỗ trợ chuẩn OAuth 2.0 Authorization Code Flow qua trình duyệt, dùng trực tiếp `expo-auth-session` và một backend nhỏ để giấu `client_secret` khi đổi mã lấy `access_token`. Bài này đi hết luồng chuẩn từ khai báo `DiscoveryDocument`, tạo `redirectUri`, gọi `useAuthRequest` + `promptAsync`, đổi code qua backend cho đến lưu token và gọi GitHub API.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Đoạn code cốt lõi cho Login GitHub bằng `expo-auth-session` (Expo SDK 57) + backend đổi token:\n\n```tsx\nWebBrowser.maybeCompleteAuthSession(); // đầu file: hoàn tất phiên & đóng popup trên web\n\n// 1. Khai báo endpoint GitHub (GitHub không hỗ trợ auto-discovery)\nconst discovery: AuthSession.DiscoveryDocument = {\n  authorizationEndpoint: 'https://github.com/login/oauth/authorize',\n  tokenEndpoint: 'https://github.com/login/oauth/access_token',\n};\n// 2. Tạo redirectUri khớp expo.scheme trong app.json (đổi scheme phải build lại)\nconst redirectUri = AuthSession.makeRedirectUri({ scheme: 'oauth', path: 'oauth/callback' });\n// 3. Khởi tạo yêu cầu OAuth (usePKCE mặc định true, tự sinh codeVerifier)\nconst [request, response, promptAsync] = AuthSession.useAuthRequest(\n  { clientId: GITHUB_CLIENT_ID, scopes: ['read:user', 'user:email'], redirectUri },\n  discovery,\n);\n// 4. Khi redirect về thành công, gửi code + codeVerifier lên backend đổi token\nuseEffect(() => {\n  if (response?.type !== 'success') return; // 'cancel' thì thoát sớm\n  fetch(`${BACKEND_URL}/github/exchange`, {\n    method: 'POST',\n    headers: { 'Content-Type': 'application/json' },\n    body: JSON.stringify({ code: response.params.code, codeVerifier: request?.codeVerifier }),\n  }); // backend gắn client_secret + Accept: 'application/json' để nhận JSON từ GitHub\n}, [response]);\n<Button title=\"Login GitHub\" disabled={!request} onPress={() => promptAsync()} />\n```\n\n- Backend gọi `github.com/login/oauth/access_token` **bắt buộc có header `Accept: 'application/json'`**; nếu thiếu, GitHub trả chuỗi form-encoded làm `res.json()` lỗi.\n- Mã `code` của GitHub chỉ dùng một lần (gửi lại báo `bad_verification_code`); nhận `access_token` xong thì lưu vào `expo-secure-store` và gọi `api.github.com/user` với `Authorization: Bearer`.\n- Thử trên điện thoại thật với backend ở máy tính phải dùng IP mạng LAN hoặc `adb reverse`, vì `localhost` trên điện thoại là chính điện thoại."
+          },
+          {
+            "id": "s1",
+            "title": "Đăng ký GitHub OAuth App và khai báo DiscoveryDocument",
+            "md": "Trước khi viết code, bạn vào **GitHub Settings → Developer settings → OAuth Apps → New OAuth App** để lấy `Client ID` và `Client Secret`, đồng thời khai báo **Authorization callback URL** khớp chính xác với `redirectUri` của ứng dụng.\n\nKhác với các nhà cung cấp hỗ trợ OpenID Connect tự động tải metadata (`useAutoDiscovery`), GitHub không cung cấp endpoint auto-discovery nên bạn khai báo thủ công đối tượng `DiscoveryDocument` gồm các URL endpoint:\n\n```tsx\nconst discovery: AuthSession.DiscoveryDocument = {\n  authorizationEndpoint: 'https://github.com/login/oauth/authorize',\n  tokenEndpoint: 'https://github.com/login/oauth/access_token',\n  revocationEndpoint: `https://github.com/settings/connections/applications/${GITHUB_CLIENT_ID}`,\n};\n```\n\n- `authorizationEndpoint` là trang mở trên trình duyệt để người dùng đăng nhập GitHub và bấm Authorize.\n- `tokenEndpoint` là địa chỉ backend gửi POST để đổi `code` lấy `access_token`."
+          },
+          {
+            "id": "s2",
+            "title": "Tạo redirectUri bằng makeRedirectUri, cấu hình scheme và maybeCompleteAuthSession",
+            "md": "Để GitHub chuyển hướng trình duyệt quay lại app sau khi người dùng đồng ý, app cần một custom URL scheme khai báo ở `expo.scheme` trong `app.json` (ví dụ `\"scheme\": \"myapp\"`). Nếu đổi `scheme` trong `app.json`, bạn **phải build lại ứng dụng native** vì scheme được ghi vào cấu hình native khi prebuild.\n\nTrong code, dùng `AuthSession.makeRedirectUri` để sinh URI tương thích từng môi trường:\n\n```tsx\nWebBrowser.maybeCompleteAuthSession();\n\nconst redirectUri = AuthSession.makeRedirectUri({\n  scheme: 'myapp',\n  path: 'oauth/callback',\n});\n// Development build: myapp://oauth/callback\n```\n\n- Chuỗi `redirectUri` phải khớp từng ký tự với \"Authorization callback URL\" trên GitHub; sai sẽ bị từ chối ngay khi mở trang xác thực.\n- `WebBrowser.maybeCompleteAuthSession()` đặt ở cấp ngoài cùng (top-level) của file để hoàn tất phiên xác thực và đóng cửa sổ popup trên nền tảng web; gọi trên Android/iOS vẫn an toàn giúp dùng chung mã nguồn."
+          },
+          {
+            "id": "s3",
+            "title": "Khởi tạo yêu cầu với useAuthRequest, usePKCE và promptAsync",
+            "md": "Hook `AuthSession.useAuthRequest(config, discovery)` tạo yêu cầu OAuth và trả về `[request, response, promptAsync]`:\n\n```tsx\nconst [request, response, promptAsync] = AuthSession.useAuthRequest(\n  {\n    clientId: GITHUB_CLIENT_ID,\n    scopes: ['read:user', 'user:email'],\n    redirectUri,\n  },\n  discovery,\n);\n```\n\n- Trong `AuthRequestConfig`, tùy chọn `usePKCE` mặc định là `true` (cùng `codeChallengeMethod` mặc định là `S256`). Thư viện tự sinh chuỗi bí mật `codeVerifier`, tính bản băm `codeChallenge` gửi đi ở bước mở trình duyệt, và tự sinh `state` chống CSRF.\n- `request` được tải bất đồng bộ nên lúc đầu là `null`. Nút đăng nhập phải đặt `disabled={!request}` và gọi `onPress={() => promptAsync()}` để mở trình duyệt hệ thống."
+          },
+          {
+            "id": "s4",
+            "title": "Đọc response.params.code và đổi token qua Backend Server",
+            "md": "Theo dõi kết quả bằng `useEffect(..., [response])`. Khi `response?.type === 'success'`, bạn lấy mã `code` dùng một lần từ `response.params.code` và gửi kèm `request?.codeVerifier` lên backend của mình:\n\n```tsx\nconst res = await fetch(`${BACKEND_URL}/github/exchange`, {\n  method: 'POST',\n  headers: { 'Content-Type': 'application/json' },\n  body: JSON.stringify({\n    code: response.params.code,\n    codeVerifier: request?.codeVerifier,\n  }),\n});\n```\n\nBackend (ví dụ Express) ghép `client_id`, `client_secret` (từ `.env`), `code`, `redirect_uri` và `code_verifier` rồi gửi POST dạng `application/x-www-form-urlencoded` tới `https://github.com/login/oauth/access_token`:\n\n- **Bắt buộc gửi header `Accept: 'application/json'`** tới GitHub; nếu thiếu, GitHub mặc định trả chuỗi form-encoded (`access_token=...&scope=...`) làm `res.json()` lỗi cú pháp.\n- Gửi lại cùng một `code` lần thứ hai sẽ bị GitHub trả lỗi `bad_verification_code` vì mã chỉ dùng một lần.\n- Khi chạy thử trên điện thoại thật với backend ở máy tính, `localhost` trên điện thoại trỏ về chính điện thoại; phải dùng IP mạng LAN cùng Wi-Fi hoặc thiết lập `adb reverse` khi cắm cáp Android."
+          },
+          {
+            "id": "s5",
+            "title": "Lưu access_token bằng expo-secure-store và gọi GitHub API",
+            "md": "Khi backend trả về `access_token`, app lưu xuống kho mã hóa của thiết bị bằng `expo-secure-store` (`SecureStore.setItemAsync`, đọc khi mở app bằng `getItemAsync`, xóa khi đăng xuất bằng `deleteItemAsync`).\n\nĐể lấy thông tin tài khoản GitHub (như `login`, tên, ảnh đại diện), gọi endpoint `https://api.github.com/user` và gắn token vào header `Authorization` theo chuẩn Bearer:\n\n```tsx\nconst userRes = await fetch('https://api.github.com/user', {\n  headers: {\n    Authorization: `Bearer ${accessToken}`,\n  },\n});\nconst userData = await userRes.json();\n```"
+          },
+          {
+            "id": "s6",
+            "title": "Xử lý hủy phiên và luồng Login GitHub hoàn chỉnh",
+            "md": "Nếu người dùng đóng trình duyệt giữa chừng, `response.type` là `'cancel'` (hoặc `'dismiss'` nếu app chủ động đóng). Chỉ cần kiểm tra `if (response?.type !== 'success') return;` để thoát sớm an toàn mà không gọi backend.\n\nTóm tắt toàn bộ luồng Login GitHub theo thứ tự:\n\n1. `useAuthRequest` khởi tạo `request` (sinh PKCE `codeVerifier` / `codeChallenge` và `state`).\n2. Người dùng bấm nút gọi `promptAsync()`, mở trang `github.com/login/oauth/authorize`.\n3. Người dùng đồng ý, GitHub chuyển hướng về `redirectUri` kèm `code` và `state`; app gửi `{ code, codeVerifier }` lên backend.\n4. Backend gắn `client_secret` gọi POST tới `github.com/login/oauth/access_token` (kèm `Accept: application/json`) để nhận `access_token`.\n5. App lưu `access_token` vào `expo-secure-store` rồi gọi `api.github.com/user` với header `Authorization: Bearer`."
+          }
+        ],
+        "recap_vi": [
+          "GitHub không có auto-discovery nên cần khai báo thủ công DiscoveryDocument (authorizationEndpoint, tokenEndpoint).",
+          "makeRedirectUri({ scheme, path }) tạo redirectUri khớp expo.scheme trong app.json; đổi scheme phải build lại bản native.",
+          "Gọi WebBrowser.maybeCompleteAuthSession() ở đầu file để đóng popup sau redirect trên web.",
+          "AuthSession.useAuthRequest trả [request, response, promptAsync], bật PKCE mặc định; đặt disabled={!request} cho nút.",
+          "Gửi response.params.code và request?.codeVerifier lên backend; backend gắn client_secret + Accept: application/json.",
+          "Lưu access_token vào expo-secure-store và gọi api.github.com/user kèm header Authorization: Bearer."
+        ],
+        "sources": [
+          "https://docs.expo.dev/guides/authentication/#github",
+          "https://docs.expo.dev/versions/v57.0.0/sdk/auth-session/",
+          "https://docs.expo.dev/versions/v57.0.0/sdk/webbrowser/",
+          "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps",
+          "E:\\ReactNative\\Oauth\\src\\app\\index.tsx",
+          "E:\\ReactNative\\Oauth\\server\\index.js",
+          "E:\\ReactNative\\Oauth\\ON-TAP-OAUTH.md"
+        ]
+      },
+      "items": [
+        {
+          "id": "m13-l74-discovery-document",
+          "section": "cot-loi",
+          "name": "DiscoveryDocument",
+          "kind": "type",
+          "pkg": "expo-auth-session",
+          "purpose_vi": "Đối tượng khai báo các URL endpoint OAuth như authorizationEndpoint và tokenEndpoint của GitHub.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/auth-session/"
+        },
+        {
+          "id": "m13-l74-make-redirect-uri",
+          "section": "cot-loi",
+          "name": "makeRedirectUri",
+          "kind": "function",
+          "pkg": "expo-auth-session",
+          "purpose_vi": "Tạo chuỗi redirectUri phù hợp môi trường từ scheme và path đã khai báo.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/auth-session/"
+        },
+        {
+          "id": "m13-l74-maybe-complete-auth-session",
+          "section": "cot-loi",
+          "name": "maybeCompleteAuthSession",
+          "kind": "function",
+          "pkg": "expo-web-browser",
+          "purpose_vi": "Gọi ở đầu file để hoàn tất phiên xác thực và đóng popup sau redirect trên web.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/webbrowser/"
+        },
+        {
+          "id": "m13-l74-use-auth-request",
+          "section": "cot-loi",
+          "name": "useAuthRequest",
+          "kind": "hook",
+          "pkg": "expo-auth-session",
+          "purpose_vi": "Tạo yêu cầu OAuth bất đồng bộ, trả [request, response, promptAsync] kèm PKCE mặc định.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/auth-session/"
+        },
+        {
+          "id": "m13-l74-code-verifier",
+          "section": "cot-loi",
+          "name": "codeVerifier",
+          "kind": "prop",
+          "pkg": "expo-auth-session",
+          "purpose_vi": "Chuỗi bí mật PKCE nằm trên request, gửi kèm code lên backend khi đổi access_token.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/auth-session/"
+        },
+        {
+          "id": "m13-l74-backend-github-exchange",
+          "section": "cot-loi",
+          "name": "Đổi code GitHub qua backend với Accept: application/json",
+          "kind": "flow",
+          "pkg": "",
+          "purpose_vi": "Backend gắn client_secret và header Accept: application/json để GitHub trả JSON access_token.",
+          "source": "docs:https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps"
+        },
+        {
+          "id": "m13-l74-app-json-scheme",
+          "section": "cot-loi",
+          "name": "scheme",
+          "kind": "config",
+          "pkg": "",
+          "purpose_vi": "Trường expo.scheme trong app.json đăng ký custom URL scheme để hệ điều hành quay lại app.",
+          "source": "docs:https://docs.expo.dev/guides/authentication/"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m13-l74-q01",
+          "item": "m13-l74-discovery-document",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tên trường khai báo URL đổi code lấy access_token trong DiscoveryDocument.",
+          "code": "const discovery: AuthSession.DiscoveryDocument = {\n  authorizationEndpoint: 'https://github.com/login/oauth/authorize',\n  ____: 'https://github.com/login/oauth/access_token',\n};",
+          "options": [
+            "tokenEndpoint",
+            "userInfoEndpoint",
+            "revocationEndpoint",
+            "registrationEndpoint"
+          ],
+          "answer": 0,
+          "explain_vi": "tokenEndpoint chỉ địa chỉ POST để đổi mã code lấy access_token. userInfoEndpoint dùng lấy hồ sơ, còn revocationEndpoint dùng hủy token."
+        },
+        {
+          "id": "m13-l74-q02",
+          "item": "m13-l74-discovery-document",
+          "type": "phan-biet",
+          "q": "Vì sao tích hợp Login GitHub phải tự khai báo object discovery thay vì gọi useAutoDiscovery?",
+          "options": [
+            "useAutoDiscovery chỉ chạy được trên web",
+            "GitHub không hỗ trợ OpenID Connect auto-discovery",
+            "useAutoDiscovery đã bị xóa khỏi expo-auth-session ở SDK 57",
+            "GitHub bắt buộc truyền client_secret bên trong useAutoDiscovery"
+          ],
+          "answer": 1,
+          "explain_vi": "useAutoDiscovery tự tải cấu hình .well-known theo chuẩn OpenID Connect, nhưng GitHub OAuth không có endpoint này nên cần khai báo DiscoveryDocument thủ công."
+        },
+        {
+          "id": "m13-l74-q03",
+          "item": "m13-l74-make-redirect-uri",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm của expo-auth-session để tạo chuỗi redirectUri từ scheme và path.",
+          "code": "const redirectUri = AuthSession.____({\n  scheme: 'oauth',\n  path: 'oauth/callback',\n});",
+          "options": [
+            "loadAsync",
+            "exchangeCodeAsync",
+            "makeRedirectUri",
+            "resolveDiscoveryAsync"
+          ],
+          "answer": 2,
+          "explain_vi": "AuthSession.makeRedirectUri sinh chuỗi URI callback khớp với scheme trong app.json. exchangeCodeAsync đổi code lấy token, còn resolveDiscoveryAsync tải discovery."
+        },
+        {
+          "id": "m13-l74-q04",
+          "item": "m13-l74-make-redirect-uri",
+          "type": "code-lam-gi",
+          "q": "Trên development build đã khai báo scheme 'oauth', đoạn code này trả về chuỗi nào?",
+          "code": "const redirectUri = AuthSession.makeRedirectUri({\n  scheme: 'oauth',\n  path: 'oauth/callback',\n});",
+          "options": [
+            "oauth/oauth/callback",
+            "https://oauth.com/oauth/callback",
+            "exp://127.0.0.1:8081/oauth/callback",
+            "oauth://oauth/callback"
+          ],
+          "answer": 3,
+          "explain_vi": "Trên development build, makeRedirectUri ghép scheme và path thành oauth://oauth/callback. Tiền tố exp:// chỉ xuất hiện khi chạy trong Expo Go."
+        },
+        {
+          "id": "m13-l74-q05",
+          "item": "m13-l74-maybe-complete-auth-session",
+          "type": "code-lam-gi",
+          "q": "Dòng code đặt ở đầu file ngoài component này có tác dụng gì?",
+          "code": "import * as WebBrowser from 'expo-web-browser';\n\nWebBrowser.maybeCompleteAuthSession();",
+          "options": [
+            "Hoàn tất phiên xác thực và đóng popup sau redirect trên web",
+            "Mở sẵn trang đăng nhập GitHub ngay khi app khởi động",
+            "Gửi authorization code lên backend Express để đổi lấy access_token",
+            "Chặn phiên đăng nhập bằng trình duyệt ngoài và chuyển sang native"
+          ],
+          "answer": 0,
+          "explain_vi": "maybeCompleteAuthSession() hoàn tất xác thực và đóng cửa sổ popup sau redirect trên web, đồng thời an toàn khi chạy trên Android và iOS."
+        },
+        {
+          "id": "m13-l74-q06",
+          "item": "m13-l74-maybe-complete-auth-session",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn cửa sổ popup OAuth trên web tự đóng sau khi redirect về app, gọi hàm nào của expo-web-browser ở đầu file?",
+          "options": [
+            "openBrowserAsync",
+            "maybeCompleteAuthSession",
+            "dismissAuthSession",
+            "getCustomTabsSupportingBrowsersAsync"
+          ],
+          "answer": 1,
+          "explain_vi": "maybeCompleteAuthSession hoàn tất phiên redirect trong popup trên web. openBrowserAsync chỉ mở trang web thường, còn dismissAuthSession dùng để hủy phiên."
+        },
+        {
+          "id": "m13-l74-q07",
+          "item": "m13-l74-use-auth-request",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hook của expo-auth-session để tạo yêu cầu đăng nhập GitHub kèm PKCE mặc định.",
+          "code": "const [request, response, promptAsync] = AuthSession.____(\n  { clientId, scopes: ['read:user'], redirectUri },\n  discovery,\n);",
+          "options": [
+            "useAutoDiscovery",
+            "makeRedirectUri",
+            "useAuthRequest",
+            "exchangeCodeAsync"
+          ],
+          "answer": 2,
+          "explain_vi": "AuthSession.useAuthRequest(config, discovery) là hook trả [request, response, promptAsync] và tự bật usePKCE=true (S256). useAutoDiscovery chỉ tải metadata OIDC."
+        },
+        {
+          "id": "m13-l74-q08",
+          "item": "m13-l74-use-auth-request",
+          "type": "code-lam-gi",
+          "q": "Trong nút đăng nhập GitHub dưới đây, vì sao phải đặt disabled={!request}?",
+          "code": "<Button\n  title=\"Login GitHub\"\n  disabled={!request}\n  onPress={() => promptAsync()}\n/>",
+          "options": [
+            "Để khóa nút sau khi người dùng bấm xong",
+            "Để chỉ cho bấm nút khi đang chạy bên trong ứng dụng Expo Go",
+            "Để ẩn hoàn toàn nút bấm nếu chưa có token trong SecureStore",
+            "Để chặn bấm nút khi request đang khởi tạo (còn null)"
+          ],
+          "answer": 3,
+          "explain_vi": "useAuthRequest khởi tạo request và sinh PKCE bất đồng bộ nên lúc đầu request là null. Khóa nút đến khi request sẵn sàng tránh gọi promptAsync() bị lỗi."
+        },
+        {
+          "id": "m13-l74-q09",
+          "item": "m13-l74-use-auth-request",
+          "type": "cong-dung-ra-ten",
+          "q": "Khi người dùng bấm nút Đăng nhập GitHub, gọi hàm nào lấy từ useAuthRequest để mở trang authorize trên trình duyệt?",
+          "options": [
+            "promptAsync()",
+            "exchangeCodeAsync()",
+            "fetchUserInfoAsync()",
+            "makeRedirectUri()"
+          ],
+          "answer": 0,
+          "explain_vi": "promptAsync() mở trình duyệt hệ thống tới authorizationEndpoint để người dùng đăng nhập GitHub. makeRedirectUri chỉ tạo chuỗi URL callback."
+        },
+        {
+          "id": "m13-l74-q10",
+          "item": "m13-l74-code-verifier",
+          "type": "code-dien-cho-trong",
+          "q": "Khi response.type === 'success', app gửi code kèm chuỗi gốc PKCE lên backend. Điền thuộc tính đúng của request.",
+          "code": "body: JSON.stringify({\n  code: response.params.code,\n  codeVerifier: request?.____,\n}),",
+          "options": [
+            "clientId",
+            "codeVerifier",
+            "codeChallenge",
+            "codeChallengeMethod"
+          ],
+          "answer": 1,
+          "explain_vi": "request.codeVerifier chứa chuỗi bí mật PKCE gốc được sinh ra bởi useAuthRequest. App gửi kèm code lên backend để GitHub băm và đối chiếu với codeChallenge."
+        },
+        {
+          "id": "m13-l74-q11",
+          "item": "m13-l74-code-verifier",
+          "type": "ten-ra-cong-dung",
+          "q": "Vì sao app cần gửi kèm request?.codeVerifier cùng với code lên backend khi đổi token GitHub?",
+          "options": [
+            "Để thay thế cho client_id đã đăng ký trên GitHub",
+            "Để backend đóng cửa sổ trình duyệt hệ thống đang mở trên điện thoại",
+            "Để backend gửi GitHub đối chiếu khớp với code_challenge",
+            "Để backend lưu làm access_token lâu dài cho các lần gọi API sau"
+          ],
+          "answer": 2,
+          "explain_vi": "GitHub băm SHA-256 chuỗi code_verifier rồi đối chiếu với code_challenge gửi lúc đầu để xác minh PKCE, đảm bảo không bị đánh cắp code."
+        },
+        {
+          "id": "m13-l74-q12",
+          "item": "m13-l74-backend-github-exchange",
+          "type": "code-lam-gi",
+          "q": "Trong code backend đổi token GitHub này, bỏ dòng header Accept: 'application/json' thì bị gì?",
+          "code": "const res = await fetch('https://github.com/login/oauth/access_token', {\n  method: 'POST',\n  headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },\n  body: params.toString(),\n});\nconst data = await res.json();",
+          "options": [
+            "GitHub trả lỗi HTTP 401 ngay lập tức",
+            "GitHub vẫn trả JSON nhưng thiếu mất trường access_token",
+            "Backend tự chuyển sang phương thức GET thay vì gửi yêu cầu POST",
+            "GitHub trả chuỗi form-encoded làm res.json() lỗi"
+          ],
+          "answer": 3,
+          "explain_vi": "Thiếu header Accept: 'application/json', GitHub mặc định trả chuỗi access_token=...&scope=... dạng form-encoded nên res.json() văng lỗi cú pháp."
+        },
+        {
+          "id": "m13-l74-q13",
+          "item": "m13-l74-backend-github-exchange",
+          "type": "code-dien-cho-trong",
+          "q": "Sau khi nhận access_token từ backend, app gọi GitHub API đọc tên user. Điền tiền tố đúng vào header Authorization.",
+          "code": "const res = await fetch('https://api.github.com/user', {\n  headers: {\n    Authorization: `____ ${accessToken}`,\n  },\n});",
+          "options": [
+            "Bearer",
+            "Basic",
+            "Digest",
+            "AccessToken"
+          ],
+          "answer": 0,
+          "explain_vi": "GitHub API nhận access_token qua header Authorization: Bearer <token>. Basic và Digest là cơ chế xác thực HTTP khác, không dùng cho Bearer token."
+        },
+        {
+          "id": "m13-l74-q14",
+          "item": "m13-l74-app-json-scheme",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tên trường trong app.json để đăng ký custom URL scheme (oauth://) giúp hệ điều hành quay lại app sau OAuth.",
+          "code": "{\n  \"expo\": {\n    \"name\": \"Oauth\",\n    \"____\": \"oauth\"\n  }\n}",
+          "options": [
+            "version",
+            "scheme",
+            "plugins",
+            "orientation"
+          ],
+          "answer": 1,
+          "explain_vi": "expo.scheme đăng ký giao thức riêng (như oauth://) với Android và iOS để deep link quay lại app. plugins khai báo config plugin native."
+        },
+        {
+          "id": "m13-l74-q15",
+          "item": "m13-l74-app-json-scheme",
+          "type": "phan-biet",
+          "q": "Sau khi đổi giá trị expo.scheme trong app.json của development build, cần làm gì để scheme mới hoạt động?",
+          "options": [
+            "Chỉ cần bấm tải lại Fast Refresh trên máy",
+            "Chỉ cần khởi động lại server Express rồi chạy npx expo start",
+            "Phải build lại bản native vì scheme nằm ở file native",
+            "Chỉ cần xóa token cũ trong SecureStore rồi đăng nhập lại"
+          ],
+          "answer": 2,
+          "explain_vi": "scheme được ghi vào cấu hình native (AndroidManifest / Info.plist) lúc prebuild/build. Sửa code JS chỉ cần Fast Refresh, còn đổi scheme bắt buộc build lại."
+        }
+      ]
+    },
+    {
+      "lesson": 75,
+      "title": "Login Google Native trong React Native cho Android",
+      "watchOnly": false,
+      "theory": {
+        "intro_vi": "Thay vì mở trình duyệt web như Bài 72–74, Login Google Native trên Android dùng thư viện `@react-native-google-signin/google-signin` (v16) để gọi trực tiếp Google Play Services, hiển thị bảng chọn tài khoản ngay trong app và trả về `idToken` (JWT). Bài này trình bày yêu cầu development build, cấu hình SHA-1/Client ID và bộ API chuẩn của v16.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Bộ API cốt lõi của `@react-native-google-signin/google-signin` (v16) trên Android:\n\n```tsx\nimport {\n  GoogleSignin, isSuccessResponse, isCancelledResponse, isErrorWithCode, statusCodes,\n} from '@react-native-google-signin/google-signin';\n\n// 1. Cấu hình 1 lần lúc app mở (webClientId loại Web, bắt buộc để nhận idToken)\nGoogleSignin.configure({ webClientId: 'YOUR_WEB_CLIENT_ID.apps.googleusercontent.com' });\n\nasync function handleGoogleLogin() {\n  try {\n    await GoogleSignin.hasPlayServices();       // 2. Android: kiểm tra máy có Play Services\n    const res = await GoogleSignin.signIn();    // 3. Mở hộp chọn tài khoản native\n    if (isSuccessResponse(res)) {               // 4. Thành công: lấy idToken (JWT) và user\n      const { idToken, user } = res.data;       // gửi idToken lên backend xác minh chữ ký & aud\n    } else if (isCancelledResponse(res)) {      // v16: người dùng hủy không văng vào catch\n      return;\n    }\n  } catch (error) {\n    if (isErrorWithCode(error) && error.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {\n      // 5. Lỗi hệ thống: thu hẹp kiểu bằng isErrorWithCode rồi so với statusCodes\n    }\n  }\n}\n\nawait GoogleSignin.signOut(); // 6. Đăng xuất phiên (revokeAccess() thu hồi hẳn quyền với Google)\n```\n\n- Thư viện có code native riêng nên **không chạy trong Expo Go**, bắt buộc dùng **development build** (`npx expo run:android` hoặc EAS Build).\n- Lỗi **`DEVELOPER_ERROR`** (mã `10`) hầu như luôn do thiếu hoặc sai **SHA-1** của đúng keystore (debug cục bộ và EAS khác keystore), sai `android.package`, hoặc truyền nhầm Android client ID vào `webClientId`.\n- Dùng `GoogleSignin.signInSilently()` nếu muốn khôi phục phiên lúc mở app mà không hiện hộp chọn tài khoản."
+          },
+          {
+            "id": "s1",
+            "title": "Login Google Native khác kiểu web và yêu cầu Development Build",
+            "md": "Với `@react-native-google-signin/google-signin`, hệ điều hành Android (qua Google Play Services) tự bật hộp chọn tài khoản Google ngay trong ứng dụng. Khác với bài GitHub qua `expo-auth-session`, luồng Google Native trên Android **không cần `redirectUri`, không cần custom URL scheme và không cần đổi `code` bằng `client_secret`** trong luồng cơ bản — app nhận trực tiếp `idToken` (JWT) cùng thông tin cơ bản của `user`.\n\nVì thư viện chứa **code native riêng** mà ứng dụng Expo Go không đóng gói sẵn, nó **không chạy được trong Expo Go**. Bạn cần cài bằng `npx expo install @react-native-google-signin/google-signin`, khai báo plugin trong `app.json` rồi tạo **development build** (trên máy với `npx expo run:android` hoặc trên mây với EAS Build `npx eas-cli build --profile development --platform android`).\n\nQuy tắc build lại: sau khi cài APK development build một lần, sửa code JS/TS thì chạy `npx expo start` là app tự cập nhật; chỉ phải build lại APK khi thêm gói native, sửa `plugins`, đổi `android.package` hoặc `scheme` trong `app.json`."
+          },
+          {
+            "id": "s2",
+            "title": "Cấu hình Google Cloud Console: Android Client ID, SHA-1, webClientId và DEVELOPER_ERROR",
+            "md": "Trên Google Cloud Console, một app Android dùng Google Sign-In cần tạo **hai loại OAuth Client ID**:\n\n- **Android client ID**: điền `package name` (trùng `android.package` trong `app.json`) và dấu vân tay chữ ký **SHA-1** của keystore dùng để ký APK.\n- **Web client ID** (`webClientId`): bắt buộc dù app chạy trên Android, dùng để truyền vào `GoogleSignin.configure({ webClientId })`. Thiếu hoặc truyền sai loại Client ID sẽ khiến `idToken` trả về là `null` hoặc lỗi cấu hình; backend cũng dùng chính `webClientId` này làm `audience` (`aud`) khi xác minh `idToken`.\n\nMỗi cách build ký bằng một keystore khác nhau nên cần đăng ký SHA-1 tương ứng:\n\n- Build debug cục bộ: xem bằng `./gradlew signingReport`.\n- Build bằng EAS: xem bằng `npx eas-cli credentials`.\n- Phát hành trên Google Play: lấy SHA-1 App Signing trong Play Console.\n- Kiểm tra nhanh cấu hình: `npx @react-native-google-signin/config-doctor`.\n\nLỗi **`DEVELOPER_ERROR`** (mã `10`) là lỗi phổ biến nhất trên Android, hầu như luôn do thiếu hoặc sai SHA-1 của đúng bản APK đang cài, lệch `package name`, hoặc truyền nhầm Android client ID thay vì Web client ID vào `webClientId`."
+          },
+          {
+            "id": "s3",
+            "title": "Khởi tạo GoogleSignin.configure, hasPlayServices và GoogleSigninButton",
+            "md": "Trước khi gọi bất kỳ hàm đăng nhập nào, gọi `GoogleSignin.configure` một lần lúc ứng dụng khởi động (ngoài component hoặc ở layout gốc):\n\n```tsx\nGoogleSignin.configure({\n  webClientId: 'YOUR_WEB_CLIENT_ID.apps.googleusercontent.com',\n  // offlineAccess: true, // bật nếu cần serverAuthCode cho backend gọi Google API\n});\n```\n\n- Tùy chọn `offlineAccess: true` (kèm `webClientId`) giúp nhận thêm `serverAuthCode` để backend đổi lấy refresh token gọi Google API thay người dùng khi họ không mở app.\n- Trên Android, trước khi gọi `signIn()`, cần gọi `await GoogleSignin.hasPlayServices()` để đảm bảo thiết bị có Google Play Services sẵn sàng; nếu thiếu hoặc quá cũ, hàm ném lỗi với mã `statusCodes.PLAY_SERVICES_NOT_AVAILABLE`.\n- Thư viện cung cấp sẵn component chuẩn thiết kế Google là `<GoogleSigninButton />` với các prop `size` (`Icon`, `Standard`, `Wide`), `color` (`Dark`, `Light`), `disabled` và `onPress`:\n\n```tsx\n<GoogleSigninButton\n  size={GoogleSigninButton.Size.Wide}\n  color={GoogleSigninButton.Color.Dark}\n  onPress={handleGoogleLogin}\n/>\n```"
+          },
+          {
+            "id": "s4",
+            "title": "Đăng nhập GoogleSignin.signIn và kiểm tra kết quả v16",
+            "md": "Ở phiên bản v16, `GoogleSignin.signIn()` trả về kiểu `SignInResponse` dạng union gồm `{ type: 'success', data: User }` hoặc `{ type: 'cancelled', data: null }`. Khi người dùng bấm hủy bảng chọn tài khoản, v16 **không ném ngoại lệ** mà trả về phản hồi có `type: 'cancelled'`.\n\nThư viện cung cấp hai hàm type guard giúp thu hẹp kiểu an toàn trong TypeScript là `isSuccessResponse` và `isCancelledResponse`:\n\n```tsx\nawait GoogleSignin.hasPlayServices();\nconst res = await GoogleSignin.signIn();\nif (isSuccessResponse(res)) {\n  const { idToken, user } = res.data; // idToken gửi backend xác minh\n  console.log(user.email, Boolean(idToken));\n} else if (isCancelledResponse(res)) {\n  console.log('Người dùng đã hủy');\n}\n```\n\nKhi thành công, `res.data.user` chứa `id`, `email`, `name`, `photo`, còn `res.data.idToken` là chuỗi JWT gửi lên backend để xác minh chữ ký và `aud` (bằng thư viện như `google-auth-library`)."
+          },
+          {
+            "id": "s5",
+            "title": "Xử lý lỗi với isErrorWithCode và statusCodes",
+            "md": "Trong khối `catch (error)` khi đăng nhập thất bại do lỗi hệ thống hoặc cấu hình, dùng `isErrorWithCode(error)` để kiểm tra và thu hẹp kiểu sang `NativeModuleError` (có thuộc tính `error.code`), sau đó đối chiếu với hằng số `statusCodes`:\n\n```tsx\n} catch (error) {\n  if (isErrorWithCode(error)) {\n    if (error.code === statusCodes.IN_PROGRESS) {\n      // đang có phiên đăng nhập khác chưa hoàn tất\n    } else if (error.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {\n      // thiết bị thiếu hoặc Google Play Services quá cũ\n    }\n  }\n}\n```\n\nCác mã thường gặp trong `statusCodes`: `IN_PROGRESS`, `PLAY_SERVICES_NOT_AVAILABLE`, `SIGN_IN_REQUIRED`."
+          },
+          {
+            "id": "s6",
+            "title": "Duy trì phiên (signInSilently), đăng xuất (signOut) và thu hồi quyền (revokeAccess)",
+            "md": "Thư viện cung cấp các hàm quản lý phiên đăng nhập trên thiết bị:\n\n- `GoogleSignin.signInSilently()`: thử khôi phục phiên đăng nhập trước đó mà **không hiện hộp thoại chọn tài khoản**. Nếu trước đó chưa đăng nhập, trả về `{ type: 'noSavedCredentialFound', data: null }` (kiểm bằng `isNoSavedCredentialFoundResponse`), khác với `signIn()` sẽ bật giao diện chọn tài khoản.\n- `GoogleSignin.signOut()`: đăng xuất người dùng khỏi phiên hiện tại của ứng dụng nhưng vẫn giữ quyền ứng dụng đã được cấp trước đó.\n- `GoogleSignin.revokeAccess()`: thu hồi hoàn toàn quyền truy cập ứng dụng đã xin trên tài khoản Google (thường dùng khi người dùng xóa tài khoản trong app hoặc muốn buộc hỏi lại consent), nên gọi kèm `signOut()` để dọn phiên cục bộ."
+          }
+        ],
+        "recap_vi": [
+          "@react-native-google-signin/google-signin có code native riêng nên không chạy trong Expo Go, phải dùng development build.",
+          "Android cần đúng SHA-1 của keystore trên Google Cloud Console; thiếu hay sai SHA-1 gây lỗi DEVELOPER_ERROR.",
+          "Gọi GoogleSignin.configure({ webClientId }) một lần lúc mở app để nhận idToken (JWT).",
+          "Trước khi gọi GoogleSignin.signIn() trên Android, gọi await GoogleSignin.hasPlayServices().",
+          "Ở v16, hủy hộp thoại trả { type: 'cancelled', data: null }; dùng isSuccessResponse(res) để lấy res.data.idToken và user.",
+          "Trong catch dùng isErrorWithCode(error) để so với statusCodes; signOut() đăng xuất phiên, revokeAccess() thu hồi hẳn quyền."
+        ],
+        "sources": [
+          "https://react-native-google-signin.github.io/docs/original",
+          "https://react-native-google-signin.github.io/docs/setting-up/expo",
+          "https://react-native-google-signin.github.io/docs/troubleshooting",
+          "https://docs.expo.dev/guides/google-authentication/",
+          "E:\\ReactNative\\Oauth\\src\\app\\index.tsx",
+          "E:\\ReactNative\\Oauth\\CHUAN-BI-BAI-75-77.md",
+          "E:\\ReactNative\\Oauth\\PROMPT-BAN-GIAO.md"
+        ]
+      },
+      "items": [
+        {
+          "id": "m13-l75-dev-build-va-sha1",
+          "section": "cot-loi",
+          "name": "Development build, SHA-1 và lỗi DEVELOPER_ERROR",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Google Sign-In native cần development build và đúng SHA-1 keystore; sai sẽ gây DEVELOPER_ERROR.",
+          "source": "docs:https://react-native-google-signin.github.io/docs/troubleshooting"
+        },
+        {
+          "id": "m13-l75-configure",
+          "section": "cot-loi",
+          "name": "GoogleSignin.configure",
+          "kind": "function",
+          "pkg": "@react-native-google-signin/google-signin",
+          "purpose_vi": "Khởi tạo cấu hình Google Sign-In với webClientId một lần lúc mở app để nhận idToken.",
+          "source": "docs:https://react-native-google-signin.github.io/docs/original"
+        },
+        {
+          "id": "m13-l75-has-play-services",
+          "section": "cot-loi",
+          "name": "hasPlayServices",
+          "kind": "function",
+          "pkg": "@react-native-google-signin/google-signin",
+          "purpose_vi": "Kiểm tra thiết bị Android có Google Play Services sẵn sàng trước khi gọi signIn().",
+          "source": "docs:https://react-native-google-signin.github.io/docs/original"
+        },
+        {
+          "id": "m13-l75-sign-in",
+          "section": "cot-loi",
+          "name": "GoogleSignin.signIn",
+          "kind": "function",
+          "pkg": "@react-native-google-signin/google-signin",
+          "purpose_vi": "Mở hộp chọn tài khoản Google native; ở v16 trả type 'success' hoặc 'cancelled'.",
+          "source": "docs:https://react-native-google-signin.github.io/docs/original"
+        },
+        {
+          "id": "m13-l75-is-success-response",
+          "section": "cot-loi",
+          "name": "isSuccessResponse",
+          "kind": "function",
+          "pkg": "@react-native-google-signin/google-signin",
+          "purpose_vi": "Type guard v16 xác nhận signIn thành công để đọc res.data.idToken và res.data.user.",
+          "source": "docs:https://react-native-google-signin.github.io/docs/original"
+        },
+        {
+          "id": "m13-l75-is-error-with-code",
+          "section": "cot-loi",
+          "name": "isErrorWithCode",
+          "kind": "function",
+          "pkg": "@react-native-google-signin/google-signin",
+          "purpose_vi": "Type guard trong catch thu hẹp error sang lỗi native có code để so với statusCodes.",
+          "source": "docs:https://react-native-google-signin.github.io/docs/original"
+        },
+        {
+          "id": "m13-l75-sign-out-revoke",
+          "section": "cot-loi",
+          "name": "signOut",
+          "kind": "function",
+          "pkg": "@react-native-google-signin/google-signin",
+          "purpose_vi": "Đăng xuất phiên hiện tại trong app; khác revokeAccess() thu hồi hẳn quyền với Google.",
+          "source": "docs:https://react-native-google-signin.github.io/docs/original"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m13-l75-q01",
+          "item": "m13-l75-dev-build-va-sha1",
+          "type": "ten-ra-cong-dung",
+          "q": "Vì sao @react-native-google-signin/google-signin không chạy được trong Expo Go?",
+          "options": [
+            "Vì có code native riêng mà Expo Go không đóng gói sẵn",
+            "Vì Expo Go không chạy được hàm async/await trong React Native",
+            "Vì Google chỉ cho đăng nhập khi app lên Play Store",
+            "Vì development build tự sinh client_secret cho từng yêu cầu"
+          ],
+          "answer": 0,
+          "explain_vi": "Expo Go chỉ đóng gói sẵn một số module native cố định. Thư viện Google Sign-In có code native riêng nên phải dùng development build."
+        },
+        {
+          "id": "m13-l75-q02",
+          "item": "m13-l75-dev-build-va-sha1",
+          "type": "phan-biet",
+          "q": "Build debug cục bộ đăng nhập Google bình thường, nhưng bản APK từ EAS lại báo lỗi DEVELOPER_ERROR. Lý do phổ biến nhất là gì?",
+          "options": [
+            "EAS Build không hỗ trợ Google Sign-In",
+            "Bản EAS ký keystore khác nên cần thêm SHA-1 của nó",
+            "Bản EAS tự đổi tên hàm GoogleSignin.signIn() lúc biên dịch",
+            "Cần xóa bỏ Web client ID cũ rồi tạo lại dự án Google Cloud mới"
+          ],
+          "answer": 1,
+          "explain_vi": "Build debug cục bộ và EAS Build dùng hai keystore khác nhau nên có mã SHA-1 khác nhau. Thiếu SHA-1 của bản EAS trên Google Cloud Console sẽ gây DEVELOPER_ERROR."
+        },
+        {
+          "id": "m13-l75-q03",
+          "item": "m13-l75-configure",
+          "type": "code-dien-cho-trong",
+          "q": "Điền tên thuộc tính đúng trong GoogleSignin.configure để nhận được idToken (JWT) trên Android.",
+          "code": "GoogleSignin.configure({\n  ____: '12345-abc.apps.googleusercontent.com',\n});",
+          "options": [
+            "hostedDomain",
+            "androidClientId",
+            "webClientId",
+            "googleServicePlistPath"
+          ],
+          "answer": 2,
+          "explain_vi": "webClientId nhận OAuth Client ID loại Web application để SDK trả idToken và backend kiểm tra aud. Thư viện không có tùy chọn androidClientId."
+        },
+        {
+          "id": "m13-l75-q04",
+          "item": "m13-l75-configure",
+          "type": "code-lam-gi",
+          "q": "Đoạn code cấu hình này nên được gọi vào thời điểm nào?",
+          "code": "GoogleSignin.configure({\n  webClientId: WEB_CLIENT_ID,\n});",
+          "options": [
+            "Gọi sau khi signIn() đã trả về idToken",
+            "Gọi lại mỗi lần người dùng bấm nút đăng xuất signOut()",
+            "Chỉ chạy trên backend Express để xác minh chữ ký JWT của Google",
+            "Gọi một lần lúc mở app, trước khi gọi signIn()"
+          ],
+          "answer": 3,
+          "explain_vi": "GoogleSignin.configure khởi tạo cấu hình cho SDK native nên chỉ cần gọi một lần lúc mở app (ngoài component hoặc root layout) trước khi gọi signIn()."
+        },
+        {
+          "id": "m13-l75-q05",
+          "item": "m13-l75-configure",
+          "type": "cong-dung-ra-ten",
+          "q": "Trước khi gọi bất kỳ hàm đăng nhập Google nào, gọi hàm nào một lần lúc khởi chạy app để truyền webClientId?",
+          "options": [
+            "GoogleSignin.configure",
+            "GoogleSignin.signIn",
+            "GoogleSignin.hasPlayServices",
+            "GoogleSignin.signInSilently"
+          ],
+          "answer": 0,
+          "explain_vi": "GoogleSignin.configure({ webClientId }) thiết lập cấu hình ban đầu cho thư viện. hasPlayServices chỉ kiểm tra Play Services trước khi bật hộp thoại signIn."
+        },
+        {
+          "id": "m13-l75-q06",
+          "item": "m13-l75-has-play-services",
+          "type": "code-dien-cho-trong",
+          "q": "Điền hàm kiểm tra máy Android có Google Play Services sẵn sàng trước khi gọi signIn().",
+          "code": "await GoogleSignin.____();\nconst res = await GoogleSignin.signIn();",
+          "options": [
+            "signInSilently",
+            "hasPlayServices",
+            "hasPreviousSignIn",
+            "clearCachedAccessToken"
+          ],
+          "answer": 1,
+          "explain_vi": "GoogleSignin.hasPlayServices() đảm bảo máy Android có Google Play Services sẵn sàng trước khi gọi signIn(). hasPreviousSignIn chỉ kiểm tra trước đó từng đăng nhập chưa."
+        },
+        {
+          "id": "m13-l75-q07",
+          "item": "m13-l75-has-play-services",
+          "type": "code-lam-gi",
+          "q": "Nếu máy Android (hoặc máy ảo) thiếu Google Play Services, dòng code đầu tiên dưới đây sẽ làm gì?",
+          "code": "await GoogleSignin.hasPlayServices();\nconst res = await GoogleSignin.signIn();",
+          "options": [
+            "Trả về { type: 'cancelled', data: null }",
+            "Tự chuyển sang mở trình duyệt Chrome bằng expo-auth-session",
+            "Ném lỗi với mã PLAY_SERVICES_NOT_AVAILABLE",
+            "Tự tải và cài ngầm Google Play Services không cần hỏi"
+          ],
+          "answer": 2,
+          "explain_vi": "Khi thiếu hoặc quá cũ Play Services, hasPlayServices() ném lỗi có mã statusCodes.PLAY_SERVICES_NOT_AVAILABLE để app bắt trong khối catch."
+        },
+        {
+          "id": "m13-l75-q08",
+          "item": "m13-l75-sign-in",
+          "type": "code-lam-gi",
+          "q": "Ở v16, nếu người dùng bấm hủy hộp chọn tài khoản Google trong đoạn code này thì chuyện gì xảy ra?",
+          "code": "const res = await GoogleSignin.signIn();\nif (isSuccessResponse(res)) {\n  console.log(res.data.user.email);\n}",
+          "options": [
+            "Ném lỗi sang khối catch với mã IN_PROGRESS",
+            "Trả về { type: 'success', data: { idToken: null, user: null } }",
+            "App bị văng đột ngột do ngoại lệ native không bắt được",
+            "Không ném lỗi, trả về { type: 'cancelled', data: null }"
+          ],
+          "answer": 3,
+          "explain_vi": "Ở v16, GoogleSignin.signIn() không ném lỗi khi người dùng bấm hủy mà trả { type: 'cancelled', data: null }, kiểm tra được bằng isCancelledResponse(res)."
+        },
+        {
+          "id": "m13-l75-q09",
+          "item": "m13-l75-sign-in",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn mở hộp chọn tài khoản Google native ngay trong app Android để người dùng đăng nhập, gọi hàm nào?",
+          "options": [
+            "GoogleSignin.signIn()",
+            "GoogleSignin.configure()",
+            "GoogleSignin.signInSilently()",
+            "GoogleSignin.hasPlayServices()"
+          ],
+          "answer": 0,
+          "explain_vi": "GoogleSignin.signIn() mở hộp chọn tài khoản tương tác của hệ điều hành. signInSilently() chạy ngầm không hiện hộp thoại."
+        },
+        {
+          "id": "m13-l75-q10",
+          "item": "m13-l75-is-success-response",
+          "type": "code-dien-cho-trong",
+          "q": "Điền type guard của v16 để thu hẹp res sang nhánh thành công và đọc res.data.idToken.",
+          "code": "const res = await GoogleSignin.signIn();\nif (____(res)) {\n  const { idToken, user } = res.data;\n}",
+          "options": [
+            "isErrorWithCode",
+            "isSuccessResponse",
+            "isCancelledResponse",
+            "isNoSavedCredentialFoundResponse"
+          ],
+          "answer": 1,
+          "explain_vi": "isSuccessResponse(res) kiểm tra res.type === 'success' và thu hẹp kiểu để đọc res.data.idToken, res.data.user. isErrorWithCode dùng cho error trong catch."
+        },
+        {
+          "id": "m13-l75-q11",
+          "item": "m13-l75-is-success-response",
+          "type": "code-lam-gi",
+          "q": "Sau khi isSuccessResponse(res) là true, giá trị idToken lấy từ res.data dùng để làm gì?",
+          "code": "if (isSuccessResponse(res)) {\n  const { idToken, user } = res.data;\n}",
+          "options": [
+            "Đổi mã authorization code với GitHub API",
+            "Thay cho webClientId khi gọi GoogleSignin.configure lần sau",
+            "Gửi lên backend để xác minh chữ ký JWT và trường aud",
+            "Ghi đè trực tiếp vào trường android.package trong app.json"
+          ],
+          "answer": 2,
+          "explain_vi": "idToken là JWT do Google ký số; app gửi lên backend để xác minh chữ ký và đối chiếu aud trùng webClientId rồi mới cấp phiên đăng nhập."
+        },
+        {
+          "id": "m13-l75-q12",
+          "item": "m13-l75-is-error-with-code",
+          "type": "code-dien-cho-trong",
+          "q": "Điền type guard vào khối catch để đọc error.code an toàn và so sánh với statusCodes.",
+          "code": "} catch (error) {\n  if (____(error)) {\n    if (error.code === statusCodes.IN_PROGRESS) return;\n  }\n}",
+          "options": [
+            "isSuccessResponse",
+            "isCancelledResponse",
+            "isNoSavedCredentialFoundResponse",
+            "isErrorWithCode"
+          ],
+          "answer": 3,
+          "explain_vi": "isErrorWithCode(error) thu hẹp biến error (kiểu unknown) sang NativeModuleError có thuộc tính code để so với statusCodes.IN_PROGRESS hay PLAY_SERVICES_NOT_AVAILABLE."
+        },
+        {
+          "id": "m13-l75-q13",
+          "item": "m13-l75-is-error-with-code",
+          "type": "ten-ra-cong-dung",
+          "q": "Trong catch của Google Sign-In, vì sao cần kiểm tra isErrorWithCode(error) trước khi đọc error.code?",
+          "options": [
+            "Thu hẹp kiểu unknown sang lỗi có thuộc tính code",
+            "Bỏ qua toàn bộ lỗi để app không vào khối catch",
+            "Tự sửa lỗi DEVELOPER_ERROR bằng cách tải lại SHA-1 từ server",
+            "Kiểm tra xem người dùng có bấm hủy hộp thoại chọn tài khoản không"
+          ],
+          "answer": 0,
+          "explain_vi": "Trong TypeScript, error ở catch mặc định có kiểu unknown. isErrorWithCode(error) xác nhận lỗi đến từ module native và có trường code để so với statusCodes."
+        },
+        {
+          "id": "m13-l75-q14",
+          "item": "m13-l75-sign-out-revoke",
+          "type": "cong-dung-ra-ten",
+          "q": "Muốn đăng xuất khỏi phiên Google hiện tại trong app nhưng vẫn giữ quyền app đã được cấp, gọi hàm nào?",
+          "options": [
+            "GoogleSignin.revokeAccess()",
+            "GoogleSignin.signOut()",
+            "GoogleSignin.signInSilently()",
+            "GoogleSignin.hasPlayServices()"
+          ],
+          "answer": 1,
+          "explain_vi": "GoogleSignin.signOut() chỉ đăng xuất phiên hiện tại của app. Còn revokeAccess() gỡ bỏ hẳn quyền ứng dụng đã xin với tài khoản Google."
+        },
+        {
+          "id": "m13-l75-q15",
+          "item": "m13-l75-sign-out-revoke",
+          "type": "code-lam-gi",
+          "q": "Gọi thêm revokeAccess() trước signOut() trong đoạn code dưới đây có tác dụng gì?",
+          "code": "await GoogleSignin.revokeAccess();\nawait GoogleSignin.signOut();",
+          "options": [
+            "Xóa luôn tài khoản Google khỏi toàn bộ điện thoại",
+            "Chỉ xóa biến state trong bộ nhớ RAM rồi tự đăng nhập lại",
+            "Thu hồi hẳn quyền app đã xin với Google rồi dọn phiên",
+            "Xóa cấu hình webClientId và bắt buộc phải build lại APK mới"
+          ],
+          "answer": 2,
+          "explain_vi": "revokeAccess() thu hồi hoàn toàn quyền ứng dụng đã xin trên tài khoản Google (hay dùng khi xóa tài khoản), rồi signOut() dọn sạch phiên cục bộ."
+        }
+      ]
+    },
+    {
+      "lesson": 76,
+      "title": "Login Google Native trong React Native cho IOS",
+      "watchOnly": true,
+      "theory": {
+        "intro_vi": "Tiếp nối Bài 75 trên Android, bài này trình bày các cấu hình đặc thù để chạy `@react-native-google-signin/google-signin` (v16) trên iOS: `bundleIdentifier`, tạo iOS Client ID, khai báo URL scheme đảo ngược `iosUrlScheme` và truyền `iosClientId` trong `GoogleSignin.configure`. Bài ở chế độ chỉ xem vì build cho iOS yêu cầu macOS/Xcode hoặc EAS Build kèm tài khoản Apple Developer.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Phần cấu hình riêng cho iOS của `@react-native-google-signin/google-signin` (v16) — còn các hàm `signIn()`, `signOut()` dùng chung với Android (Bài 75):\n\n```tsx\n// 1. Cấu hình trong app.json (trường hợp không dùng Firebase)\nconst appJsonSnippet = {\n  expo: {\n    ios: {\n      bundleIdentifier: 'com.tenban.tenapp', // định danh iOS, trùng Bundle ID trên Google Cloud\n    },\n    plugins: [\n      [\n        '@react-native-google-signin/google-signin',\n        { iosUrlScheme: 'com.googleusercontent.apps.123456-abc' }, // reversed client ID quay về app\n      ],\n    ],\n  },\n};\n\n// 2. Trong code JS: gọi configure truyền cả webClientId và iosClientId\nGoogleSignin.configure({\n  webClientId: 'YOUR_WEB_CLIENT_ID.apps.googleusercontent.com', // vẫn cần để nhận idToken\n  iosClientId: 'YOUR_IOS_CLIENT_ID.apps.googleusercontent.com', // OAuth Client ID loại iOS\n});\n// Các hàm signIn(), isSuccessResponse(), signOut() dùng chung y hệt Android\n```\n\n- iOS **không dùng SHA-1** như Android, mà dùng `ios.bundleIdentifier` và URL scheme đảo ngược `iosUrlScheme` (bắt đầu bằng `com.googleusercontent.apps.`).\n- Nếu dự án **có dùng Firebase** (`GoogleService-Info.plist`), plugin tự đọc URL scheme từ file plist nên không cần khai báo `iosUrlScheme` thủ công.\n- Cài development build lên iPhone thật cần Mac + Xcode hoặc **EAS Build kèm tài khoản Apple Developer**; App Store yêu cầu app có Google Login thường phải có thêm Sign in with Apple (Bài 77)."
+          },
+          {
+            "id": "s1",
+            "title": "Bundle Identifier và iOS OAuth Client ID trên Google Cloud Console",
+            "md": "Trên Android, Google nhận diện ứng dụng bằng `android.package` và mã vân tay chữ ký `SHA-1`. Trên **iOS**, ứng dụng được định danh bằng **bundle identifier** khai báo ở mục `ios.bundleIdentifier` trong `app.json` (ví dụ `\"bundleIdentifier\": \"com.tenban.tenapp\"`), và iOS **không sử dụng mã SHA-1**.\n\nTrên Google Cloud Console → **Credentials** → **Create credentials** → **OAuth client ID**, bạn chọn loại **iOS** và nhập đúng Bundle ID trùng với `ios.bundleIdentifier`. Sau khi tạo, Google cung cấp hai thông tin quan trọng:\n\n- **iOS Client ID**: dạng `<ID>.apps.googleusercontent.com`, dùng truyền vào `GoogleSignin.configure`.\n- **iOS URL scheme** (reversed client ID): chuỗi Client ID viết đảo ngược theo dạng `com.googleusercontent.apps.<ID>`.\n\nKhi đã thiết lập xong cả hai nền tảng, phần logic gọi `signIn()`, `isSuccessResponse()`, `isCancelledResponse()`, `signInSilently()`, `signOut()`, `revokeAccess()` trong code React Native dùng chung một bộ API (riêng `hasPlayServices()` là đặc thù kiểm tra trên Android, gọi trên iOS vẫn an toàn)."
+          },
+          {
+            "id": "s2",
+            "title": "Cấu hình plugin iosUrlScheme trong app.json (không Firebase và có Firebase)",
+            "md": "Khác với Android dùng Google Play Services trực tiếp không cần URL scheme, trên iOS Google Sign-In cần một custom URL scheme ghi vào `Info.plist` để hệ điều hành đưa người dùng quay lại ứng dụng sau khi xác thực. Nếu thiếu cấu hình này, iOS không thể quay về app và luồng đăng nhập sẽ báo lỗi.\n\nKhi **không dùng Firebase**, bạn truyền reversed client ID (bắt đầu bằng `com.googleusercontent.apps.`) vào tùy chọn `iosUrlScheme` của config plugin trong `app.json`:\n\n```json\n{\n  \"expo\": {\n    \"plugins\": [\n      [\n        \"@react-native-google-signin/google-signin\",\n        { \"iosUrlScheme\": \"com.googleusercontent.apps.123456789-abc\" }\n      ]\n    ]\n  }\n}\n```\n\nKhi chạy prebuild/build, config plugin tự ghi URL scheme vào tệp native `Info.plist` mà không cần sửa tay thư mục `ios/`.\n\nKhi dự án **có dùng Firebase**, bạn tải tệp `GoogleService-Info.plist` và khai báo `ios.googleServicesFile` trong `app.json`; plugin sẽ tự đọc URL scheme từ tệp plist nên không cần truyền `iosUrlScheme` thủ công. Nếu đặt tên tệp plist khác tên mặc định (ví dụ bản staging), bạn chỉ định qua thuộc tính `googleServicePlistPath` trong `GoogleSignin.configure`."
+          },
+          {
+            "id": "s3",
+            "title": "Cấu hình iosClientId và các tùy chọn riêng iOS trong v16",
+            "md": "Trong `GoogleSignin.configure`, ứng dụng chạy trên cả Android và iOS (có backend xác minh `idToken`) truyền đồng thời `webClientId` và `iosClientId`:\n\n```tsx\nGoogleSignin.configure({\n  webClientId: 'YOUR_WEB_CLIENT_ID.apps.googleusercontent.com',\n  iosClientId: 'YOUR_IOS_CLIENT_ID.apps.googleusercontent.com',\n  profileImageSize: 240,\n});\n```\n\n- `webClientId`: vẫn cần có để nhận `idToken` (JWT) và để backend kiểm tra trường `aud`.\n- `iosClientId`: cung cấp OAuth Client ID loại iOS khi không dùng `GoogleService-Info.plist`.\n- `profileImageSize` (riêng iOS): đặt kích thước chiều rộng/cao tính bằng pixel của ảnh đại diện người dùng trả về (mặc định `120px`).\n- `loginHint` trong `GoogleSignin.signIn({ loginHint })` (riêng iOS): gợi ý điền sẵn địa chỉ email hoặc mã người dùng lên giao diện đăng nhập của Google."
+          },
+          {
+            "id": "s4",
+            "title": "Yêu cầu build iOS Development Build và quy định App Store",
+            "md": "Cũng như trên Android, `@react-native-google-signin/google-signin` chứa code native nên **không chạy được trong Expo Go** trên iOS. Có hai cách tạo iOS development build:\n\n- Build cục bộ bằng `npx expo run:ios`: bắt buộc dùng máy **macOS có cài Xcode**.\n- Build trên mây bằng **EAS Build** (`npx eas-cli build --profile development --platform ios`): có thể kích hoạt từ máy Windows, nhưng để cài bản build lên **iPhone thật** cần có **tài khoản Apple Developer** trả phí hằng năm để cấp chứng chỉ ký ứng dụng.\n\nLưu ý về chính sách phát hành: theo quy định của **App Store**, ứng dụng iOS hỗ trợ đăng nhập bằng bên thứ ba (như Google) thường phải cung cấp thêm tùy chọn đăng nhập bảo vệ quyền riêng tư tương đương, đó là lý do tiếp theo khóa học dạy **Sign in with Apple** ở Bài 77."
+          }
+        ],
+        "recap_vi": [
+          "iOS dùng ios.bundleIdentifier để tạo iOS OAuth Client ID và không dùng mã SHA-1 như Android.",
+          "Không dùng Firebase: điền reversed client ID (com.googleusercontent.apps.*) vào iosUrlScheme của plugin trong app.json.",
+          "Có dùng Firebase: plugin tự đọc URL scheme từ GoogleService-Info.plist nên không cần iosUrlScheme thủ công.",
+          "GoogleSignin.configure truyền cả webClientId (để lấy idToken) và iosClientId (cho ứng dụng iOS).",
+          "Cài bản development build lên iPhone cần Mac + Xcode hoặc EAS Build kèm Apple Developer; App Store thường yêu cầu thêm Apple Login."
+        ],
+        "sources": [
+          "https://react-native-google-signin.github.io/docs/setting-up/expo",
+          "https://react-native-google-signin.github.io/docs/original",
+          "https://docs.expo.dev/guides/google-authentication/",
+          "E:\\ReactNative\\Oauth\\CHUAN-BI-BAI-75-77.md",
+          "E:\\ReactNative\\Oauth\\PROMPT-BAN-GIAO.md"
+        ]
+      },
+      "items": [
+        {
+          "id": "m13-l76-bundle-identifier",
+          "section": "cot-loi",
+          "name": "bundleIdentifier",
+          "kind": "config",
+          "pkg": "",
+          "purpose_vi": "Định danh duy nhất của app iOS trong app.json để tạo iOS OAuth Client ID (không dùng SHA-1).",
+          "source": "docs:https://react-native-google-signin.github.io/docs/setting-up/expo"
+        },
+        {
+          "id": "m13-l76-ios-url-scheme",
+          "section": "cot-loi",
+          "name": "iosUrlScheme",
+          "kind": "config",
+          "pkg": "",
+          "purpose_vi": "Tùy chọn plugin nhận reversed client ID (com.googleusercontent.apps...) ghi vào Info.plist để quay về app.",
+          "source": "docs:https://react-native-google-signin.github.io/docs/setting-up/expo"
+        },
+        {
+          "id": "m13-l76-ios-client-id",
+          "section": "cot-loi",
+          "name": "iosClientId",
+          "kind": "prop",
+          "pkg": "@react-native-google-signin/google-signin",
+          "purpose_vi": "Truyền OAuth Client ID loại iOS vào GoogleSignin.configure khi không dùng GoogleService-Info.plist.",
+          "source": "docs:https://react-native-google-signin.github.io/docs/original"
+        },
+        {
+          "id": "m13-l76-ios-dev-build-va-app-store",
+          "section": "cot-loi",
+          "name": "Build iOS Development Build và quy định App Store",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Cài lên iPhone cần Mac/Xcode hoặc EAS Build + Apple Developer; App Store thường đòi thêm Apple Login.",
+          "source": "docs:https://docs.expo.dev/guides/google-authentication/"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m13-l76-q01",
+          "item": "m13-l76-bundle-identifier",
+          "type": "cong-dung-ra-ten",
+          "q": "Khi tạo OAuth Client ID loại iOS trên Google Cloud Console, cần điền trường nào trùng khớp với app.json?",
+          "options": [
+            "android.package",
+            "ios.bundleIdentifier",
+            "ios.googleServicesFile",
+            "expo.userInterfaceStyle"
+          ],
+          "answer": 1,
+          "explain_vi": "iOS OAuth Client ID đối chiếu theo ios.bundleIdentifier. android.package dùng cho Android, còn ios.googleServicesFile trỏ tới file plist Firebase."
+        },
+        {
+          "id": "m13-l76-q02",
+          "item": "m13-l76-bundle-identifier",
+          "type": "phan-biet",
+          "q": "So với cấu hình Android ở Bài 75, cấu hình Google Native trên iOS khác ở điểm chính nào?",
+          "options": [
+            "iOS không dùng SHA-1, cần bundle ID và iosUrlScheme",
+            "iOS cần mã SHA-1 keystore, còn Android mới cần iosUrlScheme",
+            "iOS chạy trực tiếp trong Expo Go mà không cần build bản native",
+            "iOS không cần webClientId dù backend muốn xác minh idToken"
+          ],
+          "answer": 0,
+          "explain_vi": "iOS không dùng dấu vân tay SHA-1 như Android, nhưng cần ios.bundleIdentifier và URL scheme đảo ngược iosUrlScheme để hệ điều hành quay về app."
+        },
+        {
+          "id": "m13-l76-q03",
+          "item": "m13-l76-ios-url-scheme",
+          "type": "ten-ra-cong-dung",
+          "q": "Tùy chọn iosUrlScheme của plugin @react-native-google-signin/google-signin trong app.json dùng để làm gì?",
+          "options": [
+            "Thay thế cho webClientId trên cả Android và iOS",
+            "Khai báo địa chỉ backend Express nhận idToken từ iPhone gửi lên",
+            "Ghi reversed client ID vào Info.plist để iOS quay về app",
+            "Tạo chứng chỉ tài khoản Apple Developer khi chạy EAS Build"
+          ],
+          "answer": 2,
+          "explain_vi": "Plugin đọc iosUrlScheme (reversed client ID) và ghi vào Info.plist lúc prebuild để iOS biết cách chuyển hướng quay lại ứng dụng sau khi xác thực."
+        },
+        {
+          "id": "m13-l76-q04",
+          "item": "m13-l76-ios-url-scheme",
+          "type": "cong-dung-ra-ten",
+          "q": "Chuỗi iosUrlScheme (reversed client ID) khi không dùng Firebase luôn bắt đầu bằng tiền tố nào?",
+          "options": [
+            "oauth://google.",
+            "https://accounts.google.com/",
+            "https://googleusercontent.apps.",
+            "com.googleusercontent.apps."
+          ],
+          "answer": 3,
+          "explain_vi": "iOS URL scheme là iOS Client ID viết đảo ngược nên luôn bắt đầu bằng com.googleusercontent.apps. theo sau là mã định danh Client ID."
+        },
+        {
+          "id": "m13-l76-q05",
+          "item": "m13-l76-ios-url-scheme",
+          "type": "phan-biet",
+          "q": "Khi dự án có dùng Firebase (GoogleService-Info.plist), cấu hình Google Sign-In trên iOS khác gì so với không dùng Firebase?",
+          "options": [
+            "Bắt buộc nhập cả SHA-1 lẫn iosUrlScheme thủ công",
+            "Chạy trực tiếp được trong Expo Go mà không cần prebuild native",
+            "Không cần tài khoản Apple Developer khi cài build lên iPhone thật",
+            "Plugin tự đọc URL scheme từ file plist, khỏi ghi iosUrlScheme"
+          ],
+          "answer": 3,
+          "explain_vi": "Tệp GoogleService-Info.plist của Firebase đã chứa sẵn REVERSED_CLIENT_ID nên config plugin tự đọc từ file đó mà không cần truyền iosUrlScheme."
+        },
+        {
+          "id": "m13-l76-q06",
+          "item": "m13-l76-ios-client-id",
+          "type": "ten-ra-cong-dung",
+          "q": "Trong GoogleSignin.configure (không dùng Firebase), tùy chọn iosClientId dùng để làm gì?",
+          "options": [
+            "Truyền OAuth Client ID loại iOS cho SDK native",
+            "Thay thế hoàn toàn cho webClientId trên cả Android và iOS",
+            "Đặt chuỗi reversed client ID bắt đầu bằng com.googleusercontent.apps.",
+            "Khai báo tên ứng dụng hiển thị trên OAuth Consent Screen của Google"
+          ],
+          "answer": 0,
+          "explain_vi": "iosClientId truyền OAuth Client ID loại iOS vào SDK native khi không dùng GoogleService-Info.plist. Reversed client ID điền ở iosUrlScheme trong app.json."
+        },
+        {
+          "id": "m13-l76-q07",
+          "item": "m13-l76-ios-client-id",
+          "type": "phan-biet",
+          "q": "Ứng dụng chạy cả Android và iOS có backend xác minh idToken cần truyền gì vào GoogleSignin.configure?",
+          "options": [
+            "Chỉ truyền iosClientId cho cả hai nền tảng",
+            "Truyền cả webClientId (lấy idToken) và iosClientId",
+            "Truyền androidClientId cho Android và bỏ trống webClientId",
+            "Truyền reversed client ID vào iosClientId và client_secret vào webClientId"
+          ],
+          "answer": 1,
+          "explain_vi": "webClientId cần để nhận idToken (JWT) và để backend kiểm tra aud cho cả hai nền tảng, còn iosClientId dùng cho iOS khi không dùng GoogleService-Info.plist."
+        },
+        {
+          "id": "m13-l76-q08",
+          "item": "m13-l76-ios-dev-build-va-app-store",
+          "type": "ten-ra-cong-dung",
+          "q": "Từ máy Windows (không có máy Mac), muốn build và cài development build có Google Sign-In lên iPhone thật thì cần gì?",
+          "options": [
+            "Chỉ chạy npx expo run:ios trong PowerShell",
+            "Cài Expo Go trên App Store rồi quét mã QR để chạy module native",
+            "Dùng EAS Build trên mây kèm tài khoản Apple Developer",
+            "Cắm cáp USB vào Windows rồi chạy lệnh adb install cho tệp IPA"
+          ],
+          "answer": 2,
+          "explain_vi": "npx expo run:ios đòi máy Mac có Xcode, còn adb chỉ dùng cho Android. Từ Windows phải dùng EAS Build trên mây kèm tài khoản Apple Developer trả phí."
+        },
+        {
+          "id": "m13-l76-q09",
+          "item": "m13-l76-ios-dev-build-va-app-store",
+          "type": "phan-biet",
+          "q": "Vì sao app iOS đã có Login Google thường phải thêm Sign in with Apple (Bài 77) trước khi nộp lên App Store?",
+          "options": [
+            "Vì Google Sign-In trên iOS không trả về email",
+            "Vì thư viện Google Sign-In bắt buộc cài kèm expo-apple-authentication",
+            "Vì iOS chặn mọi yêu cầu tới Google nếu trong app thiếu Apple Login",
+            "Vì quy định App Store đòi có tùy chọn đăng nhập bảo vệ riêng tư"
+          ],
+          "answer": 3,
+          "explain_vi": "App Store Review Guidelines yêu cầu app có đăng nhập bên thứ ba (như Google) phải thêm lựa chọn bảo vệ quyền riêng tư tương đương như Sign in with Apple."
+        }
+      ]
+    },
+    {
+      "lesson": 77,
+      "title": "Apple Login cho IOS trong React Native",
+      "watchOnly": true,
+      "theory": {
+        "intro_vi": "Sign in with Apple cho phép người dùng iPhone đăng nhập nhanh bằng Apple ID kèm Face ID hoặc Touch ID, đồng thời là yêu cầu thường gặp của App Store nếu ứng dụng hỗ trợ đăng nhập bên thứ ba như Google. Bài này tổng hợp cấu hình và bộ API của `expo-apple-authentication` ở chế độ chỉ xem vì thư viện chỉ chạy trên iOS/tvOS.",
+        "sections": [
+          {
+            "id": "cot-loi",
+            "title": "Code cốt lõi",
+            "md": "Cấu hình và bộ API cốt lõi của `expo-apple-authentication` (Expo SDK 57, bài chỉ xem vì chỉ chạy trên iOS/tvOS):\n\n```tsx\n// app.json: \"ios\": { \"usesAppleSignIn\": true }, \"plugins\": [\"expo-apple-authentication\"]\nimport * as AppleAuthentication from 'expo-apple-authentication';\n\n// 1. Chỉ hiện nút khi máy hỗ trợ (chỉ chạy trên iOS 13+ và tvOS, không chạy Android)\nconst available = await AppleAuthentication.isAvailableAsync();\n\n// 2. Gọi signInAsync để lấy user cố định, identityToken (JWT), email và fullName\nasync function handleAppleSignIn() {\n  try {\n    const cred = await AppleAuthentication.signInAsync({\n      requestedScopes: [AppleAuthentication.AppleAuthenticationScope.FULL_NAME, AppleAuthentication.AppleAuthenticationScope.EMAIL],\n    });\n    // Lưu email/fullName ngay lần đầu (các lần sau là null); gửi cred.identityToken lên backend\n  } catch (e: any) {\n    if (e.code === 'ERR_REQUEST_CANCELED') return; // người dùng hủy đăng nhập\n  }\n}\n\n// 3. Nút chính thức của Apple (bắt buộc đặt width & height, đổi màu qua buttonStyle)\n<AppleAuthentication.AppleAuthenticationButton\n  buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}\n  buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}\n  style={{ width: 220, height: 48 }}\n  onPress={handleAppleSignIn}\n/>\n```\n\n- Apple **chỉ trả `email` và `fullName` ở lần đăng nhập ĐẦU TIÊN** (các lần sau là `null`), nên phải lưu lại ngay; người dùng cũng có thể chọn **Hide My Email** để dùng email chuyển tiếp ẩn danh.\n- Backend định danh tài khoản bằng trường **`user`** (cố định) thay vì `email`, và xác minh chữ ký JWT của `identityToken` bằng khóa công khai Apple.\n- Khi **đăng xuất**, tài liệu Expo khuyên **xóa phiên và token cục bộ** (ví dụ trong `expo-secure-store`), **không gọi `signOutAsync`** vì nó bật lại hộp thoại đăng nhập hệ thống."
+          },
+          {
+            "id": "s1",
+            "title": "Phạm vi nền tảng và cấu hình usesAppleSignIn trong app.json",
+            "md": "Thư viện `expo-apple-authentication` cung cấp luồng **Sign in with Apple** native của Apple và **chỉ chạy trên iOS (từ iOS 13+) và tvOS**, không hỗ trợ Android hay web (nếu muốn Apple Login trên Android phải triển khai luồng web OAuth riêng ngoài phạm vi bài).\n\nCài đặt bằng `npx expo install expo-apple-authentication` (thư viện có sẵn trong Expo Go, nhưng để build độc lập và phát hành trên iPhone thật cần tài khoản Apple Developer). Trong `app.json`, bật quyền capability bằng `ios.usesAppleSignIn` và khai báo plugin để Expo CNG tự cấu hình entitlement khi prebuild:\n\n```json\n{\n  \"expo\": {\n    \"ios\": {\n      \"usesAppleSignIn\": true\n    },\n    \"plugins\": [\"expo-apple-authentication\"]\n  }\n}\n```"
+          },
+          {
+            "id": "s2",
+            "title": "Kiểm tra hỗ trợ (isAvailableAsync) và nút AppleAuthenticationButton",
+            "md": "Trước khi hiển thị nút đăng nhập Apple, nên gọi `await AppleAuthentication.isAvailableAsync()` (trả về `Promise<boolean>`) để kiểm tra thiết bị và hệ điều hành có hỗ trợ không, chỉ render nút khi kết quả là `true`.\n\nApple có quy định nghiêm ngặt về giao diện (Human Interface Guidelines) nên cần dùng component native chính thức `<AppleAuthenticationButton />` (bọc `ASAuthorizationAppleIDButton`):\n\n```tsx\n<AppleAuthenticationButton\n  buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}\n  buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}\n  cornerRadius={8}\n  style={{ width: 220, height: 48 }}\n  onPress={handleAppleSignIn}\n/>\n```\n\n- `buttonType`: chọn nhãn chuẩn của Apple gồm `SIGN_IN`, `CONTINUE` hoặc `SIGN_UP`.\n- `buttonStyle`: chọn màu nút gồm `BLACK`, `WHITE` hoặc `WHITE_OUTLINE` (không tự đổi màu nền bằng `backgroundColor` trong `style`).\n- `style`: bắt buộc chỉ định rõ `width` và `height`; có thể chỉnh bo góc qua `cornerRadius`."
+          },
+          {
+            "id": "s3",
+            "title": "Gọi signInAsync, AppleAuthenticationScope và bắt lỗi ERR_REQUEST_CANCELED",
+            "md": "Khi người dùng bấm nút, gọi `AppleAuthentication.signInAsync(options)` để bật bảng xác thực native của iOS:\n\n- `requestedScopes`: truyền mảng quyền từ enum `AppleAuthenticationScope`, gồm `AppleAuthenticationScope.FULL_NAME` (họ tên) và `AppleAuthenticationScope.EMAIL` (email).\n- `nonce` (tùy chọn bảo mật): chuỗi ngẫu nhiên dùng một lần (thường băm SHA-256 bằng `expo-crypto`) truyền vào `signInAsync`; Apple nhúng giá trị này vào `identityToken` để backend kiểm tra chống tấn công phát lại (**replay attack**).\n- Nếu người dùng đóng bảng đăng nhập mà không hoàn tất, `signInAsync` **ném lỗi** vào khối `catch` với `error.code === 'ERR_REQUEST_CANCELED'`. Cần kiểm tra mã lỗi này để bỏ qua nhẹ nhàng thay vì hiển thị cảnh báo lỗi."
+          },
+          {
+            "id": "s4",
+            "title": "AppleAuthenticationCredential và quy tắc chỉ trả email/fullName lần đầu",
+            "md": "Khi đăng nhập thành công, `signInAsync` trả về đối tượng `AppleAuthenticationCredential` với các trường cốt lõi:\n\n- `user`: chuỗi định danh duy nhất và **cố định** của người dùng (nhất quán trong cùng một developer team). Backend nên dùng `user` làm khóa định danh người dùng thay vì `email`.\n- `identityToken`: chuỗi **JWT** do Apple ký số; backend xác minh chữ ký bằng khóa công khai tại `https://appleid.apple.com/auth/keys`, đồng thời kiểm tra `aud` (trùng bundle ID của app) và `nonce` (nếu có).\n- `authorizationCode`: mã ngắn hạn để backend giao tiếp với máy chủ Apple khi cần.\n- `realUserStatus`: đánh giá của hệ điều hành xem tài khoản có khả năng là người thật hay không.\n- `email` và `fullName`: **chỉ được Apple trả về ở lần đăng nhập ĐẦU TIÊN** vào ứng dụng; ở mọi lần đăng nhập tiếp theo, hai trường này đều là **`null`**. Vì vậy ứng dụng bắt buộc phải lưu lại ngay trong lần đầu (lên backend hoặc vào `expo-secure-store`).\n- Ngoài ra, người dùng có thể bật **Hide My Email** (Ẩn email); khi đó Apple cấp một địa chỉ email chuyển tiếp trung gian thay cho email thật."
+          },
+          {
+            "id": "s5",
+            "title": "Kiểm tra trạng thái (getCredentialStateAsync) và cách đăng xuất đúng",
+            "md": "Để kiểm tra tài khoản người dùng còn được cấp quyền hay đã bị thu hồi trong cài đặt iCloud của máy, dùng `AppleAuthentication.getCredentialStateAsync(user)`. Lưu ý: hàm này **phải thử nghiệm trên iPhone thật** vì sẽ báo lỗi khi chạy trên iOS Simulator.\n\nVề **đăng xuất**: tài liệu Expo khuyến nghị **không dùng `signOutAsync`** cho nút Đăng xuất thông thường vì hàm này bật lại hộp thoại đăng nhập hệ thống gây trải nghiệm bất thường. Để đăng xuất đúng cách, chỉ cần xóa toàn bộ dữ liệu người dùng và token phiên đã lưu cục bộ (ví dụ trong `expo-secure-store`) và đặt lại state đăng nhập của app."
+          }
+        ],
+        "recap_vi": [
+          "expo-apple-authentication chỉ chạy trên iOS 13+ và tvOS, không chạy trên Android hay web.",
+          "Bật Sign in with Apple trong app.json bằng ios.usesAppleSignIn: true và plugin expo-apple-authentication.",
+          "Kiểm tra isAvailableAsync() trước khi hiện nút chính thức <AppleAuthenticationButton /> (cần đặt width, height và buttonStyle).",
+          "signInAsync nhận requestedScopes (FULL_NAME, EMAIL); người dùng hủy sẽ ném lỗi ERR_REQUEST_CANCELED.",
+          "Apple chỉ trả email và fullName ở lần đầu (các lần sau là null) nên phải lưu ngay; định danh user theo trường user.",
+          "Đăng xuất bằng cách xóa phiên/token đã lưu cục bộ (như trong SecureStore), không gọi signOutAsync."
+        ],
+        "sources": [
+          "https://docs.expo.dev/versions/v57.0.0/sdk/apple-authentication/",
+          "https://developer.apple.com/documentation/authenticationservices/implementing_user_authentication_with_sign_in_with_apple",
+          "E:\\ReactNative\\Oauth\\CHUAN-BI-BAI-75-77.md",
+          "E:\\ReactNative\\Oauth\\PROMPT-BAN-GIAO.md"
+        ]
+      },
+      "items": [
+        {
+          "id": "m13-l77-uses-apple-sign-in",
+          "section": "cot-loi",
+          "name": "usesAppleSignIn",
+          "kind": "config",
+          "pkg": "",
+          "purpose_vi": "Cấu hình ios.usesAppleSignIn: true trong app.json để bật capability Sign in with Apple trên iOS.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/apple-authentication/"
+        },
+        {
+          "id": "m13-l77-apple-auth-button",
+          "section": "cot-loi",
+          "name": "AppleAuthenticationButton",
+          "kind": "component",
+          "pkg": "expo-apple-authentication",
+          "purpose_vi": "Component nút Sign in with Apple chính thức, chỉnh bằng buttonType, buttonStyle và width/height.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/apple-authentication/"
+        },
+        {
+          "id": "m13-l77-sign-in-async",
+          "section": "cot-loi",
+          "name": "signInAsync",
+          "kind": "function",
+          "pkg": "expo-apple-authentication",
+          "purpose_vi": "Mở hộp thoại Apple ID native với requestedScopes; ném ERR_REQUEST_CANCELED khi người dùng hủy.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/apple-authentication/"
+        },
+        {
+          "id": "m13-l77-email-fullname-lan-dau",
+          "section": "cot-loi",
+          "name": "email và fullName chỉ trả về lần đầu (Hide My Email)",
+          "kind": "concept",
+          "pkg": "",
+          "purpose_vi": "Apple chỉ gửi email và fullName ở lần đầu (các lần sau là null) và hỗ trợ email chuyển tiếp ẩn danh.",
+          "source": "docs:https://docs.expo.dev/versions/v57.0.0/sdk/apple-authentication/"
+        }
+      ],
+      "questions": [
+        {
+          "id": "m13-l77-q01",
+          "item": "m13-l77-uses-apple-sign-in",
+          "type": "ten-ra-cong-dung",
+          "q": "Cấu hình ios.usesAppleSignIn: true trong app.json dùng để làm gì?",
+          "options": [
+            "Bật capability Sign in with Apple cho bản build iOS",
+            "Cho phép expo-apple-authentication chạy trên Android",
+            "Tự ẩn email thật của người dùng khi đăng nhập ứng dụng",
+            "Bỏ qua yêu cầu có tài khoản Apple Developer khi nộp lên App Store"
+          ],
+          "answer": 0,
+          "explain_vi": "ios.usesAppleSignIn: true kết hợp plugin expo-apple-authentication giúp Expo CNG thêm entitlement Sign in with Apple khi build cho iOS."
+        },
+        {
+          "id": "m13-l77-q02",
+          "item": "m13-l77-uses-apple-sign-in",
+          "type": "phan-biet",
+          "q": "Thư viện expo-apple-authentication hỗ trợ chạy trên những nền tảng nào?",
+          "options": [
+            "Chạy native trên cả Android, iOS và web",
+            "Chỉ chạy trên iOS (13+) và tvOS, không chạy Android",
+            "Chỉ chạy trên trình duyệt web, không chạy trên iPhone thật",
+            "Chỉ chạy trên Android 12+ và iOS 16+ có Google Play Services"
+          ],
+          "answer": 1,
+          "explain_vi": "expo-apple-authentication bọc API native của Apple nên chỉ hoạt động trên iOS 13+ và tvOS. Muốn Apple Login trên Android phải tự làm theo luồng web OAuth riêng."
+        },
+        {
+          "id": "m13-l77-q03",
+          "item": "m13-l77-apple-auth-button",
+          "type": "cong-dung-ra-ten",
+          "q": "Trước khi render <AppleAuthenticationButton />, gọi hàm nào để kiểm tra thiết bị có hỗ trợ Sign in with Apple không?",
+          "options": [
+            "AppleAuthentication.signInAsync()",
+            "AppleAuthentication.signOutAsync()",
+            "AppleAuthentication.isAvailableAsync()",
+            "AppleAuthentication.getCredentialStateAsync()"
+          ],
+          "answer": 2,
+          "explain_vi": "isAvailableAsync() trả về Promise<boolean> cho biết hệ điều hành có hỗ trợ không. getCredentialStateAsync kiểm tra credential của một user có bị thu hồi không."
+        },
+        {
+          "id": "m13-l77-q04",
+          "item": "m13-l77-apple-auth-button",
+          "type": "phan-biet",
+          "q": "Cách tùy chỉnh giao diện đúng cho component <AppleAuthenticationButton /> là gì?",
+          "options": [
+            "Đặt backgroundColor trong style để đổi màu nút",
+            "Truyền chuỗi nhãn bất kỳ vào prop title để đổi chữ trên nút",
+            "Bỏ trống width và height để nút tự giãn hết chiều rộng màn hình",
+            "Đặt rõ width, height trong style và dùng buttonStyle"
+          ],
+          "answer": 3,
+          "explain_vi": "<AppleAuthenticationButton /> bắt buộc có width, height trong style, đổi màu bằng buttonStyle (BLACK/WHITE/WHITE_OUTLINE) và đổi nhãn bằng buttonType, không dùng backgroundColor."
+        },
+        {
+          "id": "m13-l77-q05",
+          "item": "m13-l77-sign-in-async",
+          "type": "ten-ra-cong-dung",
+          "q": "Khi người dùng đóng hộp thoại Apple Login mà không hoàn tất, AppleAuthentication.signInAsync() phản hồi ra sao?",
+          "options": [
+            "Ném lỗi error.code === 'ERR_REQUEST_CANCELED' vào catch",
+            "Trả về { type: 'cancelled', data: null }",
+            "Trả về credential có identityToken hợp lệ nhưng trường user là null",
+            "Tự mở lại hộp thoại đăng nhập lần thứ hai cho đến khi người dùng đồng ý"
+          ],
+          "answer": 0,
+          "explain_vi": "Khác với GoogleSignin.signIn() v16 trả { type: 'cancelled' }, AppleAuthentication.signInAsync() ném lỗi có error.code === 'ERR_REQUEST_CANCELED' vào khối catch."
+        },
+        {
+          "id": "m13-l77-q06",
+          "item": "m13-l77-sign-in-async",
+          "type": "cong-dung-ra-ten",
+          "q": "Trong AppleAuthentication.signInAsync(options), truyền mảng quyền FULL_NAME và EMAIL vào thuộc tính nào?",
+          "options": [
+            "fullName",
+            "requestedScopes",
+            "authorizationCode",
+            "requestedOperation"
+          ],
+          "answer": 1,
+          "explain_vi": "requestedScopes nhận mảng giá trị từ AppleAuthenticationScope (FULL_NAME, EMAIL). requestedOperation chỉ định loại thao tác, còn authorizationCode và fullName nằm ở kết quả trả về."
+        },
+        {
+          "id": "m13-l77-q07",
+          "item": "m13-l77-email-fullname-lan-dau",
+          "type": "ten-ra-cong-dung",
+          "q": "Đăng nhập Apple lần đầu có email và fullName, nhưng lần thứ hai cả hai đều là null. Nguyên nhân là gì?",
+          "options": [
+            "Do quên bật usesAppleSignIn trong app.json",
+            "Do thư viện expo-apple-authentication bị lỗi từ lần đăng nhập thứ hai",
+            "Apple chỉ trả email và fullName ở lần đầu, phải lưu ngay",
+            "Do tài khoản Apple Developer hết hạn nên Apple ẩn thông tin cá nhân"
+          ],
+          "answer": 2,
+          "explain_vi": "Apple cố tình chỉ trả email và fullName ở lần đăng nhập đầu tiên để bảo vệ quyền riêng tư; các lần sau trả null nên app phải lưu ngay vào backend hoặc SecureStore."
+        },
+        {
+          "id": "m13-l77-q08",
+          "item": "m13-l77-email-fullname-lan-dau",
+          "type": "cong-dung-ra-ten",
+          "q": "Trong AppleAuthenticationCredential, backend nên dùng trường nào làm khóa định danh cố định cho người dùng thay vì email?",
+          "options": [
+            "user",
+            "email",
+            "state",
+            "fullName"
+          ],
+          "answer": 0,
+          "explain_vi": "Trường user là mã định danh duy nhất và cố định giữa các lần đăng nhập. email và fullName chỉ trả ở lần đầu và có thể bị ẩn bằng Hide My Email."
+        },
+        {
+          "id": "m13-l77-q09",
+          "item": "m13-l77-email-fullname-lan-dau",
+          "type": "phan-biet",
+          "q": "Theo tài liệu expo-apple-authentication, cách đúng để triển khai nút Đăng xuất trong app là gì?",
+          "options": [
+            "Đặt usesAppleSignIn về false rồi cài lại app",
+            "Luôn gọi AppleAuthentication.signOutAsync() để thoát ngầm",
+            "Gọi getCredentialStateAsync() để tự động đăng xuất tài khoản",
+            "Xóa phiên và token lưu cục bộ, không gọi signOutAsync"
+          ],
+          "answer": 3,
+          "explain_vi": "Tài liệu Expo khuyên không dùng signOutAsync vì nó bật lại hộp thoại đăng nhập hệ thống gây khó hiểu. Chỉ cần xóa token/phiên cục bộ (như trong SecureStore)."
+        }
+      ]
+    }
+  ]
+}
