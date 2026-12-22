@@ -4,17 +4,17 @@ Ngày 22/12/2026. Thư mục `data/user` có **384 file PDF, 18.317 trang**. Fil
 
 Bài trên web tự soạn, không chép câu chữ của sách. Sách chỉ để đọc thêm.
 
-Unit được ghép với bài theo **tên unit và mục lục**, không phải đọc hết từng trang. Phần lớn sách ngữ pháp là ảnh chụp, nên có thể còn điểm nhỏ trong unit mà bài trên web chưa nhắc.
+Unit được ghép với bài theo **tên unit và mục lục**, không phải đọc hết từng trang. Phần lớn sách ngữ pháp là ảnh chụp, nên có thể còn điểm nhỏ trong unit mà bài trên web chưa nhắc. Bài từ vựng chỉ dạy những từ hay dùng nhất của unit, các từ còn lại vẫn học bằng album từ.
 
 ## Tóm tắt
 
 - 11 cuốn có bảng unit, tổng 532 unit:
-  - **207 unit** có bài học kèm bài tập web tự chấm (ngữ pháp, bài kỹ năng, luyện phát âm).
+  - **280 unit** có bài học kèm bài tập web tự chấm (ngữ pháp, bài kỹ năng, luyện phát âm).
   - **70 unit** có bài đọc theo dạng đề hoặc bài chiến thuật, luyện bằng đề.
   - **130 unit** từ vựng gắn vào trang chủ đề, học bằng thẻ từ; unit nào có chỉ mục thì thêm album từ của unit.
-  - **120 unit** từ vựng chỉ có album từ của unit, chưa có bài giải thích.
+  - **47 unit** từ vựng chỉ có album từ của unit, chưa có bài giải thích.
   - **5 unit** không có chỗ học trên web, lý do ghi ở mục 3.
-- Ngữ pháp: 148 chủ điểm, chủ điểm nào cũng có bài. Kỹ năng IELTS: 42 bài.
+- Ngữ pháp: 148 chủ điểm, chủ điểm nào cũng có bài. Kỹ năng IELTS: 64 bài.
 - Đề thi, đáp án, transcript không biến thành bài học. Phần này do gói `kho-de` đưa vào kho luyện.
 
 ## 1. Phân loại 384 file
@@ -251,13 +251,13 @@ Cột “Học ở đâu” ghi tên bài hoặc trang trên web. “Album từ 
 | 10 | Describing people: personality and character traits | Speaking Part 2: cue card, 1 phút chuẩn bị và nói 2 phút; album từ |
 | 11 | Relationships: friends forever | từ vựng Gia đình và xã hội; album từ |
 | 12 | Relationships: ups and downs | từ vựng Gia đình và xã hội; album từ |
-| 13 | Emotions and reactions | album từ của unit |
-| 14 | Negative feelings | album từ của unit |
+| 13 | Emotions and reactions | Tả cảm xúc: thay cho happy, sad, angry; album từ |
+| 14 | Negative feelings | Tả cảm xúc: thay cho happy, sad, angry; album từ |
 | 15 | Birth and death: from cradle to grave | từ vựng Gia đình và xã hội; album từ |
 | 16 | Free time: relaxation and leisure | từ vựng Thể thao và giải trí; album từ |
 | 17 | All the rage: clothes and fashion | từ vựng Văn hóa và truyền thống; album từ |
 | 18 | Home styles, lifestyles | từ vựng Đô thị và nhà ở; album từ |
-| 19 | Socialising and networking | album từ của unit |
+| 19 | Socialising and networking | Nói về tính cách và quan hệ; album từ |
 | 20 | The performance arts: reviews and critiques | từ vựng Nghệ thuật; album từ |
 | 21 | The visual arts | từ vựng Nghệ thuật; album từ |
 | 22 | Talking about books | từ vựng Nghệ thuật; album từ |
@@ -276,7 +276,7 @@ Cột “Học ở đâu” ghi tên bài hoặc trang trên web. “Album từ 
 | 35 | Authorities: customs and police | từ vựng Tội phạm và pháp luật; album từ |
 | 36 | Beliefs | từ vựng Văn hóa và truyền thống; album từ |
 | 37 | Festivals in their cultural context | từ vựng Văn hóa và truyền thống; album từ |
-| 38 | Talking about language | album từ của unit |
+| 38 | Talking about language | Claim, argue, point out: chọn động từ dẫn lời; album từ |
 | 39 | History: since the dawn of civilisation | từ vựng Văn hóa và truyền thống; album từ |
 | 40 | The haves and the have-nots | từ vựng Gia đình và xã hội; từ vựng Nhà nước và kinh tế; album từ |
 | 41 | British politics | từ vựng Nhà nước và kinh tế; album từ |
@@ -297,49 +297,49 @@ Cột “Học ở đâu” ghi tên bài hoặc trang trên web. “Album từ 
 | 56 | Technology and its impact | từ vựng Công nghệ; từ vựng Khoa học; album từ |
 | 57 | Technology of the future | từ vựng Công nghệ; từ vựng Khoa học; album từ |
 | 58 | Energy: from fossil fuels to windmills | từ vựng Năng lượng và tài nguyên; album từ |
-| 59 | Space: no room to swing a cat | album từ của unit |
-| 60 | Time: once in a blue moon | album từ của unit |
-| 61 | Motion: taking steps | album từ của unit |
-| 62 | Manner: behaviour and body language | album từ của unit |
-| 63 | Sounds: listen up! | album từ của unit |
-| 64 | Weight and density | album từ của unit |
-| 65 | All the colours of the rainbow | album từ của unit |
-| 66 | Speed: fast and slow | album từ của unit |
+| 59 | Space: no room to swing a cat | Tả nơi chốn: rộng hẹp, ồn yên, nhanh chậm; album từ |
+| 60 | Time: once in a blue moon | Nói về ký ức và thời gian; album từ |
+| 61 | Motion: taking steps | Tả nơi chốn: rộng hẹp, ồn yên, nhanh chậm; album từ |
+| 62 | Manner: behaviour and body language | Phép lịch sự và cử chỉ; album từ |
+| 63 | Sounds: listen up! | Tả giọng nói và tiếng ồn; album từ |
+| 64 | Weight and density | Cồng kềnh, đặc loãng, đậm nhạt; album từ |
+| 65 | All the colours of the rainbow | Tả nơi chốn: rộng hẹp, ồn yên, nhanh chậm; Cồng kềnh, đặc loãng, đậm nhạt; album từ |
+| 66 | Speed: fast and slow | Tả nơi chốn: rộng hẹp, ồn yên, nhanh chậm; album từ |
 | 67 | Cause and effect | Task 2: Problem / cause – solution; album từ |
 | 68 | Spot the difference: making comparisons | Task 1: bố cục 4 đoạn và cách viết overview; album từ |
 | 69 | Difficulties and dilemmas | Task 2: Problem / cause – solution; album từ |
 | 70 | Modality: expressing facts, opinions, desires | Task 2: Opinion (To what extent do you agree or disagree?); album từ |
 | 71 | Number: statistics and quantity | Task 1: Table (bảng số liệu); album từ |
-| 72 | Permission: getting the go-ahead | album từ của unit |
-| 73 | Complaining and protesting | album từ của unit |
-| 74 | Apology, regret and reconciliation | album từ của unit |
-| 75 | A pat on the back: complimenting and praising | album từ của unit |
-| 76 | Promises and bets | album từ của unit |
-| 77 | Reminiscences and regrets | album từ của unit |
+| 72 | Permission: getting the go-ahead | Cho phép, cấm, phàn nàn, xin lỗi, khen; album từ |
+| 73 | Complaining and protesting | Cho phép, cấm, phàn nàn, xin lỗi, khen; album từ |
+| 74 | Apology, regret and reconciliation | Cho phép, cấm, phàn nàn, xin lỗi, khen; album từ |
+| 75 | A pat on the back: complimenting and praising | Cho phép, cấm, phàn nàn, xin lỗi, khen; album từ |
+| 76 | Promises and bets | Cho phép, cấm, phàn nàn, xin lỗi, khen; album từ |
+| 77 | Reminiscences and regrets | Nói về ký ức và thời gian; album từ |
 | 78 | Agreement, disagreement and compromise | Speaking Part 3: thảo luận ý tưởng trừu tượng; album từ |
 | 79 | Academic writing: making sense | Task 2: phân tích đề, lập dàn ý và bố cục 4–5 đoạn; album từ |
 | 80 | Academic writing: text structure | Task 2: phân tích đề, lập dàn ý và bố cục 4–5 đoạn; album từ |
 | 81 | Writing: style and format | Task 2: phân tích đề, lập dàn ý và bố cục 4–5 đoạn; album từ |
 | 82 | Whatchamacallit: being indirect | Nói vòng khi quên từ; album từ |
 | 83 | Give or take: more vague expressions | Nói vòng khi quên từ; album từ |
-| 84 | The way you say it | album từ của unit |
-| 85 | Abbreviations and acronyms | album từ của unit |
+| 84 | The way you say it | Claim, argue, point out: chọn động từ dẫn lời; album từ |
+| 85 | Abbreviations and acronyms | Anh–Anh hay Anh–Mỹ, và cách gọi không phân biệt nam nữ; album từ |
 | 86 | Prefixes: creating new meanings | Đổi một từ sang bốn dạng; album từ |
 | 87 | Suffixes: forming new words | Đổi một từ sang bốn dạng; album từ |
 | 88 | Word-building and word-blending | Đổi một từ sang bốn dạng; album từ |
 | 89 | English: a global language | từ vựng Toàn cầu hóa; album từ |
 | 90 | Easily confused words | Cặp từ dễ nhầm trong bài viết; album từ |
-| 91 | One word, many meanings | album từ của unit |
+| 91 | One word, many meanings | Từ quen, nghĩa lạ: fair, mean, address, sharp; album từ |
 | 92 | Collocation: which words go together | Tính từ nào đi với danh từ nào; album từ |
-| 93 | Metaphor: seeing the light | album từ của unit |
+| 93 | Metaphor: seeing the light | Từ quen, nghĩa lạ: fair, mean, address, sharp; album từ |
 | 94 | Idioms for everyday situations and feelings | album từ của unit |
 | 95 | Brushing up on phrasal verbs | trang phrasal verb; album từ |
 | 96 | Connotation: making associations | Giữ giọng văn trang trọng vừa đủ; album từ |
 | 97 | Register: degrees of formality | Task 2: phân tích đề, lập dàn ý và bố cục 4–5 đoạn; album từ |
-| 98 | Divided by a common language | album từ của unit |
-| 99 | Language and gender | album từ của unit |
+| 98 | Divided by a common language | Anh–Anh hay Anh–Mỹ, và cách gọi không phân biệt nam nữ; album từ |
+| 99 | Language and gender | Anh–Anh hay Anh–Mỹ, và cách gọi không phân biệt nam nữ; album từ |
 | 100 | In the headlines | từ vựng Truyền thông và quảng cáo; album từ |
-| 101 | Red tape | album từ của unit |
+| 101 | Red tape | Từ trang trọng trong thông báo và bài đọc; album từ |
 
 ### English Collocations in Use Advanced (2nd edition)
 
@@ -348,12 +348,12 @@ Cột “Học ở đâu” ghi tên bài hoặc trang trên web. “Album từ 
 | 1 | What is a collocation? | Tính từ nào đi với danh từ nào; album từ |
 | 2 | Strong, fixed and weak collocations | Tính từ nào đi với danh từ nào; album từ |
 | 3 | Grammatical categories of collocation | Động từ đi với danh từ trong bài luận; album từ |
-| 4 | Finding and working on collocations in texts | album từ của unit |
+| 4 | Finding and working on collocations in texts | Từ quen, nghĩa lạ: fair, mean, address, sharp; album từ |
 | 5 | Register | Giữ giọng văn trang trọng vừa đủ; album từ |
-| 6 | Metaphor | album từ của unit |
+| 6 | Metaphor | Từ quen, nghĩa lạ: fair, mean, address, sharp; album từ |
 | 7 | Intensifying and softening adverbs | Very good nhưng absolutely excellent; album từ |
 | 8 | Make and verbs that mean make | Động từ đi với danh từ trong bài luận; album từ |
-| 9 | Communicating | album từ của unit |
+| 9 | Communicating | Claim, argue, point out: chọn động từ dẫn lời; album từ |
 | 10 | Collocations with phrasal verbs | trang phrasal verb; album từ |
 | 11 | Working life | từ vựng Công việc; album từ |
 | 12 | New employment | từ vựng Công việc; album từ |
@@ -363,8 +363,8 @@ Cột “Học ở đâu” ghi tên bài hoặc trang trên web. “Album từ 
 | 16 | Customer services | từ vựng Công việc; album từ |
 | 17 | Student life | từ vựng Giáo dục; album từ |
 | 18 | Writing essays, assignments and reports | từ vựng Giáo dục; Task 2: phân tích đề, lập dàn ý và bố cục 4–5 đoạn; album từ |
-| 19 | Social life | album từ của unit |
-| 20 | Talking | album từ của unit |
+| 19 | Social life | Nói về tính cách và quan hệ; album từ |
+| 20 | Talking | Claim, argue, point out: chọn động từ dẫn lời; album từ |
 | 21 | In the news | từ vựng Truyền thông và quảng cáo; album từ |
 | 22 | Current affairs | từ vựng Truyền thông và quảng cáo; album từ |
 | 23 | Festivals and celebrations | từ vựng Văn hóa và truyền thống; album từ |
@@ -372,7 +372,7 @@ Cột “Học ở đâu” ghi tên bài hoặc trang trên web. “Album từ 
 | 25 | Commuting | từ vựng Giao thông; album từ |
 | 26 | Travel and adventure | từ vựng Du lịch; album từ |
 | 27 | Sport | từ vựng Thể thao và giải trí; album từ |
-| 28 | Plans and decisions | album từ của unit |
+| 28 | Plans and decisions | Lập kế hoạch, hoãn, hủy, bỏ dần; album từ |
 | 29 | Film and book reviews | từ vựng Nghệ thuật; album từ |
 | 30 | Regulations and authority | từ vựng Nhà nước và kinh tế; album từ |
 | 31 | The environment | từ vựng Môi trường; album từ |
@@ -387,24 +387,24 @@ Cột “Học ở đâu” ghi tên bài hoặc trang trên web. “Album từ 
 | 40 | Friendship | từ vựng Gia đình và xã hội; album từ |
 | 41 | Youth and age | từ vựng Gia đình và xã hội; album từ |
 | 42 | Celebrities and heroes | từ vựng Truyền thông và quảng cáo; album từ |
-| 43 | Negative opinions about people | album từ của unit |
-| 44 | References | album từ của unit |
+| 43 | Negative opinions about people | Nói về tính cách và quan hệ; album từ |
+| 44 | References | Nói về tính cách và quan hệ; album từ |
 | 45 | Personality and behaviour | Speaking Part 2: cue card, 1 phút chuẩn bị và nói 2 phút; album từ |
-| 46 | Space and time | album từ của unit |
-| 47 | Sound | album từ của unit |
+| 46 | Space and time | Nói về ký ức và thời gian; album từ |
+| 47 | Sound | Tả giọng nói và tiếng ồn; album từ |
 | 48 | Making things easier | Task 2: Problem / cause – solution; album từ |
 | 49 | Difficulty | Task 2: Problem / cause – solution; album từ |
 | 50 | Quantity and size | Task 1: Table (bảng số liệu); album từ |
 | 51 | Change | Task 1: Line graph (biểu đồ đường); album từ |
-| 52 | Stopping and starting | album từ của unit |
+| 52 | Stopping and starting | Lập kế hoạch, hoãn, hủy, bỏ dần; album từ |
 | 53 | Cause and effect | Task 2: Problem / cause – solution; album từ |
 | 54 | Describing groups and amounts | So sánh số liệu có trọng tâm; album từ |
 | 55 | Comparing and contrasting | Task 1: bố cục 4 đoạn và cách viết overview; album từ |
 | 56 | Making an effort | Động từ đi với danh từ trong bài luận; album từ |
 | 57 | Social English | Speaking Part 1: trả lời ngắn mà vẫn có nội dung; album từ |
 | 58 | Discussing issues | Task 2: phân tích đề, lập dàn ý và bố cục 4–5 đoạn; Speaking Part 3: thảo luận ý tưởng trừu tượng; album từ |
-| 59 | Negative situations and feelings | album từ của unit |
-| 60 | Positive situations and feelings | album từ của unit |
+| 59 | Negative situations and feelings | Tả cảm xúc: thay cho happy, sad, angry; album từ |
+| 60 | Positive situations and feelings | Tả cảm xúc: thay cho happy, sad, angry; album từ |
 
 ### English Idioms in Use Advanced (2nd edition)
 
@@ -475,66 +475,66 @@ Cột “Học ở đâu” ghi tên bài hoặc trang trên web. “Album từ 
 
 | Unit | Tên trong sách | Học ở đâu |
 |---|---|---|
-| 1 | Phrasal verbs: what are they and how are they used? | album từ của unit |
+| 1 | Phrasal verbs: what are they and how are they used? | Breakdown, outbreak, drawback: danh từ từ phrasal verb; album từ |
 | 2 | Grammar of phrasal verbs | Trật tự từ với phrasal verb; album từ |
-| 3 | Phrasal nouns | album từ của unit |
-| 4 | Phrasal adjectives | album từ của unit |
-| 5 | Collocation and phrasal verbs | album từ của unit |
+| 3 | Phrasal nouns | Breakdown, outbreak, drawback: danh từ từ phrasal verb; album từ |
+| 4 | Phrasal adjectives | Breakdown, outbreak, drawback: danh từ từ phrasal verb; album từ |
+| 5 | Collocation and phrasal verbs | Breakdown, outbreak, drawback: danh từ từ phrasal verb; album từ |
 | 6 | Register | Giữ giọng văn trang trọng vừa đủ; album từ |
-| 7 | Meaning and metaphor | album từ của unit |
+| 7 | Meaning and metaphor | Up, out, off, on, down: đoán nghĩa phrasal verb; album từ |
 | 8 | Idioms using phrasal verbs | album từ của unit |
-| 9 | Around and about | album từ của unit |
-| 10 | Down | album từ của unit |
-| 11 | In | album từ của unit |
-| 12 | Off | album từ của unit |
-| 13 | On | album từ của unit |
-| 14 | Out | album từ của unit |
-| 15 | Up | album từ của unit |
-| 16 | Time | album từ của unit |
+| 9 | Around and about | Up, out, off, on, down: đoán nghĩa phrasal verb; album từ |
+| 10 | Down | Up, out, off, on, down: đoán nghĩa phrasal verb; album từ |
+| 11 | In | Up, out, off, on, down: đoán nghĩa phrasal verb; album từ |
+| 12 | Off | Up, out, off, on, down: đoán nghĩa phrasal verb; album từ |
+| 13 | On | Up, out, off, on, down: đoán nghĩa phrasal verb; album từ |
+| 14 | Out | Up, out, off, on, down: đoán nghĩa phrasal verb; album từ |
+| 15 | Up | Up, out, off, on, down: đoán nghĩa phrasal verb; album từ |
+| 16 | Time | Nói về ký ức và thời gian; album từ |
 | 17 | Cause and effect | Giải thích nguyên nhân cho có lý; album từ |
-| 18 | Memory | album từ của unit |
-| 19 | Making progress | album từ của unit |
-| 20 | Conflict and violence | album từ của unit |
-| 21 | Sound | album từ của unit |
+| 18 | Memory | Nói về ký ức và thời gian; album từ |
+| 19 | Making progress | Tiến bộ, thành công, thất bại; album từ |
+| 20 | Conflict and violence | Phrasal verb trong đời thường: nhà cửa, vận động, bí mật; album từ |
+| 21 | Sound | Tả giọng nói và tiếng ồn; album từ |
 | 22 | Supporting and opposing people or views | Task 2: Opinion (To what extent do you agree or disagree?); album từ |
 | 23 | Agreeing | Task 2: Opinion (To what extent do you agree or disagree?); album từ |
-| 24 | Understanding and having ideas | album từ của unit |
-| 25 | Arranging things | album từ của unit |
+| 24 | Understanding and having ideas | Hiểu ra và nảy ra ý tưởng; album từ |
+| 25 | Arranging things | Lập kế hoạch, hoãn, hủy, bỏ dần; album từ |
 | 26 | Talking about size and number | Task 1: bố cục 4 đoạn và cách viết overview; album từ |
-| 27 | Talking about success and failure | album từ của unit |
+| 27 | Talking about success and failure | Tiến bộ, thành công, thất bại; album từ |
 | 28 | Discussing problems | Task 2: Problem / cause – solution; album từ |
-| 29 | Deciding and influencing | album từ của unit |
-| 30 | Exclamations and warnings | album từ của unit |
+| 29 | Deciding and influencing | Lập kế hoạch, hoãn, hủy, bỏ dần; album từ |
+| 30 | Exclamations and warnings | Câu ngắn khi trò chuyện: go ahead, hang on; album từ |
 | 31 | Work | từ vựng Công việc; album từ |
 | 32 | Study | từ vựng Giáo dục; album từ |
 | 33 | Lectures and seminars | từ vựng Giáo dục; album từ |
 | 34 | Writing essays | từ vựng Giáo dục; album từ |
 | 35 | Business | từ vựng Công việc; album từ |
 | 36 | Money | từ vựng Nhà nước và kinh tế; album từ |
-| 37 | At home | album từ của unit |
+| 37 | At home | Phrasal verb trong đời thường: nhà cửa, vận động, bí mật; album từ |
 | 38 | Clothing and appearance | từ vựng Văn hóa và truyền thống; album từ |
 | 39 | Relationships | từ vựng Gia đình và xã hội; album từ |
-| 40 | Character and personal qualities | album từ của unit |
-| 41 | Feelings | album từ của unit |
-| 42 | Social life | album từ của unit |
+| 40 | Character and personal qualities | Nói về tính cách và quan hệ; album từ |
+| 41 | Feelings | Tả cảm xúc: thay cho happy, sad, angry; album từ |
+| 42 | Social life | Nói về tính cách và quan hệ; album từ |
 | 43 | Health and symptoms | từ vựng Sức khỏe; album từ |
-| 44 | The body | album từ của unit |
-| 45 | How people speak | album từ của unit |
-| 46 | How people move | album từ của unit |
+| 44 | The body | Phrasal verb trong đời thường: nhà cửa, vận động, bí mật; album từ |
+| 45 | How people speak | Claim, argue, point out: chọn động từ dẫn lời; album từ |
+| 46 | How people move | Câu ngắn khi trò chuyện: go ahead, hang on; album từ |
 | 47 | Nature | từ vựng Môi trường; album từ |
 | 48 | Weather | từ vựng Môi trường; album từ |
 | 49 | Places | từ vựng Đô thị và nhà ở; album từ |
 | 50 | Transport | từ vựng Giao thông; album từ |
 | 51 | The news | từ vựng Truyền thông và quảng cáo; album từ |
-| 52 | Secrets and lies | album từ của unit |
+| 52 | Secrets and lies | Phrasal verb trong đời thường: nhà cửa, vận động, bí mật; album từ |
 | 53 | Rules and laws | từ vựng Tội phạm và pháp luật; album từ |
 | 54 | Technology | từ vựng Công nghệ; album từ |
 | 55 | Food and drink | từ vựng Thực phẩm và nông nghiệp; album từ |
-| 56 | Come | album từ của unit |
-| 57 | Get | album từ của unit |
-| 58 | Go | album từ của unit |
-| 59 | Keep | album từ của unit |
-| 60 | Take | album từ của unit |
+| 56 | Come | Phrasal verb với come, get, go, keep, take; album từ |
+| 57 | Get | Phrasal verb với come, get, go, keep, take; album từ |
+| 58 | Go | Phrasal verb với come, get, go, keep, take; album từ |
+| 59 | Keep | Phrasal verb với come, get, go, keep, take; album từ |
+| 60 | Take | Phrasal verb với come, get, go, keep, take; album từ |
 
 ### English Pronunciation in Use Advanced (2007)
 
@@ -672,9 +672,9 @@ Cột “Học ở đâu” ghi tên bài hoặc trang trên web. “Album từ 
 | 19–20 | đếm được, hòa hợp chủ vị | Sổ lỗi: Số nhiều; Hòa hợp chủ vị |
 | 21 | it, they, them | Bài học: This, such, those |
 | 22 | being, having | ngữ pháp: mệnh đề phân từ |
-| 23–24 | động từ dễ nhầm, kết hợp động từ | Bài học: Động từ đi với danh từ; Sổ lỗi: Kết hợp từ. Chưa có cặp join/attend, give/provide |
-| 25–27 | danh từ dễ nhầm | Bài học: Habit, custom, practice; Cặp từ dễ nhầm. Chưa có nhóm từ chỉ thời gian |
-| 28–30 | danh từ và tính từ (male/men, Britain/British) | chưa có bài: chưa tìm được nguồn mở được để đối chiếu |
+| 23–24 | động từ dễ nhầm, kết hợp động từ | Bài học: Động từ đi với danh từ; Join, attend, provide; Sổ lỗi: Kết hợp từ |
+| 25–27 | danh từ dễ nhầm | Bài học: Habit, custom, practice; Cặp từ dễ nhầm; Join, attend, provide và các từ chỉ thời gian |
+| 28–30 | danh từ và tính từ (male/men, Britain/British) | Bài học: Men hay male, Britain hay British; Vá lỗi |
 
 Tài liệu bổ sung còn lại: bài giải Cambridge 20 Reading Test 3, tám bài mẫu Cambridge 20 Writing, một đoạn Reading của Official Guide, đề Speaking tham khảo và bản gõ lại bài Writing Cambridge 20. Đây là tài liệu xem sau khi làm đề, không phải bài học.
 

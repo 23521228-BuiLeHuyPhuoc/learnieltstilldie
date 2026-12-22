@@ -1,0 +1,49 @@
+/* 22/12/2026: thu gọn các trang dài ở khu Sự nghiệp (snFold, snMore trong js/app.js) */
+.sn-fold > summary { gap: 12px; flex-wrap: wrap; padding: 6px 0; }
+.sn-fold > summary h2 { flex: 1 1 auto; min-width: 0; }
+.sn-fold > summary > .i { flex: none; }
+.sn-fold > .grid, .sn-fold > .card { margin-top: 4px; }
+
+/* Đuôi danh sách dài */
+.sn-more > summary { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 16px; border-top: 1px solid var(--border); color: var(--accent); font-weight: 600; font-size: var(--fs-sm); cursor: pointer; list-style: none; }
+.sn-more > summary::-webkit-details-marker, .sn-ch > summary::-webkit-details-marker, .sn-group > summary::-webkit-details-marker { display: none; }
+.sn-more > summary:hover { background: var(--surface-2); }
+.sn-more > summary .i { transition: transform var(--dur) var(--ease); }
+.sn-more .sn-more-b, .sn-more[open] > summary .sn-more-a { display: none; }
+.sn-more[open] > summary .sn-more-b { display: inline; }
+.sn-more[open] > summary { border-bottom: 1px solid var(--border); }
+.sn-more[open] > summary .i, .sn-ch[open] > summary > .i, .sn-group[open] > summary > .i { transform: rotate(180deg); }
+
+/* Một chương: gập lại còn tên chương và phần trăm */
+.sn-ch > summary.ktl-ch-head { cursor: pointer; list-style: none; flex-flow: row nowrap; }
+.sn-ch > summary > .i { flex: none; color: var(--muted); transition: transform var(--dur) var(--ease); }
+.sn-ch:not([open]) > summary { padding-top: 10px; padding-bottom: 10px; border-bottom: 0; }
+.sn-ch:not([open]) > summary p { display: none; }
+.sn-ch:not([open]) > summary .row { margin-bottom: 0 !important; }
+.sn-ch > summary:hover .ktl-ch-title { color: var(--accent); }
+
+/* Nhóm chủ đề ở Phỏng vấn theo CV */
+.sn-group > summary { display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; list-style: none; }
+.sn-group > summary b { flex: 1; min-width: 0; }
+.sn-group > summary > .i { flex: none; color: var(--muted); transition: transform var(--dur) var(--ease); }
+
+@media (max-width: 640px) {
+  .sn-fold > summary .sn-side { order: 3; flex-basis: 100%; }
+  .sn-ch > summary > div:first-child { min-width: 0 !important; }
+  .sn-ch > summary .ktl-ch-pct { width: auto; text-align: right; }
+  .sn-ch > summary .ktl-ch-pct .progress { display: none; }
+  .sn-group > summary { flex-wrap: wrap; row-gap: 2px; padding-top: 8px; padding-bottom: 8px; }
+  .sn-group > summary b { flex: 1 1 calc(100% - 40px); }
+  .sn-group > summary .small { order: 3; flex-basis: 100%; }
+}
+.ktl-ch-list:has(> .sn-ch) { gap: 8px; }
+@media (min-width: 641px) {
+  .sn-ch:not([open]) > summary { align-items: center; }
+  .sn-ch:not([open]) > summary > div:first-child { display: flex; align-items: center; gap: 12px; }
+  .sn-ch:not([open]) > summary > div:first-child .row { flex: none; }
+  .sn-ch:not([open]) > summary .ktl-ch-pct { display: flex; align-items: center; gap: 10px; }
+  .sn-ch:not([open]) > summary .ktl-ch-pct .progress { margin-top: 0 !important; }
+}
+.cvd-hero .cvd-more > summary { color: var(--accent); font-size: var(--fs-sm); }
+.cvd-hero .cvd-more > summary::after { content: ' ▾'; }
+.cvd-hero .cvd-more[open] > summary::after { content: ' ▴'; }
