@@ -651,6 +651,16 @@ function plusBooks(more) {
 }
 const plusLib = () => C.ieltsAutoLibrary(C.normalizeIelts({}), plusBooks()).ielts;
 
+t('ieltsLimitMin: đồng hồ không hết trước khi băng hết', () => {
+  const at = [[3346, 3871], [3871, 4335], [4335, 4801], [4801, 5220]];
+  assert.strictEqual(C.ieltsLimitMin('listening', 0, at), 9.5, 'Part 8 phút 45 cộng 30 giây, tròn lên nửa phút');
+  assert.strictEqual(C.ieltsLimitMin('listening', 3, at), 8);
+  assert.strictEqual(C.ieltsLimitMin('listening', null, at), 32);
+  assert.strictEqual(C.ieltsLimitMin('listening', null, null), 30);
+  assert.strictEqual(C.ieltsLimitMin('listening', 1, [at[0], null, null, null]), 8, 'thiếu đoạn thì theo chuẩn');
+  assert.deepStrictEqual([C.ieltsLimitMin('reading', 1, at), C.ieltsLimitMin('reading', null)], [20, 60]);
+});
+
 t('ieltsSecQ: chỉ nhận cách chia câu đủ, nối nhau 1–40 và khác chuẩn', () => {
   assert.deepStrictEqual(C.ieltsSecQ('reading', SECQ), SECQ);
   assert.strictEqual(C.ieltsSecQ('reading', [[1, 13], [14, 26], [27, 40]]), null, 'trùng chuẩn thì không cần ghi');

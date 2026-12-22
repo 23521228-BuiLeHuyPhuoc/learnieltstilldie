@@ -202,6 +202,23 @@ t('thẻ AI: check_fill và drills thành câu luyện, mục hỏng bị bỏ; 
   function vocab0() { return clone()[0]; }
 });
 
+t('còn câu mới thì không hỏi lại câu vừa làm trong cùng buổi (vòng gọi lại cuối lượt)', () => {
+  const vocab = clone();
+  const w = vocab.find(x => x.word === 'adopt');   // có một câu đục lỗ và một câu sửa lỗi do AI soạn
+  assert.strictEqual((w.drills || []).length, 2);
+  w.examples = [];
+  const fix = w.drills.find(d => d.k === 'fix'), gap = w.drills.find(d => d.k === 'gap');
+  let seen = 0;
+  for (let seed = 1; seed <= 300; seed++) {
+    // Câu sửa lỗi đã hỏi đầu cụm, sau đó tới năm dạng khác (đúng vụ "latter" thấy trên web 22/12); câu đục lỗ chưa hỏi lần nào
+    const st = C.vtSession([Object.assign({}, w, { bt: ['sua|' + C.vtDrillSid(fix), 'cum|s1', 'nghe|', 'nghego|', 'nghia|s2', 'go|'] })], { vocab, need: 1, rand: C.rng(seed) });
+    const q = C.vtNext(st);
+    assert.notStrictEqual(q.sid, C.vtDrillSid(fix), 'hạt ' + seed + ' hỏi lại câu cũ');
+    if (q.sid === C.vtDrillSid(gap)) seen++;
+  }
+  assert.ok(seen > 60, 'câu mới được dùng: ' + seen);
+});
+
 t('đổi cách học: đối chiếu với từ từng chọn nhầm trước, kèm mẹo nhớ', () => {
   const vocab = clone();
   const w = Object.assign({}, vocab[0], { mx: [{ w: 'mural', m: 'tranh tường', n: 2 }], mnemonic_vi: 'mẹo' });

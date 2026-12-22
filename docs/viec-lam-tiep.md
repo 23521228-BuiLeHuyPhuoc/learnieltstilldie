@@ -73,3 +73,42 @@ Mọi mục đều theo `AGENTS.md`:
   - 19/12 07:13 còn 21 đề Reading và 28 đề Listening, trong đó có Cam 10 Test 3 Reading, phải đọc lại vì file vừa sửa.
   - 19/12 10:02 (Claude): đã đọc thêm 48 đề, mỗi đề 40/40. Riêng OG Test 6 Reading 27/40 vì Passage 2 nằm ở file bổ sung. Còn OG Listening Test 5–8 và đề Collins Listening.
   - Đề nào AI báo dưới 40/40 thì soát ảnh trang đầu, trang cuối của file, như vụ Cam 10 Test 3 (`docs/BAN-GIAO-tram-hoc.md`, phần dạng câu).
+
+## Sách chưa tách hết thành bài học (22/12/2026)
+
+Bảng đầy đủ nằm ở `docs/kiem-ke-pdf.md`. Còn 120 unit từ vựng mới có thẻ từ (album của unit), chưa có bài giải thích kèm bài tập. Tên bài là dự kiến đặt theo tên unit, chưa đọc kỹ từng trang.
+
+Danh sách này **không** dùng ô `- [ ]` để script không tự lấy ra làm. Muốn làm nhóm nào thì chép nhóm đó lên mục "Việc". Bài đặt ở `data/ielts/bai-hoc/`, skill `tu-vung`, phải có nguồn và nhãn độ khó.
+
+Tên sách viết tắt: Vocabulary = *English Vocabulary in Use Advanced*; Collocations = *English Collocations in Use Advanced*; Phrasal Verbs = *English Phrasal Verbs in Use Advanced*; Idioms = *English Idioms in Use Advanced*.
+
+**Nên làm trước**, dùng được khi viết và nói:
+
+| Bài dự kiến | Unit |
+|---|---|
+| Tả cảm xúc mà không lặp happy, sad | Vocabulary 13, 14; Collocations 59, 60; Phrasal Verbs 41 |
+| Tính cách và quan hệ với người khác | Vocabulary 19; Collocations 19, 43, 44; Phrasal Verbs 40, 42 |
+| Động từ thuật lại lời nói, cách nói | Vocabulary 38, 84; Collocations 9, 20; Phrasal Verbs 45 |
+| Lên kế hoạch, quyết định, bắt đầu, dừng lại | Collocations 28, 52; Phrasal Verbs 25, 29 |
+| Tiến bộ, thành công, thất bại | Phrasal Verbs 19, 27 |
+| Thời gian, ký ức, tiếc nuối | Vocabulary 60, 77; Collocations 46; Phrasal Verbs 16, 18 |
+| Hiểu ra và nảy ra ý | Phrasal Verbs 24 |
+| Cho phép, phàn nàn, xin lỗi, khen, hứa | Vocabulary 72, 73, 74, 75, 76 |
+| Phrasal verb dùng làm danh từ, tính từ | Phrasal Verbs 1, 3, 4, 5 |
+| Nghĩa chung của up, out, off, on, down, in, around | Phrasal Verbs 7, 9, 10, 11, 12, 13, 14, 15 |
+| Phrasal verb với come, get, go, keep, take | Phrasal Verbs 56, 57, 58, 59, 60 |
+| Một từ nhiều nghĩa, nghĩa bóng | Vocabulary 91, 93; Collocations 4, 6 |
+
+**Làm sau:**
+
+| Bài dự kiến | Unit |
+|---|---|
+| Tả âm thanh, chuyển động, tốc độ, không gian, màu sắc, khối lượng | Vocabulary 59, 61, 62, 63, 64, 65, 66; Collocations 47; Phrasal Verbs 21, 46 |
+| Chủ đề lẻ: xung đột, cảnh báo, ở nhà, cơ thể, bí mật | Phrasal Verbs 8, 20, 30, 37, 44, 52 |
+| Viết tắt, Anh–Anh và Anh–Mỹ, từ trung tính về giới, từ hành chính | Vocabulary 85, 98, 99, 101 |
+
+**Chỉ cần nhận ra khi nghe, đọc** (quy định về thành ngữ trong `AGENTS.md`), nên giữ thẻ từ là đủ, trừ khi người dùng muốn thêm: 46 unit, gồm Idioms 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 18, 20, 21, 22, 27, 31, 34, 35, 36, 37, 38, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60 và Vocabulary 94.
+
+Phần lẻ khác:
+- *Common Mistakes at IELTS Advanced*: unit 3 (viết hoa, web chấm không phân biệt hoa thường nên chưa làm được bài tập), unit 23 (join/attend, give/provide), unit 27 (từ chỉ thời gian), unit 28–30 (danh từ và tính từ: male/men, Britain/British).
+- 35 bài chưa có nhãn độ khó vì chưa tìm được căn cứ. `node scripts/check-content.js` in tên từng bài.

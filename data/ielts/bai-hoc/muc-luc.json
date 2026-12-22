@@ -625,6 +625,22 @@
    }
   },
   {
+   "id": "tv-thoi-quen-everyday",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Habit, custom, practice; every day, everyday",
+   "n": 8,
+   "min": 6,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "Tiêu chí LR band 6 so với band 7: band 7 dùng từ chính xác hơn"
+   }
+  },
+  {
    "id": "tv-ho-tu",
    "file": "tu-vung.json",
    "skill": "tu-vung",

@@ -1792,7 +1792,9 @@
   function ieGuideHtml(books, sid, bookUnits, opts) {
     const o = opts || {};
     const man = C.ieltsManifestTests(books);
-    const raw = man.guide.filter(g => g.sid === sid).concat(C.ieltsUnitGuide(bookUnits, sid));
+    // Sách phát âm có cả ở de.json (kèm track audio) lẫn ở bảng unit: cùng trang thì giữ bản có audio
+    const mine = man.guide.filter(g => g.sid === sid);
+    const raw = mine.concat(C.ieltsUnitGuide(bookUnits, sid).filter(u => !mine.some(g => g.pdf === u.pdf && Number(g.page) === Number(u.page))));
     if (!raw.length) return '';
     // Bài nên học đứng đầu (unit tới hạn ôn, rồi unit chưa làm), các sách khác gập lại
     const gl = C.ieltsGuidePick(raw, ieltsState().units, today());
@@ -1800,6 +1802,7 @@
       : sid.startsWith('w') ? 'Bài trong sách có bài tập từng bước, bài viết mẫu và đáp án ở cuối sách. Học sau phần trên, trước khi viết bài luyện.'
       : sid.startsWith('g-') ? 'Đọc quy tắc ở trên, rồi làm bài tập của unit này trước khi vào phần Luyện tập. Chấm bằng đáp án cuối sách và chọn mức: unit vào hộp ôn, tới hạn thì Tủ sách nhắc làm lại. Phục vụ tiêu chí Grammatical Range and Accuracy của Writing và Speaking.'
       : sid.startsWith('v-') ? 'Học 12 từ của chủ đề ở trên trước, rồi chọn một unit. Làm bài tập trong sách, chấm bằng đáp án cuối sách và chọn mức; nút "Học từ của unit" đưa từ vào sổ để ôn theo hộp. Phục vụ tiêu chí Lexical Resource của Writing và Speaking.'
+      : sid.startsWith('bh-') ? 'Bài trên web đã đủ để học. Muốn làm thêm bài tập thì mở unit cùng nội dung trong sách, chấm bằng đáp án cuối sách.'
       : sid.startsWith('p-') ? 'Mỗi unit hai trang: trang trái giải thích, trang phải bài tập, đáp án ở cuối sách. Chọn track theo số in cạnh ký hiệu tai nghe, nghe rồi nói theo.'
       : 'Học sau phần chiến thuật ở trên, trước khi làm đề mẫu. Bài trong sách có bài tập từng bước và đáp án ở cuối sách.';
     // Audio dùng chung (DVD của Official Guide) chỉ hiện khi có bài không khai audio riêng
@@ -3043,7 +3046,7 @@
     ieltsScan().then(scan => {
       const box = $('#iePronGuide');
       if (!box || location.hash !== myHash || !scan) return;
-      box.innerHTML = pd.groups.map(g => { const h = ieGuideHtml(scan.books, 'p-' + g.id); return h ? `<div class="section-title">${I('book-open')}Sách cho nhóm ${esc(g.title)}</div>${h}` : ''; }).join('');
+      box.innerHTML = pd.groups.map(g => { const h = ieGuideHtml(scan.books, 'p-' + g.id, scan.bookUnits); return h ? `<details class="pg-fold"><summary><h2>${I('book-open')}Sách cho nhóm ${esc(g.title)}</h2>${I('chevron-down')}</summary>${h}</details>` : ''; }).join('');
     }).catch(() => {});
   }
   const pronTitle = it => (it.kind === 'pair' ? it.a.w + ' / ' + it.b.w : it.w + (it.pos ? ' (' + it.pos + ')' : ''));
@@ -6218,7 +6221,7 @@
     const a = ieltsState().active;
     const sd = C.IELTS_SKILLS[skill];
     const spec = C.ieltsSectionSpec(skill, a.section, a.secQ);
-    const limitMs = spec.minutes * 60000;
+    const limitMs = C.ieltsLimitMin(skill, a.section, a.audioAt) * 60000;
     const audioList = Array.isArray(a.audio) ? a.audio : [];
     const hasAudio = skill === 'listening' && audioList.some(Boolean);
     const hasPdf = !!a.pdf;
@@ -6584,7 +6587,7 @@
     const keyCacheId = C.ieltsCanonTest(skill, a.name);
     // 22/12: sách không kèm đáp án (de.json noKey): nói rõ, không đoán; người học ghi là đã làm hoặc tự gõ đáp án mình có
     const noKey = !!(libItem && libItem.noKey) && !keyRel && !a.fmId;
-    view.innerHTML = page(`${head('Chấm ' + sd.label + ' · ' + esc(a.name) + (spec.isPart ? ' · ' + esc(spec.label) : ''), (a.fmId ? 'Buổi thi thử, làm trong ' : 'Làm trong ') + fmtTime(used) + (used > spec.minutes * 60000 && !a.fmId ? ' (quá giờ)' : '') + (noKey ? '. Bản sách trên máy không có đáp án.' : '. Mở phần Answer key cuối sách rồi dán hoặc gõ đáp án' + (spec.isPart ? ' cho câu ' + spec.from + '–' + spec.to : '') + '.'), 'IELTS')}
+    view.innerHTML = page(`${head('Chấm ' + sd.label + ' · ' + esc(a.name) + (spec.isPart ? ' · ' + esc(spec.label) : ''), (a.fmId ? 'Buổi thi thử, làm trong ' : 'Làm trong ') + fmtTime(used) + (used > C.ieltsLimitMin(skill, a.section, a.audioAt) * 60000 && !a.fmId ? ' (quá giờ)' : '') + (noKey ? '. Bản sách trên máy không có đáp án.' : '. Mở phần Answer key cuối sách rồi dán hoặc gõ đáp án' + (spec.isPart ? ' cho câu ' + spec.from + '–' + spec.to : '') + '.'), 'IELTS')}
       ${noKey ? `<div class="card card-pad" style="margin-bottom:12px"><b>${I('info')}Đề này chưa chấm tự động được</b>
         <p class="small muted" style="margin:6px 0 10px">Bản ${esc(libItem.book || 'sách')} trên máy không kèm đáp án, web không tự đoán đáp án. Bạn ghi là đã làm thì web giữ các câu trả lời; sau này có đáp án thì mở lại bài này trong Lịch sử, gõ vào là web chấm. Bạn có sẵn đáp án thì gõ ngay ở ô bên dưới.</p>
         <button type="button" class="btn primary" data-act="no-key">${I('check')}Ghi là đã làm</button></div>` : ''}
@@ -6781,7 +6784,8 @@
       : a.bookBand !== null && a.bookBand !== undefined
         ? `<div class="v">${C.ieltsBandText(a.bookBand)}</div><div class="s">theo bảng trong sách · ước tính ielts.org ${est === null ? 'dưới 5.0' : C.ieltsBandText(est)}</div>`
         : `<div class="v">${est === null ? '&lt; 5.0' : C.ieltsBandText(est)}</div><div class="s">ước tính theo mốc ielts.org</div>`;
-    const over = a.total === sd.questions && a.seconds > sd.minutes * 60;
+    const limMin = C.ieltsLimitMin(a.skill, null, attLib && attLib.audioAt), limTxt = String(limMin).replace('.', ',') + ' phút';
+    const over = a.total === sd.questions && a.seconds > limMin * 60;
     const typeStats = C.ieltsAttemptTypeStats(ie, a);
     const causes = C.ieltsCausesFor(a.skill);
     const wrongRows = (a.wrong || []).map(w => {
@@ -6796,7 +6800,7 @@
       <div class="grid cols-3">
         <div class="card stat-mini"><div class="k">${I('check')}Câu đúng</div>${a.noKey ? `<div class="v">—</div><div class="s">đã trả lời ${Object.values(a.answers || {}).filter(x => String(x || '').trim()).length} câu, chưa chấm</div>` : `<div class="v">${a.raw} <small>/ ${a.total}</small></div><div class="s">${(a.wrong || []).length} câu sai hoặc bỏ trống</div>`}</div>
         <div class="card stat-mini"><div class="k">${I('gauge')}Band</div>${bandHtml}</div>
-        <div class="card stat-mini"><div class="k">${I('timer')}Thời gian</div><div class="v">${fmtTime(a.seconds * 1000)}</div><div class="s">${over ? 'quá ' + fmtTime((a.seconds - sd.minutes * 60) * 1000) + ' so với ' + sd.minutes + ' phút' : (a.total < sd.questions ? 'luyện theo phần' : 'trong ' + sd.minutes + ' phút')}</div></div>
+        <div class="card stat-mini"><div class="k">${I('timer')}Thời gian</div><div class="v">${fmtTime(a.seconds * 1000)}</div><div class="s">${over ? 'quá ' + fmtTime((a.seconds - limMin * 60) * 1000) + ' so với ' + limTxt : (a.total < sd.questions ? 'luyện theo phần' : 'trong ' + limTxt)}</div></div>
       </div>
       ${ieAttRoadmapHtml(a, inMock)}${ieAttWordsHtml(a)}
       ${needCheck ? `<div class="card card-pad" style="margin-top:12px"><b>${I('sparkles')}Đáp án do AI đọc từ trang sách, bạn soát lại giúp</b>
@@ -6946,6 +6950,8 @@
   // Chỗ học trong web của một unit, để bấm sang chủ điểm, chủ đề hoặc bài học tương ứng
   function ieUnitPlace(sid, topics, lessons) {
     if (sid.startsWith('g-')) { const t = grammarTopicFor(sid.slice(2)); return t && { label: 'Ngữ pháp: ' + t.title, href: '#/ngu-phap/' + encodeURIComponent(t.id) }; }
+    if (sid.startsWith('bh-')) { const x = (lessons.skill || []).find(y => y.id === sid.slice(3)); return x && { label: 'Bài học: ' + x.title, href: slHref(x) }; }
+    if (sid.startsWith('p-')) return { label: 'Luyện phát âm từng câu', href: '#/ielts/phat-am' };
     if (sid === 'v-pv') return { label: 'Phrasal verb (tầng 5)', href: '#/tu-vung?tab=moi' };
     if (sid.startsWith('v-')) { const t = topics.find(x => x.id === sid.slice(2)); return t && { label: 'Chủ đề: ' + t.vi, href: '#/ielts/tu-vung/' + encodeURIComponent(t.id) }; }
     if (/^[lr]-/.test(sid)) { const x = lessons.strategies.find(y => y.id === sid); return x && { label: x.title, href: '#/ielts/chien-thuat/' + encodeURIComponent(sid) }; }
@@ -6976,9 +6982,9 @@
         return `<details class="card ie-book-box" id="shUnits"${open ? ' open' : ''}><summary class="card-pad"><b>Các unit</b> <span class="small muted">· đã làm ${st.done}/${st.total}${st.next ? ' · kế tiếp: Unit ' + st.next : ''}</span></summary><div class="ie-unit-list">${bk.units.map(row).join('')}</div></details>`;
       };
       if (bk) {
-        const [td, strategies, ws] = await Promise.all([ieltsTopicsData(), ieltsStrategies(), ieltsLessons()]);
+        const [td, strategies, ws, sk] = await Promise.all([ieltsTopicsData(), ieltsStrategies(), ieltsLessons(), skillLessonIndex().catch(() => null)]);
         if (location.hash !== myHash) return;
-        const curPlaces = cur ? cur.sids.map(x => ieUnitPlace(x, td.topics || [], { strategies, ws })).filter(Boolean) : [];
+        const curPlaces = cur ? cur.sids.map(x => ieUnitPlace(x, td.topics || [], { strategies, ws, skill: sk ? sk.lessons : [] })).filter(Boolean) : [];
         unitHtml = `${cur ? `<div class="card card-pad"><b>Unit ${cur.n}: ${esc(cur.title)}</b>
             ${curPlaces.length ? `<p class="small" style="margin:6px 0 10px"><span class="muted">Học cùng:</span> ${curPlaces.map(x => `<a class="ie-link" href="${esc(x.href)}">${esc(x.label)}</a>`).join(' · ')}</p>` : ''}
             ${ieUnitActsHtml(C.ieltsUnitId(bk.key, cur.n), cur.album)}</div>` : ''}
@@ -8833,7 +8839,12 @@
 
     if (section === 'vocab') {
       const itPage = C.isTechScope(currentVocabScope());
-      const rev = (itPage && steps.find(q => q.kind === 'vocab_it')) || steps.find(q => q.id === 'review' || q.kind === 'vocab');
+      const itRev = itPage && steps.find(q => q.kind === 'vocab_it');
+      const b1 = itRev ? null : steps.find(q => q.kind === 'vocab_b1');
+      const rest = itRev || steps.find(q => q.id === 'review' || q.kind === 'vocab');
+      // Hộp 1 và hộp 2–5 là hai bước trong kế hoạch, ở đây gộp thành một số cần ôn; nút Ôn ngay vào bước còn dở trước
+      const parts = [b1, rest].filter(Boolean);
+      const rev = !parts.length ? null : { target: parts.reduce((n, q) => n + (Number(q.target) || 0), 0), progress: parts.reduce((n, q) => n + Math.min(Number(q.progress) || 0, Number(q.target) || 0), 0), done: parts.every(q => q.done), detail: parts.map(q => q.detail).filter(Boolean).join(' · ') };
       const nw = steps.find(q => q.id === 'new' || q.kind === 'vocab_new');
       if (!rev && !nw) return '';
       const allDone = (!rev || rev.done) && (!nw || nw.done);
@@ -8854,7 +8865,7 @@
       const primaryIsNew = !allDone && (!rev || rev.done) && nw && !nw.done;
       // Đợt 3: khu Sự nghiệp ôn và học bộ IT; khu IELTS học mới theo lộ trình 4 tầng.
       const itSpace = SPACE === 'career';
-      const revHref = itSpace ? '#/tu-vung/lat-the?scope=tech' : '#/tu-vung/lat-the';
+      const revHref = itSpace ? '#/tu-vung/lat-the?scope=tech' : b1 && !b1.done ? '#/tu-vung/hop-1' : '#/tu-vung/lat-the';
       const newHref = '#/tu-vung/hoc-moi?album=' + encodeURIComponent(itSpace ? C.TECH_ALBUM_KEY : C.VOCAB_PATH_KEY);
       const acts = allDone
         ? `<a class="btn sm primary" href="${revHref}">${I('play')}Học thêm</a><a class="btn sm" href="${newHref}">${I('sparkles')}Học từ mới</a>`
@@ -9252,6 +9263,7 @@
       bank: { index, ws: own },
     };
     C.ieltsSetOwnIndex(index);   // hạn mức Listening/Reading tính cả đề tự soạn
+    C.grammarTagLevels((GRAMMAR && GRAMMAR.topics) || [], grammar);   // chủ điểm mới đi từ dễ tới khó
   }
   const lessonQueueNow = () => (typeof C.lessonQueue === 'function' ? C.lessonQueue(S, PLAN_IDX.lessons) || [] : []);
   function coverGroups(k) {
@@ -9328,9 +9340,40 @@
 
   // Trang dài: mỗi tiêu đề .section-title ngay trong trang thành một dòng bấm mới mở. Khối đang mở được nhớ khi trang vẽ lại.
   const FOLD_OPEN = new Set();
-  function foldSections(pageId) {
+  // Cài đặt: gom các ô của biểu mẫu thành nhóm gập (nhóm bắt đầu từ ô có tên cho sẵn); nút Lưu luôn ở ngoài
+  const SET_GROUPS = [
+    ['Kỳ thi và sách', '[name="ieltsDate"]'], ['Khóa luận', '[name="thesisDate"]'], ['Kế hoạch mỗi ngày', '[name="vocabMinutes"]'],
+    ['AI và chatbot sửa app', '[name="modelFast"]'], ['Công cụ chấm code', '[name="gppPath"]'], ['Dự án phỏng vấn theo code', '.proj-cfg-wrap'],
+  ];
+  function foldSettingsForm() {
+    const f = $('#setForm');
+    if (!f) return;
+    const kids = Array.from(f.children), last = kids[kids.length - 1], boxes = [];
+    let cur = null;
+    kids.forEach(el => {
+      const g = SET_GROUPS.find(x => el.matches(x[1]) || el.querySelector(x[1]));
+      if (g) {
+        const key = 'cai-dat-o|' + g[0];
+        if (!FOLD_SEEN.has(key) && g[0] === 'Kế hoạch mỗi ngày') FOLD_OPEN.add(key);
+        FOLD_SEEN.add(key);
+        cur = document.createElement('details');
+        cur.className = 'pg-fold set-fold';
+        cur.open = FOLD_OPEN.has(key);
+        cur.innerHTML = `<summary><h2>${esc(g[0])}</h2>${I('chevron-down')}</summary>`;
+        cur.addEventListener('toggle', function () { if (this.open) FOLD_OPEN.add(key); else FOLD_OPEN.delete(key); });
+        boxes.push([g[0], cur]);
+      }
+      if (cur && el !== last) cur.appendChild(el);
+    });
+    boxes.sort((a, b) => (b[0] === 'Kế hoạch mỗi ngày') - (a[0] === 'Kế hoạch mỗi ngày')).forEach(x => f.insertBefore(x[1], last));
+  }
+  // openN: số phần đầu mở sẵn ở lần vào trang đầu tiên; sau đó giữ đúng phần người học đã mở, đã gập
+  const FOLD_SEEN = new Set();
+  function foldSections(pageId, openN) {
     const root = view.querySelector('.page');
     if (!root) return;
+    if (openN && !FOLD_SEEN.has(pageId)) Array.from(root.children).filter(el => el.classList.contains('section-title')).slice(0, openN).forEach(h => FOLD_OPEN.add(pageId + '|' + h.textContent.trim()));
+    FOLD_SEEN.add(pageId);
     Array.from(root.children).filter(el => el.classList.contains('section-title')).forEach(h => {
       const key = pageId + '|' + h.textContent.trim();
       const box = document.createElement('details');
@@ -10045,9 +10088,10 @@
     const kho = C.vocabKho(V.filter(w => !C.isTechWord(w)), ps, today());
     const prev = S.vocabKho, k = today();
     if (!C.sameData(kho, prev)) { S.vocabKho = kho; save(); }
-    // Lần đầu có số kho, hoặc số cần mỗi ngày đổi: tính lại hai bước từ vựng của hôm nay, phần đã làm giữ nguyên
+    // Lần chụp đầu tiên trong ngày mà số cần mỗi ngày đổi: tính lại các bước từ vựng của hôm nay, phần đã làm giữ nguyên.
+    // Các lần sau trong ngày thì thôi, để chỉ tiêu hôm nay không nhảy số khi vừa học xong vài từ.
     const need = x => (x ? C.vocabPace(x, k, { ready: C.ieltsReadyDate(SET) }).need : 0);
-    if (need(kho) !== need(prev) && S.days[k] && !staleTab) {
+    if ((!prev || prev.day !== k) && need(kho) !== need(prev) && S.days[k] && !staleTab) {
       const up = C.upgradeDayPlan(S.days[k], C.dailyPlan(k, buildPlanCtx(k)));
       if (!C.sameData(up, S.days[k])) { S.days[k] = up; save(); renderSidebar(); refreshToday(); }
     }
@@ -10854,7 +10898,8 @@
       if (!kho.left) return '';
       const warn = [];
       if (vb.cap < pc.need) warn.push(`Cài đặt đang chặn ở ${vb.cap} từ mới một ngày, thấp hơn số cần.`);
-      if (vb.needMinutes > vb.minutes) warn.push(`Giữ nhịp này lâu dài cần khoảng ${vb.needMinutes} phút từ vựng mỗi ngày (gồm ôn), Cài đặt đang để ${vb.minutes} phút.`);
+      if (vb.planMinutes > vb.minutes) warn.push(`Để kịp mốc, kế hoạch tính khoảng ${vb.planMinutes} phút từ vựng mỗi ngày (gồm ôn), nhiều hơn ${vb.minutes} phút trong Cài đặt. Muốn nhẹ hơn thì giảm số từ mới tối đa mỗi ngày trong Cài đặt, ngày xong sẽ lùi lại.`);
+      if (vb.needMinutes > 120) warn.push(`Tỉ lệ nhớ đang là ${Math.round(vb.p * 100)}%, giữ ${pc.need} từ mỗi ngày sẽ cần hơn 2 tiếng và hộp 1 sẽ dồn lại. Nên giảm từ mới tới khi tỉ lệ nhớ lên trên 65%.`);
       return `<div class="card card-pad vb-pace">
           <div class="row"><h3 style="margin:0">Từ mới mỗi ngày</h3><span class="spacer"></span><a class="small muted" href="#/cai-dat">Cài đặt</a></div>
           <div class="vb-pace-grid">
@@ -10864,7 +10909,7 @@
             <div><b>${pc.need} từ/ngày</b><span>để học hết trước ${d(pc.last)}</span></div>
           </div>
           <div class="progress thin"><i style="width:${pctDone}%"></i></div>
-          <p class="small muted">Hôm nay ${ns.quota.learned}${nlimPlanned() ? '/' + ns.quota.limit : ''} từ. Học ${row.perDay} từ mỗi ngày thì xong ngày <b>${d(row.finish)}</b>. Mốc sẵn sàng thi là ${d(pc.ready)}, 30 ngày cuối chỉ ôn. Số từ chưa biết ước theo tỉ lệ bạn bấm Biết rồi / Chưa biết nên sẽ đổi dần.</p>
+          <p class="small muted">Hôm nay ${ns.quota.learned}${nlimPlanned() ? '/' + ns.quota.limit : ''} từ. Học ${row.perDay} từ mỗi ngày thì xong ngày <b>${d(row.finish)}</b>. Mốc sẵn sàng thi là ${d(pc.ready)}, ${C.VOCAB_REST_DAYS} ngày cuối chỉ ôn. Số từ chưa biết ước theo tỉ lệ bạn bấm Biết rồi / Chưa biết nên sẽ đổi dần.</p>
           ${warn.length ? `<div class="banner warn">${I('circle-alert')}<span>${warn.join(' ')}</span></div>` : ''}
         </div>`;
     }
@@ -10941,7 +10986,7 @@
         const gameMetaText = scope === 'tech'
             ? `Chỉ Phỏng vấn IT (đã học) · ${vs.total} từ · ${vs.due} đến hạn`
             : `${vocabLeftToday()} từ cần ôn hôm nay · chỉ lấy từ đang ôn`;
-        const b1 = C.vocabBox1Stats(box1Pool(isTech ? scope : 'all'), k);
+        const b1 = box1Now(isTech ? scope : 'all');
         const box1Card = `<div class="card card-pad vb-box1">
             <div class="vb-box1-main"><b>${b1.due ? 'Hộp 1 hôm nay: còn ' + (b1.left || b1.due) + ' từ' : 'Hộp 1 hôm nay đã hết'}</b>
               <span class="small muted">${b1.due ? 'Đã xong ' + b1.done + '/' + b1.target + (b1.due > b1.left && b1.left ? ' · tổng ' + b1.due + ' từ đến hạn, chia ra vài ngày' : b1.left ? '' : ' · đủ phần hôm nay, làm thêm cũng được') : (b1.done ? 'Đã xong ' + b1.done + ' từ' : 'Không có từ nào đến hạn') + (b1.later ? ' · ' + b1.later + ' từ hỏi lại ngày mai' : '')}</span>
@@ -11760,12 +11805,19 @@
     const pool = C.vocabPool(V, scope);
     return !C.isTechScope(scope) && dayHasStep('vocab_it') ? pool.filter(w => !C.isTechWord(w)) : pool;
   };
+  // Số của hộp 1 hôm nay, chỉ tiêu lấy từ bước "Dọn hộp 1" của kế hoạch (cộng phần đã làm trước khi có bước đó thì không trừ hai lần)
+  const box1Now = scope => {
+    const q = C.isTechScope(scope) ? null : (ensureDay().quests || []).find(x => x && x.kind === 'vocab_b1');
+    const s = C.vocabBox1Stats(box1Pool(scope), today());
+    if (!q) return s;
+    return C.vocabBox1Stats(box1Pool(scope), today(), Math.max(0, s.done - (Number(q.progress) || 0)) + (Number(q.target) || 0));
+  };
   function gameFlash() {
     const k = today();
     const scope = currentVocabScope();
     // Mỗi lần ôn một từ hỏi kiểu khác (từ → nghĩa, nghĩa → từ, câu đục lỗ, nghe → nghĩa), không lật mãi một kiểu
     // Hết từ đến hạn hộp 2–5 mà hộp 1 còn thì sang màn Hộp 1.
-    const b1Left = () => C.vocabBox1Stats(box1Pool(scope), k).due;
+    const b1Left = () => box1Now(scope).due;
     const rest = box2up(scope);
     if (b1Left() && !rest.some(w => !C.vocabInBox1(w) && C.isDue(w, k))) return gameBox1();
     const queue = C.pickWordsForScope(rest, k, 20, scope).map(w => ({ id: w.id, again: false, kind: C.vocabPromptKind(w, 0) }));
@@ -11945,7 +11997,7 @@
     // Hết phần hôm nay mà bước trong kế hoạch còn thiếu số (từ đã ôn ở chỗ khác): cộng nốt để bước không kẹt
     function closeStep() {
       const q = kind === 'vocab_b1' && !C.isTechScope(scope) && (ensureDay().quests || []).find(x => x && x.kind === 'vocab_b1' && !x.done);
-      if (q && C.vocabBox1Stats(pool(), k).left === 0) progress('vocab_b1', Math.max(1, (Number(q.target) || 0) - (Number(q.progress) || 0)));
+      if (q && box1Now(scope).left === 0) progress('vocab_b1', Math.max(1, (Number(q.target) || 0) - (Number(q.progress) || 0)));
     }
     const ROUND = 12;
     let dead = false, runner = null, xp = 0, right = 0, passed = 0, failed = [], roundN = 0, noAudio = false, drillsBusy = false;
@@ -11984,7 +12036,7 @@
       runner = vtRunner({
         st,
         dead: () => dead,
-        head: () => { const s = C.vocabBox1Stats(pool(), k); return gameHead(scopedGameTitle('Hộp 1', scope), 'Lượt này ' + C.vtProgress(st).done + '/' + roundN, 'Hôm nay ' + s.done + '/' + s.target); },
+        head: () => { const s = box1Now(scope); return gameHead(scopedGameTitle('Hộp 1', scope), 'Lượt này ' + C.vtProgress(st).done + '/' + roundN, 'Hôm nay ' + s.done + '/' + s.target); },
         passText: ' · lên hộp 2',
         onPass: id => { const f1 = firstOk(id); passed++; if (f1) right++; xp += f1 ? C.XP.review_ok : C.XP.review_fail; box1Word(id, true, f1); progress(kind, 1); },
         onFail: id => { failed.push(id); xp += C.XP.review_fail; box1Word(id, false, false); progress(kind, 1); },
@@ -11998,7 +12050,7 @@
     function end(done) {
       runner = null;
       closeStep();
-      const s = C.vocabBox1Stats(pool(), k);
+      const s = box1Now(scope);
       const goal = s.left === 0;
       const title = !done ? 'Hộp 1 hôm nay đã hết' : !s.due ? 'Hết hộp 1 hôm nay!' : goal ? 'Đủ phần hộp 1 hôm nay!' : 'Xong một lượt';
       const failW = failed.map(id => V.find(x => x.id === id)).filter(Boolean);
@@ -13598,8 +13650,9 @@
     function afterCard() {
       if (phase !== 'learn' || step !== 2) return;
       const w = queue[idx];
+      const drillNow = afterCardDrills();   // hỏi trước khi gom từ này, đúng như chữ trên nút
       cluster.push({ w, card: cardMap.get(w.id) });
-      if (afterCardDrills()) { idx++; return startDrill(); }
+      if (drillNow) { idx++; return startDrill(); }
       goNext(idx + 1);
     }
     function drillHead(title) {
@@ -13770,7 +13823,7 @@
             </div>
             ${selHint}
             ${isCoreAlbum ? `<div class="banner warn">${I('lightbulb')}<span>Album <b>Cốt lõi</b> có nhiều từ rất quen thuộc (the, be, and…). Bạn nên bấm <b>Lướt nhanh album</b> trước để đánh dấu nhanh từ đã biết vào hộp 4!</span></div>` : ''}
-            ${noNewToday ? `<div class="banner warn">${I('lightbulb')}<span>Hôm nay phần ôn từ đến hạn đã chiếm hết <b>${newLim.vb.minutes} phút</b> dành cho từ vựng, nên kế hoạch chưa có từ mới (học thêm khi còn tồn sẽ làm ôn dồn thêm). Bạn vẫn có thể học một lượt <b>${limit}</b> từ nếu còn sức.</span></div>`
+            ${noNewToday ? `<div class="banner warn">${I('lightbulb')}<span>Hôm nay phần ôn từ đến hạn đã chiếm hết <b>${newLim.vb.planMinutes || newLim.vb.minutes} phút</b> dành cho từ vựng, nên kế hoạch chưa có từ mới (học thêm khi còn tồn sẽ làm ôn dồn thêm). Bạn vẫn có thể học một lượt <b>${limit}</b> từ nếu còn sức.</span></div>`
               : dailyReached ? `<div class="banner" style="background:var(--ok-soft);border-color:var(--ok-border)">${I('circle-check-big')}<span>Hôm nay bạn đã học <b>${quota.learned}</b> từ mới${newLim.planned ? ', đủ số từ vừa sức (' + quota.limit + ' từ)' : ''}! Bạn vẫn có thể học thêm một lượt nữa nếu muốn.</span></div>` : ''}
             <div class="row" style="margin-top:14px">
               <button class="btn primary" data-act="start" ${!album && !ns.pending ? 'disabled' : ''}>${I('play')}${dailyReached ? 'Học thêm lượt mới (' + limit + ' từ)' : 'Bắt đầu học (' + quota.remaining + ' từ)'}</button>
@@ -14401,22 +14454,20 @@
         const ents = list.map(t => ({ t, st: C.grammarEntry(t, S.grammar, k) }));
         const dueN = ents.filter(x => priMap.has(x.t.id) || x.st.priority || (Number(x.st.n) > 0 && x.st.due <= k)).length;
         const newN = ents.filter(x => !(Number(x.st.n) > 0)).length;
-        return `<div class="card grammar-group">
-          <div class="grammar-group-head"><b>${esc(g)}</b><span class="spacer"></span>${dueN ? `<span class="badge warn">${dueN} cần ôn</span>` : ''}${newN ? `<span class="badge soft">${newN} chưa luyện</span>` : ''}<span class="badge soft">${list.length} chủ điểm</span></div>
+        const open = !!query || !!selGroup || mode !== 'all' || FOLD_OPEN.has('ngu-phap|' + g);
+        return `<details class="card grammar-group" data-ggroup="${esc(g)}"${open ? ' open' : ''}>
+          <summary class="grammar-group-head"><b>${esc(g)}</b><span class="spacer"></span>${dueN ? `<span class="badge warn">${dueN} cần ôn</span>` : ''}${newN ? `<span class="badge soft">${newN} chưa luyện</span>` : ''}<span class="badge soft">${list.length} chủ điểm</span>${I('chevron-down')}</summary>
           ${list.map(t => renderGrammarRow(t, k, priMap)).join('')}
-        </div>`;
+        </details>`;
       }).join('');
+      if (!query && !selGroup && mode === 'all') el.querySelectorAll('[data-ggroup]').forEach(d => d.addEventListener('toggle', () => { const key = 'ngu-phap|' + d.dataset.ggroup; if (d.open) FOLD_OPEN.add(key); else FOLD_OPEN.delete(key); }));
     }
 
     view.innerHTML = page(`
       ${head('Ngữ pháp', 'Mở một chủ điểm là học ngay trên web: giải thích, ví dụ, bài tập tự chấm. Đúng từ 2/3 số câu thì lên hộp, tới hạn web nhắc ôn lại.', 'IELTS Academic')}
       ${renderTodayHereCard('grammar')}
-      <div class="grid cols-3">
-        <div class="card stat"><div class="k">${I('book-open')}Tổng chủ điểm</div><div class="v">${gs.total}</div><div class="s">Từ sheet + bổ sung</div></div>
-        <div class="card stat"><div class="k">${I('clock')}Cần ôn hôm nay</div><div class="v">${gs.review}</div><div class="s">${gs.fresh ? 'Còn ' + gs.fresh + ' chủ điểm chưa luyện' : gs.priorityCount ? gs.priorityCount + ' chủ điểm ưu tiên từ lỗi gần đây' : 'Theo lịch Leitner hằng ngày'}</div></div>
-        <div class="card stat"><div class="k">${I('trophy')}Đã vững (hộp 4–5)</div><div class="v">${gs.mastered}</div>
-          <div class="boxes">${[1, 2, 3, 4, 5].map(b => `<div title="Hộp ${b}: ${gs.boxes[b]} chủ điểm"><i class="b${b}" style="height:${Math.max(4, Math.round((40 * gs.boxes[b]) / maxBox))}px"></i><span>${b}</span></div>`).join('')}</div></div>
-      </div>
+      <p class="g-sum"><b>${gs.total - gs.fresh}</b>/${gs.total} chủ điểm đã luyện, <b>${gs.review}</b> cần ôn hôm nay, <b>${gs.mastered}</b> đã vững (hộp 4–5)</p>
+      ${boxStripHtml(C.srsBoxCounts(topics.map(t => C.grammarEntry(t, S.grammar, k)).filter(e => Number(e.n) > 0)))}
       <div class="section-title">${I('zap')}Luyện phản xạ nhanh</div>
       <a class="card game-card" href="#/ngu-phap/sua-loi">
         <span class="gicon">${I('zap', 'i-lg')}</span>
@@ -14517,7 +14568,7 @@
       onDone,
       note: others.length ? 'Bài này dùng chung cho: ' + others.map(t => t.title).join(' · ') + '.' : '',
       back: { href: '#/ngu-phap', label: 'Về Ngữ pháp' },
-      next: () => { const n = C.nextGrammarTopic(GRAMMAR.topics || [], S.grammar || {}, S.studyPlan, today()); return n && n.id !== topic.id ? { href: '#/ngu-phap/tiep-theo', label: 'Chủ điểm tiếp theo: ' + n.title } : null; },
+      next: () => { const n = C.nextGrammarTopic(GRAMMAR.topics || [], S.grammar || {}, S.studyPlan, today(), C.grammarNewToday(S, today())); return n && n.id !== topic.id ? { href: '#/ngu-phap/tiep-theo', label: 'Chủ điểm tiếp theo: ' + n.title } : null; },
       record(g, k, r) {
         if (C.grammarEntry(topic, S.grammar, k).last === k) return false;
         // Một bài có thể ứng với vài chủ điểm: học xong thì các chủ điểm đó cùng lên lịch, khỏi học lại đúng bài này
@@ -14698,7 +14749,12 @@
     if (!lesson) { view.innerHTML = page(`${head('Không mở được bài này', 'Mã bài không tồn tại hoặc chưa tải được dữ liệu.', 'Bài học')}<a class="btn" href="#/ielts/bai-hoc">${I('chevron-left')}Về danh sách bài học</a>`); return; }
     const group = SL_GROUPS.find(g => g[0] === lesson.skill) || ['', ''], back = '#/ielts/bai-hoc?ky-nang=' + lesson.skill;
     const metaHtml = () => { const e = ieltsState().baiHoc[lesson.id]; return e ? `<span class="badge boxb b${e.box}">Hộp ${e.box}</span><span class="small muted">Lần trước ${e.ok}/${e.total} câu đúng, ôn lại ${viDate(e.due)}</span>` : '<span class="small muted">Bài mới, chưa làm lần nào</span>'; };
-    view.innerHTML = page(`<div class="game-head"><a class="btn ghost sm" href="${back}">${I('chevron-left')}Bài học ${esc(group[1])}</a><span class="spacer"></span><div class="row" id="slMeta">${metaHtml()}</div></div><div id="slBody"></div>${lesson.go ? `<div class="row" style="margin-top:16px"><a class="btn" href="${esc(lesson.go.href)}">${I('play')}${esc(lesson.go.label)}</a></div>` : ''}`, 'narrow');
+    view.innerHTML = page(`<div class="game-head"><a class="btn ghost sm" href="${back}">${I('chevron-left')}Bài học ${esc(group[1])}</a><span class="spacer"></span><div class="row" id="slMeta">${metaHtml()}</div></div><div id="slBody"></div>${lesson.go ? `<div class="row" style="margin-top:16px"><a class="btn" href="${esc(lesson.go.href)}">${I('play')}${esc(lesson.go.label)}</a></div>` : ''}<details class="gl-more" id="slBooks" hidden><summary>${I('book-open')}<span><b>Đọc thêm trong sách</b><small>Unit cùng nội dung, có bài tập giấy và đáp án</small></span>${I('chevron-right')}</summary><div></div></details>`, 'narrow');
+    ieltsScan().then(scan => {
+      const box = $('#slBooks');
+      const h = !dead && box && scan ? ieGuideHtml(scan.books || [], 'bh-' + lesson.id, scan.bookUnits) : '';
+      if (h) { box.lastElementChild.innerHTML = h; box.hidden = false; ieGuideBind(); }
+    }).catch(() => {});
     lessonMount($('#slBody'), lesson, {
       back: { href: back, label: 'Về danh sách' },
       next: () => { const map = ieltsState().baiHoc, same = ix.lessons.filter(l => l.skill === lesson.skill), i = same.findIndex(l => l.id === lesson.id), n = same.slice(i + 1).concat(same.slice(0, i)).find(l => !map[l.id]); return n ? { href: slHref(n), label: 'Bài tiếp theo: ' + n.title } : null; },
@@ -14715,7 +14771,7 @@
       },
       onDone: () => { const m = $('#slMeta'); if (m) m.innerHTML = metaHtml(); },
     });
-    view.onclick = e => { const s = e.target.closest('[data-say]'); if (s) speak(s.dataset.say); };
+    view.onclick = e => { const s = e.target.closest('[data-say]'); if (s) speak(s.dataset.say); else iePdfToggleClick(e); };
   }
 
   function viewGrammarTopic(id) {
@@ -14938,7 +14994,7 @@
         return;
       }
       if (prac.state === 'done') {
-        const nextTopic = C.nextGrammarTopic(GRAMMAR.topics || [], S.grammar || {}, S.studyPlan, today());
+        const nextTopic = C.nextGrammarTopic(GRAMMAR.topics || [], S.grammar || {}, S.studyPlan, today(), C.grammarNewToday(S, today()));
         const rows = prac.log.map((entry, idx) => {
           const q = entry.q;
           const vBadge = grammarItemBadgeHtml(entry);
@@ -16611,6 +16667,7 @@
       }).join('') : '<div class="empty">Chưa nộp bài DSA nào.</div>'}</div>`;
     view.innerHTML = page(`${head('Lịch sử', 'Mọi bài IELTS, ngữ pháp, buổi phỏng vấn và bài DSA đã nộp, kèm điểm và nhận xét.', 'Khác')}
       ${SPACE === 'career' ? jobHtml + ieHtml : ieHtml + jobHtml}`);
+    foldSections('lich-su', 2);
     view.onclick = e => {
       const iv = e.target.closest('[data-iv]');
       if (iv) { e.preventDefault(); const p = S.interviews.find(x => x.id === iv.dataset.iv); if (p) showSavedInterview(p); }
@@ -27935,6 +27992,8 @@
         <li>Phỏng vấn dựa trên thẻ kiến thức có nguồn chính thức; AI hỏi vặn theo câu bạn vừa trả lời nên không buổi nào giống buổi nào.</li>
         <li>Thấy câu sai thì bấm Báo sai, mọi báo cáo nằm trong <code>data/user/reports.json</code> để sửa. Thấy nội dung tĩnh lỗi thời thì bấm Báo lỗi thời để AI sửa ngay.</li>
       </ul></div>`);
+    foldSettingsForm();
+    foldSections('cai-dat');
     let dead = false;
     onCleanup(() => { dead = true; });
     async function loadContentLog() {
