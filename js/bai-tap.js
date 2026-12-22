@@ -21,6 +21,7 @@ window.TramBaiTap = function (K) {
   const partsOf = m => (m.to ? C.btParts(m.from, m.to) : []);
   const partOf = (m, page) => partsOf(m).find(p => p[0] <= page && page <= p[1]);
   const itemOf = (m, part) => (READ[m.id] || {})[C.btCacheKey(m.id, part)] || null;
+  const nhan = it => (it && Array.isArray(it.blocks) ? Object.assign({}, it, { blocks: window.TramBaiTap.listAny(C, it.blocks) }) : it);
   const blocksOf = (m, page) => { const it = itemOf(m, partOf(m, page) || [0, 0]); return it ? it.blocks.filter(b => b.page === page) : null; };
   const runOf = m => (K.state().exRuns || {})[m.id] || {};
   // Các trang có bài tập; null khi còn lượt chưa đọc nên chưa biết đủ
@@ -71,7 +72,7 @@ window.TramBaiTap = function (K) {
       if (x.keyFrom > 1) { m.keys = cut6(m.pdf, x.keyFrom, x.pages).concat(m.keys).slice(0, 3); m.links = [{ label: 'Xem đáp án gốc', pdf: m.pdf, page: x.keyFrom }].concat(m.links || []); }
     }
     const r = await api('/ielts/book-read?kind=ex&dau=' + encodeURIComponent('ex#' + m.id + '#'));
-    READ[m.id] = Object.assign(READ[m.id] || {}, r.cache || {});
+    READ[m.id] = Object.assign(READ[m.id] || {}, Object.fromEntries(Object.entries(r.cache || {}).map(([k, it]) => [k, nhan(it)])));
     m.ready = true;
   }
   // Mỗi mã chỉ một lượt đọc; nen: đọc trước ở nền cho trang kế
@@ -82,7 +83,7 @@ window.TramBaiTap = function (K) {
     const old = RUN[key];
     delete ERR[key];
     const p = api('/ielts/book-read', 'POST', { kind: 'ex', cacheKey: key, pdf: m.pdf, page: part[0], pageTo: part[1], keys: m.keys, name: m.name, nen: !!nen, fresh: !!fresh })
-      .then(r => { (READ[m.id] = READ[m.id] || {})[key] = r.item; })
+      .then(r => { (READ[m.id] = READ[m.id] || {})[key] = nhan(r.item); })
       .catch(e => { if (!nen) ERR[key] = e; })
       .finally(() => {
         if (RUN[key] && RUN[key].p === p) delete RUN[key];
@@ -211,7 +212,7 @@ window.TramBaiTap = function (K) {
       return `<div class="bt-fb ${t ? t[0] : ''}"><b>${t ? t[1] : 'AI chưa chấm được, bạn so với gợi ý rồi tự chấm'}</b> ${undo || (!t ? self : r.v !== 'dung' ? `<button type="button" class="ie-link" data-bt-over="${k}:1">Tính đúng</button>` : '')}${ask}${r.fix && C.ieltsNorm(r.fix) !== C.ieltsNorm(w.ans[k]) ? `<p><span class="muted">Sửa lại:</span> <span lang="en">${nl2br(r.fix)}</span></p>` : ''}${r.note_vi ? `<p>${esc(r.note_vi)}</p>` : ''}${hint}${note}</div>`;
     }
     if (v === null) return '<div class="bt-fb">Sách không in đáp án câu này nên không tính điểm.</div>';
-    const key = `<span class="muted">Đáp án:</span> <b lang="en">${esc(x.a.join(x.alt ? ' hoặc ' : ', '))}</b>${src}`;
+    const key = `<span class="muted">Đáp án${x.any ? ', ghi theo thứ tự nào cũng được' : ''}:</span> <b lang="en">${esc(x.a.join(x.alt ? ' hoặc ' : ', '))}</b>${src}`;
     if (v === true) return `<div class="bt-fb ok"><b>${over === 1 ? 'Bạn tự tính đúng' : 'Đúng'}</b> ${undo}${ask}${over === 1 || x.src === 'ai' || (kind === 'text' && /[/(]/.test(x.a[0])) ? `<p>${key}</p>` : ''}${note}</div>`;
     return `<div class="bt-fb bad"><b>${blank ? 'Bỏ trống' : 'Chưa đúng'}</b> ${undo || (blank ? '' : `<button type="button" class="ie-link" data-bt-over="${k}:1" title="Dùng khi câu của bạn cũng đúng, hoặc AI đọc nhầm đáp án">Tính đúng</button>`)}<p>${key}</p>${note}</div>`;
   }
@@ -563,6 +564,28 @@ window.TramBaiTap = function (K) {
   return { html };
 };
 
+// ---------- Câu "liệt kê 3 thứ", "nêu 2 lý do": AI tách thành 2, 3 ô có cùng câu hỏi, mỗi ô một đáp án ----------
+// Người học không thể biết ô nào ứng với đáp án nào, nên ô nào cũng nhận đáp án của cả nhóm (nhãn any của C.btScore: một thứ ghi hai lần chỉ tính một).
+// Chỉ gộp khi câu hỏi nêu đúng số ô, để câu có nhiều chỗ trống hay câu ghi tên từng phần của hình vẫn chấm theo vị trí. own: đáp án riêng của ô, cho phần giải thích.
+window.TramBaiTap.listAny = (C, blocks) => {
+  const SO = { 2: /\b(?:2|two)\b/i, 3: /\b(?:3|three)\b/i, 4: /\b(?:4|four)\b/i, 5: /\b(?:5|five)\b/i };
+  const VI_TRI = /_{2,}|(?:\.{3}|…)\s*[^\s.…]|\b(?:label|map|plan|diagram|picture|photo|order|sequence|hear)\b/i;
+  const same = x => C.ieltsNorm(x.q);
+  return (blocks || []).map(b => {
+    const items = b.items.slice();
+    let doi = false;
+    for (let j = 0, e; j < items.length; j = e) {
+      for (e = j + 1; e < items.length && same(items[e]) === same(items[j]);) e++;
+      const nhom = items.slice(j, e), so = SO[nhom.length];
+      if (!so || !so.test(items[j].q) || VI_TRI.test(items[j].q) || nhom.some(x => C.btKindOf(b, x) !== 'text' || x.any || x.a.length !== 1)) continue;
+      const a = [nhom.map(x => x.a[0]).join(' / ')];
+      nhom.forEach((x, i) => { items[j + i] = Object.assign({}, x, { a, own: x.a[0], any: 'ds' + j }); });
+      doi = true;
+    }
+    return doi ? Object.assign({}, b, { items }) : b;
+  });
+};
+
 // ---------- Câu đã chấm → thông tin cho khối giải thích <cau-sai>. Hàm thuần, test ở tests/bai-tap.test.js ----------
 // m: bài (id, name, pdf, from, to, keys, loi, audios, cd, mau); w: bài làm của trang (w.v là lần AI đọc trang); per: kết quả từng câu (C.btScore);
 // track: file nghe người học tự chọn. Trả { 'bài.câu': { ok, spec } }. Câu sai của cả trang hỏi AI chung một lượt; câu đúng hỏi theo từng bài, chỉ khi mở.
@@ -572,6 +595,22 @@ window.TramBaiTap.why = (C, m, page, blocks, w, per, track) => {
   const LOI = 3;     // lời thoại của một unit dài nhất 4 trang
   const cut = s => String(s === null || s === undefined ? '' : s).replace(/\s+/g, ' ').trim().slice(0, 160).trim();   // server cũng cắt 160 chữ
   const audios = m.audios || [], out = {}, wrong = [];
+  const traLoi = k => [].concat(w.ans[k] === undefined ? [] : w.ans[k]).join(', ');
+  // Đáp án đem ra giải thích. Nhóm ô ghi theo thứ tự nào cũng được: ô đúng thì lấy đáp án khớp với chữ đã ghi, ô sai thì lấy đáp án còn thiếu,
+  // ưu tiên đáp án gần giống chữ đã ghi (heron với herons) để lời giải nói đúng lỗi.
+  const keyOf = (b, i, x, k) => {
+    if (!x.any) return x.a.join(x.alt ? ' or ' : ', ');
+    const nhom = b.items.map((y, j) => ({ y, k: i + '.' + j })).filter(o => o.y.any === x.any), dau = s => C.ieltsNorm(s).slice(0, 4);
+    const con = x.own ? nhom.map(o => o.y.own) : x.a[0].split(/\s\/\s/), cua = {};
+    const lay = (o, f) => { const n = con.findIndex(f); if (n >= 0) cua[o.k] = con.splice(n, 1)[0]; };
+    nhom.filter(o => per[o.k] === true).forEach(o => lay(o, a => C.btTextOk(traLoi(o.k), a)));
+    const sai = nhom.filter(o => per[o.k] !== true);
+    if (con.length === sai.length) {
+      sai.forEach(o => { const d = dau(traLoi(o.k)); if (d) lay(o, a => dau(a) === d); });
+      sai.forEach(o => { if (!cua[o.k]) lay(o, () => true); });
+    }
+    return cua[k] || (per[k] === true ? '' : con.join(' / ')) || x.a[0];
+  };
   const base = { cacheKey: 'why#' + m.id + '#' + page + '#' + Number(w.v || 0).toString(36), skill: 'bai-tap', name: m.name, pdf: m.pdf, page: Math.max(m.from, page - BACK), pageTo: Math.min(m.to, page + 1), noFull: true };
   // Trang lời thoại chỉ gửi kèm khi có câu của bài nghe
   const send = (list, ok) => {
@@ -590,9 +629,9 @@ window.TramBaiTap.why = (C, m, page, blocks, w, per, track) => {
       const k = i + '.' + j, r = per[k], ok = r === true;
       // Câu tự viết đã có lời nhận xét của AI, riêng bài nghe thì vẫn cần lời thoại. Câu người học tự tính đúng thì thôi.
       if (!x.a.length || r === null || r === undefined || w.over[k] === 1 || (C.btKindOf(b, x) === 'open' && !nghe)) return;
-      const user = ok ? '' : cut([].concat(w.ans[k] === undefined ? [] : w.ans[k]).join(', '));
+      const user = ok ? '' : cut(traLoi(k));
       // Mã có cả chữ đã ghi: lần sau sai kiểu khác thì giải thích lại, sai y như cũ thì lấy bản đã lưu
-      const ask = { id: k + (user ? '.' + C.hashStr(user.toLowerCase()).toString(36) : ''), no: cut(b.no + (b.track ? ', audio track ' + b.track : '')).slice(0, 40), n: x.n, q: x.q, key: cut(x.a.join(x.alt ? ' or ' : ', ')), user };
+      const ask = { id: k + (user ? '.' + C.hashStr(user.toLowerCase()).toString(36) : ''), no: cut(b.no + (b.track ? ', audio track ' + b.track : '')).slice(0, 40), n: x.n, q: x.q, key: cut(keyOf(b, i, x, k)), user };
       (ok ? right : wrong).push({ k, ask, nghe, file });
     });
     send(right, true);
