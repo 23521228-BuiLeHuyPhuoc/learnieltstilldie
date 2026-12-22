@@ -655,6 +655,70 @@
     ],
     "why": "Tiêu chí LR band 6: “There are some errors in spelling and/or word formation”"
    }
+  },
+  {
+   "id": "tv-cam-xuc",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Tả cảm xúc: thay cho happy, sad, angry",
+   "n": 9,
+   "min": 7,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: thrilled, relieved, furious, miserable ở B2; devastated, frustrated ở C1"
+   }
+  },
+  {
+   "id": "tv-tinh-cach",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Nói về tính cách và quan hệ",
+   "n": 9,
+   "min": 8,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: look up to, lose touch, arrogant, stubborn ở B2; considerate, outgoing, come across (tạo ấn tượng) ở C1"
+   }
+  },
+  {
+   "id": "tv-dong-tu-dan-loi",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Claim, argue, point out: chọn động từ dẫn lời",
+   "n": 9,
+   "min": 8,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: claim, argue, point out, deny, insist, reveal đều ở B2"
+   }
+  },
+  {
+   "id": "tv-ke-hoach",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Lập kế hoạch, hoãn, hủy, bỏ dần",
+   "n": 9,
+   "min": 7,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: implement, call off, put off, stick to, reach a decision ở B2; draw up ở C1"
+   }
   }
  ]
 }

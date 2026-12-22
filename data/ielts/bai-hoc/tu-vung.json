@@ -1011,6 +1011,1023 @@
      "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-writing-band-descriptors.pdf"
     }
    ]
+  },
+  {
+   "id": "tv-cam-xuc",
+   "skill": "tu-vung",
+   "title": "Tả cảm xúc: thay cho happy, sad, angry",
+   "lead": "Nói rõ vui vì điều gì, buồn tới mức nào thì người nghe hình dung được ngay. Một từ đúng mức thay được cả very, very.",
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: thrilled, relieved, furious, miserable ở B2; devastated, frustrated ở C1"
+   },
+   "sections": [
+    {
+     "h": "Từ nhẹ tới mạnh",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Cảm xúc",
+         "Nhẹ",
+         "Mạnh"
+        ],
+        "rows": [
+         [
+          "vui",
+          "pleased",
+          "**delighted**, **thrilled**"
+         ],
+         [
+          "buồn",
+          "upset",
+          "**miserable**, **devastated**"
+         ],
+         [
+          "giận",
+          "annoyed",
+          "**furious**"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Khác nhau ở đâu",
+     "blocks": [
+      {
+       "list": [
+        "**relieved**: nhẹ người vì chuyện xấu đã qua hoặc không xảy ra.",
+        "**frustrated**: bực vì muốn làm mà không làm được.",
+        "**devastated**: vừa sốc vừa rất buồn, dùng cho mất mát lớn.",
+        "**anxious**: lo về chuyện chưa xảy ra, trang trọng hơn worried."
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Giới từ đi kèm",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "Parents are **anxious about** the cost of university."
+        },
+        {
+         "en": "Passengers got **frustrated with** the delays."
+        },
+        {
+         "en": "I was **relieved to** hear that nobody was hurt."
+        },
+        {
+         "en": "She was **thrilled with** her exam results."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Dùng khi nói Part 2",
+     "blocks": [
+      {
+       "p": "Nêu cảm xúc rồi nói ngay lý do."
+      },
+      {
+       "ex": [
+        {
+         "en": "I was **devastated** when we lost the final, because we had trained all year."
+        },
+        {
+         "en": "I felt **relieved** once the interview was over."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỗi cần tránh",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "I was very thrilling to meet her.",
+         "right": "I was thrilled to meet her.",
+         "why": "Người cảm thấy: đuôi -ed. Thứ gây cảm xúc: đuôi -ing."
+        },
+        {
+         "wrong": "He was very furious.",
+         "right": "He was absolutely furious.",
+         "why": "Furious đã rất mạnh, đi với absolutely."
+        },
+        {
+         "wrong": "I felt relieved pass the test.",
+         "right": "I felt relieved to pass the test.",
+         "why": "Relieved + to V."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "Our plane landed safely after a terrible storm. I was so ___.",
+     "options": [
+      "furious",
+      "relieved",
+      "frustrated"
+     ],
+     "answer": [
+      "relieved"
+     ],
+     "why": "Chuyện xấu đã qua: relieved."
+    },
+    {
+     "type": "mcq",
+     "q": "I called the help line ten times and nobody answered. I felt really ___.",
+     "options": [
+      "relieved",
+      "frustrated",
+      "thrilled"
+     ],
+     "answer": [
+      "frustrated"
+     ],
+     "why": "Muốn làm mà không làm được: frustrated."
+    },
+    {
+     "type": "mcq",
+     "q": "Từ nào mạnh nhất?",
+     "options": [
+      "upset",
+      "devastated",
+      "unhappy"
+     ],
+     "answer": [
+      "devastated"
+     ],
+     "why": "Devastated: vừa sốc vừa rất buồn."
+    },
+    {
+     "type": "mcq",
+     "q": "He was absolutely ___ when he saw the damage to his car.",
+     "options": [
+      "worried",
+      "furious",
+      "annoyed"
+     ],
+     "answer": [
+      "furious"
+     ],
+     "why": "Absolutely đi với từ đã rất mạnh như furious."
+    },
+    {
+     "type": "gap",
+     "q": "Many graduates feel anxious ___ finding a job.",
+     "answer": [
+      "about"
+     ],
+     "why": "Anxious about + điều đang lo."
+    },
+    {
+     "type": "mcq",
+     "q": "The news was ___. Nobody had expected the school to close.",
+     "options": [
+      "devastating",
+      "devastated",
+      "devastate"
+     ],
+     "answer": [
+      "devastating"
+     ],
+     "why": "Tin tức gây ra cảm xúc nên dùng -ing."
+    },
+    {
+     "type": "fix",
+     "q": "I was thrilling to get the job.",
+     "answer": [
+      "I was thrilled to get the job."
+     ],
+     "why": "Người cảm thấy thì dùng -ed."
+    },
+    {
+     "type": "fix",
+     "q": "Waiting in a long queue is very frustrated.",
+     "answer": [
+      "Waiting in a long queue is very frustrating."
+     ],
+     "why": "Việc chờ gây bực nên dùng -ing."
+    },
+    {
+     "type": "gap",
+     "q": "We were ___ to hear that everyone was safe. (relief)",
+     "answer": [
+      "relieved"
+     ],
+     "why": "Relieved to hear."
+    }
+   ],
+   "go": {
+    "label": "Nói thử một bài Part 2",
+    "href": "#/ielts/speaking/lam?part=2&nguon=sach&de=tiep"
+   },
+   "sources": [
+    {
+     "label": "Oxford Learner’s Dictionaries: angry (mục Synonyms)",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/angry"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: happy (mục Synonyms)",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/happy"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: devastated",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/devastated"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: frustrated",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/frustrated"
+    },
+    {
+     "label": "British Council LearnEnglish: tính từ đuôi -ed và -ing",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/adjectives-ending-ed-ing"
+    }
+   ]
+  },
+  {
+   "id": "tv-tinh-cach",
+   "skill": "tu-vung",
+   "title": "Nói về tính cách và quan hệ",
+   "lead": "Tả một người thì nêu một nét tính cách, rồi kể một việc họ làm để chứng minh. Hai câu như vậy hơn năm tính từ xếp liền nhau.",
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: look up to, lose touch, arrogant, stubborn ở B2; considerate, outgoing, come across (tạo ấn tượng) ở C1"
+   },
+   "sections": [
+    {
+     "h": "Tính từ tả người",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Từ",
+         "Nghĩa"
+        ],
+        "rows": [
+         [
+          "**outgoing**",
+          "cởi mở, thích gặp người khác"
+         ],
+         [
+          "**considerate**",
+          "để ý tới cảm giác của người khác"
+         ],
+         [
+          "**reliable**",
+          "đáng tin, đã hứa là làm"
+         ],
+         [
+          "**supportive**",
+          "hay động viên, giúp đỡ"
+         ],
+         [
+          "**outspoken**",
+          "nói thẳng điều mình nghĩ, dù có thể mất lòng"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Cùng một nét, khen hay chê",
+     "blocks": [
+      {
+       "p": "Chọn nhầm cột phải là thành chê người ta."
+      },
+      {
+       "table": {
+        "head": [
+         "Khen",
+         "Chê"
+        ],
+        "rows": [
+         [
+          "**confident** (tự tin)",
+          "**arrogant** (kiêu ngạo)"
+         ],
+         [
+          "**determined** (quyết tâm)",
+          "**stubborn** (cứng đầu)"
+         ],
+         [
+          "**careful** (cẩn thận)",
+          "**fussy** (khó tính, xét nét)"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Cụm nói về quan hệ",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "I **get on well with** my cousins.",
+         "vi": "hợp nhau, thân"
+        },
+        {
+         "en": "I really **look up to** my coach.",
+         "vi": "kính trọng, ngưỡng mộ"
+        },
+        {
+         "en": "We **have a lot in common**.",
+         "vi": "có nhiều điểm giống nhau"
+        },
+        {
+         "en": "He **comes across as** shy, but he is very funny.",
+         "vi": "gây ấn tượng là"
+        },
+        {
+         "en": "We **lost touch** after school.",
+         "vi": "mất liên lạc"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Nêu nét tính cách rồi kể việc",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "My aunt is very **considerate**. When I moved house, she cooked for me for a week."
+        },
+        {
+         "en": "My brother is **reliable**: he has never missed a day of work."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỗi cần tránh",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "I get on well my sister.",
+         "right": "I get on well with my sister.",
+         "why": "Get on with + người."
+        },
+        {
+         "wrong": "She comes across shy.",
+         "right": "She comes across as shy.",
+         "why": "Come across as + tính từ."
+        },
+        {
+         "wrong": "He is a responsibility person.",
+         "right": "He is a responsible person.",
+         "why": "Trước danh từ cần tính từ."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "Linh notices when people are tired and offers to help. She is very ___.",
+     "options": [
+      "outspoken",
+      "arrogant",
+      "considerate"
+     ],
+     "answer": [
+      "considerate"
+     ],
+     "why": "Để ý tới người khác: considerate."
+    },
+    {
+     "type": "mcq",
+     "q": "He tells his boss exactly what he thinks. He is ___.",
+     "options": [
+      "reliable",
+      "outspoken",
+      "supportive"
+     ],
+     "answer": [
+      "outspoken"
+     ],
+     "why": "Nói thẳng điều mình nghĩ: outspoken."
+    },
+    {
+     "type": "mcq",
+     "q": "Từ nào là lời chê?",
+     "options": [
+      "determined",
+      "careful",
+      "fussy"
+     ],
+     "answer": [
+      "fussy"
+     ],
+     "why": "Fussy: khó tính, xét nét."
+    },
+    {
+     "type": "mcq",
+     "q": "She never listens to anyone and thinks she is better than us. She is ___.",
+     "options": [
+      "confident",
+      "arrogant",
+      "outgoing"
+     ],
+     "answer": [
+      "arrogant"
+     ],
+     "why": "Coi thường người khác là arrogant."
+    },
+    {
+     "type": "gap",
+     "q": "I look up ___ my grandfather because he never gave up.",
+     "answer": [
+      "to"
+     ],
+     "why": "Look up to + người."
+    },
+    {
+     "type": "gap",
+     "q": "My roommate and I have a lot ___ common.",
+     "answer": [
+      "in"
+     ],
+     "why": "Have a lot in common."
+    },
+    {
+     "type": "gap",
+     "q": "He can come across ___ cold, but he is very kind.",
+     "answer": [
+      "as"
+     ],
+     "why": "Come across as + tính từ."
+    },
+    {
+     "type": "fix",
+     "q": "I get on well my brother.",
+     "answer": [
+      "I get on well with my brother."
+     ],
+     "why": "Thiếu with."
+    },
+    {
+     "type": "fix",
+     "q": "She is very reliability.",
+     "answer": [
+      "She is very reliable."
+     ],
+     "why": "Sau is cần tính từ."
+    }
+   ],
+   "go": {
+    "label": "Nói thử một bài Part 2",
+    "href": "#/ielts/speaking/lam?part=2&nguon=sach&de=tiep"
+   },
+   "sources": [
+    {
+     "label": "Oxford Learner’s Dictionaries: considerate",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/considerate"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: outspoken",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/outspoken"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: come across",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/come-across"
+    },
+    {
+     "label": "Cambridge Dictionary: look up to",
+     "url": "https://dictionary.cambridge.org/dictionary/english/look-up-to"
+    },
+    {
+     "label": "Cambridge Dictionary: get on",
+     "url": "https://dictionary.cambridge.org/dictionary/english/get-on"
+    }
+   ]
+  },
+  {
+   "id": "tv-dong-tu-dan-loi",
+   "skill": "tu-vung",
+   "title": "Claim, argue, point out: chọn động từ dẫn lời",
+   "lead": "Dùng say mãi thì người đọc không biết bạn tin hay nghi ngờ ý đó. Động từ dẫn lời nói luôn thái độ của bạn.",
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: claim, argue, point out, deny, insist, reveal đều ở B2"
+   },
+   "sections": [
+    {
+     "h": "Mỗi động từ nói một thái độ",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Động từ",
+         "Khi nào dùng"
+        ],
+        "rows": [
+         [
+          "**claim**",
+          "họ nói là đúng, còn bạn chưa chắc tin"
+         ],
+         [
+          "**argue**",
+          "họ đưa lý lẽ để bảo vệ ý kiến"
+         ],
+         [
+          "**point out**",
+          "nhắc một thông tin người khác chưa để ý hoặc đã quên"
+         ],
+         [
+          "**insist**",
+          "nói chắc, không đổi ý"
+         ],
+         [
+          "**admit**",
+          "nhận một điều không hay về mình"
+         ],
+         [
+          "**deny**",
+          "nói rằng chuyện đó không đúng"
+         ],
+         [
+          "**reveal**",
+          "cho biết điều trước đó chưa ai biết"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Mẫu câu",
+     "blocks": [
+      {
+       "list": [
+        "Động từ nào trong bảng cũng đi được với **that** + mệnh đề.",
+        "**admit**, **deny** còn đi với V-ing: He denied **taking** the money.",
+        "**insist on** + V-ing: She insisted **on paying**.",
+        "**tell** phải có người nghe: tell **me** that. **say** thì không: say that."
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Dùng trong Task 2",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "Supporters **argue that** free buses cut traffic."
+        },
+        {
+         "en": "Critics **point out that** someone still has to pay for them."
+        },
+        {
+         "en": "Some companies **claim that** their plastic is harmless.",
+         "vi": "Người viết tỏ ý nghi ngờ."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỗi cần tránh",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "We discussed about the plan.",
+         "right": "We discussed the plan.",
+         "why": "Discuss không đi với about."
+        },
+        {
+         "wrong": "The report mentions about the cost.",
+         "right": "The report mentions the cost.",
+         "why": "Mention cũng không có about."
+        },
+        {
+         "wrong": "He said me that he was late.",
+         "right": "He told me that he was late.",
+         "why": "Có người nghe thì dùng tell."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "Người viết không tin lời quảng cáo. Chọn từ hợp nhất: The advert ___ that the cream works in a day.",
+     "options": [
+      "claims",
+      "reveals",
+      "admits"
+     ],
+     "answer": [
+      "claims"
+     ],
+     "why": "Claim: họ nói vậy, người viết chưa chắc tin."
+    },
+    {
+     "type": "mcq",
+     "q": "The minister finally ___ that the plan had been a mistake.",
+     "options": [
+      "admitted",
+      "insisted",
+      "claimed"
+     ],
+     "answer": [
+      "admitted"
+     ],
+     "why": "Nhận điều không hay về mình: admit."
+    },
+    {
+     "type": "mcq",
+     "q": "The driver ___ using his phone, but the camera showed the truth.",
+     "options": [
+      "insisted",
+      "denied",
+      "argued"
+     ],
+     "answer": [
+      "denied"
+     ],
+     "why": "Deny + V-ing."
+    },
+    {
+     "type": "mcq",
+     "q": "Critics ___ out that the new road will not help cyclists.",
+     "options": [
+      "claim",
+      "point",
+      "argue"
+     ],
+     "answer": [
+      "point"
+     ],
+     "why": "Point out."
+    },
+    {
+     "type": "gap",
+     "q": "My uncle insisted ___ paying for dinner.",
+     "answer": [
+      "on"
+     ],
+     "why": "Insist on + V-ing."
+    },
+    {
+     "type": "mcq",
+     "q": "She ___ me that the library was closed.",
+     "options": [
+      "told",
+      "argued",
+      "said"
+     ],
+     "answer": [
+      "told"
+     ],
+     "why": "Có me nên dùng tell."
+    },
+    {
+     "type": "fix",
+     "q": "The two sides discussed about the price.",
+     "answer": [
+      "The two sides discussed the price."
+     ],
+     "why": "Discuss + danh từ."
+    },
+    {
+     "type": "fix",
+     "q": "He said me that the train was full.",
+     "answer": [
+      "He told me that the train was full.",
+      "He said that the train was full.",
+      "He said the train was full.",
+      "He said to me that the train was full."
+     ],
+     "why": "Tell + người, hoặc say that."
+    },
+    {
+     "type": "fix",
+     "q": "The author mentions about two problems.",
+     "answer": [
+      "The author mentions two problems."
+     ],
+     "why": "Mention không có about."
+    }
+   ],
+   "go": {
+    "label": "Viết thử một bài Task 2",
+    "href": "#/ielts/writing/lam?task=2&nguon=sach&de=tiep"
+   },
+   "sources": [
+    {
+     "label": "Cambridge Grammar: verb + that-clause",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/verb-patterns-verb-that-clause"
+    },
+    {
+     "label": "Cambridge Dictionary: claim",
+     "url": "https://dictionary.cambridge.org/dictionary/english/claim"
+    },
+    {
+     "label": "Cambridge Dictionary: point out",
+     "url": "https://dictionary.cambridge.org/dictionary/english/point-out"
+    },
+    {
+     "label": "Cambridge Grammar: mention",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/word-patterns-mention"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: discuss (mục Grammar Point)",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/discuss"
+    }
+   ]
+  },
+  {
+   "id": "tv-ke-hoach",
+   "skill": "tu-vung",
+   "title": "Lập kế hoạch, hoãn, hủy, bỏ dần",
+   "lead": "Put off là dời lại, call off là hủy hẳn. Dùng nhầm một chữ là đổi cả nghĩa câu.",
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: implement, call off, put off, stick to, reach a decision ở B2; draw up ở C1"
+   },
+   "sections": [
+    {
+     "h": "Từ lúc nghĩ tới lúc làm",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Bước",
+         "Cụm"
+        ],
+        "rows": [
+         [
+          "soạn kế hoạch",
+          "**draw up** a plan"
+         ],
+         [
+          "quyết định",
+          "**make** a decision, **reach** a decision"
+         ],
+         [
+          "bắt đầu một chương trình",
+          "**launch** a campaign, **launch** a scheme"
+         ],
+         [
+          "đưa vào làm thật",
+          "**implement** a policy, **carry out** a plan"
+         ],
+         [
+          "làm đúng như đã định",
+          "**stick to** a plan, **stick to** a budget"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Bốn cách không làm nữa",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Cụm",
+         "Nghĩa"
+        ],
+        "rows": [
+         [
+          "**put off** / **postpone**",
+          "dời sang lúc khác, vẫn sẽ làm"
+         ],
+         [
+          "**call off** / **cancel**",
+          "hủy, không làm nữa"
+         ],
+         [
+          "**abandon**",
+          "đang làm thì bỏ"
+         ],
+         [
+          "**phase out**",
+          "bỏ dần theo từng bước"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Dùng trong bài viết",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "The city plans to **phase out** diesel buses by 2035."
+        },
+        {
+         "en": "The government should **implement** stricter rules on waste."
+        },
+        {
+         "en": "Many people **put off** saving until it is too late."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỗi cần tránh",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "They made a conclusion.",
+         "right": "They came to a conclusion.",
+         "why": "Conclusion đi với come to, reach, draw."
+        },
+        {
+         "wrong": "I put off to call the dentist.",
+         "right": "I put off calling the dentist.",
+         "why": "Put off + V-ing."
+        },
+        {
+         "wrong": "The match was put off, so nobody played that year.",
+         "right": "The match was called off, so nobody played that year.",
+         "why": "Không diễn ra nữa thì là call off."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "The concert was ___ until Friday because the singer was ill.",
+     "options": [
+      "called off",
+      "put off",
+      "phased out"
+     ],
+     "answer": [
+      "put off"
+     ],
+     "why": "Dời sang thứ Sáu, vẫn diễn ra."
+    },
+    {
+     "type": "mcq",
+     "q": "The trip was ___, and everyone got their money back.",
+     "options": [
+      "put off",
+      "drawn up",
+      "called off"
+     ],
+     "answer": [
+      "called off"
+     ],
+     "why": "Hủy hẳn nên được trả tiền."
+    },
+    {
+     "type": "mcq",
+     "q": "Plastic bags will be ___ over five years.",
+     "options": [
+      "phased out",
+      "put off",
+      "launched"
+     ],
+     "answer": [
+      "phased out"
+     ],
+     "why": "Bỏ dần theo thời gian."
+    },
+    {
+     "type": "mcq",
+     "q": "Halfway through, they ran out of money and ___ the project.",
+     "options": [
+      "abandoned",
+      "launched",
+      "implemented"
+     ],
+     "answer": [
+      "abandoned"
+     ],
+     "why": "Đang làm thì bỏ."
+    },
+    {
+     "type": "gap",
+     "q": "It is hard to stick ___ a budget when prices rise.",
+     "answer": [
+      "to"
+     ],
+     "why": "Stick to + kế hoạch."
+    },
+    {
+     "type": "mcq",
+     "q": "After two hours, the committee ___ a decision.",
+     "options": [
+      "reached",
+      "did",
+      "put"
+     ],
+     "answer": [
+      "reached"
+     ],
+     "why": "Reach a decision, make a decision."
+    },
+    {
+     "type": "fix",
+     "q": "I keep putting off to visit the doctor.",
+     "answer": [
+      "I keep putting off visiting the doctor."
+     ],
+     "why": "Put off + V-ing."
+    },
+    {
+     "type": "fix",
+     "q": "The researchers made a conclusion.",
+     "answer": [
+      "The researchers came to a conclusion.",
+      "The researchers reached a conclusion.",
+      "The researchers drew a conclusion.",
+      "The researchers arrived at a conclusion."
+     ],
+     "why": "Come to, reach, draw a conclusion."
+    },
+    {
+     "type": "mcq",
+     "q": "The new law was passed in May and ___ in July.",
+     "options": [
+      "implemented",
+      "abandoned",
+      "drawn up"
+     ],
+     "answer": [
+      "implemented"
+     ],
+     "why": "Thông qua xong thì đưa vào thực hiện."
+    }
+   ],
+   "go": {
+    "label": "Viết thử một bài Task 2",
+    "href": "#/ielts/writing/lam?task=2&nguon=sach&de=tiep"
+   },
+   "sources": [
+    {
+     "label": "Cambridge Dictionary: reach a decision, conclusion",
+     "url": "https://dictionary.cambridge.org/dictionary/english/reach-a-decision-agreement-conclusion-etc"
+    },
+    {
+     "label": "Cambridge Dictionary: put off",
+     "url": "https://dictionary.cambridge.org/dictionary/english/put-off"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: call off",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/call-off"
+    },
+    {
+     "label": "Cambridge Dictionary: phase out",
+     "url": "https://dictionary.cambridge.org/dictionary/english/phase-out"
+    },
+    {
+     "label": "Cambridge Dictionary: abandon",
+     "url": "https://dictionary.cambridge.org/dictionary/english/abandon"
+    }
+   ]
   }
  ]
 }
