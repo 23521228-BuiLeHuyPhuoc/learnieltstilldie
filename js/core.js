@@ -5550,6 +5550,26 @@
     const target = Math.max(done, want);
     return { total, due, done, target, left: Math.max(0, target - done), noMeaning, later };
   }
+  // Trang Từ vựng chỉ có một khối "hôm nay": việc xếp đúng thứ tự làm (Hộp 1, ôn, từ mới), việc đầu tiên còn dở là nút chính (first).
+  // steps: các bước của kế hoạch hôm nay; b1: số hộp 1 hôm nay; o: { it: trang bộ Phỏng vấn IT, restDue: từ hộp 2–5 đến hạn khi kế hoạch
+  // không có bước ôn cho bộ này }. Bước ôn bộ IT (vocab_it) đếm cả hộp 1 nên có bước đó thì không tách hàng Hộp 1.
+  function vocabTodayRows(steps, b1, o) {
+    const opt = o || {}, s = b1 || {}, qs = (Array.isArray(steps) ? steps : []).filter(Boolean);
+    const num = x => Math.max(0, Math.round(Number(x) || 0));
+    const rows = [];
+    const fromStep = (id, q) => {
+      const total = num(q.target), done = Math.min(total, num(q.progress)), finished = !!q.done || done >= total;
+      if (total) rows.push({ id, total, done: finished ? total : done, left: finished ? 0 : total - done, finished, more: 0 });
+    };
+    const itStep = opt.it ? qs.find(q => q.kind === 'vocab_it') : null;
+    if (!itStep && (num(s.due) || num(s.done))) rows.push({ id: 'hop1', total: num(s.target), done: num(s.done), left: num(s.left), finished: !num(s.left), more: Math.max(0, num(s.due) - num(s.left)) });
+    const rest = opt.it ? itStep : qs.find(q => q.kind === 'vocab');
+    if (rest) fromStep('on', rest);
+    else if (opt.it && num(opt.restDue)) fromStep('on', { target: num(opt.restDue), progress: 0 });
+    const nw = qs.find(q => q.kind === 'vocab_new' && (q.group === 'job') === !!opt.it);
+    if (nw) fromStep('moi', nw);
+    return { rows, first: rows.find(r => !r.finished) || null };
+  }
   // Hàng đợi một lượt: từ hay sai và quá hạn lâu trước, xáo trong từng nhóm để không học thuộc thứ tự.
   function vocabBox1Queue(vocab, today, n, rand) {
     const k = today || dayKey();
@@ -14939,7 +14959,7 @@
     CEFR_BANDS, lessonLevel, lessonLevelRank,
     // Chỗ export riêng của từng gói việc 22/12 (docs/chia-viec-22-12.md): thêm tên hàm mới ngay dưới dòng của mình để khỏi đụng khi gộp.
     // [tu-vung]
-    BOX1_DAY, BOX1_WORD_MIN, newWordsDetail, NEW_WORD_MIN, REVIEWS_PER_MIN, VOCAB_REST_DAYS, reviewIsLate, vocabReviewCost, vocabUnkRate, vocabKho, vocabPace, vocabWorkload, vocabInBox1, vocabBox1Target, vocabBox1Stats, vocabBox1Queue, vocabBox1Done,
+    BOX1_DAY, BOX1_WORD_MIN, newWordsDetail, NEW_WORD_MIN, REVIEWS_PER_MIN, VOCAB_REST_DAYS, reviewIsLate, vocabReviewCost, vocabUnkRate, vocabKho, vocabPace, vocabWorkload, vocabTodayRows, vocabInBox1, vocabBox1Target, vocabBox1Stats, vocabBox1Queue, vocabBox1Done,
     VT_KINDS, VT_HIST, VT_GAP, VT_MAX_WRONG, VT_LEECH, VT_CLUSTER, applyLearnCard, vtMerge, vtCardDrills, vtCleanDrills, vtAddDrills, vtDrillSid, vtSid, vtHist, vtNeedDrills, vtSameMeaning, vtCloze, vtGaps, vtConfusers, vtBuild, vtCheck, vtTexts, vtLeak, vtSession, vtCtx, vtNext, vtAnswer, vtShown, vtProgress, vtMark, vtAddMix, vtIsLeech, vtRescue, vtHoldout,
 
     // [kho-de]
