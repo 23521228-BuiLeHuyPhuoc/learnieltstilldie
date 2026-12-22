@@ -55,6 +55,7 @@ function questionProblems(q, i) {
   const out = [];
   if (!str(q.q)) return [w + ': thiếu q'];
   if (!str(q.why)) out.push(w + ': thiếu why');
+  if ([q.q].concat(q.options || []).some(x => /\*\*/.test(String(x)))) out.push(w + ': câu hỏi và lựa chọn hiện chữ thường, không dùng **, cần nhấn thì để trong “”');
   if (!strs(q.answer)) return out.concat(w + ': answer phải là mảng chuỗi');
   const blanks = (q.q.match(BLANK) || []).length;
   if (q.type === 'mcq') {

@@ -1,0 +1,1322 @@
+{
+  "lessons": [
+    {
+      "id": "dao-ngu-not-only",
+      "topics": [
+        "inversion-dao-ngu",
+        "dao-ngu-voi-not-only-but-also"
+      ],
+      "title": "Not only đứng đầu câu: đảo vế đầu, vế sau giữ nguyên",
+      "lead": "Học xong bài này bạn viết đúng câu kiểu **Not only did they finish early, but they also saved money**.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "Đưa **not only** lên đầu câu để nhấn mạnh thì vế đó phải đảo như câu hỏi: trợ động từ đứng trước chủ ngữ. Vế có **but ... also** giữ trật tự bình thường."
+            },
+            {
+              "ex": [
+                {
+                  "en": "Not only **did the team finish** early, but they also saved money.",
+                  "vi": "Nhóm không chỉ xong sớm mà còn tiết kiệm được tiền."
+                },
+                {
+                  "en": "Not only **is the app** free, but it also works offline.",
+                  "vi": "Ứng dụng không chỉ miễn phí mà còn chạy được khi mất mạng."
+                },
+                {
+                  "en": "Not only **has she passed**, but she has also won a scholarship.",
+                  "vi": "Bạn ấy không chỉ đậu mà còn giành được học bổng."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Lấy từ nào để đảo",
+          "blocks": [
+            {
+              "table": {
+                "head": [
+                  "Câu gốc có",
+                  "Cách đảo",
+                  "Ví dụ"
+                ],
+                "rows": [
+                  [
+                    "**be**",
+                    "đưa be lên trước chủ ngữ",
+                    "He is late. | Not only **is he** late, ..."
+                  ],
+                  [
+                    "**have, will, can**...",
+                    "đưa trợ động từ đó lên",
+                    "She can code. | Not only **can she code**, ..."
+                  ],
+                  [
+                    "chỉ có động từ thường",
+                    "mượn **do / does / did**, động từ về nguyên mẫu",
+                    "It costs a lot. | Not only **does it cost** a lot, ..."
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "Not only the price rose, but the quality also fell.",
+                  "right": "Not only did the price rise, but the quality also fell.",
+                  "why": "Vế đầu chưa đảo."
+                },
+                {
+                  "wrong": "Not only did sales fell, but costs also rose.",
+                  "right": "Not only did sales fall, but costs also rose.",
+                  "why": "Đã có did thì động từ về nguyên mẫu."
+                },
+                {
+                  "wrong": "Not only did sales fall, but did costs also rise.",
+                  "right": "Not only did sales fall, but costs also rose.",
+                  "why": "Vế sau không đảo."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "Not only ___ the exam, but she also got the top score.",
+          "options": [
+            "did she pass",
+            "she passed",
+            "did she passed"
+          ],
+          "answer": [
+            "did she pass"
+          ],
+          "why": "Pass là động từ thường nên mượn did, rồi pass về nguyên mẫu."
+        },
+        {
+          "type": "mcq",
+          "q": "Not only ___ expensive, but it is also slow.",
+          "options": [
+            "is the laptop",
+            "the laptop is",
+            "does the laptop"
+          ],
+          "answer": [
+            "is the laptop"
+          ],
+          "why": "Câu gốc có be thì đưa be lên trước chủ ngữ."
+        },
+        {
+          "type": "mcq",
+          "q": "Not only has the company grown, but ___ more staff.",
+          "options": [
+            "it has also hired",
+            "has it also hired",
+            "also has it hired"
+          ],
+          "answer": [
+            "it has also hired"
+          ],
+          "why": "Vế sau giữ trật tự bình thường."
+        },
+        {
+          "type": "gap",
+          "q": "Not only ___ (the city / build) a new park last year, but it also repaired the old one.",
+          "answer": [
+            "did the city build"
+          ],
+          "why": "Có last year nên mượn did, build ở nguyên mẫu."
+        },
+        {
+          "type": "gap",
+          "q": "Not only ___ (he / speak) French, but he also teaches it.",
+          "answer": [
+            "does he speak"
+          ],
+          "why": "Hiện tại đơn, chủ ngữ he nên mượn does."
+        },
+        {
+          "type": "fix",
+          "q": "Not only the train was late, but it was also full.",
+          "answer": [
+            "Not only was the train late, but it was also full.",
+            "The train was not only late but also full."
+          ],
+          "why": "Đưa was lên trước the train."
+        },
+        {
+          "type": "fix",
+          "q": "Not only did they lost the match, but they also lost their captain.",
+          "answer": [
+            "Not only did they lose the match, but they also lost their captain."
+          ],
+          "why": "Sau did dùng nguyên mẫu lose."
+        },
+        {
+          "type": "fix",
+          "q": "Not only can she sings, but she also writes songs.",
+          "answer": [
+            "Not only can she sing, but she also writes songs."
+          ],
+          "why": "Sau can dùng nguyên mẫu, không thêm s."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Inversion after negative adverbials",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/c1/inversion-after-negative-adverbials"
+        }
+      ]
+    },
+    {
+      "id": "cau-che-it",
+      "topics": [
+        "cleft-sentence-cau-nhan-manh",
+        "cau-che-nhan-manh-it-cleft"
+      ],
+      "title": "Câu chẻ với It: nhấn đúng một phần của câu",
+      "lead": "Học xong bài này bạn nói được **It was Lan who fixed the server**: đúng là Lan, không phải ai khác.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "Muốn nhấn một phần của câu, tách phần đó ra và đặt sau **It is / It was**. Phần còn lại đi sau **that**. Khi nhấn người thì dùng được cả **who**."
+            },
+            {
+              "p": "Câu gốc: Lan fixed the server on Sunday."
+            },
+            {
+              "ex": [
+                {
+                  "en": "It was **Lan** who fixed the server on Sunday.",
+                  "vi": "Nhấn người: chính Lan sửa."
+                },
+                {
+                  "en": "It was **the server** that Lan fixed on Sunday.",
+                  "vi": "Nhấn vật: cái được sửa là máy chủ."
+                },
+                {
+                  "en": "It was **on Sunday** that Lan fixed the server.",
+                  "vi": "Nhấn thời gian: đúng hôm Chủ nhật."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Dùng khi nào",
+          "blocks": [
+            {
+              "p": "Hay dùng để sửa một hiểu lầm hoặc chỉ ra đâu mới là điều quan trọng."
+            },
+            {
+              "ex": [
+                {
+                  "en": "It isn't the price that worries me. It's the quality.",
+                  "vi": "Tui không lo về giá. Tui lo về chất lượng."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "It was Lan fixed the server.",
+                  "right": "It was Lan who fixed the server.",
+                  "why": "Thiếu who hoặc that."
+                },
+                {
+                  "wrong": "Is the noise that keeps me awake.",
+                  "right": "It is the noise that keeps me awake.",
+                  "why": "Thiếu chủ ngữ It."
+                },
+                {
+                  "wrong": "It were the students who complained.",
+                  "right": "It was the students who complained.",
+                  "why": "Chủ ngữ là It nên dùng was, dù phía sau là số nhiều."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "It was my sister ___ found the keys.",
+          "options": [
+            "who",
+            "which",
+            "what"
+          ],
+          "answer": [
+            "who"
+          ],
+          "why": "Nhấn người thì dùng who hoặc that."
+        },
+        {
+          "type": "mcq",
+          "q": "It is the cost ___ worries most students.",
+          "options": [
+            "that",
+            "what",
+            "it"
+          ],
+          "answer": [
+            "that"
+          ],
+          "why": "Phần còn lại của câu đi sau that."
+        },
+        {
+          "type": "mcq",
+          "q": "It was in 2019 ___ they first met.",
+          "options": [
+            "that",
+            "which",
+            "what"
+          ],
+          "answer": [
+            "that"
+          ],
+          "why": "Nhấn thời gian cũng dùng that."
+        },
+        {
+          "type": "mcq",
+          "q": "It ___ the neighbours who called the police last night.",
+          "options": [
+            "was",
+            "were",
+            "are"
+          ],
+          "answer": [
+            "was"
+          ],
+          "why": "Chủ ngữ là It nên dùng was."
+        },
+        {
+          "type": "gap",
+          "q": "Nam didn't break the window. It ___ (be) Tuan who broke it.",
+          "answer": [
+            "was",
+            "is"
+          ],
+          "why": "Việc đã xảy ra nên thường dùng was."
+        },
+        {
+          "type": "fix",
+          "q": "It was the heavy rain caused the flood.",
+          "answer": [
+            "It was the heavy rain that caused the flood.",
+            "It was the heavy rain which caused the flood."
+          ],
+          "why": "Thiếu that trước phần còn lại của câu."
+        },
+        {
+          "type": "fix",
+          "q": "Was the second question that confused everyone.",
+          "answer": [
+            "It was the second question that confused everyone.",
+            "It was the second question which confused everyone."
+          ],
+          "why": "Câu cần chủ ngữ It."
+        },
+        {
+          "type": "fix",
+          "q": "It was on Monday what the results came out.",
+          "answer": [
+            "It was on Monday that the results came out.",
+            "It was on Monday when the results came out."
+          ],
+          "why": "Câu chẻ với It không dùng what."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Emphasis: cleft sentences, inversion and auxiliaries",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/c1/emphasis-cleft-sentences-inversion-auxiliaries"
+        },
+        {
+          "label": "Cambridge Dictionary, Cleft sentences",
+          "url": "https://dictionary.cambridge.org/grammar/british-grammar/cleft-sentences-it-was-in-june-we-got-married"
+        }
+      ]
+    },
+    {
+      "id": "cau-che-what",
+      "topics": [
+        "cau-che-nhan-manh-wh-cleft-pseudo-cleft"
+      ],
+      "title": "Câu chẻ với What: để điều quan trọng ở cuối",
+      "lead": "Học xong bài này bạn mở câu được bằng **What I need is ...** mà không đảo nhầm như câu hỏi.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "Mở đầu bằng **What** + chủ ngữ + động từ, tiếp theo là **is / was**, rồi mới tới phần muốn nhấn. Người nghe phải chờ tới cuối câu mới biết điều quan trọng."
+            },
+            {
+              "ex": [
+                {
+                  "en": "**What I need** is a quiet place to study.",
+                  "vi": "Cái tui cần là một chỗ yên tĩnh để học."
+                },
+                {
+                  "en": "**What surprised me** was the price.",
+                  "vi": "Điều làm tui bất ngờ là giá tiền."
+                },
+                {
+                  "en": "**What the report shows** is that demand is falling.",
+                  "vi": "Điều báo cáo cho thấy là nhu cầu đang giảm."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Nhấn vào hành động",
+          "blocks": [
+            {
+              "p": "Dùng **What ... need to do** + **is** + động từ nguyên mẫu."
+            },
+            {
+              "ex": [
+                {
+                  "en": "What we need to do is **ask** for help.",
+                  "vi": "Việc tụi mình cần làm là nhờ người giúp."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "What do I want is a break.",
+                  "right": "What I want is a break.",
+                  "why": "Đây không phải câu hỏi nên không đảo."
+                },
+                {
+                  "wrong": "What I want it is a break.",
+                  "right": "What I want is a break.",
+                  "why": "Cả cụm What I want đã là chủ ngữ, không thêm it."
+                },
+                {
+                  "wrong": "That I like is the food.",
+                  "right": "What I like is the food.",
+                  "why": "Nghĩa là \"cái mà\" thì dùng what."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "___ I like about this city is the food.",
+          "options": [
+            "What",
+            "That",
+            "Which"
+          ],
+          "answer": [
+            "What"
+          ],
+          "why": "Cái mà tui thích: dùng what."
+        },
+        {
+          "type": "mcq",
+          "q": "What ___ is more time.",
+          "options": [
+            "we need",
+            "do we need",
+            "we need it"
+          ],
+          "answer": [
+            "we need"
+          ],
+          "why": "Không đảo và không thêm it."
+        },
+        {
+          "type": "mcq",
+          "q": "What annoyed me ___ the noise.",
+          "options": [
+            "was",
+            "it was",
+            "that was"
+          ],
+          "answer": [
+            "was"
+          ],
+          "why": "Cả cụm What annoyed me là chủ ngữ, theo sau là was."
+        },
+        {
+          "type": "mcq",
+          "q": "What the graph shows ___ that prices doubled.",
+          "options": [
+            "is",
+            "are",
+            "it is"
+          ],
+          "answer": [
+            "is"
+          ],
+          "why": "Cụm What the graph shows được tính là số ít."
+        },
+        {
+          "type": "gap",
+          "q": "What we need to do is ___ (book) the tickets early.",
+          "answer": [
+            "book",
+            "to book"
+          ],
+          "why": "Sau What we need to do is dùng nguyên mẫu."
+        },
+        {
+          "type": "fix",
+          "q": "What do I enjoy most is cooking for friends.",
+          "answer": [
+            "What I enjoy most is cooking for friends."
+          ],
+          "why": "Bỏ do vì đây không phải câu hỏi."
+        },
+        {
+          "type": "fix",
+          "q": "That she said was completely true.",
+          "answer": [
+            "What she said was completely true."
+          ],
+          "why": "Điều mà cô ấy nói: dùng what."
+        },
+        {
+          "type": "fix",
+          "q": "What we need it is a better plan.",
+          "answer": [
+            "What we need is a better plan."
+          ],
+          "why": "Thừa it."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Emphasis: cleft sentences, inversion and auxiliaries",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/c1/emphasis-cleft-sentences-inversion-auxiliaries"
+        },
+        {
+          "label": "Cambridge Dictionary, Cleft sentences",
+          "url": "https://dictionary.cambridge.org/grammar/british-grammar/cleft-sentences-it-was-in-june-we-got-married"
+        }
+      ]
+    },
+    {
+      "id": "dao-ngu-phu-dinh",
+      "topics": [
+        "dao-ngu-voi-trang-tu-phu-dinh-dung-dau"
+      ],
+      "title": "Never, rarely, seldom đứng đầu câu",
+      "lead": "Học xong bài này bạn viết đúng **Never have I seen ...** và biết khi nào không cần đảo.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "Đưa một từ mang nghĩa phủ định hay \"hiếm khi\" lên đầu câu thì đảo như câu hỏi: trợ động từ trước, chủ ngữ sau."
+            },
+            {
+              "ex": [
+                {
+                  "en": "Never **have I seen** such a crowded station.",
+                  "vi": "Tui chưa bao giờ thấy nhà ga nào đông như vậy."
+                },
+                {
+                  "en": "Rarely **does the bus arrive** on time.",
+                  "vi": "Xe buýt hiếm khi tới đúng giờ."
+                },
+                {
+                  "en": "Under no circumstances **should you share** your password.",
+                  "vi": "Dù thế nào bạn cũng không nên cho người khác biết mật khẩu."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Dùng khi nào",
+          "blocks": [
+            {
+              "p": "Cách này nhấn mạnh và nghe trang trọng. Nói chuyện bình thường thì để từ đó ở giữa câu và không đảo."
+            },
+            {
+              "table": {
+                "head": [
+                  "Bình thường",
+                  "Nhấn mạnh"
+                ],
+                "rows": [
+                  [
+                    "I have never seen this before.",
+                    "Never **have I seen** this before."
+                  ],
+                  [
+                    "He rarely complains.",
+                    "Rarely **does he complain**."
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "Never I have seen this.",
+                  "right": "Never have I seen this.",
+                  "why": "Chưa đảo."
+                },
+                {
+                  "wrong": "Rarely does he eats out.",
+                  "right": "Rarely does he eat out.",
+                  "why": "Đã có does thì động từ về nguyên mẫu."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "Never ___ such a long queue.",
+          "options": [
+            "have I seen",
+            "I have seen",
+            "I saw"
+          ],
+          "answer": [
+            "have I seen"
+          ],
+          "why": "Never đứng đầu nên have đứng trước I."
+        },
+        {
+          "type": "mcq",
+          "q": "Seldom ___ about her work.",
+          "options": [
+            "does she talk",
+            "she talks",
+            "does she talks"
+          ],
+          "answer": [
+            "does she talk"
+          ],
+          "why": "Mượn does, talk về nguyên mẫu."
+        },
+        {
+          "type": "mcq",
+          "q": "Under no circumstances ___ this door.",
+          "options": [
+            "should you open",
+            "you should open",
+            "you open"
+          ],
+          "answer": [
+            "should you open"
+          ],
+          "why": "Cụm phủ định đứng đầu nên should lên trước you."
+        },
+        {
+          "type": "mcq",
+          "q": "My father ___ late for work.",
+          "options": [
+            "is rarely",
+            "rarely is he",
+            "does rarely"
+          ],
+          "answer": [
+            "is rarely"
+          ],
+          "why": "Rarely nằm giữa câu thì không đảo."
+        },
+        {
+          "type": "gap",
+          "q": "At no time ___ (they / tell) us about the change last week.",
+          "answer": [
+            "did they tell"
+          ],
+          "why": "Last week là quá khứ nên mượn did."
+        },
+        {
+          "type": "fix",
+          "q": "Never she has been abroad.",
+          "answer": [
+            "Never has she been abroad.",
+            "She has never been abroad."
+          ],
+          "why": "Never đứng đầu thì đưa has lên trước she."
+        },
+        {
+          "type": "fix",
+          "q": "Rarely did he arrived on time.",
+          "answer": [
+            "Rarely did he arrive on time.",
+            "He rarely arrived on time."
+          ],
+          "why": "Sau did dùng nguyên mẫu."
+        },
+        {
+          "type": "fix",
+          "q": "Seldom we eat out these days.",
+          "answer": [
+            "Seldom do we eat out these days.",
+            "We seldom eat out these days."
+          ],
+          "why": "Seldom đứng đầu thì mượn do."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Inversion after negative adverbials",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/c1/inversion-after-negative-adverbials"
+        }
+      ]
+    },
+    {
+      "id": "no-sooner-hardly",
+      "topics": [
+        "cau-truc-no-sooner-than-hardly-when"
+      ],
+      "title": "No sooner ... than và Hardly ... when: vừa mới thì đã",
+      "lead": "Học xong bài này bạn không còn lẫn **than** với **when** trong hai cấu trúc này.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "Hai việc xảy ra gần như liền nhau: việc trước vừa xong thì việc sau tới. Việc trước thường dùng **had** + V3, và **had** đảo lên trước chủ ngữ. Việc sau dùng quá khứ đơn."
+            },
+            {
+              "table": {
+                "head": [
+                  "Mở đầu",
+                  "Từ nối",
+                  "Ví dụ"
+                ],
+                "rows": [
+                  [
+                    "**No sooner** had + S + V3",
+                    "**than**",
+                    "No sooner **had we sat** down **than** the lights went out. | Tụi tui vừa ngồi xuống thì đèn tắt."
+                  ],
+                  [
+                    "**Hardly** had + S + V3",
+                    "**when**",
+                    "Hardly **had the film started** **when** my phone rang. | Phim vừa bắt đầu thì điện thoại tui reo."
+                  ]
+                ]
+              }
+            },
+            {
+              "p": "Mẹo nhớ: **sooner** là so sánh hơn, mà so sánh hơn thì đi với **than**."
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "No sooner had we left when it rained.",
+                  "right": "No sooner had we left than it rained.",
+                  "why": "No sooner đi với than."
+                },
+                {
+                  "wrong": "Hardly I had sat down when she called.",
+                  "right": "Hardly had I sat down when she called.",
+                  "why": "Chưa đảo had."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "No sooner had I closed the door ___ I remembered my keys.",
+          "options": [
+            "than",
+            "when",
+            "then"
+          ],
+          "answer": [
+            "than"
+          ],
+          "why": "No sooner đi với than."
+        },
+        {
+          "type": "mcq",
+          "q": "Hardly had the match begun ___ it started to rain.",
+          "options": [
+            "when",
+            "than",
+            "then"
+          ],
+          "answer": [
+            "when"
+          ],
+          "why": "Hardly đi với when."
+        },
+        {
+          "type": "mcq",
+          "q": "No sooner ___ the bus than it broke down.",
+          "options": [
+            "had we boarded",
+            "we had boarded",
+            "did we boarded"
+          ],
+          "answer": [
+            "had we boarded"
+          ],
+          "why": "Had đứng trước chủ ngữ, theo sau là V3."
+        },
+        {
+          "type": "gap",
+          "q": "Hardly ___ (she / finish) her speech when the audience stood up.",
+          "answer": [
+            "had she finished"
+          ],
+          "why": "Việc xảy ra trước thường dùng had + V3, và had đứng trước chủ ngữ."
+        },
+        {
+          "type": "gap",
+          "q": "No sooner had they paid than the shop ___ (close).",
+          "answer": [
+            "closed"
+          ],
+          "why": "Việc xảy ra sau dùng quá khứ đơn."
+        },
+        {
+          "type": "fix",
+          "q": "No sooner had he arrived when the meeting ended.",
+          "answer": [
+            "No sooner had he arrived than the meeting ended."
+          ],
+          "why": "Đổi when thành than."
+        },
+        {
+          "type": "fix",
+          "q": "Hardly I had opened the book when I fell asleep.",
+          "answer": [
+            "Hardly had I opened the book when I fell asleep.",
+            "I had hardly opened the book when I fell asleep."
+          ],
+          "why": "Hardly đứng đầu thì had lên trước I."
+        },
+        {
+          "type": "fix",
+          "q": "No sooner had the baby fallen asleep than the dog has barked.",
+          "answer": [
+            "No sooner had the baby fallen asleep than the dog barked."
+          ],
+          "why": "Việc sau dùng quá khứ đơn."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Inversion after negative adverbials",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/c1/inversion-after-negative-adverbials"
+        }
+      ]
+    },
+    {
+      "id": "dao-ngu-only",
+      "topics": [
+        "dao-ngu-voi-only-only-after-then-when"
+      ],
+      "title": "Only then, only when, only after: đảo ở mệnh đề chính",
+      "lead": "Học xong bài này bạn biết đảo đúng chỗ trong câu kiểu **Only when it stopped raining could we leave**.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "**Only** đứng đầu câu kèm một thời điểm thì phải đảo. Chỗ đảo là **mệnh đề chính**, không phải phần đi ngay sau only."
+            },
+            {
+              "table": {
+                "head": [
+                  "Mở đầu",
+                  "Mệnh đề chính, có đảo"
+                ],
+                "rows": [
+                  [
+                    "Only then",
+                    "**did I understand** the joke. | Tới lúc đó tui mới hiểu câu đùa."
+                  ],
+                  [
+                    "Only after the interview",
+                    "**did he relax**. | Phỏng vấn xong cậu ấy mới thả lỏng."
+                  ],
+                  [
+                    "Only when it stopped raining",
+                    "**could we leave**. | Tạnh mưa tụi tui mới đi được."
+                  ],
+                  [
+                    "Only later",
+                    "**did she tell** us the truth. | Mãi sau này cô ấy mới nói thật với tụi tui."
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "Only when did she call I felt calm.",
+                  "right": "Only when she called did I feel calm.",
+                  "why": "Đảo nhầm chỗ: phải đảo ở mệnh đề chính."
+                },
+                {
+                  "wrong": "Only then I realised my mistake.",
+                  "right": "Only then did I realise my mistake.",
+                  "why": "Chưa đảo."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "Only then ___ how serious it was.",
+          "options": [
+            "did we realise",
+            "we realised",
+            "did we realised"
+          ],
+          "answer": [
+            "did we realise"
+          ],
+          "why": "Mượn did, realise về nguyên mẫu."
+        },
+        {
+          "type": "mcq",
+          "q": "Only after the test ended ___ to relax.",
+          "options": [
+            "did they start",
+            "they started",
+            "started they"
+          ],
+          "answer": [
+            "did they start"
+          ],
+          "why": "Đảo ở mệnh đề chính."
+        },
+        {
+          "type": "mcq",
+          "q": "Only when you try it ___ how it feels.",
+          "options": [
+            "will you know",
+            "you will know",
+            "you know"
+          ],
+          "answer": [
+            "will you know"
+          ],
+          "why": "Will lên trước you ở mệnh đề chính."
+        },
+        {
+          "type": "mcq",
+          "q": "Only later ___ that the address was wrong.",
+          "options": [
+            "did he notice",
+            "he noticed",
+            "did he noticed"
+          ],
+          "answer": [
+            "did he notice"
+          ],
+          "why": "Only later đứng đầu nên mượn did, notice về nguyên mẫu."
+        },
+        {
+          "type": "gap",
+          "q": "Only after I got home ___ (I / notice) the missing bag.",
+          "answer": [
+            "did I notice"
+          ],
+          "why": "Quá khứ nên mượn did ở mệnh đề chính."
+        },
+        {
+          "type": "fix",
+          "q": "Only when did the teacher explain it I understood.",
+          "answer": [
+            "Only when the teacher explained it did I understand."
+          ],
+          "why": "Phần sau only when giữ trật tự thường, đảo ở mệnh đề chính."
+        },
+        {
+          "type": "fix",
+          "q": "Only after lunch the shop opened.",
+          "answer": [
+            "Only after lunch did the shop open.",
+            "The shop opened only after lunch."
+          ],
+          "why": "Mượn did, open về nguyên mẫu."
+        },
+        {
+          "type": "fix",
+          "q": "Only then she could finish the work.",
+          "answer": [
+            "Only then could she finish the work."
+          ],
+          "why": "Could lên trước she."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Inversion after negative adverbials",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/c1/inversion-after-negative-adverbials"
+        }
+      ]
+    },
+    {
+      "id": "do-nhan-manh",
+      "topics": [
+        "tro-dong-tu-nhan-manh-do-does-did"
+      ],
+      "title": "Do, does, did để nhấn mạnh: thật sự là có",
+      "lead": "Học xong bài này bạn dùng được **I do like it** khi muốn khẳng định chắc chắn hoặc cãi lại.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "Thêm **do / does / did** trước động từ nguyên mẫu trong câu khẳng định để nói \"thật sự là có\". Khi nói, nhấn giọng vào từ này."
+            },
+            {
+              "ex": [
+                {
+                  "en": "I **do like** your idea, but it needs more time.",
+                  "vi": "Tui thích ý của bạn thật, nhưng nó cần thêm thời gian."
+                },
+                {
+                  "en": "She **did lock** the door. I saw her.",
+                  "vi": "Cô ấy có khóa cửa mà. Tui thấy rõ."
+                },
+                {
+                  "en": "The plan **does have** some risks.",
+                  "vi": "Kế hoạch này đúng là có vài rủi ro."
+                }
+              ]
+            },
+            {
+              "p": "Câu kể đã có **be**, **have** (trợ động từ) hay **will** thì không thêm do. Khi nói chỉ cần nhấn giọng vào từ đó: I **am** listening."
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "He does likes it.",
+                  "right": "He does like it.",
+                  "why": "Sau does dùng nguyên mẫu."
+                },
+                {
+                  "wrong": "I did went there.",
+                  "right": "I did go there.",
+                  "why": "Sau did dùng nguyên mẫu."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "I ___ understand your point, but I disagree.",
+          "options": [
+            "do",
+            "am",
+            "does"
+          ],
+          "answer": [
+            "do"
+          ],
+          "why": "Chủ ngữ I, động từ thường nên dùng do."
+        },
+        {
+          "type": "mcq",
+          "q": "She did ___ the email. Here is the copy.",
+          "options": [
+            "send",
+            "sent",
+            "sends"
+          ],
+          "answer": [
+            "send"
+          ],
+          "why": "Sau did dùng nguyên mẫu."
+        },
+        {
+          "type": "mcq",
+          "q": "The shop ___ sell batteries. I bought some there yesterday.",
+          "options": [
+            "does",
+            "do",
+            "is"
+          ],
+          "answer": [
+            "does"
+          ],
+          "why": "The shop là số ít nên dùng does."
+        },
+        {
+          "type": "mcq",
+          "q": "Believe me, I ___ tired.",
+          "options": [
+            "am",
+            "do am",
+            "do be"
+          ],
+          "answer": [
+            "am"
+          ],
+          "why": "Câu đã có be thì không thêm do."
+        },
+        {
+          "type": "gap",
+          "q": "You think I forgot, but I did ___ (call) you.",
+          "answer": [
+            "call"
+          ],
+          "why": "Sau did dùng nguyên mẫu."
+        },
+        {
+          "type": "fix",
+          "q": "He does works hard.",
+          "answer": [
+            "He does work hard.",
+            "He works hard."
+          ],
+          "why": "Does đã mang s rồi, work về nguyên mẫu."
+        },
+        {
+          "type": "fix",
+          "q": "We did saw the sign.",
+          "answer": [
+            "We did see the sign.",
+            "We saw the sign."
+          ],
+          "why": "Sau did dùng see."
+        },
+        {
+          "type": "fix",
+          "q": "They does care about the result.",
+          "answer": [
+            "They do care about the result.",
+            "They care about the result."
+          ],
+          "why": "They đi với do."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Emphasis: cleft sentences, inversion and auxiliaries",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/c1/emphasis-cleft-sentences-inversion-auxiliaries"
+        }
+      ]
+    },
+    {
+      "id": "dao-ngu-so-such",
+      "topics": [
+        "dao-ngu-voi-so-such-dung-dau-cau"
+      ],
+      "title": "So và Such đứng đầu câu: nhấn mạnh mức độ",
+      "lead": "Học xong bài này bạn hiểu và viết được **So loud was the music that ...** trong văn trang trọng.",
+      "sections": [
+        {
+          "h": "Ý chính",
+          "blocks": [
+            {
+              "p": "Bình thường ta viết The music was so loud that ... Muốn nhấn mạnh, đưa **so** + tính từ lên đầu rồi đưa **be** lên trước chủ ngữ."
+            },
+            {
+              "table": {
+                "head": [
+                  "Bình thường",
+                  "Nhấn mạnh"
+                ],
+                "rows": [
+                  [
+                    "The music was so loud that we left. | Nhạc to tới mức tụi tui bỏ về.",
+                    "So loud **was the music** that we left."
+                  ],
+                  [
+                    "The demand was such that tickets sold out. | Nhu cầu lớn tới mức vé bán hết.",
+                    "Such **was the demand** that tickets sold out."
+                  ]
+                ]
+              }
+            },
+            {
+              "p": "**So** đi với tính từ. **Such** đứng ngay trước be, rồi mới tới danh từ."
+            }
+          ]
+        },
+        {
+          "h": "Dùng khi nào",
+          "blocks": [
+            {
+              "p": "Cách viết này hiếm và trang trọng, thường tả một cảm xúc hay phản ứng mạnh. Nói chuyện hằng ngày thì dùng câu bình thường."
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "So loud the music was that we left.",
+                  "right": "So loud was the music that we left.",
+                  "why": "Chưa đưa was lên trước chủ ngữ."
+                },
+                {
+                  "wrong": "Such loud was the music that we left.",
+                  "right": "So loud was the music that we left.",
+                  "why": "Loud là tính từ nên đi với so."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "So heavy ___ that the match was cancelled.",
+          "options": [
+            "was the rain",
+            "the rain was",
+            "did the rain"
+          ],
+          "answer": [
+            "was the rain"
+          ],
+          "why": "Be đứng trước chủ ngữ."
+        },
+        {
+          "type": "mcq",
+          "q": "___ was her joy that she cried.",
+          "options": [
+            "Such",
+            "So",
+            "Much"
+          ],
+          "answer": [
+            "Such"
+          ],
+          "why": "Ngay sau chỗ trống là was rồi tới danh từ, nên dùng such."
+        },
+        {
+          "type": "mcq",
+          "q": "___ difficult was the test that nobody finished.",
+          "options": [
+            "So",
+            "Such",
+            "Very"
+          ],
+          "answer": [
+            "So"
+          ],
+          "why": "Difficult là tính từ nên đi với so."
+        },
+        {
+          "type": "mcq",
+          "q": "Such was the crowd ___ the police closed the street.",
+          "options": [
+            "that",
+            "than",
+            "which"
+          ],
+          "answer": [
+            "that"
+          ],
+          "why": "So và such ở đây nối với kết quả bằng that."
+        },
+        {
+          "type": "gap",
+          "q": "So tired ___ (be) the children that they slept in the car.",
+          "answer": [
+            "were"
+          ],
+          "why": "The children là số nhiều, việc đã qua nên dùng were."
+        },
+        {
+          "type": "fix",
+          "q": "So strong the wind was that trees fell.",
+          "answer": [
+            "So strong was the wind that trees fell.",
+            "The wind was so strong that trees fell."
+          ],
+          "why": "Was phải đứng trước the wind."
+        },
+        {
+          "type": "fix",
+          "q": "Such nervous was he that he forgot his name.",
+          "answer": [
+            "So nervous was he that he forgot his name.",
+            "He was so nervous that he forgot his name."
+          ],
+          "why": "Nervous là tính từ nên dùng so."
+        },
+        {
+          "type": "fix",
+          "q": "So popular was the show than they added more dates.",
+          "answer": [
+            "So popular was the show that they added more dates.",
+            "The show was so popular that they added more dates."
+          ],
+          "why": "Dùng that để nối với kết quả."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish, Emphasis: cleft sentences, inversion and auxiliaries (phần giải đáp của ban biên tập)",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/c1/emphasis-cleft-sentences-inversion-auxiliaries"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,234 @@
+{ "lessons": [
+{
+ "id": "dieu-kien-0-1",
+ "topics": ["cau-dieu-kien-loai-0-zero-conditional","cau-dieu-kien-loai-1-first-conditional"],
+ "title": "Câu điều kiện loại 0 và loại 1",
+ "lead": "Loại 0 nói điều lúc nào cũng đúng. Loại 1 nói điều có thể xảy ra trong tương lai. Vế if của hai loại giống nhau, chỉ khác vế kết quả.",
+ "sections": [
+  { "h": "Hai công thức cạnh nhau", "blocks": [
+    {"table":{"head":["Loại","Vế if","Vế kết quả","Dùng khi"],"rows":[["**Loại 0**","hiện tại đơn","hiện tại đơn","sự thật chung, quy luật, quy định"],["**Loại 1**","hiện tại đơn","**will** + động từ nguyên mẫu","việc tương lai có thật hoặc có khả năng xảy ra"]]}},
+    {"ex":[{"en":"If you **heat** ice, it **melts**.","vi":"Loại 0: đun đá thì đá tan, lúc nào cũng vậy."},{"en":"If a visitor **loses** the card, the system **blocks** it.","vi":"Loại 0: quy định của hệ thống."},{"en":"If it **rains** tomorrow, we **will cancel** the trip.","vi":"Loại 1: mai có thể mưa."},{"en":"If the city **builds** more bike lanes, fewer people **will drive**.","vi":"Loại 1: một khả năng ở tương lai."}]}
+  ] },
+  { "h": "Vế if không dùng will", "blocks": [
+    {"p":"Dù đang nói chuyện tương lai, động từ sau **if**, **when**, **after**, **until**, **unless** vẫn ở thì hiện tại. **Will** nằm ở vế kia."},
+    {"wrong":[{"wrong":"If I will see her, I will tell her.","right":"If I see her, I will tell her.","why":"Bỏ will ở vế if, giữ will ở vế kết quả."},{"wrong":"I will call you when I will arrive.","right":"I will call you when I arrive.","why":"When chỉ thời gian ở tương lai cũng theo quy tắc này."}]},
+    {"p":"Một ngoại lệ: **if … will** được dùng khi will mang nghĩa “sẵn lòng”, ví dụ “If you will wait a moment, I will get the manager.”"}
+  ] },
+  { "h": "Thứ tự hai vế và dấu phẩy", "blocks": [
+    {"p":"Đảo hai vế thì nghĩa không đổi. Vế if đứng trước thì có dấu phẩy ở giữa, đứng sau thì không cần."},
+    {"ex":[{"en":"**If** you miss the last bus, take a taxi."},{"en":"Take a taxi **if** you miss the last bus."}]}
+  ] },
+  { "h": "Vế kết quả có thể dùng từ khác will", "blocks": [
+    {"p":"Ngoài will, vế kết quả của loại 1 nhận **can**, **might**, **should**… tùy mức chắc chắn hoặc ý khuyên."},
+    {"ex":[{"en":"If you finish early, you **can** leave.","vi":"được phép"},{"en":"If prices rise again, some families **might** move out.","vi":"chưa chắc"}]}
+  ] }
+ ],
+ "practice": [
+  {"type":"gap","q":"Water ___ (freeze) if the temperature falls below zero.","answer":["freezes"],"why":"Quy luật tự nhiên nên cả hai vế đều ở hiện tại đơn. Water số ít nên thêm s."},
+  {"type":"mcq","q":"If the train ___ late again, I will take the bus.","options":["will be","is","would be"],"answer":["is"],"why":"Vế if nói chuyện tương lai vẫn dùng hiện tại đơn."},
+  {"type":"gap","q":"If we leave now, we ___ (catch) the 6 p.m. train.","answer":["will catch","can catch","could catch","may catch","might catch"],"why":"Loại 1: vế kết quả là will + động từ nguyên mẫu. Can, could, may, might cũng đúng, chỉ khác mức chắc chắn."},
+  {"type":"mcq","q":"If you mix blue and yellow, you ___ green.","options":["would get","got","get"],"answer":["get"],"why":"Trộn hai màu này lúc nào cũng ra xanh lá: loại 0."},
+  {"type":"gap","q":"I will send you the file as soon as I ___ (get) home.","answer":["get","have got","have gotten"],"why":"As soon as cũng như if: dùng hiện tại đơn cho việc tương lai."},
+  {"type":"fix","q":"If the government will raise the tax, people will drive less.","answer":["If the government raises the tax, people will drive less."],"why":"Bỏ will ở vế if. The government số ít nên raises."},
+  {"type":"mcq","q":"If you have a fever, you ___ stay at home.","options":["should","had","did"],"answer":["should"],"why":"Vế kết quả đang khuyên nên dùng should + động từ nguyên mẫu."},
+  {"type":"fix","q":"She will be upset if you will forget her birthday.","answer":["She will be upset if you forget her birthday."],"why":"Vế if đứng sau vẫn không dùng will."},
+  {"type":"gap","q":"Plants die if they ___ (not get) enough water.","answer":["don't get"],"why":"Sự thật chung: hiện tại đơn dạng phủ định, they + do not."}
+ ],
+ "sources": [
+  {"label":"British Council: Conditionals: zero, first and second","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/conditionals-zero-first-second"},
+  {"label":"British Council: Verbs in time clauses and 'if' clauses","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/verbs-time-clauses-if-clauses"},
+  {"label":"British Council Teens: Conditionals","url":"https://learnenglishteens.britishcouncil.org/grammar/b1-b2-grammar/conditionals"}
+ ]
+},
+{
+ "id": "dieu-kien-2",
+ "topics": ["cau-dieu-kien-loai-2-second-conditional"],
+ "title": "Câu điều kiện loại 2",
+ "lead": "Dùng khi tưởng tượng một điều không có thật ở hiện tại, hoặc khó xảy ra trong tương lai. Động từ lùi về quá khứ nhưng nghĩa không phải quá khứ.",
+ "sections": [
+  { "h": "Công thức", "blocks": [
+    {"table":{"head":["Vế if","Vế kết quả"],"rows":[["**quá khứ đơn** | had, lived, were, didn’t have","**would / could / might** + động từ nguyên mẫu | would buy, could help"]]}},
+    {"ex":[{"en":"If I **had** more time, I **would learn** Japanese.","vi":"Thật ra bây giờ tui không có thời gian."},{"en":"If public transport **were** free, more people **would use** it.","vi":"Hiện giờ không miễn phí."},{"en":"If we **lived** closer, we **could walk** to work.","vi":"Thật ra đang ở xa."}]}
+  ] },
+  { "h": "Were hay was", "blocks": [
+    {"p":"Trong vế if, **were** dùng được cho mọi ngôi: if I were, if he were, if it were. **Was** cũng hay gặp với I, he, she, it. Bài viết trang trọng thì chọn were cho chắc."},
+    {"ex":[{"en":"If I **were** you, I **would accept** the offer.","vi":"câu khuyên quen thuộc"}]}
+  ] },
+  { "h": "Loại 1 hay loại 2?", "blocks": [
+    {"p":"Cùng nói về tương lai, thì của động từ cho biết người nói thấy khả năng đó tới đâu."},
+    {"table":{"head":["Câu","Người nói nghĩ gì"],"rows":[["If I **get** the job, I **will** move to Da Nang.","có thể được nhận"],["If I **got** the job, I **would** move to Da Nang.","khó được nhận, chỉ đang tưởng tượng"]]}}
+  ] },
+  { "h": "Lỗi cần tránh", "blocks": [
+    {"wrong":[{"wrong":"If I would have more money, I would travel.","right":"If I had more money, I would travel.","why":"Would nằm ở vế kết quả, vế if dùng quá khứ đơn."},{"wrong":"If he studied harder, he will pass.","right":"If he studied harder, he would pass.","why":"Vế if đã ở quá khứ đơn thì vế kết quả dùng would."}]}
+  ] }
+ ],
+ "practice": [
+  {"type":"gap","q":"If I ___ (have) a car, I would drive to work.","answer":["had"],"why":"Giả định trái hiện tại: vế if dùng quá khứ đơn."},
+  {"type":"mcq","q":"If she spoke French, she ___ apply for the Paris office.","options":["will","can","could"],"answer":["could"],"why":"Vế if ở quá khứ đơn (spoke) nên vế kết quả dùng could, would hoặc might."},
+  {"type":"gap","q":"If I ___ (be) the mayor, I would plant more trees.","answer":["were","was"],"why":"Were dùng cho mọi ngôi. Was cũng được chấp nhận với I, he, she, it."},
+  {"type":"gap","q":"What would you do if you ___ (lose) your passport abroad?","answer":["lost"],"why":"Tình huống tưởng tượng: quá khứ của lose là lost."},
+  {"type":"mcq","q":"If cities had more parks, people ___ healthier.","options":["would be","will be","were"],"answer":["would be"],"why":"Vế kết quả của loại 2 là would + động từ nguyên mẫu."},
+  {"type":"fix","q":"If I would know the answer, I would tell you.","answer":["If I knew the answer, I would tell you."],"why":"Vế if không dùng would. Know lùi thành knew."},
+  {"type":"fix","q":"If the flat was cheaper, we will rent it.","answer":["If the flat was cheaper, we would rent it.","If the flat were cheaper, we would rent it.","If the flat is cheaper, we will rent it."],"why":"Hai vế phải cùng loại: was hoặc were đi với would, is đi với will."},
+  {"type":"mcq","q":"Câu nào cho thấy người nói nghĩ mình khó trúng giải?","options":["If I win the prize, I will buy a laptop.","If I won the prize, I would buy a laptop.","When I win the prize, I will buy a laptop."],"answer":["If I won the prize, I would buy a laptop."],"why":"Quá khứ đơn + would đẩy khả năng ra xa, tức là chỉ đang tưởng tượng."},
+  {"type":"gap","q":"He ___ (not live) here if the rent were higher.","answer":["wouldn't live","couldn't live","might not live"],"why":"Vế kết quả phủ định: would not + động từ nguyên mẫu."}
+ ],
+ "sources": [
+  {"label":"British Council: Conditionals: zero, first and second","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/conditionals-zero-first-second"},
+  {"label":"British Council: Verbs in time clauses and 'if' clauses","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/verbs-time-clauses-if-clauses"},
+  {"label":"British Council Teens: Conditionals","url":"https://learnenglishteens.britishcouncil.org/grammar/b1-b2-grammar/conditionals"}
+ ]
+},
+{
+ "id": "dieu-kien-3",
+ "topics": ["cau-dieu-kien-loai-3-third-conditional"],
+ "title": "Câu điều kiện loại 3",
+ "lead": "Dùng khi tưởng tượng quá khứ đã khác đi. Việc đã xong rồi, không sửa được nữa.",
+ "sections": [
+  { "h": "Công thức", "blocks": [
+    {"table":{"head":["Vế if","Vế kết quả"],"rows":[["**had + V3** | had known, had not missed","**would / could / might + have + V3** | would have passed, could have helped"]]}},
+    {"ex":[{"en":"If they **had checked** the figures, they **would have found** the error.","vi":"Thật ra họ không kiểm, nên không thấy lỗi."},{"en":"If I **hadn’t missed** the bus, I **would have arrived** on time.","vi":"Thật ra tui lỡ xe và đến trễ."},{"en":"The fire **might have spread** if the alarm **had not worked**.","vi":"Thật ra chuông có kêu, lửa không lan."}]}
+  ] },
+  { "h": "Đọc ngược để hiểu chuyện thật", "blocks": [
+    {"p":"Vế nào khẳng định thì ngoài đời là không, vế nào phủ định thì ngoài đời là có."},
+    {"table":{"head":["Câu điều kiện","Chuyện thật"],"rows":[["If she **had applied**, she would have got the job.","She **didn’t** apply."],["If he **hadn’t helped** us, we would have failed.","He **helped** us."]]}}
+  ] },
+  { "h": "Would, could, might ở vế kết quả", "blocks": [
+    {"list":["**would have**: chắc là đã xảy ra","**could have**: đã có khả năng làm được","**might have**: có lẽ đã xảy ra, không chắc"]}
+  ] },
+  { "h": "Lỗi cần tránh", "blocks": [
+    {"wrong":[{"wrong":"If I would have known, I would have called.","right":"If I had known, I would have called.","why":"Vế if dùng had + V3. “If I would have” có người nói, nhưng nhiều người coi là sai."},{"wrong":"If we had left earlier, we would caught the train.","right":"If we had left earlier, we would have caught the train.","why":"Sau would phải có have rồi mới tới V3."}]}
+  ] }
+ ],
+ "practice": [
+  {"type":"gap","q":"If I ___ (know) about the meeting, I would have come.","answer":["had known"],"why":"Chuyện quá khứ không có thật: had + V3."},
+  {"type":"gap","q":"If you had asked me, I ___ (help) you.","answer":["would have helped","could have helped","might have helped"],"why":"Vế kết quả: would have + V3."},
+  {"type":"mcq","q":"If the driver had been more careful, the accident ___.","options":["would not happen","would not have happened","had not happened"],"answer":["would not have happened"],"why":"Tai nạn đã xảy ra rồi nên cần would not have + V3."},
+  {"type":"mcq","q":"“If she had taken the map, she wouldn’t have got lost.” Chuyện thật là gì?","options":["She took the map and got lost.","She didn’t take the map and she got lost.","She didn’t take the map but she didn’t get lost."],"answer":["She didn’t take the map and she got lost."],"why":"Đảo cả hai vế: có mang thành không mang, không lạc thành đã lạc."},
+  {"type":"fix","q":"If they would have saved more, they could have bought the house.","answer":["If they had saved more, they could have bought the house."],"why":"Vế if dùng had saved, không dùng would have."},
+  {"type":"gap","q":"We wouldn’t have been late if the car ___ (not break) down.","answer":["hadn't broken"],"why":"Phủ định trong vế if: had not + V3, V3 của break là broken."},
+  {"type":"fix","q":"If I had seen your message, I would replied.","answer":["If I had seen your message, I would have replied."],"why":"Thiếu have sau would."},
+  {"type":"mcq","q":"He chose badly. With better advice, he ___ a different course last year.","options":["might have chosen","might choose","had chosen"],"answer":["might have chosen"],"why":"Last year là quá khứ, nên nói khả năng đã qua bằng might have + V3."}
+ ],
+ "sources": [
+  {"label":"British Council: Conditionals: third and mixed","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/conditionals-third-mixed"},
+  {"label":"British Council: Verbs in time clauses and 'if' clauses","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/verbs-time-clauses-if-clauses"},
+  {"label":"British Council: Wishes and hypotheses","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/wishes-hypotheses"}
+ ]
+},
+{
+ "id": "dieu-kien-hon-hop",
+ "topics": ["dieu-kien-hon-hop-qua-khu-hien-tai","dieu-kien-hon-hop-hien-tai-qua-khu"],
+ "title": "Câu điều kiện hỗn hợp",
+ "lead": "Hai vế nói về hai thời điểm khác nhau: quá khứ khác đi thì bây giờ đã khác, hoặc con người vốn khác thì chuyện hôm đó đã khác.",
+ "sections": [
+  { "h": "Hai kiểu hỗn hợp", "blocks": [
+    {"table":{"head":["Kiểu","Vế if","Vế kết quả"],"rows":[["**Quá khứ → hiện tại**","had + V3 | việc đã qua","would + động từ nguyên mẫu | kết quả bây giờ"],["**Hiện tại → quá khứ**","quá khứ đơn | điều vẫn đúng tới giờ","would have + V3 | kết quả đã qua"]]}}
+  ] },
+  { "h": "Quá khứ khác đi, bây giờ đã khác", "blocks": [
+    {"ex":[{"en":"If I **had gone** to bed earlier, I **wouldn’t be** so tired now.","vi":"Tối qua thức khuya, giờ mệt."},{"en":"If she **had taken** that job, she **would live** in Singapore now.","vi":"Hồi đó không nhận, giờ không ở Singapore."}]},
+    {"p":"Dấu hiệu thường có ở vế kết quả: **now**, **today**."}
+  ] },
+  { "h": "Vốn khác thì hôm đó đã khác", "blocks": [
+    {"ex":[{"en":"If he **were** more careful, he **wouldn’t have made** that mistake.","vi":"Tính vốn không cẩn thận, nên đã mắc lỗi."},{"en":"If I **spoke** Spanish, I **would have understood** the guide yesterday.","vi":"Tới giờ vẫn không biết tiếng Tây Ban Nha."}]}
+  ] },
+  { "h": "Cách chọn nhanh", "blocks": [
+    {"p":"Hỏi riêng từng vế: “Vế này nói lúc nào?”. Vế if nói quá khứ thì had + V3, nói hiện tại thì quá khứ đơn. Vế kết quả nói quá khứ thì would have + V3, nói hiện tại thì would + động từ nguyên mẫu."}
+  ] }
+ ],
+ "practice": [
+  {"type":"gap","q":"If I had saved some money last year, I ___ (not be) in debt now.","answer":["wouldn't be","might not be"],"why":"Kết quả nói về bây giờ (now): would not + động từ nguyên mẫu."},
+  {"type":"mcq","q":"If she ___ allergic to nuts, she would have tried the cake at the party.","options":["wouldn’t be","weren’t","isn’t"],"answer":["weren’t"],"why":"Dị ứng là chuyện vẫn đúng tới giờ nên vế if dùng quá khứ đơn: weren’t."},
+  {"type":"gap","q":"If they ___ (follow) the map this morning, they would be here by now.","answer":["had followed"],"why":"This morning là quá khứ: had + V3. Vế sau nói về bây giờ."},
+  {"type":"mcq","q":"If I were better at maths, I ___ engineering at university ten years ago.","options":["would study","would have studied","had studied"],"answer":["would have studied"],"why":"Kết quả ở quá khứ (ten years ago): would have + V3."},
+  {"type":"gap","q":"If the company had invested in training, its staff ___ (have) better skills today.","answer":["would have","might have","could have"],"why":"Today là hiện tại: would + have, ở đây have là động từ chính."},
+  {"type":"fix","q":"If you had eaten breakfast, you would not have been hungry now.","answer":["If you had eaten breakfast, you would not be hungry now."],"why":"Vế kết quả nói bây giờ (now) nên dùng would not be."},
+  {"type":"mcq","q":"“If he were taller, he would have joined the team last season.” Câu này cho biết điều gì?","options":["He is not tall, so he didn’t join the team.","He was short last season but he is tall now.","He is tall and he joined the team."],"answer":["He is not tall, so he didn’t join the team."],"why":"Vế if nói điều trái hiện tại, vế kết quả nói điều trái quá khứ."},
+  {"type":"fix","q":"If I had not lost my key yesterday, I would have been inside the house now.","answer":["If I had not lost my key yesterday, I would be inside the house now."],"why":"Có now ở vế kết quả nên dùng would be."}
+ ],
+ "sources": [
+  {"label":"British Council: Conditionals: third and mixed","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/conditionals-third-mixed"},
+  {"label":"British Council: Verbs in time clauses and 'if' clauses","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/verbs-time-clauses-if-clauses"}
+ ]
+},
+{
+ "id": "unless-in-case",
+ "topics": ["lien-tu-dieu-kien-unless-in-case"],
+ "title": "Unless và in case",
+ "lead": "Unless nghĩa là “trừ khi, nếu không”. In case nghĩa là “phòng khi”. Cả hai đều đứng trước một mệnh đề có chủ ngữ và động từ.",
+ "sections": [
+  { "h": "Unless = if … not", "blocks": [
+    {"ex":[{"en":"**Unless** you hurry, you will miss the bus.","vi":"= If you don’t hurry, you will miss the bus."},{"en":"The park is free **unless** there is a concert.","vi":"= if there isn’t a concert"}]},
+    {"p":"Unless đã có sẵn ý “không”, nên động từ sau nó để ở dạng khẳng định. Cũng như if, không dùng will sau unless."},
+    {"wrong":[{"wrong":"Unless you don’t study, you will fail.","right":"Unless you study, you will fail.","why":"Thêm don’t thành phủ định hai lần, nghĩa bị ngược."},{"wrong":"We will start unless it will rain.","right":"We will start unless it rains.","why":"Vế unless nói tương lai bằng hiện tại đơn."}]}
+  ] },
+  { "h": "In case = phòng khi", "blocks": [
+    {"ex":[{"en":"Take an umbrella **in case** it rains.","vi":"Mang dù theo để phòng, dù trời chưa mưa."},{"en":"I wrote down the address **in case** I forgot it.","vi":"Việc chuẩn bị ở quá khứ, vế sau cũng ở quá khứ."}]}
+  ] },
+  { "h": "In case khác if", "blocks": [
+    {"table":{"head":["Câu","Khi nào mua đồ ăn"],"rows":[["I will buy some food **in case** they come.","Mua trước để phòng, họ đến hay không vẫn mua rồi."],["I will buy some food **if** they come.","Họ đến thì mới mua."]]}}
+  ] },
+  { "h": "As long as", "blocks": [
+    {"p":"**As long as** đặt ra điều kiện: “miễn là”. Động từ sau nó cũng ở hiện tại."},
+    {"ex":[{"en":"You can borrow my bike **as long as** you bring it back tonight."}]}
+  ] }
+ ],
+ "practice": [
+  {"type":"mcq","q":"You won’t improve ___ you practise every day.","options":["if","unless","in case"],"answer":["unless"],"why":"Không tiến bộ, trừ khi luyện mỗi ngày."},
+  {"type":"mcq","q":"Take my number ___ you need any help.","options":["unless","in case","as long as"],"answer":["in case"],"why":"Lưu số để phòng khi cần."},
+  {"type":"gap","q":"Unless the weather ___ (improve), the match will be cancelled.","answer":["improves"],"why":"Sau unless dùng hiện tại đơn, the weather số ít nên thêm s."},
+  {"type":"fix","q":"Unless you don’t have a ticket, you can’t come in.","answer":["Unless you have a ticket, you can’t come in.","If you don’t have a ticket, you can’t come in."],"why":"Unless đã có nghĩa phủ định, bỏ don’t."},
+  {"type":"mcq","q":"You can use my laptop ___ you don’t download anything.","options":["unless","in case","as long as"],"answer":["as long as"],"why":"Miễn là không tải gì về: đây là điều kiện để được mượn."},
+  {"type":"gap","q":"I’ll keep the receipt in case the shoes ___ (not fit).","answer":["don't fit"],"why":"Sau in case dùng hiện tại đơn cho việc tương lai. The shoes số nhiều nên don’t."},
+  {"type":"mcq","q":"Câu nào nghĩa là “Chỉ khi anh ấy gọi thì tui mới ra ngoài”?","options":["I will go out in case he calls.","I will go out if he calls.","I will go out unless he calls."],"answer":["I will go out if he calls."],"why":"If: có điều kiện thì mới làm. In case là làm trước để phòng."},
+  {"type":"fix","q":"I will wait here unless you will call me.","answer":["I will wait here unless you call me."],"why":"Không dùng will sau unless."}
+ ],
+ "sources": [
+  {"label":"British Council Teens: Conditionals","url":"https://learnenglishteens.britishcouncil.org/grammar/b1-b2-grammar/conditionals"},
+  {"label":"British Council: Conditionals: zero, first and second","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/conditionals-zero-first-second"},
+  {"label":"British Council: Verbs in time clauses and 'if' clauses","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/verbs-time-clauses-if-clauses"},
+  {"label":"British Council: Wishes and hypotheses","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/english-grammar-reference/wishes-hypotheses"}
+ ]
+},
+{
+ "id": "dao-ngu-dieu-kien",
+ "topics": ["dao-ngu-cau-dieu-kien-conditional-inversion"],
+ "title": "Đảo ngữ trong câu điều kiện",
+ "lead": "Bỏ if rồi đưa should, were hoặc had lên trước chủ ngữ. Nghĩa giữ nguyên, câu trang trọng hơn.",
+ "sections": [
+  { "h": "Ba kiểu đảo", "blocks": [
+    {"table":{"head":["Loại","Câu có if","Câu đảo ngữ"],"rows":[["**Loại 1**","If you need help, …","**Should** you **need** help, …"],["**Loại 2**","If the plan failed, …","**Were** the plan **to fail**, …"],["**Loại 3**","If we had known, …","**Had** we **known**, …"]]}},
+    {"p":"Vế kết quả không đổi gì cả."}
+  ] },
+  { "h": "Loại 1: should + chủ ngữ + động từ nguyên mẫu", "blocks": [
+    {"p":"Nghe như khả năng thấp hơn một chút. Hay gặp trong lời đề nghị và yêu cầu lịch sự."},
+    {"ex":[{"en":"**Should** you **have** any questions, please contact us.","vi":"Nếu bạn có câu hỏi nào…"},{"en":"**Should** the lift **stop**, press the red button.","vi":"the lift số ít nhưng động từ vẫn nguyên mẫu: stop"}]}
+  ] },
+  { "h": "Loại 2: were + chủ ngữ + to + động từ", "blocks": [
+    {"p":"Nếu động từ gốc là **be** thì chỉ cần were + chủ ngữ, không thêm to be."},
+    {"ex":[{"en":"**Were** the government **to ban** cars, the air would be cleaner."},{"en":"**Were** I in charge, I would change the rule.","vi":"= If I were in charge"}]}
+  ] },
+  { "h": "Loại 3: had + chủ ngữ + V3", "blocks": [
+    {"ex":[{"en":"**Had** they **left** earlier, they would have caught the flight."},{"en":"I would have called **had** I **known** you were ill.","vi":"Vế đảo đứng sau cũng được."}]}
+  ] },
+  { "h": "Phủ định: not đứng sau chủ ngữ", "blocks": [
+    {"ex":[{"en":"**Had** it **not** rained, we would have gone out."},{"en":"**Should** you **not** receive the email, call this number."}]},
+    {"wrong":[{"wrong":"Hadn’t it rained, we would have gone out.","right":"Had it not rained, we would have gone out.","why":"Tách not ra, đặt sau chủ ngữ."}]}
+  ] }
+ ],
+ "practice": [
+  {"type":"gap","q":"Dùng đảo ngữ, không dùng if: “___ you need more time, please let us know.”","answer":["Should"],"why":"Loại 1 đảo ngữ mở đầu bằng should."},
+  {"type":"gap","q":"___ I known about the delay, I would have taken a taxi.","answer":["Had"],"why":"Có V3 (known) và would have: loại 3, đảo had lên đầu."},
+  {"type":"mcq","q":"Were the price ___, fewer people would buy it.","options":["rise","to rise","rose"],"answer":["to rise"],"why":"Loại 2: were + chủ ngữ + to + động từ."},
+  {"type":"mcq","q":"Should the machine ___ working, turn it off at once.","options":["stops","to stop","stop"],"answer":["stop"],"why":"Sau should + chủ ngữ là động từ nguyên mẫu, không thêm s."},
+  {"type":"fix","q":"Hadn’t she helped us, we would have failed.","answer":["Had she not helped us, we would have failed.","If she had not helped us, we would have failed."],"why":"Not đứng sau chủ ngữ: Had she not helped. Viết lại bằng if cũng đúng."},
+  {"type":"fix","q":"Had we know the truth, we would have acted sooner.","answer":["Had we known the truth, we would have acted sooner.","If we had known the truth, we would have acted sooner."],"why":"Loại 3 cần V3: known."},
+  {"type":"mcq","q":"___ I you, I would accept the offer.","options":["Were","Was","Should"],"answer":["Were"],"why":"If I were you đảo thành Were I you."},
+  {"type":"fix","q":"Should you will arrive late, use the side door.","answer":["Should you arrive late, use the side door.","If you arrive late, use the side door.","If you should arrive late, use the side door."],"why":"Sau should + chủ ngữ là động từ nguyên mẫu, không có will."},
+  {"type":"gap","q":"Were the city ___ (build) a new metro line, traffic would fall.","answer":["to build","building"],"why":"Were + chủ ngữ + to + động từ nguyên mẫu. Were the city building cũng đúng, là đảo của “if the city were building”."}
+ ],
+ "sources": [
+  {"label":"British Council: Inversion and conditionals","url":"https://learnenglish.britishcouncil.org/free-resources/grammar/c1/inversion-conditionals"}
+ ]
+}
+] }
