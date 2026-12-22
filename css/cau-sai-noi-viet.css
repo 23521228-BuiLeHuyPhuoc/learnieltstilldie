@@ -1,0 +1,13 @@
+/* 23/12: câu sai ở phần Viết, Nói, Sổ lỗi và phát âm: nghe lại đúng câu mình nói, tô chữ khác với câu đúng */
+.cnv-pair { gap: 8px; flex-wrap: wrap; }
+.cnv-pair:empty { display: none; }
+.issue .cnv-pair { margin-top: 6px; }
+.issue .cnv-pair .btn { margin: 0; }
+.cnv-self.is-on { background: var(--accent-soft); color: var(--primary); }
+button.ts.cnv-self { min-height: 24px; }
+.cnv-x { color: var(--bad); text-decoration-thickness: 1.5px; }
+.cnv-v { background: var(--ok-soft); color: var(--ok); border-radius: 4px; padding: 0 3px; }
+.cnv-ex { display: grid; gap: 4px; }
+.cnv-ex + .cnv-ex { margin-top: 8px; }
+.err-row .cnv-ex .btn { margin-top: 0; }
+.cnv-ex a.badge:hover { text-decoration: underline; }
