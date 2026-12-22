@@ -3070,6 +3070,1121 @@
      "url": "https://www.oxfordlearnersdictionaries.com/definition/english/praise_2"
     }
    ]
+  },
+  {
+   "id": "tv-danh-tu-phrasal",
+   "skill": "tu-vung",
+   "title": "Breakdown, outbreak, drawback: danh từ từ phrasal verb",
+   "lead": "Nhóm danh từ này rất hợp với bài viết Task 2. Chỗ dễ sai là lúc nào viết liền, lúc nào viết rời.",
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7
+    ],
+    "why": "English Vocabulary Profile: drawback, setback, outcome, breakdown (sự đổ vỡ) ở C1; upbringing, input ở B2"
+   },
+   "sections": [
+    {
+     "h": "Danh từ viết liền, động từ viết rời",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Động từ",
+         "Danh từ",
+         "Nghĩa của danh từ"
+        ],
+        "rows": [
+         [
+          "break down",
+          "**a breakdown**",
+          "hỏng máy, sự đổ vỡ"
+         ],
+         [
+          "break out",
+          "**an outbreak**",
+          "sự bùng phát (bệnh, bạo lực)"
+         ],
+         [
+          "turn out",
+          "**the turnout**",
+          "số người tới dự hoặc đi bầu"
+         ],
+         [
+          "set back",
+          "**a setback**",
+          "trở ngại làm chậm lại"
+         ],
+         [
+          "bring up",
+          "**upbringing**",
+          "cách được nuôi dạy"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Học thẳng thành danh từ",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Từ",
+         "Nghĩa"
+        ],
+        "rows": [
+         [
+          "**a drawback**",
+          "điểm bất lợi"
+         ],
+         [
+          "**the outcome**",
+          "kết quả sau cùng"
+         ],
+         [
+          "**input**",
+          "ý kiến, công sức đóng góp"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Tính từ cùng kiểu",
+     "blocks": [
+      {
+       "list": [
+        "**ongoing**: còn đang diễn ra. an ongoing debate",
+        "**outdated**: lỗi thời. outdated laws",
+        "**worn-out**: cũ mòn. worn-out shoes",
+        "**overpriced**: đắt quá mức. overpriced coffee"
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Dùng trong Task 2",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "The main **drawback** of online learning is the lack of contact with classmates."
+        },
+        {
+         "en": "A child's **upbringing** shapes how they treat other people."
+        },
+        {
+         "en": "An **outbreak** of flu closed three schools."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỗi cần tránh",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "The bus breakdown on the way.",
+         "right": "The bus broke down on the way.",
+         "why": "Cần động từ thì viết rời và chia thì."
+        },
+        {
+         "wrong": "There was a break down in the talks.",
+         "right": "There was a breakdown in the talks.",
+         "why": "Danh từ viết liền."
+        },
+        {
+         "wrong": "She had a strict bringing up.",
+         "right": "She had a strict upbringing.",
+         "why": "Danh từ là upbringing."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "The car ___ on the motorway, so we were late.",
+     "options": [
+      "broke down",
+      "breakdown",
+      "breaks downed"
+     ],
+     "answer": [
+      "broke down"
+     ],
+     "why": "Chỗ này cần động từ quá khứ."
+    },
+    {
+     "type": "mcq",
+     "q": "Doctors are worried about an ___ of measles in the area.",
+     "options": [
+      "outbreak",
+      "upbringing",
+      "input"
+     ],
+     "answer": [
+      "outbreak"
+     ],
+     "why": "Bệnh bùng phát: outbreak."
+    },
+    {
+     "type": "mcq",
+     "q": "The biggest ___ of living in the city centre is the noise.",
+     "options": [
+      "turnout",
+      "input",
+      "drawback"
+     ],
+     "answer": [
+      "drawback"
+     ],
+     "why": "Điểm bất lợi: drawback."
+    },
+    {
+     "type": "mcq",
+     "q": "Only 40 per cent of people voted, which was a very low ___.",
+     "options": [
+      "outcome",
+      "setback",
+      "turnout"
+     ],
+     "answer": [
+      "turnout"
+     ],
+     "why": "Số người đi bầu: turnout."
+    },
+    {
+     "type": "mcq",
+     "q": "We cannot change the plan without ___ from local people.",
+     "options": [
+      "drawback",
+      "outbreak",
+      "input"
+     ],
+     "answer": [
+      "input"
+     ],
+     "why": "Ý kiến đóng góp: input."
+    },
+    {
+     "type": "gap",
+     "q": "My grandparents took care of my ___. They taught me to share. (bring up)",
+     "answer": [
+      "upbringing"
+     ],
+     "why": "Danh từ của bring up."
+    },
+    {
+     "type": "mcq",
+     "q": "The police say the investigation is ___ and will take months.",
+     "options": [
+      "overpriced",
+      "outdated",
+      "ongoing"
+     ],
+     "answer": [
+      "ongoing"
+     ],
+     "why": "Còn đang diễn ra: ongoing."
+    },
+    {
+     "type": "fix",
+     "q": "The lift breakdown yesterday.",
+     "answer": [
+      "The lift broke down yesterday."
+     ],
+     "why": "Động từ viết rời, thì quá khứ."
+    },
+    {
+     "type": "mcq",
+     "q": "We will know the final ___ of the election tomorrow.",
+     "options": [
+      "outbreak",
+      "outcome",
+      "upbringing"
+     ],
+     "answer": [
+      "outcome"
+     ],
+     "why": "Kết quả sau cùng: outcome."
+    }
+   ],
+   "go": {
+    "label": "Viết thử một bài Task 2",
+    "href": "#/ielts/writing/lam?task=2&nguon=sach&de=tiep"
+   },
+   "sources": [
+    {
+     "label": "Oxford Learner’s Dictionaries: break down",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/break-down"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: break out",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/break-out"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: outbreak",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/outbreak"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: upbringing",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/upbringing"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: turnout",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/turnout"
+    },
+    {
+     "label": "Cambridge Dictionary: breakdown",
+     "url": "https://dictionary.cambridge.org/dictionary/english/breakdown"
+    }
+   ]
+  },
+  {
+   "id": "tv-tieu-tu",
+   "skill": "tu-vung",
+   "title": "Up, out, off, on, down: đoán nghĩa phrasal verb",
+   "lead": "Chữ nhỏ đi sau động từ thường góp một nghĩa chung. Biết nghĩa đó, bạn đoán được nhiều phrasal verb lạ khi đọc và nghe.",
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: use up, cut down, slow down, run out, die out đều ở B2"
+   },
+   "sections": [
+    {
+     "h": "Mỗi chữ góp một nghĩa",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Chữ",
+         "Nghĩa hay gặp",
+         "Ví dụ"
+        ],
+        "rows": [
+         [
+          "**up**",
+          "hết sạch",
+          "use up, eat up"
+         ],
+         [
+          "**down**",
+          "giảm",
+          "cut down, slow down"
+         ],
+         [
+          "**out**",
+          "cạn, mất dần",
+          "run out, die out, phase out"
+         ],
+         [
+          "**off**",
+          "rời ra, ngắt",
+          "take off (cởi ra), cut off"
+         ],
+         [
+          "**on**",
+          "tiếp tục",
+          "carry on, go on, keep on"
+         ],
+         [
+          "**in**",
+          "vào, tham gia",
+          "join in, come in"
+         ],
+         [
+          "**around**",
+          "chỗ này chỗ kia",
+          "look around, walk around"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Đoán rồi phải thử lại",
+     "blocks": [
+      {
+       "p": "Nghĩa chung chỉ giúp đoán. Một chữ có nhiều nghĩa, nên đặt vào câu xem có hợp không."
+      },
+      {
+       "ex": [
+        {
+         "en": "Prices **went up**.",
+         "vi": "up ở đây là tăng, không phải hết sạch"
+        },
+        {
+         "en": "They **put off** the exam.",
+         "vi": "off ở đây là dời lại, không phải ngắt"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Dùng trong Task 2",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "Cities should **cut down on** private cars."
+        },
+        {
+         "en": "Many small languages are **dying out**."
+        },
+        {
+         "en": "If we **use up** this water, there is no other source."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỗi cần tránh",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "We ran out milk.",
+         "right": "We ran out of milk.",
+         "why": "Run out of + thứ bị hết."
+        },
+        {
+         "wrong": "He cut down sugar on.",
+         "right": "He cut down on sugar.",
+         "why": "Cut down on + thứ cần giảm."
+        },
+        {
+         "wrong": "They carried on to talk.",
+         "right": "They carried on talking.",
+         "why": "Carry on + V-ing."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "Trong use up và eat up, chữ up góp nghĩa gì?",
+     "options": [
+      "bắt đầu",
+      "hết sạch",
+      "đi lên cao"
+     ],
+     "answer": [
+      "hết sạch"
+     ],
+     "why": "Use up: dùng hết. Eat up: ăn hết."
+    },
+    {
+     "type": "mcq",
+     "q": "Her doctor told her to cut ___ on salt.",
+     "options": [
+      "off",
+      "up",
+      "down"
+     ],
+     "answer": [
+      "down"
+     ],
+     "why": "Giảm bớt: cut down on."
+    },
+    {
+     "type": "mcq",
+     "q": "Without young speakers, the language will die ___.",
+     "options": [
+      "out",
+      "on",
+      "up"
+     ],
+     "answer": [
+      "out"
+     ],
+     "why": "Mất dần: die out."
+    },
+    {
+     "type": "mcq",
+     "q": "Sorry to interrupt. Please carry ___ with your story.",
+     "options": [
+      "on",
+      "down",
+      "out"
+     ],
+     "answer": [
+      "on"
+     ],
+     "why": "Tiếp tục: carry on."
+    },
+    {
+     "type": "mcq",
+     "q": "Storms cut ___ the island from the mainland for a week.",
+     "options": [
+      "up",
+      "off",
+      "on"
+     ],
+     "answer": [
+      "off"
+     ],
+     "why": "Bị ngắt, cô lập: cut off."
+    },
+    {
+     "type": "gap",
+     "q": "We have run out ___ clean water.",
+     "answer": [
+      "of"
+     ],
+     "why": "Run out of."
+    },
+    {
+     "type": "gap",
+     "q": "Drivers must slow ___ near schools.",
+     "answer": [
+      "down"
+     ],
+     "why": "Giảm tốc: slow down."
+    },
+    {
+     "type": "fix",
+     "q": "The printer has run out paper.",
+     "answer": [
+      "The printer has run out of paper."
+     ],
+     "why": "Run out of."
+    },
+    {
+     "type": "fix",
+     "q": "She carried on to work after lunch.",
+     "answer": [
+      "She carried on working after lunch."
+     ],
+     "why": "Carry on + V-ing."
+    }
+   ],
+   "go": {
+    "label": "Mở bài đọc IELTS",
+    "href": "#/ielts/doc"
+   },
+   "sources": [
+    {
+     "label": "Cambridge Dictionary: eat up",
+     "url": "https://dictionary.cambridge.org/dictionary/english/eat-up"
+    },
+    {
+     "label": "Cambridge Dictionary: cut down",
+     "url": "https://dictionary.cambridge.org/dictionary/english/cut-down"
+    },
+    {
+     "label": "Cambridge Dictionary: phase out",
+     "url": "https://dictionary.cambridge.org/dictionary/english/phase-out"
+    },
+    {
+     "label": "Cambridge Dictionary: carry on",
+     "url": "https://dictionary.cambridge.org/dictionary/english/carry-on"
+    },
+    {
+     "label": "British Council LearnEnglish: phrasal verbs",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/phrasal-verbs"
+    }
+   ]
+  },
+  {
+   "id": "tv-come-get-go-take",
+   "skill": "tu-vung",
+   "title": "Phrasal verb với come, get, go, keep, take",
+   "lead": "Năm động từ quen, ghép thêm một chữ là ra nghĩa mới. Bài này chọn chín cụm dễ dùng nhất khi nói và viết IELTS.",
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: come across, get across, get over, go through, keep up, take over ở B2; take on (nhận việc) ở C1"
+   },
+   "sections": [
+    {
+     "h": "Come, get, go, keep",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Cụm",
+         "Nghĩa"
+        ],
+        "rows": [
+         [
+          "**come across**",
+          "tình cờ thấy"
+         ],
+         [
+          "**get across**",
+          "truyền đạt cho người khác hiểu"
+         ],
+         [
+          "**get over**",
+          "vượt qua, khỏi (bệnh, cú sốc)"
+         ],
+         [
+          "**get by**",
+          "xoay xở đủ sống"
+         ],
+         [
+          "**go through**",
+          "trải qua chuyện khó; xem kỹ"
+         ],
+         [
+          "**keep up with**",
+          "theo kịp"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Ba cụm với take",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Cụm",
+         "Nghĩa"
+        ],
+        "rows": [
+         [
+          "**take on**",
+          "nhận việc, nhận trách nhiệm"
+         ],
+         [
+          "**take over**",
+          "tiếp quản, làm thay"
+         ],
+         [
+          "**take up**",
+          "bắt đầu một thú vui; chiếm chỗ, chiếm thời gian"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "It, them đứng ở đâu",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Đứng giữa",
+         "Đứng sau"
+        ],
+        "rows": [
+         [
+          "take **it** on",
+          "get over **it**"
+         ],
+         [
+          "take **it** up",
+          "go through **it**"
+         ],
+         [
+          "get **it** across",
+          "come across **it**"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Dùng trong bài thi",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "I **took up** swimming last year to stay healthy."
+        },
+        {
+         "en": "Teachers find it hard to **keep up with** new technology."
+        },
+        {
+         "en": "Many families **get by** on one salary."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỗi cần tránh",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "It took her months to get it over.",
+         "right": "It took her months to get over it.",
+         "why": "Get over không tách ra khi nói về bệnh hay cú sốc."
+        },
+        {
+         "wrong": "I can't keep up the lesson.",
+         "right": "I can't keep up with the lesson.",
+         "why": "Theo kịp cái gì: keep up with."
+        },
+        {
+         "wrong": "The project is hard, but I will take on it.",
+         "right": "The project is hard, but I will take it on.",
+         "why": "It đứng giữa take và on."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "I ___ across this old photo while I was cleaning my room.",
+     "options": [
+      "came",
+      "went",
+      "got"
+     ],
+     "answer": [
+      "came"
+     ],
+     "why": "Tình cờ thấy: come across."
+    },
+    {
+     "type": "mcq",
+     "q": "A good speaker can ___ a difficult idea across in simple words.",
+     "options": [
+      "keep",
+      "go",
+      "get"
+     ],
+     "answer": [
+      "get"
+     ],
+     "why": "Truyền đạt: get across."
+    },
+    {
+     "type": "mcq",
+     "q": "When the manager retired, her son ___ over the business.",
+     "options": [
+      "went",
+      "took",
+      "kept"
+     ],
+     "answer": [
+      "took"
+     ],
+     "why": "Tiếp quản: take over."
+    },
+    {
+     "type": "mcq",
+     "q": "Students who work at night often cannot ___ their classmates.",
+     "options": [
+      "keep up with",
+      "get by",
+      "take on"
+     ],
+     "answer": [
+      "keep up with"
+     ],
+     "why": "Theo kịp: keep up with."
+    },
+    {
+     "type": "mcq",
+     "q": "He lost his job, but the family ___ by on savings.",
+     "options": [
+      "came",
+      "got",
+      "took"
+     ],
+     "answer": [
+      "got"
+     ],
+     "why": "Xoay xở đủ sống: get by."
+    },
+    {
+     "type": "gap",
+     "q": "My father took ___ gardening after he retired.",
+     "answer": [
+      "up"
+     ],
+     "why": "Bắt đầu một thú vui: take up."
+    },
+    {
+     "type": "gap",
+     "q": "She is already busy, so she cannot take ___ any more work.",
+     "answer": [
+      "on"
+     ],
+     "why": "Nhận thêm việc: take on."
+    },
+    {
+     "type": "fix",
+     "q": "It was a shock, but he got it over.",
+     "answer": [
+      "It was a shock, but he got over it."
+     ],
+     "why": "It đứng sau get over."
+    },
+    {
+     "type": "fix",
+     "q": "I try to keep up the news.",
+     "answer": [
+      "I try to keep up with the news."
+     ],
+     "why": "Keep up with."
+    },
+    {
+     "type": "mcq",
+     "q": "The whole town ___ through a hard time after the flood.",
+     "options": [
+      "kept",
+      "took",
+      "went"
+     ],
+     "answer": [
+      "went"
+     ],
+     "why": "Trải qua chuyện khó: go through."
+    }
+   ],
+   "go": {
+    "label": "Nói thử một bài Part 1",
+    "href": "#/ielts/speaking/lam?part=1&nguon=sach&de=tiep"
+   },
+   "sources": [
+    {
+     "label": "Cambridge Dictionary: come across",
+     "url": "https://dictionary.cambridge.org/dictionary/english/come-across"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: get across",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/get-across"
+    },
+    {
+     "label": "Cambridge Dictionary: get over",
+     "url": "https://dictionary.cambridge.org/dictionary/english/get-over"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: get by",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/get-by"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: keep up with",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/keep-up-with"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: take on",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/take-on"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: take over",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/take-over"
+    },
+    {
+     "label": "British Council LearnEnglish: vị trí tiểu từ",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/c1/word-order-phrasal-verbs"
+    }
+   ]
+  },
+  {
+   "id": "tv-nhieu-nghia",
+   "skill": "tu-vung",
+   "title": "Từ quen, nghĩa lạ: fair, mean, address, sharp",
+   "lead": "Đọc một câu toàn từ dễ mà vẫn không hiểu thì có thể một từ đang mang nghĩa khác. Nhìn chữ đứng cạnh nó là đoán ra.",
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7
+    ],
+    "why": "English Vocabulary Profile: fair (khá lớn) ở C1; flood, a sharp rise ở B2"
+   },
+   "sections": [
+    {
+     "h": "Từ quen mang nghĩa khác",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Từ",
+         "Nghĩa quen",
+         "Nghĩa khác"
+        ],
+        "rows": [
+         [
+          "**fair**",
+          "công bằng",
+          "a **fair** number: khá nhiều"
+         ],
+         [
+          "**mean**",
+          "có nghĩa là",
+          "a **mean** person: keo kiệt hoặc xấu tính"
+         ],
+         [
+          "**address**",
+          "địa chỉ",
+          "**address** a problem: giải quyết vấn đề"
+         ],
+         [
+          "**sharp**",
+          "sắc, bén",
+          "a **sharp** rise: tăng nhanh và mạnh"
+         ],
+         [
+          "**flood**",
+          "lũ lụt",
+          "tourists **flood into** the town: đổ về đông"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Cách đoán khi đọc",
+     "blocks": [
+      {
+       "read": [
+        "Prices rose sharply last year, and the council was slow to address the problem.",
+        "Address đứng trước the problem, sau to, nên là động từ: giải quyết."
+       ]
+      },
+      {
+       "list": [
+        "Xem từ đó là danh từ, động từ hay tính từ.",
+        "Nhìn danh từ đứng ngay sau.",
+        "Thử nghĩa đoán được vào cả câu."
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Bốn cụm nghĩa bóng hợp với bài viết",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Cụm",
+         "Nghĩa"
+        ],
+        "rows": [
+         [
+          "**shed light on**",
+          "giúp hiểu rõ hơn"
+         ],
+         [
+          "**pave the way for**",
+          "mở đường cho"
+         ],
+         [
+          "**go hand in hand with**",
+          "luôn đi cùng nhau"
+         ],
+         [
+          "**jump to conclusions**",
+          "kết luận vội khi chưa đủ thông tin"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Dùng trong bài viết",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "The survey **sheds light on** how teenagers spend their money."
+        },
+        {
+         "en": "Poor housing often **goes hand in hand with** poor health."
+        },
+        {
+         "en": "There was a **sharp rise** in sales in May."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỗi cần tránh",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "The study sheds a light on the problem.",
+         "right": "The study sheds light on the problem.",
+         "why": "Shed light on không có a."
+        },
+        {
+         "wrong": "We should not jump into conclusions.",
+         "right": "We should not jump to conclusions.",
+         "why": "Jump to conclusions."
+        },
+        {
+         "wrong": "The city must address to this issue.",
+         "right": "The city must address this issue.",
+         "why": "Address + vấn đề, không có to."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "\"A fair number of students walk to school.\" Fair ở đây nghĩa là gì?",
+     "options": [
+      "rất ít",
+      "khá nhiều",
+      "công bằng"
+     ],
+     "answer": [
+      "khá nhiều"
+     ],
+     "why": "A fair number: khá nhiều."
+    },
+    {
+     "type": "mcq",
+     "q": "\"The government has failed to address the housing problem.\" Address nghĩa là gì?",
+     "options": [
+      "phát biểu",
+      "giải quyết",
+      "ghi địa chỉ"
+     ],
+     "answer": [
+      "giải quyết"
+     ],
+     "why": "Address + vấn đề: giải quyết."
+    },
+    {
+     "type": "mcq",
+     "q": "\"He is too mean to buy a round of coffee.\" Mean nghĩa là gì?",
+     "options": [
+      "trung bình",
+      "có nghĩa là",
+      "keo kiệt"
+     ],
+     "answer": [
+      "keo kiệt"
+     ],
+     "why": "Không chịu chi tiền: mean."
+    },
+    {
+     "type": "mcq",
+     "q": "There was a ___ rise in ticket prices, from 10 to 25 dollars.",
+     "options": [
+      "fair",
+      "sharp",
+      "mean"
+     ],
+     "answer": [
+      "sharp"
+     ],
+     "why": "Tăng nhanh và mạnh: a sharp rise."
+    },
+    {
+     "type": "mcq",
+     "q": "Old letters can shed ___ on how people lived.",
+     "options": [
+      "a light",
+      "lights",
+      "light"
+     ],
+     "answer": [
+      "light"
+     ],
+     "why": "Shed light on, không có a."
+    },
+    {
+     "type": "gap",
+     "q": "Economic growth often goes hand in hand ___ pollution.",
+     "answer": [
+      "with"
+     ],
+     "why": "Go hand in hand with."
+    },
+    {
+     "type": "gap",
+     "q": "The new bridge will pave the way ___ more trade.",
+     "answer": [
+      "for"
+     ],
+     "why": "Pave the way for."
+    },
+    {
+     "type": "fix",
+     "q": "You should not jump into conclusions.",
+     "answer": [
+      "You should not jump to conclusions.",
+      "You shouldn't jump to conclusions."
+     ],
+     "why": "Jump to conclusions."
+    },
+    {
+     "type": "fix",
+     "q": "We need to address to this problem.",
+     "answer": [
+      "We need to address this problem."
+     ],
+     "why": "Address không có to."
+    }
+   ],
+   "go": {
+    "label": "Mở bài đọc IELTS",
+    "href": "#/ielts/doc"
+   },
+   "sources": [
+    {
+     "label": "Cambridge Dictionary: fair",
+     "url": "https://dictionary.cambridge.org/dictionary/english/fair"
+    },
+    {
+     "label": "Cambridge Dictionary: mean",
+     "url": "https://dictionary.cambridge.org/dictionary/english/mean"
+    },
+    {
+     "label": "Cambridge Dictionary: address",
+     "url": "https://dictionary.cambridge.org/dictionary/english/address"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: flood",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/flood_2"
+    },
+    {
+     "label": "Cambridge Dictionary: shed light on",
+     "url": "https://dictionary.cambridge.org/dictionary/english/shed-light-on"
+    },
+    {
+     "label": "Cambridge Dictionary: jump to conclusions",
+     "url": "https://dictionary.cambridge.org/dictionary/english/jump-to-conclusions"
+    },
+    {
+     "label": "Cambridge Dictionary: hand in hand",
+     "url": "https://dictionary.cambridge.org/dictionary/english/hand-in-hand"
+    }
+   ]
   }
  ]
 }

@@ -783,6 +783,70 @@
     ],
     "why": "English Vocabulary Profile: forbid, ban, prohibit, object, praise ở B2; permit ở C1"
    }
+  },
+  {
+   "id": "tv-danh-tu-phrasal",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Breakdown, outbreak, drawback: danh từ từ phrasal verb",
+   "n": 9,
+   "min": 8,
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7
+    ],
+    "why": "English Vocabulary Profile: drawback, setback, outcome, breakdown (sự đổ vỡ) ở C1; upbringing, input ở B2"
+   }
+  },
+  {
+   "id": "tv-tieu-tu",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Up, out, off, on, down: đoán nghĩa phrasal verb",
+   "n": 9,
+   "min": 8,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: use up, cut down, slow down, run out, die out đều ở B2"
+   }
+  },
+  {
+   "id": "tv-come-get-go-take",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Phrasal verb với come, get, go, keep, take",
+   "n": 10,
+   "min": 8,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: come across, get across, get over, go through, keep up, take over ở B2; take on (nhận việc) ở C1"
+   }
+  },
+  {
+   "id": "tv-nhieu-nghia",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Từ quen, nghĩa lạ: fair, mean, address, sharp",
+   "n": 9,
+   "min": 8,
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7
+    ],
+    "why": "English Vocabulary Profile: fair (khá lớn) ở C1; flood, a sharp rise ở B2"
+   }
   }
  ]
 }
