@@ -5128,7 +5128,10 @@
 
     return String(step.detail || '');
   }
+  // Màn chọn game để ôn từ cũ: bước ôn của kế hoạch ngày và nút "Ôn ngay" đều mở màn này.
+  const REVIEW_PICK_HREF = '#/tu-vung/on';
   // Tự đổi href cố định của kế hoạch planV 2 đã lưu trước đợt L sang route động "việc tiếp theo", giữ nguyên tiến độ.
+  // 22/12: bước ôn từ đã lưu với link vào thẳng Lật thẻ thì đổi sang màn chọn game.
   function migrateDayPlanRoutes(day) {
     if (!day || !Array.isArray(day.quests)) return { day, changed: false };
     let changed = false;
@@ -5139,6 +5142,8 @@
         wantHref = '#/ngu-phap/tiep-theo';
       } else if (q.id === 'kotlin' || q.kind === 'kotlin') {
         wantHref = '#/kotlin/tiep-theo';
+      } else if ((q.id === 'review' || q.id === 'review-it') && /^#\/tu-vung\/lat-the(\?|$)/.test(String(q.href || ''))) {
+        wantHref = q.href.replace('#/tu-vung/lat-the', REVIEW_PICK_HREF);
       }
       if (wantHref && q.href !== wantHref) {
         changed = true;
@@ -5615,8 +5620,8 @@
     }
     rows.push({ id: 'hop-1', label: 'Hộp 1 hôm nay', unit: 'từ', total: b1.target, done: b1.done, minPer: BOX1_WORD_MIN, daily: true, perDay: b1.target, href: '#/tu-vung/hop-1' });
     const rest = Math.max(0, vb.reviewTarget - vb.box1Target);
-    rows.push({ id: 'on-tu', label: 'Ôn từ hộp 2–5 đến hạn', unit: 'từ', total: rest, done: 0, minPer: 1 / REVIEWS_PER_MIN, daily: true, perDay: rest, href: '#/tu-vung/lat-the' });
-    rows.push({ id: 'kiem-tu', label: 'Kiểm lại từ đã biết', unit: 'từ', total: vb.knownTarget, done: 0, minPer: 1 / REVIEWS_PER_MIN, daily: true, perDay: vb.knownTarget, href: '#/tu-vung/lat-the' });
+    rows.push({ id: 'on-tu', label: 'Ôn từ hộp 2–5 đến hạn', unit: 'từ', total: rest, done: 0, minPer: 1 / REVIEWS_PER_MIN, daily: true, perDay: rest, href: REVIEW_PICK_HREF });
+    rows.push({ id: 'kiem-tu', label: 'Kiểm lại từ đã biết', unit: 'từ', total: vb.knownTarget, done: 0, minPer: 1 / REVIEWS_PER_MIN, daily: true, perDay: vb.knownTarget, href: REVIEW_PICK_HREF });
     return rows;
   }
 
@@ -5748,7 +5753,7 @@
         target: revTotal,
         progress: 0,
         xp: clampNum(20 + Math.round((revTotal / REVIEW_CAP) * 40), 20, 60),
-        href: '#/tu-vung/lat-the', // "Làm bước tiếp theo" vào thẳng bài ôn, không dừng ở trang Từ vựng
+        href: REVIEW_PICK_HREF, // chọn game rồi mới ôn (22/12), không vào thẳng Lật thẻ
         unit: 'từ',
         minutes: Math.max(1, Math.round(vb.reviewMinutes - b1 * BOX1_WORD_MIN + vb.knownTarget / REVIEWS_PER_MIN)),
       });
@@ -5769,7 +5774,7 @@
         target: revIt,
         progress: 0,
         xp: clampNum(20 + Math.round((revIt / REVIEW_CAP) * 40), 20, 60),
-        href: '#/tu-vung/lat-the?scope=tech',
+        href: REVIEW_PICK_HREF + '?scope=tech',
         unit: 'từ',
         minutes: Math.max(1, Math.round(revIt / REVIEWS_PER_MIN)),
       });
@@ -9733,17 +9738,20 @@
     { id: 'go', label: 'Gõ từ', note: 'gõ từ theo nghĩa, gõ vào câu', kinds: ['go', 'gocau'] },
     { id: 'nghe', label: 'Nghe', note: 'nghe → nghĩa, nghe → gõ', kinds: ['nghe', 'nghego'] },
   ];
-  // Lưu trong dữ liệu dạng chuỗi 'go,nghe'; chuỗi rỗng là trộn.
-  function vtGroups(v) {
+  // Lưu trong dữ liệu dạng chuỗi 'go,nghe'; chuỗi rỗng là trộn. Kiểu bài (VT_GROUPS) và kiểu thẻ của Lật thẻ dùng chung hai hàm này.
+  function mixPick(v, all) {
     const has = new Set((Array.isArray(v) ? v : String(v || '').split(',')).map(x => String(x).trim()));
-    const ids = VT_GROUPS.map(g => g.id).filter(id => has.has(id));
-    return ids.length === VT_GROUPS.length ? [] : ids;
+    const ids = all.filter(id => has.has(id));
+    return ids.length === all.length ? [] : ids;
   }
-  function vtGroupToggle(v, id) {
+  function mixToggle(v, id, all) {
     if (!id) return '';
-    const cur = vtGroups(v);
-    return vtGroups(cur.includes(id) ? cur.filter(x => x !== id) : cur.concat([id])).join(',');
+    const cur = mixPick(v, all);
+    return mixPick(cur.includes(id) ? cur.filter(x => x !== id) : cur.concat([id]), all).join(',');
   }
+  const VT_GROUP_IDS = VT_GROUPS.map(g => g.id);
+  const vtGroups = v => mixPick(v, VT_GROUP_IDS);
+  const vtGroupToggle = (v, id) => mixToggle(v, id, VT_GROUP_IDS);
   const vtGroupsText = v => vtGroups(v).map(id => VT_GROUPS.find(g => g.id === id).label).join(' + ') || 'Trộn';
   // Đổi kiểu bài của lượt đang chạy; trả tập dạng câu được chọn, null là trộn.
   function vtUseGroups(st, v) {
@@ -10889,12 +10897,18 @@
     }
     return null;
   }
+  // Kiểu thẻ người học chọn ở Lật thẻ ('word,listen'); rỗng là trộn đủ bốn kiểu.
+  const flashKinds = v => mixPick(v, VOCAB_PROMPT_KINDS);
+  const flashKindToggle = (v, id) => mixToggle(v, id, VOCAB_PROMPT_KINDS);
   // Kiểu câu hỏi cho lần ôn thứ n của một từ: lần lượt từ → nghĩa, nghĩa → từ, câu đục lỗ, nghe → nghĩa (bỏ kiểu không đủ dữ liệu)
-  function vocabPromptKind(w, extra) {
+  // only: kiểu thẻ đã chọn. Từ không có dữ liệu cho kiểu nào trong đó thì vẫn hỏi bằng kiểu khác, không bỏ qua từ.
+  function vocabPromptKind(w, extra, only) {
     const n = Math.max(0, Number(w && w.n) || 0) + Math.max(0, Number(extra) || 0);
     // Chỉ xoay trong các kiểu từ này có đủ dữ liệu (nghĩa, câu ví dụ), để các kiểu đều nhau; hash (không âm) cho mỗi từ một điểm bắt đầu
-    const avail = VOCAB_PROMPT_KINDS.filter(kind =>
+    const have = VOCAB_PROMPT_KINDS.filter(kind =>
       (kind !== 'meaning' || String((w && w.meaning) || '').trim()) && (kind !== 'cloze' || vocabCloze(w)));
+    const want = flashKinds(only), picked = have.filter(kind => want.includes(kind));
+    const avail = picked.length ? picked : have;
     const start = Math.floor(rng(hashStr(String((w && w.id) || (w && w.word) || '')))() * avail.length);
     return avail[(start + n) % avail.length] || 'word';
   }
@@ -13074,7 +13088,7 @@
   // Hai tab cùng đánh dấu xong thì là xong
   const MERGE_OR = /^days\/[^/]+\/(full|rerolled|quests\/[^/]+\/(done|rewarded))$/;
   // Lựa chọn hiển thị, số liệu chép từ sheet, chữ mô tả của kế hoạch ngày: khác nhau thì giữ bản của tab đang dùng
-  const MERGE_MINE = /^(days\/|thesisSummary|vocabKho|vocabTab$|vocabScope$|vtKinds$|newWordAlbum$|grammarDiff$|ivCfg|imgRecent$)/;
+  const MERGE_MINE = /^(days\/|thesisSummary|vocabKho|vocabTab$|vocabScope$|vtKinds$|flashKinds$|reviewGame$|newWordAlbum$|grammarDiff$|ivCfg|imgRecent$)/;
   const hasIds = a => Array.isArray(a) && a.every(x => isObj(x) && x.id !== undefined && x.id !== null) && new Set(a.map(x => String(x.id))).size === a.length;
   function mergeNode(b, l, r, path) {
     if (sameData(l, r) || sameData(b, r)) return l;
@@ -15282,7 +15296,7 @@
     blankCppAlgoLab, normalizeCppAlgoLab, cppAlgoIsChapterId, cppAlgoChapterIdOf, cppAlgoIsExerciseId, cppAlgoIsVariantId, cppAlgoVariantBaseId, cppAlgoChapterLabel, cppAlgoIsExerciseDone, cppAlgoHasMain, cppAlgoVisibleTests, cppAlgoReadyLessons, cppAlgoFindLesson, cppAlgoLessonExercisesCount, cppAlgoCheckLessonDone, cppAlgoLessonStatus, cppAlgoNextLesson, cppAlgoNextAfterLesson, cppAlgoUnmetPrereqs, cppAlgoChapterStats, cppAlgoLearnedConcepts, cppAlgoConceptsForReview, cppAlgoLabStreak, cppAlgoLabStats, cppAlgoSrsOf, cppAlgoRecordExerciseResult, cppAlgoRecordQuizResult, cppAlgoSyncLessonStatus, cppAlgoReviewList, cppAlgoReviewSibling, cppAlgoRecordReview,
     androidForegroundOk, androidCheckSummary,
     parseUnifiedDiff, fixbotContext,
-    VOCAB_PROMPT_KINDS, vocabCloze, vocabPromptKind, dsaReviewPick, dsaRecordReviewFor, kotlinIsVariantId, kotlinVariantBaseId, kotlinReviewSibling, kotlinRecordReview,
+    VOCAB_PROMPT_KINDS, flashKinds, flashKindToggle, REVIEW_PICK_HREF, vocabCloze, vocabPromptKind, dsaReviewPick, dsaRecordReviewFor, kotlinIsVariantId, kotlinVariantBaseId, kotlinReviewSibling, kotlinRecordReview,
     srsRecord, srsReviewReason, srsBoxCounts, dsaSolveQuality, dsaRecordSolve, dsaSrsOf, dsaReviewList, dsaReviewReason, dsaCountsAsReview, kotlinSolveQuality, kotlinSrsOf, kotlinReviewList,
     applyStudyPlanPatch, applyStatePatch, applyStatePatches, mergeData3, sameData,
     collocNormalize, collocCheck, collocHint, collocReviewList, collocPick,

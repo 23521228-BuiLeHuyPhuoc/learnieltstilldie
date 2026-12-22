@@ -9268,7 +9268,7 @@
       </section>`;
     } else if (steps.length) {
       const more = SPACE === 'ielts'
-        ? [['Ôn thêm từ vựng', '#/tu-vung/lat-the'], ['Luyện Paraphrase', '#/ielts/paraphrase'], ['Nói thêm một phần', '#/ielts/speaking/tiep-theo']]
+        ? [['Ôn thêm từ vựng', C.REVIEW_PICK_HREF], ['Luyện Paraphrase', '#/ielts/paraphrase'], ['Nói thêm một phần', '#/ielts/speaking/tiep-theo']]
         : [['Phỏng vấn ngắn', '#/phong-van'], ['Giải thêm một bài DSA', '#/dsa'], ['Học thêm một bài Kotlin', '#/kotlin/tiep-theo']];
       nowHtml = `<section class="td-now is-done"><div class="td-now-t"><h2>${I('trophy')}Xong trọn ${sum.totalSteps} bước hôm nay</h2><p>Nghỉ được rồi. Còn sức thì học thêm:</p><div class="row">${more.map(x => `<a class="btn sm" href="${x[1]}">${esc(x[0])}</a>`).join('')}</div></div></section>`;
     }
@@ -10777,27 +10777,12 @@
       api('/buffer/warm', 'POST', { kinds: ['new_word_cards'], album: selAlb0 }).catch(() => {});
     }
 
-    // Mỗi game một dòng: đường dẫn, biểu tượng, tên, một câu nói cách chơi. Hộp 1 nằm ở khối "hôm nay" đầu trang.
-    function gamesForScope(scope) {
-      const isTech = C.isTechScope(scope);
-      return [
-        ['lat-the', 'layers', 'Lật thẻ', isTech ? 'Nhớ nghĩa thuật ngữ rồi lật' : 'Nhớ nghĩa rồi lật, ôn từ hộp 2–5 đến hạn'],
-        ['dau-nhanh', 'zap', 'Đấu nhanh 60 giây', isTech ? 'Điền thuật ngữ vào câu kiểu phỏng vấn' : 'Điền từ vào câu, đúng liên tiếp được nhân điểm'],
-        ['ghep-cap', 'shuffle', 'Ghép cặp', 'Ghép 6 từ với 6 nghĩa, 3 ván'],
-        ['nghe-go', 'headphones', 'Nghe rồi gõ', 'Nghe máy đọc rồi gõ đúng chính tả'],
-        ['boss', 'swords', 'Boss từ khó', 'Đánh các từ bạn sai nhiều nhất'],
-        ['dat-cau', 'pen-line', 'Đặt câu', 'Viết một câu với từ đến hạn, AI chấm và sửa'],
-        ['collocation', 'target', 'Bẫy collocation', 'Chọn động từ đúng, sửa lỗi người Việt hay mắc'],
-      ];
-    }
     // Khối "hôm nay" của trang: việc đầu tiên còn dở là nút chính, các việc sau là dòng chữ có link.
     function todayCardHtml() {
-      const s = box1Now(itMode ? 'tech' : 'all');
-      const restDue = itMode ? V.filter(w => C.isTechWord(w) && C.isLearnedWord(w) && !C.vocabInBox1(w) && C.isDue(w, k)).length : 0;
-      const t = C.vocabTodayRows(ensureDay().quests, s, { it: itMode, restDue });
+      const { s, t } = vocabTodayNow(itMode);
       if (!t.rows.length) return '';
       const q = itMode ? '?scope=tech' : '';
-      const href = id => (id === 'moi' ? '#/tu-vung/hoc-moi?album=' + encodeURIComponent(itMode ? C.TECH_ALBUM_KEY : C.VOCAB_PATH_KEY) : (id === 'hop1' || (itMode && s.due) ? '#/tu-vung/hop-1' : '#/tu-vung/lat-the') + q);
+      const href = id => (id === 'moi' ? '#/tu-vung/hoc-moi?album=' + encodeURIComponent(itMode ? C.TECH_ALBUM_KEY : C.VOCAB_PATH_KEY) : (id === 'hop1' || (itMode && s.due) ? '#/tu-vung/hop-1' : C.REVIEW_PICK_HREF) + q);
       const name = r => (r.id === 'hop1' ? 'Dọn hộp 1: còn ' + r.left + ' từ' : r.id === 'on' ? 'Ôn ' + r.left + ' từ đến hạn' : 'Học ' + r.left + ' từ mới');
       const doneName = r => (r.id === 'hop1' ? 'Hộp 1: xong ' + r.done + ' từ' : r.id === 'on' ? 'Ôn: xong ' + r.done + ' từ' : 'Từ mới: học ' + r.done + ' từ');
       const more = r => (r.id === 'hop1' && r.more ? (r.finished ? 'còn ' + r.more + ' từ, làm thêm cũng được' : r.more + ' từ dời sang mai') : '');
@@ -11121,7 +11106,7 @@
       const selPending = selAlb ? C.newWordsList(V, selAlb) : [];
       const selWant = selPending.filter(w => w.wantLearn).length;
       const dailyTarget = ns.quota.remaining > 0 ? ns.quota.remaining : ns.quota.limit;
-      const games = gamesForScope(scope);
+      const games = vocabGames(scope);
 
       let body = '';
       if (tab === 'review') {
@@ -11145,7 +11130,7 @@
         body = `
           ${itMode ? scopeBar : ''}
           <div class="vb-games-head"><h2>Game ôn tập</h2><span class="small muted">${gameMetaText}</span></div>
-          <ul class="vb-games">${games.map(g => `<li><a href="#/tu-vung/${g[0]}?scope=${itMode ? 'tech' : 'all'}">${I(g[1])}<b>${g[2]}</b><span class="vb-game-how">${g[3]}</span>${g[0] === 'dau-nhanh' ? '<span class="small muted" data-qcount></span>' : ''}${g[0] === 'collocation' && collocDue ? `<span class="badge warn">${collocDue} cần ôn</span>` : ''}${I('chevron-right', 'vb-go')}</a></li>`).join('')}</ul>
+          <ul class="vb-games">${games.map(g => vocabGameRow(g, scope, g[0] === 'dau-nhanh' ? '<span class="small muted" data-qcount></span>' : g[0] === 'collocation' && collocDue ? `<span class="badge warn">${collocDue} cần ôn</span>` : '')).join('')}</ul>
           ${fold('them', 'Thêm từ vào sổ ôn', '', `
             <form class="row" id="addForm"><input class="input" name="word" placeholder="Từ hoặc cụm từ tiếng Anh" required style="flex:2;min-width:180px"><input class="input" name="hint" placeholder="Nghĩa (không bắt buộc)" style="flex:2;min-width:160px"><button class="btn primary">${I('sparkles')}Thêm, AI điền giúp</button></form>
             <p class="small muted" style="margin:8px 0 0">AI tự điền phiên âm (IPA + đọc Latin), từ loại, nghĩa, giải thích + mẹo nhớ và 2 câu ví dụ. Từ thêm ở đây vào ngay hộp 1 để ôn hôm nay.</p>`)}
@@ -11883,7 +11868,7 @@
     if (!C.isTechScope(sc)) return name;
     return `${name} <span class="badge ok" style="margin-left:6px">Chỉ IT</span>`;
   };
-  const gameEnd = (title, stats, extra) => `<div class="card card-pad center-col endcard"><div class="big-emoji">🏁</div><h2>${title}</h2><div class="endstats">${stats.map(s => `<div><b>${s[1]}</b><span>${s[0]}</span></div>`).join('')}</div>${extra || ''}<div class="row center"><button class="btn primary" data-act="again">${I('rotate-ccw')}Chơi lại</button><a class="btn" href="${vocabHome()}">Về Từ vựng</a><a class="btn ghost" href="#/">Hôm nay</a></div></div>`;
+  const gameEnd = (title, stats, extra) => `<div class="card card-pad center-col endcard"><div class="big-emoji">🏁</div><h2>${title}</h2><div class="endstats">${stats.map(s => `<div><b>${s[1]}</b><span>${s[0]}</span></div>`).join('')}</div>${extra || ''}<div class="row center"><button class="btn primary" data-act="again">${I('rotate-ccw')}Chơi lại</button><a class="btn" href="${reviewPickHref()}">Đổi game</a><a class="btn ghost" href="${vocabHome()}">Về Từ vựng</a><a class="btn ghost" href="#/">Hôm nay</a></div></div>`;
   function noWords(opts) {
     const o = opts || {};
     const scope = currentVocabScope();
@@ -11930,6 +11915,7 @@
     if (name === 'luot-nhanh') return viewSkimAlbum();
     if (name === 'collocation') return gameCollocation();
     if (!C.vocabPool(V, currentVocabScope()).length) return noWords();
+    if (name === 'on') return viewReviewPick();
     if (name === 'hop-1') return gameBox1();
     if (name === 'lat-the') return gameFlash();
     if (name === 'dau-nhanh') return gameQuick();
@@ -11958,6 +11944,52 @@
     if (!q) return s;
     return C.vocabBox1Stats(box1Pool(scope), today(), Math.max(0, s.done - (Number(q.progress) || 0)) + (Number(q.target) || 0));
   };
+  // Các bước từ vựng hôm nay (Hộp 1, ôn, từ mới) của trang đang mở; s là số hộp 1, t là các hàng việc
+  function vocabTodayNow(it) {
+    const s = box1Now(it ? 'tech' : 'all'), k = today();
+    const restDue = it ? V.filter(w => C.isTechWord(w) && C.isLearnedWord(w) && !C.vocabInBox1(w) && C.isDue(w, k)).length : 0;
+    return { s, t: C.vocabTodayRows(ensureDay().quests, s, { it, restDue }) };
+  }
+  // Mỗi game một dòng: đường dẫn, biểu tượng, tên, một câu nói cách chơi. Hộp 1 có màn riêng nên không nằm ở đây.
+  function vocabGames(scope) {
+    const isTech = C.isTechScope(scope);
+    return [
+      ['lat-the', 'layers', 'Lật thẻ', isTech ? 'Nhớ nghĩa thuật ngữ rồi lật' : 'Nhớ nghĩa rồi lật, ôn từ hộp 2–5 đến hạn'],
+      ['dau-nhanh', 'zap', 'Đấu nhanh 60 giây', isTech ? 'Điền thuật ngữ vào câu kiểu phỏng vấn' : 'Điền từ vào câu, đúng liên tiếp được nhân điểm'],
+      ['ghep-cap', 'shuffle', 'Ghép cặp', 'Ghép 6 từ với 6 nghĩa, 3 ván'],
+      ['nghe-go', 'headphones', 'Nghe rồi gõ', 'Nghe máy đọc rồi gõ đúng chính tả'],
+      ['boss', 'swords', 'Boss từ khó', 'Đánh các từ bạn sai nhiều nhất'],
+      ['dat-cau', 'pen-line', 'Đặt câu', 'Viết một câu với từ đến hạn, AI chấm và sửa'],
+      ['collocation', 'target', 'Bẫy collocation', 'Chọn động từ đúng, sửa lỗi người Việt hay mắc'],
+    ];
+  }
+  const vocabGameRow = (g, scope, extra) => `<li><a href="#/tu-vung/${g[0]}?scope=${C.isTechScope(scope) ? 'tech' : 'all'}" data-vgame="${g[0]}">${I(g[1])}<b>${g[2]}</b><span class="vb-game-how">${g[3]}</span>${extra || ''}${I('chevron-right', 'vb-go')}</a></li>`;
+  const reviewPickHref = () => C.REVIEW_PICK_HREF + (C.isTechScope(currentVocabScope()) ? '?scope=tech' : '');
+
+  // ---------------- Ôn từ cũ: chọn game trước (#/tu-vung/on, 22/12) ----------------
+  // "Ôn ngay" và bước ôn của kế hoạch ngày mở màn này. Bẫy collocation không lấy từ đến hạn nên chỉ nằm ở trang Từ vựng.
+  function viewReviewPick() {
+    const scope = currentVocabScope(), it = C.isTechScope(scope);
+    const { s, t } = vocabTodayNow(it);
+    const row = t.rows.find(r => r.id === 'on');
+    const inPlan = dayHasStep(it ? 'vocab_it' : 'vocab');   // khu IT ngoài đợt tập trung không có bước ôn riêng trong kế hoạch
+    const games = vocabGames(scope).filter(g => g[0] !== 'collocation');
+    const last = games.find(g => g[0] === S.reviewGame);
+    const title = row && row.left ? 'Ôn ' + row.left + ' từ đến hạn' : 'Ôn thêm từ đã học';
+    view.innerHTML = page(`${gameHead(scopedGameTitle('Ôn từ cũ', scope), row && inPlan ? 'Hôm nay ' + row.done + '/' + row.total : '')}
+      <div class="card card-pad vb-pick">
+        <h2>${title}: chọn game</h2>
+        <p class="small muted">${inPlan ? 'Game nào cũng được tính vào bước ôn hôm nay. ' : ''}Hết lượt thì bấm Đổi game để chơi kiểu khác.</p>
+        ${last ? `<div class="row"><a class="btn primary" href="#/tu-vung/${last[0]}?scope=${it ? 'tech' : 'all'}">${I('play')}Chơi tiếp ${last[2]}</a></div>` : ''}
+        <ul class="vb-games">${games.map(g => vocabGameRow(g, scope, last === g ? '<span class="badge soft">lần trước</span>' : '')).join('')}</ul>
+        ${s.due ? `<p class="small muted">Hộp 1 còn ${s.due} từ đến hạn, có màn riêng: <a href="#/tu-vung/hop-1${it ? '?scope=tech' : ''}">Luyện Hộp 1</a></p>` : ''}
+      </div>`, 'game');
+    view.onclick = e => {
+      const a = e.target.closest('[data-vgame]');
+      if (a && S.reviewGame !== a.dataset.vgame) { S.reviewGame = a.dataset.vgame; save(); }
+    };
+  }
+
   function gameFlash() {
     const k = today();
     const scope = currentVocabScope();
@@ -11966,12 +11998,31 @@
     const b1Left = () => box1Now(scope).due;
     const rest = box2up(scope);
     if (b1Left() && !rest.some(w => !C.vocabInBox1(w) && C.isDue(w, k))) return gameBox1();
-    const queue = C.pickWordsForScope(rest, k, 20, scope).map(w => ({ id: w.id, again: false, kind: C.vocabPromptKind(w, 0) }));
+    const queue = C.pickWordsForScope(rest, k, 20, scope).map(w => ({ id: w.id, again: false, kind: C.vocabPromptKind(w, 0, S.flashKinds) }));
     const KIND_LABEL = { word: 'Từ → nghĩa', meaning: 'Nghĩa → từ tiếng Anh', cloze: 'Điền từ vào câu', listen: 'Nghe → nghĩa' };
     let spokenAt = -1;
     if (!queue.length) return noWords({ gameName: 'Lật thẻ' });
     let i = 0, flipped = false, ok = 0, fail = 0, xp = 0;
     let explainBusy = false, explainErr = '', batchBusy = false, dead = false;
+    let kindsOpen = true;   // hàng chọn kiểu thẻ mở sẵn ở thẻ đầu, sang thẻ sau thì gọn lại một dòng
+    function kindBar() {
+      const sel = C.flashKinds(S.flashKinds);
+      const note = sel.length ? 'Bấm thêm để chọn nhiều kiểu. Từ thiếu nghĩa hoặc câu ví dụ thì web hỏi kiểu khác.'
+        : 'Mỗi thẻ hỏi một kiểu khác nhau. Muốn ôn riêng một kiểu thì chọn ở đây, web nhớ cho lần sau.';
+      return `<div class="vt-kindbar"><button type="button" class="btn ghost sm" data-act="flash-kinds" aria-expanded="${kindsOpen}">Kiểu thẻ: <b>${esc(sel.map(x => KIND_LABEL[x]).join(' + ') || 'Trộn')}</b>${I('chevron-down')}</button>${kindsOpen ? mixChips('fkind', 'Kiểu thẻ', sel, C.VOCAB_PROMPT_KINDS.map(x => ({ id: x, label: KIND_LABEL[x] })), 'đủ bốn kiểu', note) : ''}</div>`;
+    }
+    // Đổi kiểu thẻ giữa lượt: thẻ đang úp và các thẻ sau đổi theo, thẻ đã lật thì giữ
+    function setKind(id) {
+      S.flashKinds = C.flashKindToggle(S.flashKinds, id);
+      save();
+      for (let j = flipped ? i + 1 : i; j < queue.length; j++) {
+        const w = V.find(x => x.id === queue[j].id);
+        if (w) queue[j].kind = C.vocabPromptKind(w, queue[j].again ? 1 : 0, S.flashKinds);
+      }
+      spokenAt = flipped ? spokenAt : -1;
+      render();
+      autoSpeak();
+    }
     const onGuideSaved = () => { if (!dead && i < queue.length) render(); };
     window.addEventListener('tram:word-guide-saved', onGuideSaved);
     onCleanup(() => { dead = true; window.removeEventListener('tram:word-guide-saved', onGuideSaved); });
@@ -12037,6 +12088,7 @@
       const techTopic = w.kind === 'tech' && w.album ? albumTitleOf(w.album).replace(/^Phỏng vấn IT · /, '') : '';
       view.innerHTML = page(`
         ${gameHead(scopedGameTitle('Lật thẻ', scope), (i + 1) + '/' + queue.length, 'Nhớ ' + ok + ' · Quên ' + fail)}
+        ${kindBar()}
         <div class="flash ${flipped ? 'flipped' : ''}" id="card">
           <div class="face front">${(() => {
             const kind = queue[i].kind || 'word';
@@ -12072,8 +12124,8 @@
     function answer(good) {
       const q = queue[i];
       if (!q.again) { reviewWord(q.id, good); progress(vocabProgressKind(), 1); }
-      if (good) { ok++; xp += C.XP.review_ok; } else { fail++; xp += C.XP.review_fail; if (!q.again) { const wq = V.find(x => x.id === q.id); queue.push({ id: q.id, again: true, kind: wq ? C.vocabPromptKind(wq, 1) : 'word' }); } }
-      i++; flipped = false; explainBusy = false; explainErr = ''; render(); autoSpeak();
+      if (good) { ok++; xp += C.XP.review_ok; } else { fail++; xp += C.XP.review_fail; if (!q.again) { const wq = V.find(x => x.id === q.id); queue.push({ id: q.id, again: true, kind: wq ? C.vocabPromptKind(wq, 1, S.flashKinds) : 'word' }); } }
+      i++; flipped = false; kindsOpen = false; explainBusy = false; explainErr = ''; render(); autoSpeak();
     }
     function end() {
       addXp(xp); save(); renderTop();
@@ -12086,6 +12138,14 @@
         if (act.dataset.act === 'again') return route();
         if (act.dataset.act === 'flash-explain') return explainCurrent();
         if (act.dataset.act === 'flash-batch') return batchPrefill();
+        if (act.dataset.act === 'flash-kinds') { kindsOpen = !kindsOpen; render(); if (!e.detail) $('[data-act="flash-kinds"]').focus({ preventScroll: true }); return; }
+      }
+      const fk = e.target.closest('[data-fkind]');
+      if (fk) {
+        const id = fk.dataset.fkind;
+        setKind(id);
+        if (!e.detail) { const b = $(`[data-fkind="${id}"]`); if (b) b.focus({ preventScroll: true }); }   // bấm bằng bàn phím thì giữ chỗ đang đứng
+        return;
       }
       const s = e.target.closest('[data-say]');
       if (s) return speak(s.dataset.say);
@@ -12095,6 +12155,7 @@
     };
     document.onkeydown = e => {
       if (isWordGuideOpen() || i >= queue.length || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      if (e.target.closest && e.target.closest('.vt-kindbar') && (e.code === 'Space' || e.key === 'Enter')) return;   // đang đứng ở nút kiểu thẻ
       if (e.code === 'Space') { e.preventDefault(); if (!flipped) { flipped = true; render(); } }
       else if (flipped && e.key === '1') answer(false);
       else if (flipped && e.key === '2') answer(true);
@@ -12214,7 +12275,7 @@
           ${done ? `<div class="endstats"><div><b>${passed}</b><span>Lên hộp 2</span></div><div><b>${right}/${roundN}</b><span>Đúng ngay câu đầu</span></div><div><b>${failed.length}</b><span>Để mai hỏi tiếp</span></div></div>` : ''}
           ${failW.length ? `<div class="mistakes">${failW.map(w => `<div class="issue"><div><button class="icon-btn" data-say="${esc(w.word)}" title="Nghe">${I('volume-2')}</button><b>${esc(w.word)}</b> ${esc(w.ipa)} <button type="button" class="btn sm ghost" data-word-guide="${esc(w.id)}">${I('lightbulb')}Cách nhớ</button></div><span>${esc(w.meaning)}</span></div>`).join('')}</div>` : ''}
           ${note ? `<p class="small muted">${note}</p>` : ''}
-          <div class="row center">${s.due ? `<button class="btn primary" data-act="more">${I('play')}Lượt tiếp, ${Math.min(ROUND, s.due)} từ</button>` : ''}<a class="btn" href="#/tu-vung/lat-the${C.isTechScope(scope) ? '?scope=tech' : ''}">Lật thẻ hộp 2–5</a><a class="btn ghost" href="${vocabHome()}">Về Từ vựng</a></div>
+          <div class="row center">${s.due ? `<button class="btn primary" data-act="more">${I('play')}Lượt tiếp, ${Math.min(ROUND, s.due)} từ</button>` : ''}<a class="btn" href="${reviewPickHref()}">Ôn hộp 2–5</a><a class="btn ghost" href="${vocabHome()}">Về Từ vựng</a></div>
         </div>`, 'game');
     }
     view.onclick = e => {
@@ -13256,15 +13317,19 @@
     }
   }
 
+  // Hàng nút "Trộn" cộng các kiểu để chọn một hoặc nhiều; attr là tên data- của nút. Kiểu bài và kiểu thẻ dùng chung.
+  function mixChips(attr, label, sel, list, mixNote, note) {
+    const chip = (id, text, tip, on) => `<button type="button" class="chip${on ? ' active' : ''}" data-${attr}="${id}" aria-pressed="${on}" title="${esc(tip)}">${esc(text)}</button>`;
+    return `<div class="vt-kinds" role="group" aria-label="${label}">${chip('', 'Trộn', mixNote, !sel.length)}${list.map(g => chip(g.id, g.label, g.note || g.label, sel.includes(g.id))).join('')}</div>
+      <p class="small muted vt-kinds-note">${esc(note)}</p>`;
+  }
   // Hàng chọn kiểu bài (22/12): trang bắt đầu Học từ mới và đầu lượt Hộp 1 dùng chung, lựa chọn nhớ ở S.vtKinds ('' là trộn).
   function vtKindChips() {
     const sel = C.vtGroups(S.vtKinds);
-    const chip = (id, label, note, on) => `<button type="button" class="chip${on ? ' active' : ''}" data-vkind="${id}" aria-pressed="${on}" title="${esc(note)}">${esc(label)}</button>`;
     const note = sel.length
       ? 'Gồm ' + C.VT_GROUPS.filter(g => sel.includes(g.id)).map(g => g.note).join(', ') + '. Bấm thêm để chọn nhiều kiểu. Từ nào không có câu kiểu này thì web hỏi kiểu khác.'
       : 'Web đổi dạng câu liên tục. Muốn luyện riêng một kiểu thì chọn ở đây, web nhớ cho lần sau.';
-    return `<div class="vt-kinds" role="group" aria-label="Kiểu bài">${chip('', 'Trộn', 'đủ mọi dạng câu', !sel.length)}${C.VT_GROUPS.map(g => chip(g.id, g.label, g.note, sel.includes(g.id))).join('')}</div>
-      <p class="small muted vt-kinds-note">${esc(note)}</p>`;
+    return mixChips('vkind', 'Kiểu bài', sel, C.VT_GROUPS, 'đủ mọi dạng câu', note);
   }
   function vtKindPick(id) {
     S.vtKinds = C.vtGroupToggle(S.vtKinds, id);

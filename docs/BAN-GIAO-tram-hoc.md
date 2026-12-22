@@ -3765,3 +3765,13 @@ Trước đây bấm "Đánh dấu đã đọc" là bài biến mất hẳn, b�
 - Chọn 2 đề thay vì 1 vì một lần tới đích có thể do đề dễ hoặc AI chấm rộng tay.
 - Trạng thái tính lại từ bài làm mỗi lần mở trang, không lưu riêng. Điểm tụt dưới đích thì bài quay lại khối.
 - Bài kỹ năng có bài tập tự chấm (`baiHoc`) không nằm ở đây vì đã có hộp ôn riêng. Test: `tests/bai-dang-luyen.test.js`.
+
+## Ôn từ cũ: chọn game trước khi ôn (tối 22/12/2026)
+
+Học từ mới và Hộp 1 đã chọn được kiểu bài từ chiều. Phần ôn từ hộp 2–5 thì nút "Ôn ngay" và bước ôn của kế hoạch ngày vẫn vào thẳng Lật thẻ, mà Lật thẻ trộn bốn kiểu thẻ. Người dùng muốn chọn game trước.
+
+- **Màn chọn game** (`#/tu-vung/on`, `viewReviewPick` trong `js/app.js`): số từ còn đến hạn, sáu game ôn, nút "Chơi tiếp" game lần trước (`state.reviewGame`). Bẫy collocation không lấy từ đến hạn nên chỉ nằm ở trang Từ vựng. Khu Sự nghiệp dùng `?scope=tech`.
+- **Link:** nút ôn ở trang Từ vựng, bước `review`, `review-it` của kế hoạch và màn hết lượt Hộp 1 đều mở màn này (`REVIEW_PICK_HREF`). Kế hoạch đã lưu trong ngày tự đổi link qua `migrateDayPlanRoutes`, giữ tiến độ. Hết lượt game nào cũng có nút "Đổi game".
+- **Lật thẻ có hàng "Kiểu thẻ":** Trộn (mặc định), Từ → nghĩa, Nghĩa → từ tiếng Anh, Điền từ vào câu, Nghe → nghĩa. Mở sẵn ở thẻ đầu, sang thẻ sau gọn một dòng. Nhớ ở `state.flashKinds` (chuỗi như `word,listen`, rỗng là trộn). Từ thiếu nghĩa hoặc câu ví dụ thì hỏi kiểu khác, không bỏ qua từ.
+- **Không đổi:** cách chọn từ, cách lên hộp, số từ mỗi ngày. Từ hộp 1 vẫn có màn riêng.
+- Hàng nút chọn kiểu dùng chung `mixChips` (giao diện) và `mixPick`, `mixToggle` (`js/core.js`). Test: `tests/tu-vung-bai-tap.test.js`, `tests/motorola-plan.test.js`.

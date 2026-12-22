@@ -372,4 +372,36 @@ t('chọn kiểu bài: từ đủ dữ liệu thì mọi câu đều thuộc ki�
   assert.strictEqual(st.only, null);
 });
 
+t('Lật thẻ: chọn kiểu thẻ thì chỉ hỏi kiểu đó, từ thiếu dữ liệu vẫn được hỏi; không chọn thì y như trộn cũ', () => {
+  assert.deepStrictEqual(C.flashKinds('listen, la,word'), ['word', 'listen']);
+  assert.strictEqual(C.flashKindToggle('', 'listen'), 'listen');
+  assert.strictEqual(C.flashKindToggle('listen', 'word'), 'word,listen');
+  assert.strictEqual(C.flashKindToggle('word,meaning,cloze', 'listen'), '');   // đủ bốn là trộn
+  assert.strictEqual(C.flashKindToggle('word,listen', ''), '');
+  const full = { id: 'w1', word: 'reimburse', meaning: 'hoàn tiền', examples: [{ en: 'They reimbursed my travel costs.' }] };
+  const bare = { id: 'w2', word: 'go', meaning: '', examples: [] };
+  for (let n = 0; n < 8; n++) {
+    const w = Object.assign({ n }, full), b = Object.assign({ n }, bare);
+    C.VOCAB_PROMPT_KINDS.forEach(x => assert.strictEqual(C.vocabPromptKind(w, 0, x), x));
+    assert.ok(['word', 'cloze'].includes(C.vocabPromptKind(w, 0, 'word,cloze')));
+    assert.ok(['word', 'listen'].includes(C.vocabPromptKind(b, 0, 'meaning,cloze')));   // không có nghĩa, không có câu
+    assert.strictEqual(C.vocabPromptKind(w, 1, ''), C.vocabPromptKind(w, 1));
+  }
+  assert.strictEqual(new Set([0, 1].map(n => C.vocabPromptKind(Object.assign({ n }, full), 0, 'word,cloze'))).size, 2);   // hai kiểu thì xen kẽ
+});
+
+t('ôn từ cũ: kế hoạch đã lưu với link vào thẳng Lật thẻ đổi sang màn chọn game, giữ tiến độ', () => {
+  const day = { planV: 10, quests: [
+    { id: 'hop1', kind: 'vocab_b1', href: '#/tu-vung/hop-1', progress: 1, target: 92 },
+    { id: 'review', kind: 'vocab', href: '#/tu-vung/lat-the', progress: 6, target: 163 },
+    { id: 'review-it', kind: 'vocab_it', href: '#/tu-vung/lat-the?scope=tech', progress: 2, target: 5 },
+  ] };
+  const r = C.migrateDayPlanRoutes(day);
+  assert.ok(r.changed);
+  assert.deepStrictEqual(r.day.quests.map(q => [q.href, q.progress, q.target]), [['#/tu-vung/hop-1', 1, 92], ['#/tu-vung/on', 6, 163], ['#/tu-vung/on?scope=tech', 2, 5]]);
+  assert.strictEqual(C.migrateDayPlanRoutes(r.day).changed, false);
+  assert.strictEqual(C.routeSpace('#/tu-vung/on'), 'ielts');
+  assert.strictEqual(C.routeSpace('#/tu-vung/on?scope=tech'), 'career');
+});
+
 console.log(pass + ' test bài tập từ vựng đạt');

@@ -713,9 +713,9 @@ t('kế hoạch Endava: tắt khóa luận, ngữ pháp, Kotlin; học từ mớ
   ['grammar', 'thesis', 'kotlin', 'job-iv', 'job-dsa', 'job'].forEach(x => assert.ok(!ids.includes(x), 'không được có bước ' + x + ': ' + ids.join(',')));
   // 19/12: từ phổ thông không bị gác tới hết đợt; từ IT có bước riêng ở khu Sự nghiệp, đếm bằng kind vocab_it
   const rv = plan.find(s => s.id === 'review');
-  assert.deepStrictEqual([rv.label, rv.target, rv.href, rv.group, rv.kind], ['Ôn 5 từ đến hạn', 5, '#/tu-vung/lat-the', 'ielts', 'vocab']);
+  assert.deepStrictEqual([rv.label, rv.target, rv.href, rv.group, rv.kind], ['Ôn 5 từ đến hạn', 5, '#/tu-vung/on', 'ielts', 'vocab']);
   const rvIt = plan.find(s => s.id === 'review-it');
-  assert.deepStrictEqual([rvIt.label, rvIt.target, rvIt.href, rvIt.group, rvIt.kind], ['Ôn 3 từ IT đến hạn', 3, '#/tu-vung/lat-the?scope=tech', 'job', 'vocab_it']);
+  assert.deepStrictEqual([rvIt.label, rvIt.target, rvIt.href, rvIt.group, rvIt.kind], ['Ôn 3 từ IT đến hạn', 3, '#/tu-vung/on?scope=tech', 'job', 'vocab_it']);
   // Ôn một từ IT chỉ cộng vào bước IT
   const day = { planV: C.PLAN_V, quests: plan };
   const ev = C.applyEvent(day, 'vocab_it', 1).day.quests;
@@ -735,7 +735,7 @@ t('kế hoạch Endava: tắt khóa luận, ngữ pháp, Kotlin; học từ mớ
   assert.ok(!aIds.includes('motorola'));
   assert.strictEqual(after.find(s => s.id === 'review').label, 'Ôn 5 từ đến hạn');
   assert.strictEqual(after.find(s => s.id === 'hop1').label, 'Dọn hộp 1: 3 từ hay quên');   // 3 từ IT đang ở hộp 1, 22/12 tách thành bước riêng
-  assert.strictEqual(after.find(s => s.id === 'review').href, '#/tu-vung/lat-the');
+  assert.strictEqual(after.find(s => s.id === 'review').href, '#/tu-vung/on');
   // Tắt track phỏng vấn theo kế hoạch: không tập trung, IELTS và khóa luận như thường
   const off = C.dailyPlan(k, Object.assign({}, ctx, { settings: Object.assign({}, settings, { enabledTracks: Object.assign({}, C.DEFAULT_ENABLED_TRACKS, { motorola: false }) }) }));
   assert.ok(off.some(s => s.id === 'thesis') && off.some(s => s.id === 'ielts_s') && !off.some(s => s.id === 'motorola'));

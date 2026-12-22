@@ -57,6 +57,12 @@
 .vb-game-how { flex: 1; min-width: 0; color: var(--muted); }
 .vb-games a:hover { background: var(--surface-2); }
 .vb-games a:hover > b { color: var(--accent); }
+/* Màn chọn game để ôn từ cũ */
+.vb-pick h2 { margin: 0 0 4px; font-size: var(--fs-lg); }
+.vb-pick > p { margin: 0 0 14px; }
+.vb-pick .vb-games { margin: 14px 0 0; }
+.vb-pick .vb-games + p { margin: 14px 0 0; }
+.vb-pick p a { text-decoration: underline; text-underline-offset: 3px; }
 .vb-fold-note { font-weight: 400; letter-spacing: 0; }
 .vb-book-tools { margin-bottom: 10px; }
 .vb-pace { margin-top: 14px; }
