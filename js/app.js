@@ -569,6 +569,20 @@
     if (r.aheadFullDay) { addXp(C.XP.full_day); toast('Đã làm trước trọn kế hoạch ngày mai! +' + C.XP.full_day + ' XP', 'quest'); celebrate(); }
     save(); renderTop(); renderSidebar(); refreshToday();
   }
+  // Học xong một bài lần đầu thì tính vào bước "Học bài mới" của ngày; bấm bỏ rồi bấm lại trong ngày không tính hai lần
+  const LESSON_COUNTED = new Set();
+  function lessonLearned(id) {
+    const key = today() + '|' + id;
+    if (LESSON_COUNTED.has(key)) return;
+    LESSON_COUNTED.add(key);
+    progress('ielts_bai', 1);
+  }
+  // Bài đọc (chiến thuật, dạng đề): bấm "Đánh dấu đã học" hoặc bỏ dấu
+  function toggleLessonRead(id) {
+    S.ielts = C.ieltsToggleStrategyRead(ieltsState(), id, today());
+    save(true);
+    if (S.ielts.readStrategies[id]) lessonLearned(id);
+  }
   function reviewWord(id, ok) {
     const i = V.findIndex(x => x.id === id);
     if (i < 0) return;
@@ -1352,7 +1366,7 @@
       reviewSection: reviewSectionHtml, wsHistory: sk => ieHistoryHtml(sk), sourcesHtml: ieSourcesHtml, wPromptHtml: d => ieltsWPromptHtml(d),
       fetchTts: url => kokoroFetch(url), speakBrowser: (text, o) => speakBrowser(text, o || {}, speakGen),
       canListen: () => !!SR, recognizer: (onUpdate, onFail) => makeRecognizer('en-US', onUpdate, onFail),
-      beforeFlush: f => onBeforeFlush(f), gain, progress, settings: () => SET || {},
+      beforeFlush: f => onBeforeFlush(f), gain, progress, settings: () => SET || {}, lessonReview: lessonReviewFor,
       deOwn: (run, test) => { deWordsFromOwn(run, test).catch(() => {}); },   // khổ luyện 20/12: từ B2–C1 của đề tự soạn vào sổ
       extraReview: () => {
         const k = today();
@@ -1860,7 +1874,7 @@
       <div id="ieGuide"></div>
       ${ieSourcesHtml(l.sources)}
       <div class="row" style="margin-top:12px"><a class="btn primary" href="${practice}">${I('play')}Luyện dạng này</a>${next ? `<a class="btn" href="${ieLessonHref(next)}">Bài tiếp: ${esc(next.title.replace(/^[^:]*:\s*/, ''))}${I('chevron-right')}</a>` : ''}<button type="button" class="btn" data-act="da-doc">${I(ieltsState().readStrategies[l.id] ? 'circle-check-big' : 'check')}${ieltsState().readStrategies[l.id] ? 'Đã đọc xong (bấm để bỏ)' : 'Đánh dấu đã đọc'}</button><a class="btn ghost" href="#/ielts/${skill}">${I('chevron-left')}Về ${ieSkillVi(skill)}</a></div>`);
-    view.onclick = e => { if (e.target.closest('[data-act="da-doc"]')) { S.ielts = C.ieltsToggleStrategyRead(ieltsState(), l.id, today()); save(true); viewIeltsLesson(skill, id); return; } if (iePdfToggleClick(e) || ieUnitClick(e)) return; const s = e.target.closest('[data-say]'); if (s) speak(s.dataset.say); };
+    view.onclick = e => { if (e.target.closest('[data-act="da-doc"]')) { toggleLessonRead(l.id); viewIeltsLesson(skill, id); return; } if (iePdfToggleClick(e) || ieUnitClick(e)) return; const s = e.target.closest('[data-say]'); if (s) speak(s.dataset.say); };
     ieltsScan().then(scan => {
       if (location.hash !== currentHash) return;
       const gb = $('#ieGuide');
@@ -3437,8 +3451,10 @@
       results[j] = ok;
       if (results.every(x => x !== null)) {
         const score = results.filter(Boolean).length;
+        const firstTime = !ieltsState().errPractice[cat];
         S.ielts = C.ieltsErrPracticeRecord(S.ielts, cat, score, results.length, today());
         save(true);
+        if (firstTime) lessonLearned(cat);
         gain(10, 'luyện ' + l.label.toLowerCase());
         $('#prDone').innerHTML = `<div class="banner ${score >= 4 ? 'ok' : 'warn'}">Xong 5 câu: đúng ${score}/5. ${score >= 4 ? 'Giờ để ý nhóm lỗi này trong bài viết và bài nói tới.' : 'Đọc lại quy tắc rồi luyện lại sau.'}</div>`;
       }
@@ -7271,8 +7287,7 @@
         if (say) return speak(say.dataset.say);
         if (e.target.closest('[data-act="types-batch"]')) { runTypesBatch(); return; }
         if (e.target.closest('[data-act="toggle-read"]')) {
-          S.ielts = C.ieltsToggleStrategyRead(ieltsState(), s.id, today());
-          save();
+          toggleLessonRead(s.id);
           render();
         }
       };
@@ -8612,6 +8627,10 @@
       if (C.ieltsNgheReviewList(S.ielts, k).length) return '#/ielts/nghe-chep/on';
       if (C.ieltsPronReviewList(S.ielts, null, k).length) return '#/ielts/phat-am/on';
       if (C.ieltsRReviewList(S.ielts, k).length) return '#/ielts/doc/on';
+      const own = C.ieltsOwnReviewList(S.ielts, k)[0];   // câu sai trong đề tự soạn
+      if (own && own.href) return own.href;
+      const ls = C.skillLessonDue(S.ielts, k)[0];        // bài học kỹ năng tới hạn
+      if (ls) return '#/ielts/bai-hoc/' + encodeURIComponent(ls);
     }
     if (rc.kotlin > 0 && KOTLIN_CURRICULUM) {
       const first = C.kotlinReviewList(ensureKotlinLab(), {}, k).find(x => !(x.srs && x.srs.day === k));
@@ -14319,6 +14338,16 @@
   const slFetch = async name => { const r = await fetch('data/ielts/bai-hoc/' + name, { cache: 'no-store' }); if (!r.ok) throw new Error('Không tải được bài học (' + r.status + ')'); return r.json(); };
   const skillLessonIndex = async () => SL_INDEX || (SL_INDEX = await slFetch('muc-luc.json'));
   const slHref = l => '#/ielts/bai-hoc/' + encodeURIComponent(l.id);
+  // Bài kỹ năng tới hạn, gom theo Nghe, Đọc, Viết, Nói cho trang Ôn tập (phát âm vào Nói, cách dùng từ vào Viết)
+  function lessonReviewFor(skill, k) {
+    const sk = l => (l.skill === 'phat-am' ? 'speaking' : l.skill === 'tu-vung' ? 'writing' : l.skill);
+    const ix = PLAN_IDX.lessons.skill, map = ieltsState().baiHoc;
+    const all = ((ix && ix.lessons) || []).filter(l => sk(l) === skill);
+    return {
+      items: C.skillLessonReview(ieltsState(), all, k).filter(x => x.srs.day !== k).map(x => ({ href: slHref(x.lesson), title: x.lesson.title, sub: 'Bài học kỹ năng', reason: x.reason, srs: x.srs })),
+      boxes: C.srsBoxCounts(all.map(l => map[l.id]).filter(Boolean)),
+    };
+  }
   const SL_STATE = { chua: ['soft', 'chưa học'], 'den-han': ['warn', 'đến hạn ôn'], 'con-yeu': ['bad', 'còn yếu'], nho: ['ok', 'đã học'] };
   async function viewSkillLessons() {
     let dead = false;
@@ -14375,7 +14404,7 @@
         r.prevBox = x.prev ? x.prev.box : 1; r.nextBox = x.entry.box; r.nextDue = x.entry.due;
         r.xp = Math.round(g.ok * C.XP.grammar_q) + (g.result.passed ? C.XP.grammar_done : 0);
         addXp(r.xp);
-        progress('bai_hoc', 1);
+        if (x.prev) progress('on_tap', 1); else lessonLearned(lesson.id);   // bài đã học tới hạn thì tính vào bước Ôn tập
         save(true);
         return true;
       },

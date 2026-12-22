@@ -775,12 +775,14 @@ window.TramLuyen = function (K) {
     const ownBoxes = sk => C.srsBoxCounts(Object.keys(ie.ownReview).filter(key => { const r = ie.ownRuns.find(x => x.id === key.split('#')[0]); return r && r.skill === sk; }).map(key => ie.ownReview[key]));
     const prefixed = (obj, pre) => C.srsBoxCounts(Object.keys(obj).filter(key => key.indexOf(pre) === 0).map(key => obj[key]));
     const add = (...xs) => xs.reduce((a, b) => a.map((v, i) => v + ((b && b[i]) || 0)), [0, 0, 0, 0, 0, 0]);
-    return [
+    const groups = [
       { skill: 'listening', items: book.filter(x => x.skill === 'listening').concat(own.filter(x => x.skill === 'listening'), C.ieltsNgheReviewList(ie, k).map(x => Object.assign({ sub: 'Nghe chép' }, x))), boxes: add(bookBoxes('listening'), ownBoxes('listening'), C.ieltsNgheBoxes(ie)) },
       { skill: 'reading', items: book.filter(x => x.skill === 'reading').concat(own.filter(x => x.skill === 'reading'), C.ieltsRReviewList(ie, k)), boxes: add(bookBoxes('reading'), ownBoxes('reading'), C.ieltsRBoxes(ie)) },
       { skill: 'writing', items: ws.filter(x => x.skill === 'writing').map(x => Object.assign({ sub: 'Viết lại đúng đề này' }, x)).concat(C.ieltsSentReviewList(ie, k).map(x => Object.assign({ sub: 'Viết câu' }, x))), boxes: add(prefixed(ie.wsReview, 'w:'), C.ieltsSentReviewBoxes(ie)) },
       { skill: 'speaking', items: ws.filter(x => x.skill === 'speaking').map(x => Object.assign({ sub: 'Nói lại đúng đề này' }, x)).concat(C.ieltsPronReviewList(ie, null, k).map(x => Object.assign({ title: 'Câu phát âm cần nói lại', sub: 'Phát âm', href: '#/ielts/phat-am/on' }, x))), boxes: add(prefixed(ie.wsReview, 's:'), C.ieltsPronBoxes(ie)) },
     ];
+    // 22/12: bài học kỹ năng tới hạn đứng cùng kỹ năng của nó
+    return groups.map(g => { const b = K.lessonReview ? K.lessonReview(g.skill, k) : null; return b ? Object.assign(g, { items: g.items.concat(b.items), boxes: add(g.boxes, b.boxes) }) : g; });
   }
   function viewReview() {
     const ie = st(), k = today();

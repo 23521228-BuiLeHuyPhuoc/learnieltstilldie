@@ -4782,7 +4782,7 @@
     const rn = (en.rn_quiz === false || skip('rn')) ? 0 : rnQuizDueCount(state.rnQuiz, k);
     const flows = ((set.enabledTracks && set.enabledTracks.flows === false) || skip('flows')) ? 0 : flowDueCount(state.flows, k);
     const cppAlgo = en.dsa === false ? 0 : cppAlgoReviewList(state.cppAlgoLab, {}, k).filter(x => !(x.srs && x.srs.day === k)).length;
-    const ielts = (en.ielts === false || skip('ielts')) ? 0 : ieltsReviewList(state.ielts, k).length + ieltsWSReviewList(state.ielts, k).length + ieltsSentReviewList(state.ielts, k).length + ieltsNgheReviewList(state.ielts, k).length + ieltsPronReviewList(state.ielts, null, k).length + ieltsRReviewList(state.ielts, k).length + ieltsOwnReviewList(state.ielts, k).length;   // câu sai L/R, bài W/S cần làm lại, câu nghe chép sai, câu phát âm, câu đọc, chưa ôn hôm nay
+    const ielts = (en.ielts === false || skip('ielts')) ? 0 : ieltsReviewList(state.ielts, k).length + ieltsWSReviewList(state.ielts, k).length + ieltsSentReviewList(state.ielts, k).length + ieltsNgheReviewList(state.ielts, k).length + ieltsPronReviewList(state.ielts, null, k).length + ieltsRReviewList(state.ielts, k).length + ieltsOwnReviewList(state.ielts, k).length + skillLessonDue(state.ielts, k).length;   // bài học kỹ năng tới hạn, câu sai L/R, bài W/S cần làm lại, câu nghe chép sai, câu phát âm, câu đọc, chưa ôn hôm nay
     return { interview, dsa, kotlin, rn, flows, cppAlgo, ielts, total: interview + dsa + kotlin + rn + flows + cppAlgo + ielts };
   }
   function planReviewParts(rc) {
@@ -7407,6 +7407,11 @@
     const map = normalizeIelts(ielts).baiHoc;
     return (lessons || []).filter(l => l && map[l.id]).map(l => ({ lesson: l, srs: map[l.id], reason: srsReviewReason(map[l.id], today) })).filter(x => x.reason).sort(srsSort);
   }
+  // Mã các bài kỹ năng cần ôn mà hôm nay chưa làm (cho bước Ôn tập của kế hoạch ngày, không cần mục lục)
+  function skillLessonDue(ielts, today) {
+    const k = today || dayKey(), map = normalizeIelts(ielts).baiHoc;
+    return Object.keys(map).filter(id => map[id] && map[id].day !== k && srsReviewReason(map[id], k));
+  }
   // Khối lượng bài học còn lại để chia lịch. ix: { grammar: mục lục bài ngữ pháp, skill: mục lục bài kỹ năng, strategies: [bài chiến thuật], ws: [bài Writing/Speaking],
   // errors: [bài sổ lỗi], pron: [câu phát âm], units: [unit trong Tủ sách { key: mã sách, n: số unit }] }. Thiếu mục nào thì bỏ dòng đó. minPer là số phút cho một đơn vị.
   function lessonWorkload(state, ix) {
@@ -7429,6 +7434,22 @@
     add('so-loi', 'Bài sửa lỗi hay gặp', 'bài', x.errors, l => !!ie.errPractice[l.id], 8, '#/ielts/so-loi');
     add('phat-am-cau', 'Câu luyện phát âm', 'câu', x.pron, i => !!ie.pronReview['p:' + i.id], 1, '#/ielts/phat-am');
     add('unit-sach', 'Unit trong Tủ sách', 'unit', x.units, u => !!ie.units[ieltsUnitId(u.key, u.n)], 30, '#/ielts/sach');
+    return out;
+  }
+
+  // Hàng bài chưa học cho bước "Học bài mới" của ngày: { id, kind, title, href, min, level }, cùng cách tính "đã học" với lessonWorkload.
+  // Bài ngữ pháp có bước riêng trong kế hoạch; câu phát âm và unit Tủ sách không nằm trong hàng này.
+  function lessonQueue(state, ix) {
+    const s = state || {}, x = ix || {}, ie = normalizeIelts(s.ielts), e = encodeURIComponent, out = [];
+    const push = (kind, xs, isDone, href, min) => (Array.isArray(xs) ? xs : []).forEach(l => {
+      if (l && l.id && !isDone(l)) out.push({ id: l.id, kind, title: String(l.title || l.label || ''), href: href(l), min: Number(l.min) || min, level: l.level || null });
+    });
+    const read = l => !!ie.readStrategies[l.id];
+    const sk = x.skill && Array.isArray(x.skill.lessons) ? x.skill.lessons.filter(Boolean) : [];
+    push('dang-de', x.ws, read, l => '#/ielts/' + l.skill + '/bai-hoc/' + e(l.id), 12);
+    push('chien-thuat', x.strategies, read, l => '#/ielts/chien-thuat/' + e(l.id), 10);
+    Array.from(new Set(sk.map(l => l.skill))).forEach(k => push('ky-nang-' + k, sk.filter(l => l.skill === k), l => !!ie.baiHoc[l.id], l => '#/ielts/bai-hoc/' + e(l.id), 12));
+    push('so-loi', x.errors, l => !!ie.errPractice[l.id], l => '#/ielts/so-loi/' + e(l.id), 8);
     return out;
   }
 
@@ -14474,7 +14495,7 @@
     ieltsBankWorkload,
 
     // [bai-hoc]
-    skillLessonRecord, skillLessonState, skillLessonReview, lessonWorkload,
+    skillLessonRecord, skillLessonState, skillLessonReview, skillLessonDue, lessonWorkload, lessonQueue,
 
     // [ke-hoach]
     PLAN_SECTION_LABEL, planSectionOf, planSections,

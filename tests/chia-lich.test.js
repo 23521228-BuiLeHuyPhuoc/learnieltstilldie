@@ -334,5 +334,34 @@ test('coveragePlan: số lạ, nhóm lạ, dòng thiếu trường đều không
   const p = C.coveragePlan([null, { kind: 'la' }, { kind: 'bank' }, { kind: 'bank', rows: [null, { id: 'a' }, { id: 'b', total: 'x' }, { id: 'c', total: 3, done: -4, minPer: 'k' }] }], START, SET);
   assert.deepStrictEqual(p.rows.map(r => [r.id, r.done, r.left, r.minPerDay]), [['c', 0, 3, 0]]);
 });
+// ----- Hàng bài học chờ học -----
+const IX = {
+  ws: [{ id: 'w1', skill: 'writing', title: 'Opinion' }, { id: 's1', skill: 'speaking', title: 'Part 2' }],
+  strategies: [{ id: 'l-map', title: 'Map' }, { id: 'r-tfng', title: 'TFNG' }],
+  skill: { lessons: [{ id: 'bw1', skill: 'writing', title: 'Câu chủ đề', min: 14, level: { cefr: 'C1', band: [7.5, 8], why: 'x' } }, { id: 'pa1', skill: 'phat-am', title: 'Trọng âm', min: 9 }] },
+  errors: [{ id: 'mao-tu', label: 'Mạo từ' }], pron: [{ id: 'p' }],
+};
+test('lessonQueue: mỗi bài một link đúng trang, bài đã học thì ra khỏi hàng', () => {
+  const q = C.lessonQueue({ ielts: {} }, IX);
+  assert.deepStrictEqual(q.map(x => [x.id, x.href]), [['w1', '#/ielts/writing/bai-hoc/w1'], ['s1', '#/ielts/speaking/bai-hoc/s1'], ['l-map', '#/ielts/chien-thuat/l-map'], ['r-tfng', '#/ielts/chien-thuat/r-tfng'], ['bw1', '#/ielts/bai-hoc/bw1'], ['pa1', '#/ielts/bai-hoc/pa1'], ['mao-tu', '#/ielts/so-loi/mao-tu']]);
+  assert.strictEqual(q.find(x => x.id === 'bw1').min, 14);
+  assert.strictEqual(q.find(x => x.id === 'mao-tu').title, 'Mạo từ');
+  const ielts = C.skillLessonRecord({ readStrategies: { w1: START, 'r-tfng': START }, errPractice: { 'mao-tu': { day: START, last: 80 } } }, 'bw1', 5, 6, START).ielts;
+  assert.deepStrictEqual(C.lessonQueue({ ielts }, IX).map(x => x.id), ['s1', 'l-map', 'pa1']);
+  assert.deepStrictEqual(C.lessonQueue(null, null), []);
+});
+test('lessonQueue khớp lessonWorkload: số bài còn lại hai bên bằng nhau', () => {
+  const st = { ielts: { readStrategies: { w1: START } } };
+  const left = C.lessonWorkload(st, IX).filter(r => !['ngu-phap', 'phat-am-cau', 'unit-sach'].includes(r.id)).reduce((a, r) => a + r.total - r.done, 0);
+  assert.strictEqual(C.lessonQueue(st, IX).length, left);
+});
+test('bài kỹ năng làm sai: hôm sau vào bước Ôn tập, làm lại trong ngày thì hết đếm', () => {
+  const wrong = C.skillLessonRecord({}, 'bw1', 1, 6, START).ielts, k = C.addDays(START, 1);
+  assert.deepStrictEqual(C.skillLessonDue(wrong, START), []);
+  assert.deepStrictEqual(C.skillLessonDue(wrong, k), ['bw1']);
+  const n = C.planReviewCounts({ state: { ielts: wrong }, settings: {} }, k).ielts;
+  assert.strictEqual(n, 1);
+  assert.deepStrictEqual(C.skillLessonDue(C.skillLessonRecord(wrong, 'bw1', 6, 6, k).ielts, k), []);
+});
 console.log('\n' + pass + ' đạt, ' + fail + ' lỗi');
 if (fail) process.exit(1);
