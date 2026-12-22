@@ -105,6 +105,8 @@ function skillLessonProblems(l) {
   if (!SKILLS.includes(l.skill)) out.push('skill phải là ' + SKILLS.join(', '));
   if (!l.level && !str(l.noLevel)) out.push('thiếu level, hoặc noLevel ghi lý do chưa có căn cứ');
   if (l.go !== undefined && !(l.go && str(l.go.label) && /^#\//.test(l.go.href))) out.push('go phải là { label, href } với href bắt đầu bằng #/');
+  // Luyện Viết, Nói lấy đề trong sách trước; thiếu nguon=sach thì trang gọi AI soạn ngay
+  else if (l.go && /^#\/ielts\/(speaking|writing)\/lam\?/.test(l.go.href) && !/[?&]nguon=sach(&|$)/.test(l.go.href)) out.push('go sang luyện Viết, Nói phải có nguon=sach để lấy đề sách trước');
   return out;
 }
 

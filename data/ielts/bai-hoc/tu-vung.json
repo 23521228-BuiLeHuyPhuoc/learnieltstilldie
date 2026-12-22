@@ -634,6 +634,207 @@
    ]
   },
   {
+   "id": "tv-thoi-quen-everyday",
+   "skill": "tu-vung",
+   "title": "Habit, custom, practice; every day, everyday",
+   "lead": "Habit là của một người, custom là của cả cộng đồng. Everyday viết liền là tính từ, every day viết rời là “mỗi ngày”.",
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "Tiêu chí LR band 6 so với band 7: band 7 dùng từ chính xác hơn"
+   },
+   "sections": [
+    {
+     "h": "Habit, custom, practice",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Từ",
+         "Nghĩa",
+         "Ví dụ"
+        ],
+        "rows": [
+         [
+          "**habit**",
+          "việc một người làm quen tay",
+          "Checking my phone at night is a bad **habit**."
+         ],
+         [
+          "**custom**",
+          "cách làm của một cộng đồng",
+          "It is a local **custom** to visit graves in spring."
+         ],
+         [
+          "**practice**",
+          "cách làm thường lệ trong nghề, tổ chức",
+          "Checking patients’ names twice is standard **practice**."
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Every day và everyday",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "I walk to work **every day**.",
+         "vi": "Mỗi ngày, đứng cuối câu."
+        },
+        {
+         "en": "Traffic is part of **everyday** life.",
+         "vi": "Thường ngày, đứng trước danh từ."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỗi cần tránh",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "Eating sticky rice at New Year is a Vietnamese habit.",
+         "right": "Eating sticky rice at New Year is a Vietnamese custom.",
+         "why": "Của cả cộng đồng nên là custom."
+        },
+        {
+         "wrong": "I use English everyday.",
+         "right": "I use English every day.",
+         "why": "Mỗi ngày thì viết rời."
+        },
+        {
+         "wrong": "These are every day problems.",
+         "right": "These are everyday problems.",
+         "why": "Trước danh từ thì viết liền."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "Biting your nails is a hard ___ to break.",
+     "options": [
+      "practice",
+      "habit",
+      "custom"
+     ],
+     "answer": [
+      "habit"
+     ],
+     "why": "Việc quen tay của một người."
+    },
+    {
+     "type": "mcq",
+     "q": "It is a ___ in this village to share the first harvest.",
+     "options": [
+      "custom",
+      "everyday",
+      "habit"
+     ],
+     "answer": [
+      "custom"
+     ],
+     "why": "Cách làm của cả làng."
+    },
+    {
+     "type": "mcq",
+     "q": "Asking for ID is standard ___ in most banks.",
+     "options": [
+      "practice",
+      "custom",
+      "habit"
+     ],
+     "answer": [
+      "practice"
+     ],
+     "why": "Cách làm thường lệ của tổ chức."
+    },
+    {
+     "type": "mcq",
+     "q": "Smartphones are now part of ___ life.",
+     "options": [
+      "every day",
+      "every days",
+      "everyday"
+     ],
+     "answer": [
+      "everyday"
+     ],
+     "why": "Tính từ trước danh từ life."
+    },
+    {
+     "type": "mcq",
+     "q": "The bus runs ___ except Sunday.",
+     "options": [
+      "everyday",
+      "every days",
+      "every day"
+     ],
+     "answer": [
+      "every day"
+     ],
+     "why": "Mỗi ngày."
+    },
+    {
+     "type": "fix",
+     "q": "She calls her mother everyday.",
+     "answer": [
+      "She calls her mother every day."
+     ],
+     "why": "Mỗi ngày thì viết rời."
+    },
+    {
+     "type": "fix",
+     "q": "Drinking too much coffee is a bad custom of mine.",
+     "answer": [
+      "Drinking too much coffee is a bad habit of mine."
+     ],
+     "why": "Của một người nên là habit."
+    },
+    {
+     "type": "gap",
+     "q": "Wedding ___ differ from region to region. (phong tục, số nhiều)",
+     "answer": [
+      "customs"
+     ],
+     "why": "Custom = phong tục."
+    }
+   ],
+   "go": {
+    "label": "Ôn từ vựng IELTS theo chủ đề",
+    "href": "#/ielts/tu-vung"
+   },
+   "sources": [
+    {
+     "label": "Oxford Learner’s Dictionaries: habit",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/habit"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: custom",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/custom_1"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: practice",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/practice_1"
+    },
+    {
+     "label": "Cambridge Grammar: Every",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/every"
+    }
+   ]
+  },
+  {
    "id": "tv-ho-tu",
    "skill": "tu-vung",
    "title": "Đổi một từ sang bốn dạng",
@@ -774,9 +975,9 @@
      "type": "mcq",
      "q": "Paraphrase “People are aware of the risks” bằng danh từ.",
      "options": [
+      "There is aware of the risks.",
       "There is awarely of the risks.",
-      "There is awareness of the risks.",
-      "There is aware of the risks."
+      "There is awareness of the risks."
      ],
      "answer": [
       "There is awareness of the risks."
