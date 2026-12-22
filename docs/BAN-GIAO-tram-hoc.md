@@ -3687,3 +3687,31 @@ Cách sửa:
 - **Kết quả đo:** Đề nghe 3 Part 2 còn 2,9 từ/giây, 11,3 chữ cái/giây, ngắt 25% thời gian, chỗ ngắt dài trung bình 0,6 giây.
 - **Đã thử trên bản sao dữ liệu:** phát thật bảy lượt nói liền không khựng. Bằng tiếng giả: nhảy Part, dừng, lùi, một câu hỏng, rời trang, và cách "Như thi thật" từ 30 giây đọc câu hỏi tới lúc soát bài.
 - **Vận hành:** cần khởi động lại 8777. Trước lúc đó trang mới vẫn chạy với server cũ, chỉ chưa có chỗ ngắt tự nhiên.
+
+## Hình trong đề lấy thẳng từ PDF sách (chiều 22/12/2026)
+
+Người dùng không muốn web tự vẽ bản đồ, biểu đồ hay sơ đồ vì nhìn không giống đề thật. Từ đây mọi hình trong đề (bản đồ, sơ đồ, quy trình, biểu đồ, bảng số liệu) là hình cắt từ PDF sách trên máy, ở cả bốn kỹ năng. Chữ (đề bài, câu hỏi) vẫn là chữ trên web.
+
+**Cách chạy**
+- `GET /api/ielts/hinh?ma=&pdf=&p=` cắt đúng khung hình (`server/hinh-sach.js` gọi `server/pdf_hinh.py`, dùng PyMuPDF có sẵn), lưu ảnh ở `data/user/ielts-hinh/`. Repo chỉ giữ vị trí hình trong `data/ielts/hinh-sach.json`: 77 đề Task 1 và 2 khung riêng cho đề nghe. Không lưu ảnh sách vào repo.
+- Thêm hình mới: ghi `[trang, trái, trên, phải, dưới]` theo phần trăm trang, rồi chạy `node scripts/check-content.js`.
+- Server cũ chưa có route, hoặc cỡ file PDF không khớp: trang tự mở cả trang sách và ghi hình nằm ở trang mấy. Thiếu file PDF thì báo tên file đang thiếu.
+- Đề Task 1 luôn lấy trong sách, chọn theo dạng biết trước từ `hinh-sach.json` (`C.ieltsBookWPlan`). Đã bỏ phần AI soạn biểu đồ (kho `ielts_w1`), dạng điền sơ đồ do AI soạn và các hàm tự vẽ.
+- Bảy bài Task 1 "Viết có hướng dẫn" đi theo đề thật trong sách, không còn số liệu tự nghĩ.
+- Đề nghe 1 Part 2 dùng bản đồ công viên của Cambridge 9, Đề nghe 3 Part 2 dùng sơ đồ thư viện trong đề mẫu chính thức của Cambridge. Lời thoại, câu hỏi, đáp án là bài soạn mới. Đề đọc 3 câu 1–5 đổi từ sơ đồ tự vẽ sang điền ghi chú.
+
+**Sửa thêm lúc thử**
+- Bản nháp Writing chưa viết chữ nào thì nhường cho đề hoặc dạng vừa chọn. Đã viết thì giữ và báo.
+- Phóng to hình: bấm chỗ nào phóng đúng chỗ đó, đổi trang thì hộp tự đóng, mô tả dài gọn còn hai dòng.
+- Viết có hướng dẫn đổi bước không tải lại trang PDF. Lọc dạng Task 1 áp dụng cho mọi nhóm đề.
+- Đề nghe có bản đồ: màn hình rộng thì hình bên trái, ô trả lời bên phải.
+- `writeJson` (`server/server.js`): trên Windows, chương trình khác đang mở `state.json` đúng lúc web lưu thì lần lưu đó báo lỗi 500 và không xuống đĩa. Giờ chờ rồi ghi lại, tối đa khoảng 1 giây. Test: `tests/ghi-khi-file-ban.test.js`.
+
+**Đã thử** (bản sao dữ liệu thật, cổng 8821):
+- Xem đủ 80 ảnh cắt (77 đề Task 1, 2 hình đề nghe): đúng đề, không mất nội dung. Vài hình dính dấu mờ hoặc chữ viết tay có sẵn trong bản scan.
+- Trang viết, bảy bài hướng dẫn, kho đề, viết lại, chấm thi thử, hai Part nghe mới (làm, nộp, chữa từng bước, nghe thử một đoạn), ở 1280px và 375px. Xem giao diện tối ở trang viết và trang làm bài nghe.
+- Giả server cũ, giả thiếu file PDF. AI thật đọc đề Trainer 2 Test 6: lời đề đúng.
+
+**Chưa thử:** điện thoại thật; nghe trọn hai Part mới bằng tai; Task 1 của 17 đề nháp (có vị trí hình nhưng đề chưa đặt vào thư mục sách).
+
+**Vận hành:** cần khởi động lại 8777 để có hình cắt. Trước lúc đó web mở cả trang PDF.
