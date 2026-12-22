@@ -20,7 +20,7 @@ Trạm học là web học chạy trên máy:
 - Server Node thuần nằm ở `server/`, giao diện HTML/CSS/JS thuần (`index.html`, `js/app.js`, `js/core.js`, `css/`).
 - Mỗi trang một nút chính, việc kế tiếp đứng đầu, phần tra cứu gập lại (`foldSections`, `snMore`); CSS riêng của từng khu ở `css/tu-vung.css`, `css/bai-hoc.css`, `css/su-nghiep.css`.
 - Trang luyện bốn kỹ năng (`#/ielts/ky-nang/...`, đề tự soạn, Vá lỗi, Viết có hướng dẫn, Nói từng câu, Ôn tập) nằm ở `js/luyen.js` và `css/luyen.css`; `app.js` nối vào qua `LY()`. Đề tự soạn ở `data/ielts/tu-soan/` (dựng mục lục bằng `node scripts/build-tu-soan.js`), ngân hàng câu vá lỗi ở `data/ielts/bai-va.json`, khóa học ở `data/ielts/khoa-hoc.json`.
-- AI được gọi qua Antigravity CLI `agy`, chỉ dùng model Gemini, không bao giờ dùng model `claude-*`.
+- AI được gọi qua Antigravity CLI `agy`, chỉ dùng model Gemini, không bao giờ dùng model `claude-*`. Mọi model phải từ mức **high** trở lên, không dùng low hay medium (người dùng chốt 22/12/2026; `modelTooLow` trong `server/ai.js` chặn). Mặc định: nhanh `gemini-helium-high`, mạnh `gemini-4-neon-high`, chatbot sửa app `gemini-4-neon-xhigh`.
 - Hiện trạng chi tiết và lịch sử từng đợt ghi trong `docs/BAN-GIAO-tram-hoc.md`.
 - Nút "Sửa app" trong web là chatbot sửa code (`server/fixbot.js`, `js/fixbot-ui.js`). Nó cho agy sửa trong worktree riêng `<repo>-chatbot` (nếu bạn là agy đang chạy trong thư mục đó thì đúng là nó), Trạm học tự chạy kiểm tra, người dùng xem diff rồi bấm Áp dụng.
 

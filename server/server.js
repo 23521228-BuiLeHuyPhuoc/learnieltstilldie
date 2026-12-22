@@ -7,7 +7,7 @@ const path = require('path');
 const os = require('os');
 const { execFile, exec, spawn } = require('child_process');
 const Core = require('../js/core.js');
-const { AiQueue } = require('./ai.js');
+const { AiQueue, modelTooLow } = require('./ai.js');
 const { BUFFER, TASKS } = require('./prompts.js');
 const Rec = require('./recordings.js');
 const Proj = require('./project.js');
@@ -76,8 +76,8 @@ function writeJson(name, data) {
 const DEFAULT_SETTINGS = {
   agyPath: path.join(os.homedir(), '.gemini', 'bin', 'agy.exe'),
   gppPath: '',
-  modelFast: 'gemini-4-hydrogen-low',
-  modelStrong: 'gemini-4-neon-medium',
+  modelFast: 'gemini-helium-high',      // mọi model từ mức high trở lên (modelTooLow trong ai.js)
+  modelStrong: 'gemini-4-neon-high',
   // Chatbot sửa app: model sửa code (mặc định neon xhigh), nhánh nhận bản sửa và thư mục worktree riêng (trống = <repo>-chatbot)
   modelFix: FIX_MODEL,
   fixBranch: 'tram-hoc-mvp',
@@ -140,6 +140,7 @@ settings.roadmapProjects = sanitizeRoadmapProjects(settings.roadmapProjects);
 delete settings.toeicTarget;
 delete settings.toeicDate;
 settings.thesisMaxSessions = Math.max(1, Math.min(8, Math.round(Number(settings.thesisMaxSessions) || 4)));
+['modelFast', 'modelStrong', 'modelFix'].forEach(k => { if (modelTooLow(settings[k])) settings[k] = DEFAULT_SETTINGS[k]; });
 const getSettings = () => settings;
 
 // ---------------- Từ vựng: nhập từ sheet lần đầu ----------------
@@ -717,7 +718,7 @@ function listModels() {
     if (!exe || !fs.existsSync(exe) || /\.(c?js|mjs)$/i.test(exe)) return resolve([]);
     execFile(exe, ['models'], { timeout: 60000, windowsHide: true }, (e, stdout) => {
       const list = String(stdout || '').split(/\r?\n/).map(l => l.split('\t')).filter(p => p[0] && /^[a-z0-9.-]+$/.test(p[0].trim()))
-        .map(p => ({ id: p[0].trim(), name: (p[1] || p[0]).trim() })).filter(m => !/^claude-/i.test(m.id));
+        .map(p => ({ id: p[0].trim(), name: (p[1] || p[0]).trim() })).filter(m => !/^claude-/i.test(m.id) && !modelTooLow(m.id));
       if (list.length) modelsCache = list;
       resolve(list);
     });
@@ -857,6 +858,7 @@ async function api(req, res, pathname, query) {
     if (!/^[A-Za-z0-9._/-]+$/.test(next.fixBranch)) return send(res, 400, { error: 'Tên nhánh cho chatbot không hợp lệ' });
     next.modelFix = String(next.modelFix || '').trim() || FIX_MODEL;
     if (/^claude-/i.test(next.modelFast) || /^claude-/i.test(next.modelStrong) || /^claude-/i.test(next.modelFix)) return send(res, 400, { error: 'Không dùng model Claude qua agy' });
+    if ([next.modelFast, next.modelStrong, next.modelFix].some(modelTooLow)) return send(res, 400, { error: 'Chọn model từ mức high trở lên, không dùng low hay medium' });
     if (next.agyPath !== settings.agyPath) modelsCache = null;
     settings = next; writeJson('settings.json', settings);
     if (ai.state === 'missing') ai.retry();

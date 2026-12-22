@@ -10,6 +10,8 @@ const PRINT_TIMEOUT_SEC = 180;
 const PRINT_TIMEOUT_OF = { ielts_r_set: 300 };
 function printTimeoutSec(kind) { return PRINT_TIMEOUT_OF[kind] || PRINT_TIMEOUT_SEC; }
 const MAX_PROMPT_CHARS = 26000;
+// 22/12/2026: người dùng chốt mọi model AI từ mức high trở lên, không dùng low hay medium.
+function modelTooLow(id) { return /-(none|minimal|low|medium)$/i.test(String(id || '').trim()); }
 
 function err(message, code) { return Object.assign(new Error(message), { code }); }
 
@@ -159,4 +161,4 @@ class AiQueue {
   }
 }
 
-module.exports = { AiQueue, printTimeoutSec };
+module.exports = { AiQueue, printTimeoutSec, modelTooLow };

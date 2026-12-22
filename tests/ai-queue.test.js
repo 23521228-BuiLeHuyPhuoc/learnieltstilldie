@@ -4,7 +4,7 @@ const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { AiQueue } = require('../server/ai.js');
+const { AiQueue, modelTooLow } = require('../server/ai.js');
 
 const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'tram-ai-'));
 const soon = p => Promise.race([p.then(() => 'xong', e => e.code), new Promise(r => setTimeout(() => r('treo'), 1500))]);
@@ -24,5 +24,13 @@ const soon = p => Promise.race([p.then(() => 'xong', e => e.code), new Promise(r
   assert.deepStrictEqual(await q.enqueue(job()), { ok: 1 });
   fs.rmSync(cwd, { recursive: true, force: true });
   console.log('✓ hàng đợi AI: thiếu agy, hết lượt, chạy lại');
-  console.log('1 test hàng đợi AI đạt');
+  // Mọi model từ mức high trở lên (người dùng chốt 22/12)
+  ['gemini-4-hydrogen-medium', 'gemini-helium-low', 'gemini-4-neon-Medium '].forEach(m => assert.ok(modelTooLow(m), m));
+  ['gemini-helium-high', 'gemini-4-neon-xhigh', 'gemini-pro-orchestrator', 'gemini-x', ''].forEach(m => assert.ok(!modelTooLow(m), m));
+  const srv = fs.readFileSync(path.join(__dirname, '../server/server.js'), 'utf8');
+  const macDinh = [...srv.matchAll(/^\s*model(?:Fast|Strong): '([^']+)'/gm)].map(m => m[1]);
+  assert.strictEqual(macDinh.length, 2);
+  macDinh.forEach(m => assert.ok(!modelTooLow(m), 'mặc định ' + m));
+  console.log('✓ model AI từ mức high trở lên');
+  console.log('2 test hàng đợi AI đạt');
 })().catch(e => { console.error('✗ ' + e.message); process.exit(1); });
