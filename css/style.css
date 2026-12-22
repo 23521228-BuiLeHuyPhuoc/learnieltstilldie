@@ -284,7 +284,7 @@ blockquote { margin: 1em 0; padding: 12px 16px; background: var(--warn-soft); bo
 .q-body { font-size: var(--fs-base); line-height: 1.65; color: var(--fg); }
 .q-body p { margin: 0 0 .6em; }
 .q-body pre { margin: .8em 0; }
-.opts { display: grid; gap: 8px; margin-top: 18px; }
+.opts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 18px; }
 .opt {
   display: flex; align-items: flex-start; gap: 12px; width: 100%; text-align: left; padding: 11px 14px; border-radius: 10px;
   border: 1px solid var(--border); background: var(--surface); font-size: var(--fs-base); line-height: 1.5;
@@ -292,7 +292,7 @@ blockquote { margin: 1em 0; padding: 12px 16px; background: var(--warn-soft); bo
 }
 .opt:hover:not(:disabled) { border-color: var(--border-strong); background: var(--surface-2); }
 .opt .key { flex-shrink: 0; width: 24px; height: 24px; margin-top: 0; border-radius: 6px; display: grid; place-items: center; font-size: var(--fs-xs); font-weight: 650; color: var(--muted); border: 1px solid var(--border); background: var(--surface); transition: all var(--dur) var(--ease); }
-.opt .txt { flex: 1; min-width: 0; padding-top: 1px; }
+.opt .txt { flex: 1; min-width: 0; padding-top: 1px; overflow-wrap: anywhere; }
 .opt .txt p { margin: 0; }
 .opt .mark { margin-left: auto; align-self: center; }
 .opt.sel { border-color: var(--fg); box-shadow: 0 0 0 1px var(--fg); }
