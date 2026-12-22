@@ -3616,7 +3616,7 @@
   function rdRevealHtml(set, h, res) {
     const sents = C.ieltsRSents(set);
     const verdict = res
-      ? `<p class="rd-verdict ${res.ok ? 'ok' : 'bad'}">${res.ok ? I('circle-check-big') + 'Đáp án đúng' : I('circle-x') + (C.ieltsRIsGap(h) ? 'Bạn điền ' : 'Bạn chọn ') + esc(rdAnsText(h, res.given, set)) + (C.ieltsRIsGap(h) && C.ieltsROverLimit(res.given, h) ? ' (quá số từ cho phép)' : '') + ', đáp án là <b>' + esc(rdAnsText(h, h.ans, set)) + '</b>'}<span class="small muted"> · ${res.loc ? 'bấm đúng câu chứng cứ' : 'câu chứng cứ tô xanh trong bài'}</span></p>`
+      ? `<p class="rd-verdict ${res.ok ? 'ok' : 'bad'}">${I(res.ok ? 'circle-check-big' : 'circle-x')}<span>${res.ok ? 'Đáp án đúng' : (C.ieltsRIsGap(h) ? 'Bạn điền ' : 'Bạn chọn ') + esc(rdAnsText(h, res.given, set)) + (C.ieltsRIsGap(h) && C.ieltsROverLimit(res.given, h) ? ' (quá số từ cho phép)' : '') + ', đáp án là <b>' + esc(rdAnsText(h, h.ans, set)) + '</b>'}<span class="small muted"> · ${res.loc ? 'bấm đúng câu chứng cứ' : 'câu chứng cứ tô xanh trong bài'}</span></span></p>`
       : `<p>Đáp án: <b>${esc(rdAnsText(h, h.ans, set))}</b></p>`;
     const alts = C.ieltsRIsGap(h) && (h.alts || []).length ? `<p class="small muted" style="margin:0">Cũng nhận: ${h.alts.map(esc).join(', ')}. ${esc(rdLimitText(h).charAt(0) + rdLimitText(h).slice(1).toLowerCase())}, lấy đúng chữ trong bài.</p>` : '';
     return `<div class="rd-reveal">${verdict}${alts}
@@ -3662,8 +3662,9 @@
         <div class="today-here-eyebrow">${I('search')}<span>${esc(rdTypeLabel(h))}</span></div>
         ${sum}
         ${sum ? '' : `<p class="rd-q">${esc(rdQText(h))}</p>`}
+        ${h.type === 'diagram' ? btns : ''}
         <p class="small muted">${help}${picked && h.type !== 'match' ? ' Đã bấm một câu ở đoạn ' + esc(picked.l) + '.' : ''}</p>
-        ${btns}
+        ${h.type === 'diagram' ? '' : btns}
         ${cur.res ? rdRevealHtml(set, h, cur.res) : ''}
         <div class="row">${cur.res ? acts : `<button class="btn primary" data-act="check" ${canCheck ? '' : 'disabled'}>${I('check')}Kiểm tra</button>`}</div>
       </div>
@@ -3674,7 +3675,7 @@
   function rdDiagramHtml(set, curN) {
     const d = set.diagram;
     const sys = d.kind === 'system';
-    const lab = t => esc(t).replace(/\[(\d+)\]/g, (m, n) => `<span class="rd-gap${Number(n) === curN ? ' is-cur' : ''}">(${n}) ______</span>`);
+    const lab = t => esc(t.charAt(0).toUpperCase() + t.slice(1)).replace(/\[(\d+)\]/g, (m, n) => `<span class="rd-gap${Number(n) === curN ? ' is-cur' : ''}">(${n}) ______</span>`);
     return `<figure class="rd-dia${sys ? ' is-sys' : ''}"><figcaption>${esc(d.title || 'Hình trong bài')}<span class="small muted">${sys ? 'Theo chiều đi, từ trên xuống dưới' : 'Mặt cắt, từ trên xuống'}</span></figcaption>
       <ol>${d.parts.map((t, i) => `<li class="${t.includes('[' + curN + ']') ? 'is-cur' : ''}"><span class="rd-dia-p p${i % 4}" aria-hidden="true"></span><span class="rd-dia-t">${lab(t)}</span></li>`).join('')}</ol></figure>`;
   }
@@ -3739,7 +3740,7 @@
       ${renderTodayHereCard('ielts_doc')}
       <div class="rd-focus"><span class="small muted">Dạng câu ở chặng 3:</span>${chips}</div>
       ${plan ? `<p class="small muted" style="margin:-4px 0 12px">Lộ trình sau thi thử đang sửa ${plan.types.map(f => C.IELTS_R_FOCUS[f].label).join(', ')}, nên bài mới mặc định ra dạng ${esc(plan.label)}. Bấm dạng khác ở trên nếu muốn đổi.</p>` : ''}
-      <div class="row" style="margin-bottom:12px"><a class="btn primary" href="#/ielts/doc/lam?dang=${focus}">${I('play')}Làm bài mới</a>${rv.length ? `<a class="btn" href="#/ielts/doc/on">${I('rotate-ccw')}Ôn ${rv.length} câu</a>` : ''}<a class="btn ghost" href="#/ielts/chien-thuat">${I('target')}Chiến thuật Reading</a><span class="small muted">${fresh ? fresh + ' bài đã soạn sẵn' : 'Kho trống thì AI soạn mất khoảng 1–2 phút'}</span></div>
+      <div class="row" style="margin-bottom:12px"><a class="btn primary" href="#/ielts/doc/lam?dang=${focus}">${I('play')}Làm bài mới</a>${rv.length ? `<a class="btn" href="#/ielts/doc/on">${I('rotate-ccw')}Ôn ${rv.length} câu</a>` : ''}<a class="btn ghost" href="#/ielts/chien-thuat">${I('target')}Chiến thuật Reading</a><span class="small muted">${fresh ? fresh + ' bài đã soạn sẵn' : 'Kho trống thì AI soạn mất khoảng 3 phút'}</span></div>
       <div class="card card-pad">${rdStatsHtml(rs)}</div>
       ${reviewSectionHtml({
         items: rv.map(x => ({ href: x.href, title: x.title, sub: x.sub, reason: x.reason, srs: x.srs })),
@@ -3783,10 +3784,19 @@
     const rs = C.ieltsRStats(ieltsState(), today());
     const st = { stage: 'ready', readStart: 0, readSec: 0, gist: {}, hi: 0, cur: null, items: [] };
     const newCur = () => ({ pick: null, given: '', res: null, t0: Date.now(), sec: 0 });
+    // Bài dở giữ qua F5 (từ chặng 2 trở đi; đang đọc lướt mà F5 thì đọc lại từ đầu vì đồng hồ đã sai)
+    const dKey = 'aitc.rdDo.' + set.id;
+    const keep = () => ghiLS(dKey, st.stage === 'gist' || st.stage === 'hunt' ? JSON.stringify({ stage: st.stage, readSec: st.readSec, gist: st.gist, hi: st.hi, items: st.items, cur: st.cur && { pick: st.cur.pick, given: st.cur.given, res: st.cur.res, sec: st.cur.sec } }) : '');
+    let old = null;
+    try { old = JSON.parse(docLS(dKey) || 'null'); } catch (e) { old = null; }
+    if (old && Array.isArray(old.items) && old.gist && old.readSec > 0 && set.hunt[old.hi] && (old.stage === 'gist' || (old.stage === 'hunt' && old.cur && old.items.length === old.hi + (old.cur.res ? 1 : 0)))) {
+      Object.assign(st, { stage: old.stage, readSec: old.readSec, gist: old.gist, hi: old.hi, items: old.items, cur: old.cur ? Object.assign(newCur(), old.cur) : null });
+    }
     let dead = false;
-    onCleanup(() => { dead = true; });
+    onCleanup(() => { if (!dead) keep(); dead = true; });
     function render() {
       if (dead) return;
+      keep();
       const meta = `<b>${esc(set.title)}</b> · ${set.words} từ · ${set.paras.length} đoạn`;
       if (st.stage === 'ready') {
         view.innerHTML = page(`${head('Luyện đọc: ' + esc(set.title), 'Chặng 1: đọc lướt để nắm ý chính từng đoạn, gặp từ lạ thì đọc tiếp. Đọc xong bài sẽ gập lại và bạn trả lời 4 câu ý chính.', 'IELTS Reading')}
@@ -3825,6 +3835,7 @@
       S.ielts = r.ielts;
       save(true);
       if (!r.run) { toast('Không lưu được lượt này', 'bad'); location.hash = '#/ielts/doc'; return; }
+      dead = true; ghiLS(dKey, '');   // xong bài: bỏ bản dở, bấm đúp cũng không ghi hai lượt
       gain(25 + r.run.hunt.loc * 2, 'luyện đọc');
       progress('ielts_doc', 1);
       rmAutoDoc(r.run);   // Đợt 6c: bài luyện đọc đúng dạng của lộ trình thì xong luôn việc đó
@@ -3852,11 +3863,13 @@
       else if (a === 'read-done') { st.readSec = Math.max(1, Math.round((Date.now() - st.readStart) / 1000)); st.stage = 'gist'; clearInterval(st.timer); render(); window.scrollTo(0, 0); }
       else if (a === 'to-hunt') { st.stage = 'hunt'; st.hi = 0; st.cur = newCur(); render(); window.scrollTo(0, 0); }
       else if (a === 'next') {
-        if (st.hi >= set.hunt.length - 1) return finish();
+        if (st.hi >= set.hunt.length - 1) return dead ? undefined : finish();
         st.hi++; st.cur = newCur(); render(); window.scrollTo(0, 0);
       }
     };
     rdGapKeys(() => st.cur);
+    const typed = view.oninput;
+    view.oninput = e => { typed(e); keep(); };   // chữ đang gõ cũng còn sau F5
     render();
   }
   function viewRdResult(id) {
