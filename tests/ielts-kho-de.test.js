@@ -277,7 +277,7 @@ t('de.json: đề sách ngoài bộ Cambridge vào kho luyện sau Cambridge 10�
         { skill: 'reading', name: 'Official Guide Test 6', book: 'The Official Cambridge Guide to IELTS', testNum: 6, pdf: 'Sach hoc/og.pdf', secPages: [253, 0, 256], keyPdf: 'Sach hoc/og.pdf', keyPage: 390 },
         { skill: 'listening', name: 'Official Guide Test 1', testNum: 1, pdf: 'Sach hoc/og.pdf', page: 155, audio: [1, 2, 3, 4].map(k => 'Bo sung/Cam' + (38 + k) + '.mp3'), transcriptPdf: 'Sach hoc/og.pdf', transcriptPage: 338 },
         { skill: 'reading', name: 'Official Guide Test 2', pdf: 'Sach hoc/khong-co.pdf' },
-        { skill: 'reading', name: 'Cambridge 9 Test 1', pdf: 'Sach hoc/og.pdf' },
+        { skill: 'reading', name: 'Cambridge 12 Test 1', pdf: 'Sach hoc/og.pdf' },
         { skill: 'listening', name: 'Official Guide Test 3', audio: ['../../ngoai.mp3'] },
         { name: 'thiếu skill' },
       ] } },
@@ -780,6 +780,71 @@ t('Sửa cấu hình Thư viện vẫn giữ trang từng phần, cách chia câ
   assert.ok(!b.audioAt, 'file khác thì đoạn nghe cũ không còn đúng');
   const rid = C.ieltsTestId('reading', 'Plus Hai Test 1');
   assert.deepStrictEqual(C.ieltsSaveLibraryItem(ie, rid, { skill: 'reading', name: 'Plus Hai Test 1', pdf: ie.library[rid].pdf, page: 16 }).library[rid].secQ, SECQ);
+});
+
+// 22/12: trang Kho đề bốn kỹ năng
+const khoSach = () => [
+  { name: 'Cambridge 14 Academic', pdfs: ['Test 1 - Reading.pdf', 'Test 1 - Listening.pdf', 'Test 1 - Writing va Speaking.pdf'].map(f => ({ rel: 'Cambridge 14 Academic/' + f, name: f })), audios: [1, 2, 3, 4].map(k => ({ rel: 'Cambridge 14 Academic/Test 1 Part ' + k + '.mp3', name: 'Test 1 Part ' + k + '.mp3' })) },
+  { name: 'Cambridge 16 Academic', pdfs: ['Test 1 - Reading.pdf', 'Test 1 - Writing va Speaking.pdf'].map(f => ({ rel: 'Cambridge 16 Academic/' + f, name: f })), audios: [] },
+  { name: 'Bo moi', pdfs: [{ rel: 'Bo moi/a.pdf' }, { rel: 'Bo moi/cu.pdf' }], audios: [], manifest: { book: 'Bộ mới', tests: [
+    { skill: 'reading', name: 'Practice Tests Plus 3 Test 1', pdf: 'Bo moi/a.pdf', secPages: [5, 9, 13], noKey: true, level: [{ cefr: 'B2', why: 'x' }, null, { cefr: 'C1', why: 'y' }] },
+    { skill: 'reading', name: 'Cambridge 5 Test 2', book: 'Cambridge 5', pdf: 'Bo moi/cu.pdf', secPages: [40, 44, 48] },
+  ], ws: [
+    { ref: 'pt3-t1', name: 'Practice Tests Plus 3 Test 1', pdf: 'Bo moi/a.pdf', page: 20 },
+    { ref: 'cu5-t2', name: 'Cambridge 5 Test 2', pdf: 'Bo moi/cu.pdf', page: 52 },
+  ] } },
+];
+t('Kho đề: đếm riêng đề luyện, đề chưa có đáp án, đề để dành thi thử và đề cũ; đề cũ không vào hàng luyện', () => {
+  const books = khoSach();
+  const m = C.ieltsManifestTests(books);
+  assert.deepStrictEqual(m.errors, []);
+  const ie = C.ieltsAutoLibrary(C.normalizeIelts({}), books).ielts;
+  assert.strictEqual(ie.wsExt.length, 2);
+  const s = C.ieltsBankSummary(ie, 'reading', { today: '2026-12-22', settings: {}, books });
+  assert.strictEqual(s.total, 6, 'Cambridge 14 Test 1 và Plus 3 Test 1, mỗi đề 3 Passage');
+  assert.deepStrictEqual(s.old, { total: 3, done: 0 });
+  assert.strictEqual(s.mock.total, 1);
+  assert.ok(!C.ieltsPracticeQueue(ie, 'reading').some(x => /Cambridge 5/.test(x.label)));
+  const rows = C.ieltsBankRows(ie, 'reading', null, {});
+  assert.strictEqual(C.ieltsBankFilter(rows, {}).filter(r => r.old).length, 0);
+  assert.strictEqual(C.ieltsBankFilter(rows, { book: 'Cambridge 5' }).length, 3);
+  assert.strictEqual(C.ieltsBankFilter(rows, { cefr: 'C1' }).length, 1);
+  assert.deepStrictEqual(C.ieltsBankBooks(rows).map(b => [b.book, b.total, b.noKey, b.old]), [['Cambridge 14', 3, false, false], ['Bộ mới', 3, true, false], ['Cambridge 5', 3, false, true]]);
+});
+t('Kho đề Viết, Nói: mỗi Test một dòng, đề cũ và Cambridge 15+ không vào đề kế tiếp, đếm giống nhau khi chưa quét sách', () => {
+  const books = khoSach();
+  const ie = C.ieltsAutoLibrary(C.normalizeIelts({}), books).ielts;
+  const rows = C.ieltsBankWSRows(ie, 'writing', books, { 'pt3-t1': { w1: { type: 'bar' } } });
+  assert.deepStrictEqual(rows.map(r => [r.name, r.use]), [['Cambridge 14 Test 1', 'practice'], ['Practice Tests Plus 3 Test 1', 'practice'], ['Cambridge 16 Test 1', 'mock'], ['Cambridge 5 Test 2', 'old']]);
+  assert.strictEqual(rows[1].units[0].note, C.ieltsWType(1, 'bar').label);
+  assert.strictEqual(rows[1].units[1].href, '#/ielts/writing/lam?task=2&nguon=sach&de=pt3-t1');
+  const s1 = C.ieltsBankSummary(ie, 'writing', { today: '2026-12-22', settings: {}, books });
+  const s2 = C.ieltsBankSummary(ie, 'writing', { today: '2026-12-22', settings: {} });
+  assert.strictEqual(s1.total, 4);
+  assert.strictEqual(s2.total, s1.total);
+  assert.strictEqual(s1.old.total, 2);
+  const taken = [];
+  let st = ie;
+  for (let i = 0; i < 5; i++) { const n = C.ieltsBookWSNext(st, 'writing', 2, books); if (!n) break; taken.push(n.name); st = Object.assign({}, st, { writing: st.writing.concat([{ id: 'w' + i, t: i + 1, day: '2026-12-22', task: 2, source: 'book', bookRef: n.ref, prompt: 'p', answer: 'a' }]) }); }
+  assert.ok(!taken.some(x => /Cambridge 5|Cambridge 16/.test(x)), taken.join(', '));
+  assert.strictEqual(taken.length, 2);
+});
+t('Mở đề chọn trong Kho đề: nháp trống thì nhường, nháp đã viết hoặc đề tự chép thì giữ', () => {
+  const d = (o) => Object.assign({ task: 1, source: 'book', bookRef: 'pt2-t1', answer: '', startedAt: 0, redoOf: null }, o);
+  assert.strictEqual(C.ieltsWDraftFor(null, 'cam10-t1', 1), 'tiep');
+  assert.strictEqual(C.ieltsWDraftFor(d(), 'pt2-t1', 1), 'tiep');
+  assert.strictEqual(C.ieltsWDraftFor(d(), 'pt2-t1', 2), 'doi');
+  assert.strictEqual(C.ieltsWDraftFor(d(), 'cam10-t1', 1), 'doi');
+  assert.strictEqual(C.ieltsWDraftFor(d({ answer: 'The graph' }), 'cam10-t1', 1), 'giu');
+  assert.strictEqual(C.ieltsWDraftFor(d({ startedAt: 5 }), 'cam10-t1', 1), 'giu');
+  assert.strictEqual(C.ieltsWDraftFor(d({ bookRef: undefined }), 'cam10-t1', 1), 'giu');
+});
+t('ieltsPartPages: đúng trang của một Passage, không khai thì lấy cả đề', () => {
+  const lib = { secPages: [73, 78, 81] };
+  assert.deepStrictEqual(C.ieltsPartPages(lib, 'reading', 1), { page: 73, pageTo: 78 });
+  assert.deepStrictEqual(C.ieltsPartPages(lib, 'reading', 2), { page: 78, pageTo: 81 });
+  assert.deepStrictEqual(C.ieltsPartPages(lib, 'reading', 3), { page: 81, pageTo: 86 });
+  assert.deepStrictEqual(C.ieltsPartPages({ page: 1 }, 'reading', 2), C.ieltsTypesPages({ page: 1 }, 'reading'));
 });
 
 console.log((process.exitCode ? '✗ ' : '✓ ') + pass + ' test kho đề IELTS');
