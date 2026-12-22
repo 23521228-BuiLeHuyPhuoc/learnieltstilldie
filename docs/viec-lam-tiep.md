@@ -82,6 +82,5 @@ Bảng đầy đủ nằm ở `docs/kiem-ke-pdf.md`. Mọi unit từ vựng, k�
 
 **Còn thiếu:**
 
-- **Nhãn A1, A2 không hiện trên web.** `lessonLevel` trong `js/core.js` chỉ nhận từ B1, nên 32 bài cấp A1, A2 mở ra không thấy nhãn. Hàm `lessonLevelRank` cạnh đó cũng cho các bài này hạng cuối, nhưng hiện chưa chỗ nào gọi.
 - *Common Mistakes at IELTS Advanced* unit 3 (viết hoa): web chấm không phân biệt hoa thường nên chưa làm được bài tập.
 - 31 bài chưa có nhãn độ khó. Đã tra English Grammar Profile, English Vocabulary Profile và British Council LearnEnglish mà không thấy mục khớp, nên để trống. `node scripts/check-content.js` in tên từng bài.
