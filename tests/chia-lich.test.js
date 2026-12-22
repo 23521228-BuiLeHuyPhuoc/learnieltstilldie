@@ -363,5 +363,36 @@ test('bài kỹ năng làm sai: hôm sau vào bước Ôn tập, làm lại tron
   assert.strictEqual(n, 1);
   assert.deepStrictEqual(C.skillLessonDue(C.skillLessonRecord(wrong, 'bw1', 6, 6, k).ielts, k), []);
 });
+// ----- Học hết kho: làm đủ kế hoạch mỗi ngày thì mọi chủ điểm và bài học xong trước mốc sẵn sàng -----
+test('giả lập 283 ngày: ngữ pháp và bài học học hết trước 30/09/2027, không ngày nào trống', () => {
+  const R = f => JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', f), 'utf8'));
+  const idx = R('data/grammar/bai-hoc/muc-luc.json'), topics = C.grammarTagLevels(R('data/grammar/topics.json').topics || R('data/grammar/topics.json'), idx);
+  const ix = { grammar: idx, skill: R('data/ielts/bai-hoc/muc-luc.json'), ws: R('data/ielts/lessons.json').lessons, strategies: R('data/ielts/lr-strategies.json').strategies, errors: R('data/ielts/error-lessons.json').lessons };
+  const S = { grammar: {}, days: {}, ielts: C.normalizeIelts({}) }, settings = { ieltsReadyDate: '2027-09-30', vocabMinutes: 30 };
+  const first = [];
+  let doneG = '', doneL = '', worst = 0;
+  for (let k = '2026-12-22'; k <= '2027-09-30'; k = C.addDays(k, 1)) {
+    const queue = C.lessonQueue(S, ix);
+    const p = C.dailyPlan(k, { vocab: [], state: S, grammarTopics: topics, settings, lessonQueue: queue, lessonsToday: 0, today: k });
+    const steps = p.quests || p.steps || p;
+    assert.ok(steps.length > 0, k + ' không có bước nào');
+    worst = Math.max(worst, C.planSections(steps).filter(s => s.id === 'bai-moi').reduce((a, s) => a + s.minutes, 0));
+    steps.forEach(s => {
+      if (s.kind === 'ielts_bai') queue.slice(0, s.target).forEach(l => {
+        if (/^ky-nang/.test(l.kind)) S.ielts = C.skillLessonRecord(S.ielts, l.id, 5, 6, k).ielts;
+        else if (l.kind === 'so-loi') S.ielts = C.ieltsErrPracticeRecord(S.ielts, l.id, 5, 5, k);
+        else S.ielts.readStrategies[l.id] = k;
+      });
+      if (s.kind === 'grammar') C.grammarQueue(topics, S.grammar, null, k).fresh.slice(0, s.newN).forEach(x => { first.push(x.topic); S.grammar[x.topic.id] = { n: 1, box: 2, due: C.addDays(k, 3), last: k, first: k }; });
+    });
+    if (!doneG && !C.grammarQueue(topics, S.grammar, null, k).fresh.length) doneG = k;
+    if (!doneL && !C.lessonQueue(S, ix).length) doneL = k;
+  }
+  assert.ok(doneG && doneG <= '2027-08-31', 'ngữ pháp xong: ' + doneG);
+  assert.ok(doneL && doneL <= '2027-08-31', 'bài học xong: ' + doneL);
+  assert.ok(worst <= 100, 'phần kiến thức mới có ngày ' + worst + ' phút');
+  const rank = t => ({ A1: 1, A2: 2, B1: 3, B2: 4, C1: 5, C2: 6 })[t.lv && t.lv.cefr] || 4.5;
+  first.forEach((t, i) => assert.ok(!i || rank(first[i - 1]) <= rank(t), 'thứ tự dễ tới khó sai ở ' + t.id));
+});
 console.log('\n' + pass + ' đạt, ' + fail + ' lỗi');
 if (fail) process.exit(1);

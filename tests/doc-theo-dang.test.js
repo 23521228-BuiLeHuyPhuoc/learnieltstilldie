@@ -149,9 +149,12 @@ t('Kho bài đọc: soạn theo dạng thì bài mang "type" để server lấy 
   assert.ok(R.prompt({ n: 1, type: 'mcq' }).includes('"mcq"'));
   assert.ok(R.prompt({ n: 1 }).includes('"tfng"'));
   const mcq = [0, 1, 2].map(i => ({ q: 'Q' + i + '?', options: ['a' + i, 'b' + i, 'c' + i, 'd' + i], answer: 0, evidence: sent(i, 1) }));
-  const got = R.validate([base({ mcq })], { type: 'mcq' });
+  // 22/12: bài mới soạn phải dài như bài đề thật (IELTS_R_WORDS), bài giả nối thêm một đoạn cho đủ
+  const dai = PARAS.concat([0, 1, 2, 3, 4].map(i => sent(4, i + 5)).join(' '));
+  assert.throws(() => R.validate([base({ mcq })], { type: 'mcq' }), /ngắn hơn đề thật/);
+  const got = R.validate([base({ mcq, paragraphs: dai })], { type: 'mcq' });
   assert.deepStrictEqual([got.length, got[0].type, got[0].focus], [1, 'mcq', 'mcq']);
-  assert.throws(() => R.validate([base({ mcq })], {}), /Không có bài đọc hợp lệ/);
+  assert.throws(() => R.validate([base({ mcq, paragraphs: dai })], {}), /Không có bài đọc hợp lệ/);
 });
 
 console.log(process.exitCode ? '' : '✓ ' + pass + ' test Đợt 6c đều qua');

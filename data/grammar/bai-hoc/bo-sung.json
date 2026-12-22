@@ -1,0 +1,1980 @@
+{
+  "lessons": [
+    {
+      "id": "used-to-would-will",
+      "topics": [
+        "bo-sung-used-to-will-would-thoi-quen"
+      ],
+      "title": "Used to, would, will: kể chuyện quen làm",
+      "lead": "Speaking Part 2 hay hỏi chuyện hồi nhỏ. Mở bằng **used to**, kể tiếp bằng **would**.",
+      "level": {
+        "cefr": "B2",
+        "why": "English Grammar Profile: would chỉ thói quen quá khứ ở B2, will chỉ thói quen ở C1"
+      },
+      "sections": [
+        {
+          "h": "Used to: nay không còn",
+          "blocks": [
+            {
+              "ex": [
+                {
+                  "en": "I **used to** have long hair.",
+                  "vi": "Hồi trước tui để tóc dài."
+                },
+                {
+                  "en": "We **used to** play here.",
+                  "vi": "Tụi tui từng chơi ở đây."
+                }
+              ]
+            },
+            {
+              "p": "Phủ định và câu hỏi: **didn’t use to**, **did you use to…?**"
+            }
+          ]
+        },
+        {
+          "h": "Would: việc lặp lại trong quá khứ",
+          "blocks": [
+            {
+              "p": "Chỉ dùng với **hành động**, và câu trước đã cho biết đang nói về quá khứ."
+            },
+            {
+              "ex": [
+                {
+                  "en": "When I was six, my grandfather **would** tell me a story every night.",
+                  "vi": "Hồi tui sáu tuổi, tối nào ông cũng kể chuyện."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Will: nết quen bây giờ",
+          "blocks": [
+            {
+              "ex": [
+                {
+                  "en": "She **will** sit there for hours, just reading.",
+                  "vi": "Cô ấy hay ngồi đó hàng giờ chỉ để đọc."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "I would have a cat when I was small.",
+                  "right": "I used to have a cat when I was small.",
+                  "why": "Have là tình trạng nên không dùng would."
+                },
+                {
+                  "wrong": "I didn’t used to like tea.",
+                  "right": "I didn’t use to like tea.",
+                  "why": "Sau didn’t là động từ nguyên mẫu."
+                },
+                {
+                  "wrong": "I use to walk to school now.",
+                  "right": "I usually walk to school now.",
+                  "why": "Used to chỉ nói chuyện quá khứ."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "There ___ a cinema on this street, but it closed.",
+          "options": [
+            "would be",
+            "uses to be",
+            "used to be"
+          ],
+          "answer": [
+            "used to be"
+          ],
+          "why": "Be là tình trạng."
+        },
+        {
+          "type": "mcq",
+          "q": "Every summer we ___ to my aunt’s farm and pick fruit.",
+          "options": [
+            "used go",
+            "would go",
+            "would to go"
+          ],
+          "answer": [
+            "would go"
+          ],
+          "why": "Hành động lặp lại."
+        },
+        {
+          "type": "mcq",
+          "q": "Did you ___ play any sport?",
+          "options": [
+            "using to",
+            "used to",
+            "use to"
+          ],
+          "answer": [
+            "use to"
+          ],
+          "why": "Sau did dùng nguyên mẫu."
+        },
+        {
+          "type": "mcq",
+          "q": "Câu nào KHÔNG thay used to bằng would được?",
+          "options": [
+            "We used to eat together on Sundays.",
+            "I used to know him well.",
+            "I used to walk here every day."
+          ],
+          "answer": [
+            "I used to know him well."
+          ],
+          "why": "Know là tình trạng."
+        },
+        {
+          "type": "mcq",
+          "q": "My son ___ leave his shoes in the hall. He does it every day!",
+          "options": [
+            "will",
+            "would",
+            "used to"
+          ],
+          "answer": [
+            "will"
+          ],
+          "why": "Nết quen ở hiện tại."
+        },
+        {
+          "type": "gap",
+          "q": "He ___ use to like vegetables, but he does now. (viết tắt)",
+          "answer": [
+            "didn't"
+          ],
+          "why": "Phủ định của used to."
+        },
+        {
+          "type": "fix",
+          "q": "I would live in Da Nang when I was a child.",
+          "answer": [
+            "I used to live in Da Nang when I was a child.",
+            "I lived in Da Nang when I was a child."
+          ],
+          "why": "Live là tình trạng."
+        },
+        {
+          "type": "fix",
+          "q": "She did not used to drive.",
+          "answer": [
+            "She did not use to drive.",
+            "She used not to drive."
+          ],
+          "why": "Didn’t use to."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Cambridge Grammar: Used to",
+          "url": "https://dictionary.cambridge.org/grammar/british-grammar/used-to"
+        },
+        {
+          "label": "Cambridge Grammar: Would",
+          "url": "https://dictionary.cambridge.org/us/grammar/british-grammar/would"
+        },
+        {
+          "label": "British Council LearnEnglish: Past habits",
+          "url": "https://learnenglish.britishcouncil.org/grammar/b1-b2-grammar/past-habits-used-to-would-past-simple"
+        }
+      ]
+    },
+    {
+      "id": "kha-nang-must-may-could",
+      "topics": [
+        "bo-sung-kha-nang-must-may-could"
+      ],
+      "title": "Must, should, may, could, can’t: đoán chắc tới đâu",
+      "lead": "Task 2 không nên nói chắc nịch mọi thứ. Chọn đúng động từ thì mức chắc chắn cũng đúng.",
+      "level": {
+        "cefr": "C1",
+        "why": "British Council xếp chủ điểm này vào phần ngữ pháp C1"
+      },
+      "sections": [
+        {
+          "h": "Từ chắc tới không thể",
+          "blocks": [
+            {
+              "table": {
+                "head": [
+                  "Mức",
+                  "Dùng",
+                  "Ví dụ"
+                ],
+                "rows": [
+                  [
+                    "gần như chắc",
+                    "**must**, **be bound to**",
+                    "He **must** be tired. Prices **are bound to** rise."
+                  ],
+                  [
+                    "có lý do để tin",
+                    "**should**",
+                    "The bus **should** arrive soon."
+                  ],
+                  [
+                    "có thể",
+                    "**may, might, could**",
+                    "This **may** help."
+                  ],
+                  [
+                    "có thể, khá cao",
+                    "**may well, might well, could well**",
+                    "It **may well** rain."
+                  ],
+                  [
+                    "không thể",
+                    "**can’t, couldn’t**",
+                    "That **can’t** be true."
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Điều cần nhớ",
+          "blocks": [
+            {
+              "list": [
+                "**May** trang trọng hơn might và could, hợp với bài viết.",
+                "**Should** dùng cho điều mong đợi, không dùng cho điều xấu: nói The roads **may** be flooded.",
+                "Phủ định của must khi đoán là **can’t**, không phải mustn’t."
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "It can rain this afternoon.",
+                  "right": "It might rain this afternoon.",
+                  "why": "Một việc cụ thể thì không dùng can."
+                },
+                {
+                  "wrong": "He mustn’t be at home. The lights are off.",
+                  "right": "He can’t be at home. The lights are off.",
+                  "why": "Mustn’t là cấm."
+                },
+                {
+                  "wrong": "It maybe true.",
+                  "right": "It may be true.",
+                  "why": "May be viết rời là động từ, maybe viết liền là trạng từ."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "She has worked all night. She ___ be exhausted.",
+          "options": [
+            "must",
+            "should to",
+            "can"
+          ],
+          "answer": [
+            "must"
+          ],
+          "why": "Suy ra gần như chắc."
+        },
+        {
+          "type": "mcq",
+          "q": "That ___ be Tom. He’s in Paris this week.",
+          "options": [
+            "mustn’t",
+            "shouldn’t to",
+            "can’t"
+          ],
+          "answer": [
+            "can’t"
+          ],
+          "why": "Không thể."
+        },
+        {
+          "type": "mcq",
+          "q": "Take an umbrella. It ___ rain later.",
+          "options": [
+            "might",
+            "must to",
+            "can"
+          ],
+          "answer": [
+            "might"
+          ],
+          "why": "Một khả năng cụ thể."
+        },
+        {
+          "type": "mcq",
+          "q": "With so little practice, he is ___ to make mistakes.",
+          "options": [
+            "well",
+            "bound",
+            "must"
+          ],
+          "answer": [
+            "bound"
+          ],
+          "why": "Be bound to."
+        },
+        {
+          "type": "mcq",
+          "q": "Câu nào nói khả năng khá cao?",
+          "options": [
+            "The new law could reduce traffic.",
+            "The new law may well reduce traffic.",
+            "The new law might reduce traffic."
+          ],
+          "answer": [
+            "The new law may well reduce traffic."
+          ],
+          "why": "Well làm tăng khả năng."
+        },
+        {
+          "type": "gap",
+          "q": "I posted it on Monday, so it ___ be there by now. (có lý do để tin, bắt đầu bằng s)",
+          "answer": [
+            "should"
+          ],
+          "why": "Should cho điều mong đợi."
+        },
+        {
+          "type": "fix",
+          "q": "They can arrive late tonight because of the traffic.",
+          "answer": [
+            "They may arrive late tonight because of the traffic.",
+            "They might arrive late tonight because of the traffic.",
+            "They could arrive late tonight because of the traffic."
+          ],
+          "why": "Một việc cụ thể thì dùng may, might, could."
+        },
+        {
+          "type": "fix",
+          "q": "The key must not be in the car, because I looked there.",
+          "answer": [
+            "The key cannot be in the car, because I looked there.",
+            "The key can't be in the car, because I looked there.",
+            "The key could not be in the car, because I looked there."
+          ],
+          "why": "Đoán là không thể thì dùng can’t."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish: Modals: probability",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/c1/modals-probability"
+        }
+      ]
+    },
+    {
+      "id": "cau-hoi-wh-phu-dinh",
+      "topics": [
+        "bo-sung-cau-hoi-wh-phu-dinh"
+      ],
+      "title": "Who called? hay Who did you call?",
+      "lead": "Có **did** hay không có **did** là do who đang làm chủ ngữ hay tân ngữ.",
+      "level": {
+        "cefr": "B2",
+        "why": "English Grammar Profile: câu hỏi phủ định với động từ thường ở B2"
+      },
+      "sections": [
+        {
+          "h": "Hỏi chủ ngữ và hỏi tân ngữ",
+          "blocks": [
+            {
+              "table": {
+                "head": [
+                  "Hỏi",
+                  "Câu hỏi",
+                  "Trả lời"
+                ],
+                "rows": [
+                  [
+                    "chủ ngữ",
+                    "**Who called** you?",
+                    "Lan called me."
+                  ],
+                  [
+                    "tân ngữ",
+                    "**Who did** you **call**?",
+                    "I called Lan."
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Whose, which, whom",
+          "blocks": [
+            {
+              "ex": [
+                {
+                  "en": "**Whose** phone is ringing?",
+                  "vi": "Điện thoại của ai đang reo?"
+                },
+                {
+                  "en": "**Which** of these do you prefer?",
+                  "vi": "Trong mấy cái này bạn thích cái nào?"
+                },
+                {
+                  "en": "To **whom** should I write?",
+                  "vi": "Tôi nên viết cho ai? (trang trọng)"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Câu hỏi phủ định",
+          "blocks": [
+            {
+              "p": "Dùng khi bạn nghĩ câu trả lời là “có” hoặc khi ngạc nhiên."
+            },
+            {
+              "ex": [
+                {
+                  "en": "**Didn’t** you get my message?",
+                  "vi": "Bạn không nhận được tin của tui hả?"
+                },
+                {
+                  "en": "**Why don’t we** take a taxi?",
+                  "vi": "Hay mình đi taxi?"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Trả lời câu hỏi phủ định",
+          "blocks": [
+            {
+              "p": "Tiếng Việt nói “Ừ, tui không thích”. Tiếng Anh trả lời theo sự thật: **No, I don’t**."
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "Who did tell you?",
+                  "right": "Who told you?",
+                  "why": "Who là chủ ngữ nên không cần did."
+                },
+                {
+                  "wrong": "Who’s bag is this?",
+                  "right": "Whose bag is this?",
+                  "why": "Who’s là who is."
+                },
+                {
+                  "wrong": "Why you don’t come?",
+                  "right": "Why don’t you come?",
+                  "why": "Trợ động từ đứng trước chủ ngữ."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "___ this photo?",
+          "options": [
+            "Who did take",
+            "Who took",
+            "Who did took"
+          ],
+          "answer": [
+            "Who took"
+          ],
+          "why": "Who là chủ ngữ."
+        },
+        {
+          "type": "mcq",
+          "q": "Who ___ at the party?",
+          "options": [
+            "met you did",
+            "you met",
+            "did you meet"
+          ],
+          "answer": [
+            "did you meet"
+          ],
+          "why": "Who là tân ngữ nên cần did."
+        },
+        {
+          "type": "mcq",
+          "q": "___ jacket is this? It isn’t mine.",
+          "options": [
+            "Whose",
+            "Whom",
+            "Who’s"
+          ],
+          "answer": [
+            "Whose"
+          ],
+          "why": "Hỏi của ai."
+        },
+        {
+          "type": "mcq",
+          "q": "“Don’t you eat meat?” Bạn không ăn thịt. Trả lời thế nào?",
+          "options": [
+            "Yes, I don’t.",
+            "No, I don’t.",
+            "Yes, I do."
+          ],
+          "answer": [
+            "No, I don’t."
+          ],
+          "why": "Trả lời theo sự thật."
+        },
+        {
+          "type": "mcq",
+          "q": "___ of the two flats is cheaper?",
+          "options": [
+            "Whose",
+            "Which",
+            "What"
+          ],
+          "answer": [
+            "Which"
+          ],
+          "why": "Chọn trong số đã biết."
+        },
+        {
+          "type": "gap",
+          "q": "To ___ did you send the letter? (trang trọng)",
+          "answer": [
+            "whom"
+          ],
+          "why": "Sau giới từ dùng whom."
+        },
+        {
+          "type": "fix",
+          "q": "What did happen last night?",
+          "answer": [
+            "What happened last night?"
+          ],
+          "why": "What là chủ ngữ."
+        },
+        {
+          "type": "fix",
+          "q": "Why you did not call me?",
+          "answer": [
+            "Why did you not call me?",
+            "Why didn't you call me?"
+          ],
+          "why": "Đảo trợ động từ lên trước chủ ngữ."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Cambridge Grammar: Questions: wh- questions",
+          "url": "https://dictionary.cambridge.org/us/grammar/british-grammar/wh-questions"
+        },
+        {
+          "label": "Cambridge Grammar: Forming negative statements, questions and imperatives",
+          "url": "https://dictionary.cambridge.org/us/grammar/british-grammar/forming-negative-statements-questions-and-imperatives"
+        },
+        {
+          "label": "Cambridge Grammar: Whose",
+          "url": "https://dictionary.cambridge.org/grammar/british-grammar/whose"
+        }
+      ]
+    },
+    {
+      "id": "danh-tu-tuong-thuat",
+      "topics": [
+        "bo-sung-danh-tu-tuong-thuat"
+      ],
+      "title": "The idea that…, the fact that…",
+      "lead": "Thay vì “People believe that…”, viết **the belief that…** rồi bình luận luôn về niềm tin đó.",
+      "level": {
+        "cefr": "C1",
+        "why": "English Grammar Profile: danh từ hóa trong văn trang trọng ở C1"
+      },
+      "sections": [
+        {
+          "h": "Cách dựng câu",
+          "blocks": [
+            {
+              "p": "Đổi động từ thành danh từ, giữ nguyên mệnh đề sau **that**."
+            },
+            {
+              "table": {
+                "head": [
+                  "Động từ",
+                  "Danh từ + that"
+                ],
+                "rows": [
+                  [
+                    "believe",
+                    "the **belief that** children learn faster"
+                  ],
+                  [
+                    "suggest",
+                    "the **suggestion that** fees should fall"
+                  ],
+                  [
+                    "(một sự thật)",
+                    "the **fact that** water is scarce"
+                  ]
+                ]
+              }
+            },
+            {
+              "ex": [
+                {
+                  "en": "**The belief that** exams are fair is not shared by everyone.",
+                  "vi": "Không phải ai cũng tin thi cử là công bằng."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Dùng để làm gì",
+          "blocks": [
+            {
+              "list": [
+                "Nêu ý của người khác rồi đánh giá: **The idea that** … is misleading.",
+                "Đưa cả một mệnh đề vào sau giới từ: due to **the fact that** …"
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "The fact is that many people are poor shows a problem.",
+                  "right": "The fact that many people are poor shows a problem.",
+                  "why": "Bỏ is, nếu không câu có hai động từ chính."
+                },
+                {
+                  "wrong": "Despite of the fact that…",
+                  "right": "Despite the fact that…",
+                  "why": "Despite không có of."
+                },
+                {
+                  "wrong": "The idea which money brings happiness…",
+                  "right": "The idea that money brings happiness…",
+                  "why": "Mệnh đề này nói rõ nội dung của idea nên dùng that."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "The ___ that breakfast is essential is widely held.",
+          "options": [
+            "belief",
+            "believing",
+            "believe"
+          ],
+          "answer": [
+            "belief"
+          ],
+          "why": "Sau the cần danh từ."
+        },
+        {
+          "type": "mcq",
+          "q": "The fact ___ he lied surprised us.",
+          "options": [
+            "which",
+            "what",
+            "that"
+          ],
+          "answer": [
+            "that"
+          ],
+          "why": "The fact that + mệnh đề."
+        },
+        {
+          "type": "mcq",
+          "q": "The idea that robots will replace teachers ___ unlikely.",
+          "options": [
+            "being",
+            "is",
+            "are"
+          ],
+          "answer": [
+            "is"
+          ],
+          "why": "Chia theo the idea."
+        },
+        {
+          "type": "gap",
+          "q": "Despite the ___ that it was raining, the match continued.",
+          "answer": [
+            "fact"
+          ],
+          "why": "Despite the fact that."
+        },
+        {
+          "type": "mcq",
+          "q": "Viết lại “Some people suggest that fees should be cut.”",
+          "options": [
+            "the suggestion fees to cut that",
+            "the suggest that fees should be cut",
+            "the suggestion that fees should be cut"
+          ],
+          "answer": [
+            "the suggestion that fees should be cut"
+          ],
+          "why": "Suggest → suggestion that."
+        },
+        {
+          "type": "gap",
+          "q": "There is a growing belief ___ children need more free time.",
+          "answer": [
+            "that"
+          ],
+          "why": "Belief that + mệnh đề."
+        },
+        {
+          "type": "fix",
+          "q": "The fact is that the river is dirty worries local people.",
+          "answer": [
+            "The fact that the river is dirty worries local people."
+          ],
+          "why": "Bỏ is."
+        },
+        {
+          "type": "fix",
+          "q": "The idea that cities are unsafe are not new.",
+          "answer": [
+            "The idea that cities are unsafe is not new."
+          ],
+          "why": "Chủ ngữ là the idea."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Cambridge Grammar: Noun phrases: dependent words",
+          "url": "https://dictionary.cambridge.org/grammar/british-grammar/noun-phrases-dependent-words"
+        },
+        {
+          "label": "British Council LearnEnglish: Noun phrases",
+          "url": "https://learnenglish.britishcouncil.org/grammar/english-grammar-reference/noun-phrases"
+        }
+      ]
+    },
+    {
+      "id": "all-whole-every-each",
+      "topics": [
+        "bo-sung-all-whole-every-each"
+      ],
+      "title": "All, whole, every, each",
+      "lead": "**All day**, **the whole day**, **every day**: ba cụm, ba nghĩa khác nhau.",
+      "level": {
+        "cefr": "B1",
+        "why": "English Grammar Profile: all, every, each với danh từ nằm trong A2–B1"
+      },
+      "sections": [
+        {
+          "h": "Đi với danh từ nào",
+          "blocks": [
+            {
+              "table": {
+                "head": [
+                  "Từ",
+                  "Danh từ sau nó",
+                  "Ví dụ"
+                ],
+                "rows": [
+                  [
+                    "**all**",
+                    "số nhiều, không đếm được",
+                    "**all** the rooms, **all** the water"
+                  ],
+                  [
+                    "**whole**",
+                    "số ít, đứng sau the/a/my",
+                    "**the whole** building"
+                  ],
+                  [
+                    "**every**",
+                    "số ít",
+                    "**every** room is full"
+                  ],
+                  [
+                    "**each**",
+                    "số ít; each of + số nhiều",
+                    "**each** room, **each of** the rooms"
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Each hay every",
+          "blocks": [
+            {
+              "list": [
+                "**Each**: nhìn từng cái một, từ hai cái trở lên.",
+                "**Every**: nhìn cả nhóm, từ ba cái trở lên."
+              ]
+            },
+            {
+              "ex": [
+                {
+                  "en": "She had a ring on **each** hand.",
+                  "vi": "Mỗi tay cô ấy đeo một chiếc nhẫn."
+                },
+                {
+                  "en": "**Every** seat was taken.",
+                  "vi": "Ghế nào cũng có người."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "Every students have a card.",
+                  "right": "Every student has a card.",
+                  "why": "Danh từ và động từ số ít."
+                },
+                {
+                  "wrong": "I worked all the day.",
+                  "right": "I worked all day.",
+                  "why": "Nói cả ngày thì dùng all day hoặc the whole day."
+                },
+                {
+                  "wrong": "The all family came.",
+                  "right": "The whole family came.",
+                  "why": "The đứng trước whole; all thì đứng trước the."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "I spent the ___ weekend at home.",
+          "options": [
+            "all",
+            "whole",
+            "every"
+          ],
+          "answer": [
+            "whole"
+          ],
+          "why": "The whole + danh từ số ít."
+        },
+        {
+          "type": "mcq",
+          "q": "___ the information is online.",
+          "options": [
+            "All",
+            "Whole",
+            "Every"
+          ],
+          "answer": [
+            "All"
+          ],
+          "why": "Information không đếm được."
+        },
+        {
+          "type": "mcq",
+          "q": "Every house on this street ___ a garden.",
+          "options": [
+            "have",
+            "having",
+            "has"
+          ],
+          "answer": [
+            "has"
+          ],
+          "why": "Every đi với động từ số ít."
+        },
+        {
+          "type": "mcq",
+          "q": "He carried a bag in ___ hand.",
+          "options": [
+            "every",
+            "each",
+            "all"
+          ],
+          "answer": [
+            "each"
+          ],
+          "why": "Chỉ có hai tay."
+        },
+        {
+          "type": "mcq",
+          "q": "Each of the ___ was tested twice.",
+          "options": [
+            "machine’s",
+            "machines",
+            "machine"
+          ],
+          "answer": [
+            "machines"
+          ],
+          "why": "Each of the + số nhiều."
+        },
+        {
+          "type": "gap",
+          "q": "We walked ___ day and arrived at sunset. (cả ngày, một từ)",
+          "answer": [
+            "all"
+          ],
+          "why": "All day."
+        },
+        {
+          "type": "fix",
+          "q": "Every countries need clean water.",
+          "answer": [
+            "Every country needs clean water.",
+            "All countries need clean water."
+          ],
+          "why": "Every + số ít."
+        },
+        {
+          "type": "fix",
+          "q": "The all class passed the test.",
+          "answer": [
+            "The whole class passed the test.",
+            "All the class passed the test."
+          ],
+          "why": "The whole class."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Cambridge Grammar: All or whole?",
+          "url": "https://dictionary.cambridge.org/us/grammar/british-grammar/all-or-whole"
+        },
+        {
+          "label": "Cambridge Grammar: All or every?",
+          "url": "https://dictionary.cambridge.org/grammar/british-grammar/all-or-every"
+        },
+        {
+          "label": "Cambridge Grammar: Each",
+          "url": "https://dictionary.cambridge.org/grammar/british-grammar/each"
+        }
+      ]
+    },
+    {
+      "id": "dai-tu-phan-than",
+      "topics": [
+        "bo-sung-dai-tu-phan-than"
+      ],
+      "title": "Myself, themselves, each other",
+      "lead": "**They blamed themselves** và **they blamed each other** kể hai chuyện khác hẳn nhau.",
+      "level": {
+        "cefr": "B2",
+        "why": "English Grammar Profile: phản thân số nhiều, itself để nhấn, by itself ở B2"
+      },
+      "sections": [
+        {
+          "h": "Khi nào dùng",
+          "blocks": [
+            {
+              "ex": [
+                {
+                  "en": "She cut **herself** while cooking.",
+                  "vi": "Cô ấy bị đứt tay khi nấu ăn."
+                },
+                {
+                  "en": "I live **by myself**.",
+                  "vi": "Tui sống một mình."
+                },
+                {
+                  "en": "The film **itself** was fine; the sound was awful.",
+                  "vi": "Bản thân bộ phim thì ổn, âm thanh mới dở."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Themselves hay each other",
+          "blocks": [
+            {
+              "ex": [
+                {
+                  "en": "They looked at **themselves** in the mirror.",
+                  "vi": "Họ soi gương (nhìn mình)."
+                },
+                {
+                  "en": "They looked at **each other** and laughed.",
+                  "vi": "Họ nhìn nhau rồi cười."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Không cần phản thân",
+          "blocks": [
+            {
+              "p": "Những việc ai cũng tự làm mỗi ngày thì bỏ: wash, shave, get dressed. Sau **feel**, **relax**, **concentrate** cũng không thêm."
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "I feel myself tired.",
+                  "right": "I feel tired.",
+                  "why": "Feel + tính từ."
+                },
+                {
+                  "wrong": "We know ourselves since school.",
+                  "right": "We have known each other since school.",
+                  "why": "Quen nhau là each other."
+                },
+                {
+                  "wrong": "They did it by theirselves.",
+                  "right": "They did it by themselves.",
+                  "why": "Dạng đúng là themselves."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "Be careful with that knife. Don’t cut ___.",
+          "options": [
+            "yourself",
+            "you",
+            "each other"
+          ],
+          "answer": [
+            "yourself"
+          ],
+          "why": "Người làm và người chịu là một."
+        },
+        {
+          "type": "mcq",
+          "q": "Anna and Ben write to ___ every week.",
+          "options": [
+            "ourselves",
+            "each other",
+            "themselves"
+          ],
+          "answer": [
+            "each other"
+          ],
+          "why": "Người này viết cho người kia."
+        },
+        {
+          "type": "mcq",
+          "q": "My grandmother lives by ___.",
+          "options": [
+            "her",
+            "herself",
+            "hers"
+          ],
+          "answer": [
+            "herself"
+          ],
+          "why": "By herself = một mình."
+        },
+        {
+          "type": "mcq",
+          "q": "The idea ___ is good, but it costs too much.",
+          "options": [
+            "himself",
+            "it",
+            "itself"
+          ],
+          "answer": [
+            "itself"
+          ],
+          "why": "Nhấn chính cái ý tưởng."
+        },
+        {
+          "type": "mcq",
+          "q": "I need to ___ before the exam.",
+          "options": [
+            "relax myself",
+            "relax",
+            "relax me"
+          ],
+          "answer": [
+            "relax"
+          ],
+          "why": "Relax không cần phản thân."
+        },
+        {
+          "type": "gap",
+          "q": "The children made the cake by ___.",
+          "answer": [
+            "themselves"
+          ],
+          "why": "Chủ ngữ số nhiều."
+        },
+        {
+          "type": "fix",
+          "q": "We have known ourselves for ten years.",
+          "answer": [
+            "We have known each other for ten years.",
+            "We have known one another for ten years."
+          ],
+          "why": "Quen nhau."
+        },
+        {
+          "type": "fix",
+          "q": "He feels himself better today.",
+          "answer": [
+            "He feels better today."
+          ],
+          "why": "Feel + tính từ."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Cambridge Grammar: Each other, one another",
+          "url": "https://dictionary.cambridge.org/grammar/british-grammar/each-other-one-another"
+        },
+        {
+          "label": "Cambridge Grammar: Pronouns: reflexive",
+          "url": "https://dictionary.cambridge.org/grammar/british-grammar/pronouns-reflexive-myself-themselves-etc"
+        }
+      ]
+    },
+    {
+      "id": "tinh-tu-phan-cap",
+      "topics": [
+        "bo-sung-tinh-tu-phan-cap"
+      ],
+      "title": "Very tired, absolutely exhausted",
+      "lead": "Tính từ cực độ đã mang nghĩa “rất” sẵn rồi, nên không đứng sau **very**.",
+      "level": {
+        "cefr": "B2",
+        "why": "British Council xếp tính từ phân cấp vào phần ngữ pháp B1–B2"
+      },
+      "sections": [
+        {
+          "h": "Hai nhóm tính từ",
+          "blocks": [
+            {
+              "table": {
+                "head": [
+                  "Thường",
+                  "Cực độ"
+                ],
+                "rows": [
+                  [
+                    "big",
+                    "**huge, enormous**"
+                  ],
+                  [
+                    "tired",
+                    "**exhausted**"
+                  ],
+                  [
+                    "bad",
+                    "**terrible, awful**"
+                  ],
+                  [
+                    "small",
+                    "**tiny**"
+                  ],
+                  [
+                    "important",
+                    "**essential**"
+                  ],
+                  [
+                    "cold",
+                    "**freezing**"
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "h": "Trạng từ đi cùng",
+          "blocks": [
+            {
+              "list": [
+                "**very, extremely, fairly, a bit** + tính từ thường",
+                "**absolutely, completely, totally** + tính từ cực độ",
+                "**really** đi với cả hai"
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Quite có hai nghĩa",
+          "blocks": [
+            {
+              "ex": [
+                {
+                  "en": "The film was **quite good**.",
+                  "vi": "Phim khá hay."
+                },
+                {
+                  "en": "You’re **quite right**.",
+                  "vi": "Bạn hoàn toàn đúng."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "The view was very stunning.",
+                  "right": "The view was absolutely stunning.",
+                  "why": "Stunning là cực độ."
+                },
+                {
+                  "wrong": "I was absolutely tired.",
+                  "right": "I was very tired.",
+                  "why": "Tired là tính từ thường."
+                },
+                {
+                  "wrong": "It is very essential.",
+                  "right": "It is absolutely essential.",
+                  "why": "Essential là cực độ."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "The water was ___ freezing.",
+          "options": [
+            "very",
+            "a bit",
+            "absolutely"
+          ],
+          "answer": [
+            "absolutely"
+          ],
+          "why": "Freezing là cực độ."
+        },
+        {
+          "type": "mcq",
+          "q": "The test was ___ difficult.",
+          "options": [
+            "totally",
+            "absolutely",
+            "extremely"
+          ],
+          "answer": [
+            "extremely"
+          ],
+          "why": "Difficult là tính từ thường."
+        },
+        {
+          "type": "mcq",
+          "q": "Từ nào đi được với cả big và huge?",
+          "options": [
+            "absolutely",
+            "very",
+            "really"
+          ],
+          "answer": [
+            "really"
+          ],
+          "why": "Really dùng cho cả hai nhóm."
+        },
+        {
+          "type": "mcq",
+          "q": "After the hike we were completely ___.",
+          "options": [
+            "exhausted",
+            "sleepy a bit",
+            "tired of"
+          ],
+          "answer": [
+            "exhausted"
+          ],
+          "why": "Completely + tính từ cực độ."
+        },
+        {
+          "type": "mcq",
+          "q": "“You’re quite wrong.” nghĩa là gì?",
+          "options": [
+            "Bạn hoàn toàn sai.",
+            "Bạn hơi sai.",
+            "Bạn sai một phần nhỏ."
+          ],
+          "answer": [
+            "Bạn hoàn toàn sai."
+          ],
+          "why": "Wrong ở đây là tuyệt đối, quite = hoàn toàn."
+        },
+        {
+          "type": "gap",
+          "q": "The kitchen was very small. In fact, it was absolutely ___. (rất nhỏ, bắt đầu bằng t)",
+          "answer": [
+            "tiny"
+          ],
+          "why": "Tiny = very small."
+        },
+        {
+          "type": "fix",
+          "q": "The new airport is very enormous.",
+          "answer": [
+            "The new airport is absolutely enormous.",
+            "The new airport is really enormous.",
+            "The new airport is enormous."
+          ],
+          "why": "Enormous là cực độ."
+        },
+        {
+          "type": "fix",
+          "q": "The noise was very unbearable.",
+          "answer": [
+            "The noise was absolutely unbearable.",
+            "The noise was completely unbearable.",
+            "The noise was totally unbearable.",
+            "The noise was really unbearable.",
+            "The noise was unbearable."
+          ],
+          "why": "Unbearable là cực độ."
+        }
+      ],
+      "sources": [
+        {
+          "label": "British Council LearnEnglish: Adjectives: gradable and non-gradable",
+          "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/adjectives-gradable-non-gradable"
+        },
+        {
+          "label": "Cambridge Grammar: Adjective phrases: position",
+          "url": "https://dictionary.cambridge.org/us/grammar/british-grammar/adjective-phrases-position"
+        },
+        {
+          "label": "Cambridge Grammar: Quite",
+          "url": "https://dictionary.cambridge.org/us/grammar/british-grammar/quite"
+        }
+      ]
+    },
+    {
+      "id": "tinh-tu-to-v-that",
+      "topics": [
+        "bo-sung-tinh-tu-to-v-that"
+      ],
+      "title": "It is important to…, it is likely that…",
+      "lead": "Mở câu bằng **It is + tính từ** là cách nêu nhận định gọn trong Task 2.",
+      "level": {
+        "cefr": "B2",
+        "why": "English Grammar Profile: it + động từ nối + tính từ + mệnh đề ở B2"
+      },
+      "sections": [
+        {
+          "h": "It is + tính từ + to V",
+          "blocks": [
+            {
+              "ex": [
+                {
+                  "en": "It is **important to check** the facts.",
+                  "vi": "Kiểm tra thông tin là việc quan trọng."
+                },
+                {
+                  "en": "It is **hard for old people to use** the app.",
+                  "vi": "Người lớn tuổi khó dùng ứng dụng này."
+                },
+                {
+                  "en": "It was **kind of you to call**.",
+                  "vi": "Bạn gọi như vậy thật tốt bụng."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "It is + tính từ + that",
+          "blocks": [
+            {
+              "ex": [
+                {
+                  "en": "It is **likely that** the figure will fall.",
+                  "vi": "Con số này có khả năng giảm."
+                },
+                {
+                  "en": "It is **clear that** more people work from home.",
+                  "vi": "Rõ ràng là nhiều người làm việc ở nhà hơn."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Tính từ + giới từ + V-ing",
+          "blocks": [
+            {
+              "list": [
+                "interested **in** learning",
+                "good **at** solving problems",
+                "responsible **for** checking",
+                "tired **of** waiting"
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "Is important to exercise.",
+                  "right": "It is important to exercise.",
+                  "why": "Câu tiếng Anh cần chủ ngữ it."
+                },
+                {
+                  "wrong": "It is difficult for find a job.",
+                  "right": "It is difficult to find a job.",
+                  "why": "Trước động từ dùng to."
+                },
+                {
+                  "wrong": "She is interested in learn English.",
+                  "right": "She is interested in learning English.",
+                  "why": "Sau in dùng V-ing."
+                },
+                {
+                  "wrong": "I am difficult to wake up early.",
+                  "right": "It is difficult for me to wake up early.",
+                  "why": "Khó là việc dậy sớm, không phải tôi."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "It is essential ___ enough water.",
+          "options": [
+            "drink",
+            "for drink",
+            "to drink"
+          ],
+          "answer": [
+            "to drink"
+          ],
+          "why": "It is + tính từ + to V."
+        },
+        {
+          "type": "mcq",
+          "q": "It is unlikely ___ the road will open this year.",
+          "options": [
+            "for",
+            "that",
+            "to"
+          ],
+          "answer": [
+            "that"
+          ],
+          "why": "Theo sau là mệnh đề đầy đủ."
+        },
+        {
+          "type": "mcq",
+          "q": "It was rude ___ him to leave like that.",
+          "options": [
+            "of",
+            "for",
+            "to"
+          ],
+          "answer": [
+            "of"
+          ],
+          "why": "Nhận xét cách cư xử thì dùng of."
+        },
+        {
+          "type": "mcq",
+          "q": "He is good at ___ people laugh.",
+          "options": [
+            "making",
+            "make",
+            "to make"
+          ],
+          "answer": [
+            "making"
+          ],
+          "why": "Sau giới từ dùng V-ing."
+        },
+        {
+          "type": "gap",
+          "q": "It is easier ___ children to learn a second language.",
+          "answer": [
+            "for"
+          ],
+          "why": "For + người + to V."
+        },
+        {
+          "type": "mcq",
+          "q": "Câu nào đúng?",
+          "options": [
+            "It is necessary for schools to teach first aid.",
+            "It is necessary schools teaching first aid.",
+            "Schools are necessary to teach first aid."
+          ],
+          "answer": [
+            "It is necessary for schools to teach first aid."
+          ],
+          "why": "Cần thiết là việc dạy."
+        },
+        {
+          "type": "fix",
+          "q": "Is clear that the policy failed.",
+          "answer": [
+            "It is clear that the policy failed.",
+            "Clearly, the policy failed."
+          ],
+          "why": "Thêm it."
+        },
+        {
+          "type": "fix",
+          "q": "I am tired of wait.",
+          "answer": [
+            "I am tired of waiting."
+          ],
+          "why": "Sau of dùng V-ing."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Cambridge Grammar: That-clauses",
+          "url": "https://dictionary.cambridge.org/grammar/british-grammar/that-clauses"
+        },
+        {
+          "label": "British Council LearnEnglish: ’to’-infinitives",
+          "url": "https://learnenglish.britishcouncil.org/grammar/english-grammar-reference/infinitives"
+        }
+      ]
+    },
+    {
+      "id": "trang-tu-only-even",
+      "topics": [
+        "bo-sung-trang-tu-nhan-only-even"
+      ],
+      "title": "Only và even đứng đâu",
+      "lead": "**Only children can enter** và **children can only enter with an adult**: dời một chữ là đổi nghĩa.",
+      "level": {
+        "cefr": "B1",
+        "why": "English Grammar Profile: trạng từ nhấn (focus) ở A2–B1"
+      },
+      "sections": [
+        {
+          "h": "Only",
+          "blocks": [
+            {
+              "ex": [
+                {
+                  "en": "**Only** members can vote.",
+                  "vi": "Chỉ thành viên mới được bầu."
+                },
+                {
+                  "en": "Members can **only** vote online.",
+                  "vi": "Thành viên chỉ bầu được qua mạng."
+                },
+                {
+                  "en": "She is **only** six.",
+                  "vi": "Bé mới sáu tuổi."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Even",
+          "blocks": [
+            {
+              "ex": [
+                {
+                  "en": "**Even** the teacher laughed.",
+                  "vi": "Đến cả thầy giáo cũng cười."
+                },
+                {
+                  "en": "He didn’t **even** say hello.",
+                  "vi": "Anh ấy còn chẳng chào."
+                },
+                {
+                  "en": "It’s **even** colder today.",
+                  "vi": "Hôm nay còn lạnh hơn nữa."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Vị trí giữa câu",
+          "blocks": [
+            {
+              "list": [
+                "Trước động từ thường: She **only eats** fish.",
+                "Sau be: It **is only** a cold.",
+                "Sau trợ động từ đầu tiên: I **have only met** him once."
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "Only I have two days left.",
+                  "right": "I only have two days left. / I have only two days left.",
+                  "why": "Nhấn hai ngày, không nhấn tôi."
+                },
+                {
+                  "wrong": "Even it was late, we stayed.",
+                  "right": "Even though it was late, we stayed.",
+                  "why": "Even không nối hai câu."
+                },
+                {
+                  "wrong": "He even didn’t reply.",
+                  "right": "He didn’t even reply.",
+                  "why": "Even đứng sau didn’t."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "Câu nào nghĩa là “chỉ mình Nam có vé”?",
+          "options": [
+            "Only Nam has a ticket.",
+            "Nam has only a ticket.",
+            "Nam only has a ticket."
+          ],
+          "answer": [
+            "Only Nam has a ticket."
+          ],
+          "why": "Only đứng ngay trước Nam."
+        },
+        {
+          "type": "mcq",
+          "q": "Câu nào đúng?",
+          "options": [
+            "I have visited only Hue once times.",
+            "I have only visited Hue once.",
+            "Only I visited have Hue once."
+          ],
+          "answer": [
+            "I have only visited Hue once."
+          ],
+          "why": "Only đứng sau trợ động từ."
+        },
+        {
+          "type": "mcq",
+          "q": "She was so angry that she didn’t ___ look at me.",
+          "options": [
+            "even",
+            "ever even to",
+            "only"
+          ],
+          "answer": [
+            "even"
+          ],
+          "why": "Didn’t even + động từ."
+        },
+        {
+          "type": "mcq",
+          "q": "Today’s test was ___ harder than yesterday’s.",
+          "options": [
+            "even",
+            "only",
+            "very"
+          ],
+          "answer": [
+            "even"
+          ],
+          "why": "Even + so sánh hơn."
+        },
+        {
+          "type": "gap",
+          "q": "It’s ___ a small cut. Don’t worry. (chỉ là, bắt đầu bằng o)",
+          "answer": [
+            "only"
+          ],
+          "why": "Only đứng sau is."
+        },
+        {
+          "type": "mcq",
+          "q": "“Tickets are sold only at the station.” nghĩa là gì?",
+          "options": [
+            "Nhà ga không bán gì khác.",
+            "Chỉ còn một vé.",
+            "Không mua được vé ở chỗ khác."
+          ],
+          "answer": [
+            "Không mua được vé ở chỗ khác."
+          ],
+          "why": "Only nhấn at the station."
+        },
+        {
+          "type": "fix",
+          "q": "He even did not open the letter.",
+          "answer": [
+            "He did not even open the letter."
+          ],
+          "why": "Even đứng sau did not."
+        },
+        {
+          "type": "fix",
+          "q": "Even it was raining, the children played outside.",
+          "answer": [
+            "Even though it was raining, the children played outside.",
+            "Although it was raining, the children played outside.",
+            "Though it was raining, the children played outside."
+          ],
+          "why": "Cần even though."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Cambridge Grammar: Only",
+          "url": "https://dictionary.cambridge.org/grammar/british-grammar/only"
+        },
+        {
+          "label": "Cambridge Grammar: Even",
+          "url": "https://dictionary.cambridge.org/us/grammar/british-grammar/even"
+        },
+        {
+          "label": "Cambridge Grammar: Word order: only",
+          "url": "https://dictionary.cambridge.org/grammar/british-grammar/word-order-only"
+        }
+      ]
+    },
+    {
+      "id": "ngoai-le-except",
+      "topics": [
+        "bo-sung-ngoai-le-except"
+      ],
+      "title": "Except, except for, apart from",
+      "lead": "Task 1 hay cần câu “mọi nước đều tăng, trừ Nhật”. Đây là cách viết câu đó.",
+      "noLevel": "Chưa tìm được bậc CEFR cho except, apart from trong English Grammar Profile",
+      "sections": [
+        {
+          "h": "Trừ một thứ ra",
+          "blocks": [
+            {
+              "ex": [
+                {
+                  "en": "All the countries **except** Japan saw growth.",
+                  "vi": "Mọi nước trừ Nhật đều tăng."
+                },
+                {
+                  "en": "**Except for** a short break, we worked all day.",
+                  "vi": "Trừ lúc nghỉ ngắn, tụi tui làm cả ngày."
+                }
+              ]
+            },
+            {
+              "p": "Ở đầu câu dùng **except for** hoặc **apart from**, không dùng except một mình."
+            }
+          ]
+        },
+        {
+          "h": "Except that + mệnh đề",
+          "blocks": [
+            {
+              "ex": [
+                {
+                  "en": "The two rooms are the same, **except that** one has a balcony.",
+                  "vi": "Hai phòng giống nhau, chỉ khác là một phòng có ban công."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Apart from có hai nghĩa",
+          "blocks": [
+            {
+              "ex": [
+                {
+                  "en": "**Apart from** Anna, nobody knew.",
+                  "vi": "Trừ Anna, không ai biết."
+                },
+                {
+                  "en": "**Apart from** English, she speaks French.",
+                  "vi": "Ngoài tiếng Anh, cô ấy còn nói tiếng Pháp."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "h": "Lỗi hay gặp",
+          "blocks": [
+            {
+              "wrong": [
+                {
+                  "wrong": "Except Tom, everyone came.",
+                  "right": "Except for Tom, everyone came.",
+                  "why": "Đầu câu dùng except for."
+                },
+                {
+                  "wrong": "Except for that it is small, the flat is nice.",
+                  "right": "Except that it is small, the flat is nice.",
+                  "why": "Trước mệnh đề dùng except that."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "practice": [
+        {
+          "type": "mcq",
+          "q": "The shop is open every day ___ Sunday.",
+          "options": [
+            "except that",
+            "except",
+            "accept"
+          ],
+          "answer": [
+            "except"
+          ],
+          "why": "Except + danh từ."
+        },
+        {
+          "type": "mcq",
+          "q": "___ a few clouds, the sky was clear.",
+          "options": [
+            "Except that",
+            "Except",
+            "Apart from"
+          ],
+          "answer": [
+            "Apart from"
+          ],
+          "why": "Đầu câu, theo sau là danh từ."
+        },
+        {
+          "type": "mcq",
+          "q": "The plans are identical, ___ the second has a garage.",
+          "options": [
+            "except for",
+            "except that",
+            "apart from"
+          ],
+          "answer": [
+            "except that"
+          ],
+          "why": "Theo sau là mệnh đề."
+        },
+        {
+          "type": "mcq",
+          "q": "“Apart from football, he plays tennis.” Anh ấy chơi mấy môn?",
+          "options": [
+            "không môn nào",
+            "hai môn",
+            "một môn"
+          ],
+          "answer": [
+            "hai môn"
+          ],
+          "why": "Ở đây apart from = ngoài … còn có."
+        },
+        {
+          "type": "gap",
+          "q": "Except ___ the price, I like everything about it.",
+          "answer": [
+            "for"
+          ],
+          "why": "Đầu câu dùng except for."
+        },
+        {
+          "type": "mcq",
+          "q": "All regions saw a rise, ___ the north.",
+          "options": [
+            "apart",
+            "except that",
+            "except"
+          ],
+          "answer": [
+            "except"
+          ],
+          "why": "Except + danh từ."
+        },
+        {
+          "type": "fix",
+          "q": "Except Lan, everybody was late.",
+          "answer": [
+            "Except for Lan, everybody was late.",
+            "Apart from Lan, everybody was late.",
+            "Everybody was late except Lan.",
+            "Everybody was late except for Lan.",
+            "Everybody except Lan was late."
+          ],
+          "why": "Đầu câu dùng except for hoặc apart from."
+        },
+        {
+          "type": "fix",
+          "q": "The test was easy except for that the last question was long.",
+          "answer": [
+            "The test was easy except that the last question was long.",
+            "The test was easy, except that the last question was long."
+          ],
+          "why": "Trước mệnh đề dùng except that."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Cambridge Grammar: Except or except for?",
+          "url": "https://dictionary.cambridge.org/us/grammar/british-grammar/except-or-except-for"
+        },
+        {
+          "label": "Cambridge Grammar: Apart from or except for?",
+          "url": "https://dictionary.cambridge.org/us/grammar/british-grammar/apart-from-or-except-for"
+        }
+      ]
+    }
+  ]
+}

@@ -5,7 +5,10 @@ const fs = require('fs');
 const { extractJson } = require('../js/core.js');
 
 const OUT_OF_CREDITS = /credits? balance is too low|RESOURCE_EXHAUSTED|\b429\b/i;
-const EXEC_TIMEOUT_MS = 200000;
+// Mỗi lượt agy chờ tối đa 180 giây. Bài luyện đọc dài 750–900 từ kèm câu hỏi đo được 135–200 giây (22/12/2026) nên chờ lâu hơn.
+const PRINT_TIMEOUT_SEC = 180;
+const PRINT_TIMEOUT_OF = { ielts_r_set: 300 };
+function printTimeoutSec(kind) { return PRINT_TIMEOUT_OF[kind] || PRINT_TIMEOUT_SEC; }
 const MAX_PROMPT_CHARS = 26000;
 
 function err(message, code) { return Object.assign(new Error(message), { code }); }
@@ -125,10 +128,11 @@ class AiQueue {
     const s = this.getSettings();
     const exe = s.agyPath;
     const model = job.tier === 'strong' ? s.modelStrong : s.modelFast;
+    const sec = printTimeoutSec(job.kind);
     return new Promise((resolve, reject) => {
       if (!exe || !fs.existsSync(exe)) return reject(err('Không tìm thấy agy.exe ở "' + exe + '". Sửa đường dẫn trong Cài đặt.', 'missing'));
       if (/^claude-/i.test(model)) return reject(err('Không gọi model Claude qua agy. Chọn model Gemini trong Cài đặt.', 'bad_model'));
-      const args = ['-p', job.prompt, '--model', model, '--print-timeout', '180s', '--output-format', 'json'];
+      const args = ['-p', job.prompt, '--model', model, '--print-timeout', sec + 's', '--output-format', 'json'];
       let cmd = exe, argv = args;
       if (/\.(c?js|mjs)$/i.test(exe)) { cmd = process.execPath; argv = [exe].concat(args); } // agy giả dùng khi test
       let child;
@@ -137,7 +141,7 @@ class AiQueue {
       let out = '', errOut = '';
       child.stdout.on('data', d => { out += d; });
       child.stderr.on('data', d => { errOut += d; });
-      const timer = setTimeout(() => { try { child.kill(); } catch (e) { /* đã thoát */ } }, EXEC_TIMEOUT_MS);
+      const timer = setTimeout(() => { try { child.kill(); } catch (e) { /* đã thoát */ } }, (sec + 20) * 1000);
       child.on('error', e => { clearTimeout(timer); reject(err('Không chạy được agy: ' + e.message, 'missing')); });
       child.on('close', code => {
         clearTimeout(timer);
@@ -155,4 +159,4 @@ class AiQueue {
   }
 }
 
-module.exports = { AiQueue };
+module.exports = { AiQueue, printTimeoutSec };
