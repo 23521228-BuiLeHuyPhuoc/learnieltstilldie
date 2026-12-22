@@ -1,0 +1,1008 @@
+{
+ "lessons": [
+  {
+   "id": "pa-chia-cum",
+   "skill": "phat-am",
+   "title": "Ngắt câu thành cụm có nghĩa",
+   "lead": "Người nghe hiểu theo cụm, không theo từng từ. Ngắt đúng chỗ thì nói chậm vẫn rõ, ngắt sai chỗ thì nói nhanh vẫn khó hiểu.",
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "Tiêu chí Pronunciation band 6: “Chunking is generally appropriate”"
+   },
+   "sections": [
+    {
+     "h": "Ngắt ở đâu",
+     "blocks": [
+      {
+       "list": [
+        "Sau dấu phẩy, dấu chấm.",
+        "Trước **because, although, when, which** và các từ nối mệnh đề.",
+        "Sau chủ ngữ dài: The people who live next door **/** are moving.",
+        "Quanh cụm chỉ thời gian ở đầu câu: Last summer **/** we went …"
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Đừng ngắt ở đây",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "I went to the / station by / bus.",
+         "right": "I went to the station / by bus.",
+         "why": "The đi liền với station."
+        },
+        {
+         "wrong": "She is very / tired.",
+         "right": "She is very tired.",
+         "why": "Very đi liền với tired."
+        },
+        {
+         "wrong": "He wants / to / learn.",
+         "right": "He wants to learn.",
+         "why": "To đi liền với động từ."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Nghe và nói theo",
+     "blocks": [
+      {
+       "say": [
+        {
+         "en": "When I was a child, we lived near the sea, so I learned to swim early.",
+         "vi": "When I was a child / we lived near the sea / so I learned to swim early."
+        },
+        {
+         "en": "The film I saw last night was much longer than I expected.",
+         "vi": "The film I saw last night / was much longer / than I expected."
+        }
+       ]
+      },
+      {
+       "p": "Trong một cụm thì nói liền hơi. Hết cụm nghỉ rất ngắn rồi mới sang cụm sau."
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "Câu có if nên ngắt thế nào?",
+     "options": [
+      "If it rains / tomorrow we’ll stay / at home.",
+      "If it / rains tomorrow we’ll / stay at home.",
+      "If it rains tomorrow / we’ll stay at home."
+     ],
+     "answer": [
+      "If it rains tomorrow / we’ll stay at home."
+     ],
+     "why": "Ngắt giữa hai mệnh đề."
+    },
+    {
+     "type": "mcq",
+     "q": "Câu có chủ ngữ dài nên ngắt thế nào?",
+     "options": [
+      "The woman in the red coat / is my aunt.",
+      "The woman in the / red coat is my / aunt.",
+      "The woman / in the red / coat is my aunt."
+     ],
+     "answer": [
+      "The woman in the red coat / is my aunt."
+     ],
+     "why": "Chủ ngữ dài là một cụm, ngắt sau nó."
+    },
+    {
+     "type": "mcq",
+     "q": "Chỗ nào KHÔNG nên ngắt?",
+     "options": [
+      "giữa the và museum",
+      "trước because",
+      "sau last year ở đầu câu"
+     ],
+     "answer": [
+      "giữa the và museum"
+     ],
+     "why": "Mạo từ luôn đi liền với danh từ."
+    },
+    {
+     "type": "mcq",
+     "q": "Câu “I like cooking because it helps me relax” nên ngắt ở đâu?",
+     "options": [
+      "sau helps",
+      "trước because",
+      "sau because"
+     ],
+     "answer": [
+      "trước because"
+     ],
+     "why": "Because mở mệnh đề mới nên đi cùng phần sau."
+    },
+    {
+     "type": "mcq",
+     "q": "Câu có phần chen giữa hai dấu phẩy nên ngắt thế nào?",
+     "options": [
+      "My / brother, who lives in Hue, works / at a hospital.",
+      "My brother, who / lives in / Hue, works at a hospital.",
+      "My brother, / who lives in Hue, / works at a hospital."
+     ],
+     "answer": [
+      "My brother, / who lives in Hue, / works at a hospital."
+     ],
+     "why": "Mệnh đề nằm giữa hai dấu phẩy là một cụm riêng."
+    },
+    {
+     "type": "mcq",
+     "q": "Cách ngắt làm đổi nghĩa. “Those who cook / often eat well.” nghĩa là gì?",
+     "options": [
+      "Người hay nấu ăn thì ăn ngon.",
+      "Người biết nấu ăn thì hay ăn ngon.",
+      "Người ăn ngon thì nấu ăn."
+     ],
+     "answer": [
+      "Người biết nấu ăn thì hay ăn ngon."
+     ],
+     "why": "Often nằm trong cụm sau nên bổ nghĩa cho eat well."
+    },
+    {
+     "type": "mcq",
+     "q": "Bạn cần nghĩ thêm giữa câu. Nên dừng ở đâu?",
+     "options": [
+      "giữa to và động từ",
+      "ở ranh giới giữa hai cụm",
+      "giữa tính từ và danh từ"
+     ],
+     "answer": [
+      "ở ranh giới giữa hai cụm"
+     ],
+     "why": "Dừng giữa hai cụm nghe như đang nghĩ ý. Dừng giữa cụm nghe như quên từ."
+    }
+   ],
+   "go": {
+    "label": "Luyện phát âm từng câu có ghi âm",
+    "href": "#/ielts/phat-am"
+   },
+   "sources": [
+    {
+     "label": "ielts.org: Speaking key assessment criteria",
+     "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-speaking-key-assessment-criteria.pdf"
+    },
+    {
+     "label": "ielts.org: Speaking band descriptors",
+     "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-speaking-band-descriptors.pdf"
+    },
+    {
+     "label": "Cambridge University Press: trích đoạn English Intonation (J. C. Wells)",
+     "url": "https://assets.cambridge.org/97805216/83807/excerpt/9780521683807_excerpt.pdf"
+    }
+   ]
+  },
+  {
+   "id": "pa-trong-am-cau",
+   "skill": "phat-am",
+   "title": "Nhấn từ mang tin",
+   "lead": "Tiếng Anh nhấn những từ mang ý mới và lướt qua từ ngữ pháp. Đổi chỗ nhấn là đổi điều bạn muốn nói.",
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     8
+    ],
+    "why": "Tiêu chí Pronunciation band 8: “Flexible use of stress and intonation”; band 7 đạt một phần"
+   },
+   "sections": [
+    {
+     "h": "Từ nào thường được nhấn",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Nhấn",
+         "Lướt"
+        ],
+        "rows": [
+         [
+          "danh từ, động từ chính, tính từ, trạng từ",
+          "mạo từ, giới từ, đại từ, trợ động từ"
+         ],
+         [
+          "**train, leaves, early**",
+          "the, at, it, is, to"
+         ]
+        ]
+       }
+      },
+      {
+       "say": [
+        {
+         "en": "The train leaves at seven.",
+         "vi": "Nhấn train, leaves, seven."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Từ mang tin mới",
+     "blocks": [
+      {
+       "p": "Bình thường chỗ nhấn mạnh nhất nằm ở từ mang nghĩa cuối cùng của cụm. Tin mới nằm chỗ khác thì chuyển chỗ nhấn tới đó."
+      },
+      {
+       "ex": [
+        {
+         "en": "A: Did you go by bus? – B: No, I **WALKED**."
+        },
+        {
+         "en": "A: Is this your bag? – B: No, it’s **HER** bag.",
+         "vi": "Her vốn là từ lướt, nhưng ở đây mang tin mới."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Nhấn để đối chiếu",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "I don’t mind the **WORK**. It’s the **HOURS** I can’t stand."
+        },
+        {
+         "en": "In the past people **WROTE** letters; now they **TEXT**."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỗi cần tránh",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "Nhấn đều mọi từ: I – WANT – TO – GO – TO – THE – BEACH",
+         "right": "I WANT to go to the BEACH.",
+         "why": "Từ nào cũng nhấn thì không từ nào nổi bật."
+        },
+        {
+         "wrong": "Hỏi: Who paid? Đáp: Lan paid the BILL.",
+         "right": "LAN paid the bill.",
+         "why": "Người hỏi cần biết ai trả nên nhấn Lan."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "“Did you buy the BLUE one?” Trả lời: “No, I bought the green one.” Nhấn từ nào?",
+     "options": [
+      "bought",
+      "one",
+      "green"
+     ],
+     "answer": [
+      "green"
+     ],
+     "why": "Tin mới là màu."
+    },
+    {
+     "type": "mcq",
+     "q": "“Where does she work?” – “She works in a bank.” Nhấn từ nào?",
+     "options": [
+      "bank",
+      "works",
+      "in"
+     ],
+     "answer": [
+      "bank"
+     ],
+     "why": "Works đã có trong câu hỏi, bank là tin mới."
+    },
+    {
+     "type": "mcq",
+     "q": "“Is the meeting on Monday?” – “No, it’s on Tuesday.” Nhấn từ nào?",
+     "options": [
+      "it’s",
+      "on",
+      "Tuesday"
+     ],
+     "answer": [
+      "Tuesday"
+     ],
+     "why": "Đối chiếu với Monday."
+    },
+    {
+     "type": "mcq",
+     "q": "“TOM broke the window.” Câu này trả lời câu hỏi nào?",
+     "options": [
+      "Who broke the window?",
+      "When did Tom break the window?",
+      "What did Tom break?"
+     ],
+     "answer": [
+      "Who broke the window?"
+     ],
+     "why": "Nhấn Tom tức là tin mới là người làm."
+    },
+    {
+     "type": "mcq",
+     "q": "Trong câu “I’d like a cup of tea”, từ nào được lướt qua?",
+     "options": [
+      "cup",
+      "of",
+      "tea"
+     ],
+     "answer": [
+      "of"
+     ],
+     "why": "Of là giới từ, thường đọc yếu."
+    },
+    {
+     "type": "mcq",
+     "q": "Bạn muốn so sánh trước với nay: “People used to read papers; now they read screens.” Nhấn cặp nào?",
+     "options": [
+      "people – they",
+      "to – now they",
+      "papers – screens"
+     ],
+     "answer": [
+      "papers – screens"
+     ],
+     "why": "Hai thứ được đối chiếu là papers và screens."
+    },
+    {
+     "type": "mcq",
+     "q": "“I didn’t say he was RUDE.” Người nói ngụ ý gì?",
+     "options": [
+      "Người khác nói chứ không phải tôi.",
+      "Tôi nói anh ấy khác, không phải bất lịch sự.",
+      "Tôi nói về người khác."
+     ],
+     "answer": [
+      "Tôi nói anh ấy khác, không phải bất lịch sự."
+     ],
+     "why": "Nhấn rude nghĩa là chỗ sai nằm ở từ đó."
+    }
+   ],
+   "go": {
+    "label": "Luyện phát âm từng câu có ghi âm",
+    "href": "#/ielts/phat-am"
+   },
+   "sources": [
+    {
+     "label": "ielts.org: Speaking key assessment criteria",
+     "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-speaking-key-assessment-criteria.pdf"
+    },
+    {
+     "label": "ielts.org: Speaking band descriptors",
+     "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-speaking-band-descriptors.pdf"
+    },
+    {
+     "label": "Cambridge University Press: trích đoạn English Intonation (J. C. Wells)",
+     "url": "https://assets.cambridge.org/97805216/83807/excerpt/9780521683807_excerpt.pdf"
+    }
+   ]
+  },
+  {
+   "id": "pa-dang-yeu",
+   "skill": "phat-am",
+   "title": "Dạng yếu: a, of, to, can, was",
+   "lead": "Các từ ngữ pháp hay được đọc rất nhẹ với âm /ə/. Biết dạng yếu giúp bạn nói có nhịp và nghe kịp người bản ngữ.",
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7
+    ],
+    "why": "Tiêu chí Pronunciation: band 6 còn hụt nhịp vì thiếu stress-timing, band 7 vượt qua mức đó"
+   },
+   "sections": [
+    {
+     "h": "Mạnh và yếu",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Từ",
+         "Dạng mạnh",
+         "Dạng yếu",
+         "Ví dụ yếu"
+        ],
+        "rows": [
+         [
+          "**of**",
+          "/ɒv/",
+          "/əv/",
+          "a cup **of** tea"
+         ],
+         [
+          "**to**",
+          "/tuː/",
+          "/tə/",
+          "I want **to** go"
+         ],
+         [
+          "**and**",
+          "/ænd/",
+          "/ən/",
+          "bread **and** butter"
+         ],
+         [
+          "**can**",
+          "/kæn/",
+          "/kən/",
+          "I **can** swim"
+         ],
+         [
+          "**was**",
+          "/wɒz/",
+          "/wəz/",
+          "she **was** late"
+         ],
+         [
+          "**for**",
+          "/fɔː/",
+          "/fə/",
+          "wait **for** me"
+         ]
+        ]
+       }
+      },
+      {
+       "say": [
+        {
+         "en": "I want to go for a walk."
+        },
+        {
+         "en": "She can speak three languages."
+        },
+        {
+         "en": "It was a cup of tea."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Khi nào đọc mạnh",
+     "blocks": [
+      {
+       "list": [
+        "Đứng cuối câu: Yes, I **can**. Who are you waiting **for**?",
+        "Muốn nhấn: I said **to** the station, not **from** it.",
+        "Dạng phủ định **can’t** luôn đọc rõ."
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Can và can’t",
+     "blocks": [
+      {
+       "p": "Người nghe phân biệt chủ yếu nhờ độ mạnh. **Can** đọc lướt /kən/ và nhấn động từ sau. **Can’t** đọc rõ nguyên âm."
+      },
+      {
+       "say": [
+        {
+         "en": "I can COME on Friday.",
+         "vi": "Đi được."
+        },
+        {
+         "en": "I CAN’T come on Friday.",
+         "vi": "Không đi được."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "Trong câu “I’d like to try it”, to đọc thế nào?",
+     "options": [
+      "/tə/",
+      "/tɒ/",
+      "/tuː/"
+     ],
+     "answer": [
+      "/tə/"
+     ],
+     "why": "To đứng trước động từ, không được nhấn."
+    },
+    {
+     "type": "mcq",
+     "q": "Trong câu nào can đọc mạnh?",
+     "options": [
+      "Can you help me carry this?",
+      "I can drive.",
+      "Yes, I can."
+     ],
+     "answer": [
+      "Yes, I can."
+     ],
+     "why": "Can đứng cuối câu nên giữ dạng mạnh."
+    },
+    {
+     "type": "mcq",
+     "q": "Trong câu nào for đọc mạnh?",
+     "options": [
+      "What are you looking for?",
+      "This is for you.",
+      "Wait for the bus."
+     ],
+     "answer": [
+      "What are you looking for?"
+     ],
+     "why": "For ở cuối câu."
+    },
+    {
+     "type": "mcq",
+     "q": "Muốn nói không làm được, bạn nhấn từ nào?",
+     "options": [
+      "can’t",
+      "I",
+      "come"
+     ],
+     "answer": [
+      "can’t"
+     ],
+     "why": "Can’t luôn được đọc rõ."
+    },
+    {
+     "type": "mcq",
+     "q": "“fish and chips” thường nghe giống cách nào nhất?",
+     "options": [
+      "/fɪʃ ən tʃɪps/",
+      "/fɪʃ tʃɪps/ bỏ hẳn and",
+      "/fɪʃ ænd tʃɪps/ nhấn and"
+     ],
+     "answer": [
+      "/fɪʃ ən tʃɪps/"
+     ],
+     "why": "And đọc yếu thành /ən/."
+    },
+    {
+     "type": "mcq",
+     "q": "Người nói cố đọc rõ mọi từ a, of, to thì nghe thế nào?",
+     "options": [
+      "mất nhịp, khó thấy từ quan trọng",
+      "nhanh hơn",
+      "rõ ràng hơn mọi mặt"
+     ],
+     "answer": [
+      "mất nhịp, khó thấy từ quan trọng"
+     ],
+     "why": "Nhịp tiếng Anh dựa vào chỗ mạnh chỗ nhẹ."
+    },
+    {
+     "type": "gap",
+     "q": "Âm nguyên âm yếu nhất, viết là /ə/, tên tiếng Anh là ___.",
+     "answer": [
+      "schwa"
+     ],
+     "why": "Schwa là âm của a trong about."
+    }
+   ],
+   "go": {
+    "label": "Luyện phát âm từng câu có ghi âm",
+    "href": "#/ielts/phat-am"
+   },
+   "sources": [
+    {
+     "label": "ielts.org: Speaking key assessment criteria",
+     "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-speaking-key-assessment-criteria.pdf"
+    },
+    {
+     "label": "ielts.org: Speaking band descriptors",
+     "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-speaking-band-descriptors.pdf"
+    },
+    {
+     "label": "Cambridge ELT: dạy phát âm, phần 2 (nối âm, dạng yếu)",
+     "url": "https://www.cambridge.org/elt/blog/2020/10/01/essential-tips-for-teaching-pronunciation-part-2/"
+    },
+    {
+     "label": "Cambridge University Press: About Language, chương Rhythm and connected speech",
+     "url": "https://www.cambridge.org/core/books/abs/about-language/rhythm-and-connected-speech/DE7C456918F5CE007AE3B5DF8BA948C1"
+    }
+   ]
+  },
+  {
+   "id": "pa-noi-am",
+   "skill": "phat-am",
+   "title": "Nối âm giữa các từ",
+   "lead": "An apple nghe như a-napple. Nối âm giúp lời nói trôi, và giúp bạn nhận ra từ khi nghe băng.",
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7
+    ],
+    "why": "Tiêu chí Pronunciation nhắc tới “linking of sounds”, nhịp và elision"
+   },
+   "sections": [
+    {
+     "h": "Phụ âm gặp nguyên âm",
+     "blocks": [
+      {
+       "p": "Phụ âm cuối của từ trước dính sang nguyên âm của từ sau."
+      },
+      {
+       "say": [
+        {
+         "en": "Turn it off.",
+         "vi": "tur-ni-toff"
+        },
+        {
+         "en": "an hour ago",
+         "vi": "a-nou-ra-go, giọng Mỹ"
+        },
+        {
+         "en": "Pick it up.",
+         "vi": "pi-ki-tup"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Nguyên âm gặp nguyên âm",
+     "blocks": [
+      {
+       "list": [
+        "Sau /iː/, /ɪ/, /aɪ/, /eɪ/ chen một âm /j/ nhẹ: see‿it, my‿own.",
+        "Sau /uː/, /əʊ/, /aʊ/ chen một âm /w/ nhẹ: go‿on, do‿it."
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Hai phụ âm giống nhau",
+     "blocks": [
+      {
+       "p": "Đọc một lần nhưng giữ hơi lâu hơn: bi**g g**arden, wan**t t**o."
+      }
+     ]
+    },
+    {
+     "h": "Khi nào được nuốt /t/, /d/",
+     "blocks": [
+      {
+       "p": "Khi /t/ hoặc /d/ kẹt giữa hai phụ âm: nex(t) day, ol(d) man. Đứng trước nguyên âm thì phải đọc rõ và nối: nex**t e**xam."
+      },
+      {
+       "p": "Đừng nuốt âm cuối ở mọi chỗ. Bỏ âm cuối trước nguyên âm hoặc ở cuối câu làm người nghe hiểu nhầm từ."
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "Cụm nào nối phụ âm với nguyên âm?",
+     "options": [
+      "clean up",
+      "clean shoes",
+      "clean the room"
+     ],
+     "answer": [
+      "clean up"
+     ],
+     "why": "Clean kết thúc bằng /n/, up bắt đầu bằng nguyên âm."
+    },
+    {
+     "type": "mcq",
+     "q": "“go away” có âm nào chen vào?",
+     "options": [
+      "/j/",
+      "/r/",
+      "/w/"
+     ],
+     "answer": [
+      "/w/"
+     ],
+     "why": "Sau /əʊ/ chen /w/ nhẹ."
+    },
+    {
+     "type": "mcq",
+     "q": "“say it” có âm nào chen vào?",
+     "options": [
+      "/j/",
+      "/w/",
+      "/h/"
+     ],
+     "answer": [
+      "/j/"
+     ],
+     "why": "Sau /eɪ/ chen /j/ nhẹ."
+    },
+    {
+     "type": "mcq",
+     "q": "Trong cụm nào có thể lướt mất /t/?",
+     "options": [
+      "last night",
+      "last hour",
+      "at last"
+     ],
+     "answer": [
+      "last night"
+     ],
+     "why": "/t/ nằm giữa /s/ và /n/. Trước hour và ở cuối câu thì đọc rõ."
+    },
+    {
+     "type": "mcq",
+     "q": "“big game” nên đọc thế nào?",
+     "options": [
+      "bỏ hẳn cả hai âm /g/",
+      "hai âm /g/ tách rời",
+      "một âm /g/ giữ hơi lâu hơn"
+     ],
+     "answer": [
+      "một âm /g/ giữ hơi lâu hơn"
+     ],
+     "why": "Hai phụ âm giống nhau nhập làm một."
+    },
+    {
+     "type": "mcq",
+     "q": "Bạn nghe “a-nold house”. Người nói đang nói gì?",
+     "options": [
+      "a cold house",
+      "a gold house",
+      "an old house"
+     ],
+     "answer": [
+      "an old house"
+     ],
+     "why": "/n/ của an nối sang old."
+    },
+    {
+     "type": "mcq",
+     "q": "Chỗ nào không được bỏ âm cuối?",
+     "options": [
+      "/d/ trong “old man”",
+      "/d/ trong “I need it”",
+      "/t/ trong “next day”"
+     ],
+     "answer": [
+      "/d/ trong “I need it”"
+     ],
+     "why": "Need đứng trước nguyên âm nên phải đọc rõ /d/ và nối sang it."
+    }
+   ],
+   "go": {
+    "label": "Luyện phát âm từng câu có ghi âm",
+    "href": "#/ielts/phat-am"
+   },
+   "sources": [
+    {
+     "label": "ielts.org: Speaking key assessment criteria",
+     "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-speaking-key-assessment-criteria.pdf"
+    },
+    {
+     "label": "Cambridge ELT: dạy phát âm, phần 2 (nối âm, dạng yếu)",
+     "url": "https://www.cambridge.org/elt/blog/2020/10/01/essential-tips-for-teaching-pronunciation-part-2/"
+    },
+    {
+     "label": "Cambridge University Press: About Language, chương Rhythm and connected speech",
+     "url": "https://www.cambridge.org/core/books/abs/about-language/rhythm-and-connected-speech/DE7C456918F5CE007AE3B5DF8BA948C1"
+    }
+   ]
+  },
+  {
+   "id": "pa-ngu-dieu",
+   "skill": "phat-am",
+   "title": "Lên giọng, xuống giọng",
+   "lead": "Cùng một chữ really, lên giọng là hỏi lại, xuống giọng là khẳng định. Ngữ điệu còn báo cho người nghe biết bạn đã nói xong chưa.",
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     8
+    ],
+    "why": "Tiêu chí Pronunciation band 8: “Flexible use of stress and intonation”; band 7 đạt một phần"
+   },
+   "sections": [
+    {
+     "h": "Ba kiểu chính",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Ngữ điệu",
+         "Dùng khi",
+         "Ví dụ"
+        ],
+        "rows": [
+         [
+          "Xuống ↘",
+          "khẳng định chắc, câu hỏi wh-",
+          "I live in **Hue** ↘ Where do you **work**? ↘"
+         ],
+         [
+          "Lên ↗",
+          "câu hỏi yes/no",
+          "Do you live **here**? ↗"
+         ],
+         [
+          "Xuống rồi lên ↘↗",
+          "chưa chắc, còn ý phía sau",
+          "I **like** it ↘↗ (but …)"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Liệt kê",
+     "blocks": [
+      {
+       "p": "Các mục đầu lên giọng, mục cuối xuống giọng. Mục cuối cũng lên thì người nghe tưởng còn nữa."
+      },
+      {
+       "ex": [
+        {
+         "en": "I need eggs ↗, milk ↗ and bread ↘."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Giữ và nhường lượt nói",
+     "blocks": [
+      {
+       "p": "Đang nói dở thì giữ giọng ngang hoặc hơi lên ở cuối cụm. Nói xong ý thì xuống giọng. Giám khảo nghe xuống giọng sẽ hiểu là bạn đã trả lời xong."
+      }
+     ]
+    },
+    {
+     "h": "Lỗi cần tránh",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "Lên giọng ở cuối mọi câu khẳng định",
+         "right": "I moved here in 2020. ↘",
+         "why": "Lên giọng liên tục nghe như đang hỏi."
+        },
+        {
+         "wrong": "Đọc cả bài một giọng đều đều",
+         "right": "Đổi cao độ ở từ mang tin",
+         "why": "Giọng đều làm người nghe khó thấy ý chính."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "“What time does it start?” thường có ngữ điệu gì ở cuối?",
+     "options": [
+      "xuống",
+      "lên",
+      "ngang"
+     ],
+     "answer": [
+      "xuống"
+     ],
+     "why": "Câu hỏi wh- thường xuống giọng."
+    },
+    {
+     "type": "mcq",
+     "q": "“Is it open on Sunday?” thường có ngữ điệu gì ở cuối?",
+     "options": [
+      "ngang",
+      "xuống",
+      "lên"
+     ],
+     "answer": [
+      "lên"
+     ],
+     "why": "Câu hỏi yes/no thường lên giọng."
+    },
+    {
+     "type": "mcq",
+     "q": "“I play tennis, football and chess.” Mục chess đọc thế nào nếu bạn đã kể hết?",
+     "options": [
+      "lên giọng",
+      "đọc thật nhỏ",
+      "xuống giọng"
+     ],
+     "answer": [
+      "xuống giọng"
+     ],
+     "why": "Mục cuối xuống giọng để báo hết."
+    },
+    {
+     "type": "mcq",
+     "q": "Bạn muốn báo “thích, nhưng có điểm chưa ưng”. Đọc “It’s nice” thế nào?",
+     "options": [
+      "xuống rồi lên",
+      "đều đều",
+      "xuống hẳn"
+     ],
+     "answer": [
+      "xuống rồi lên"
+     ],
+     "why": "Xuống rồi lên gợi ý phía sau còn chữ but."
+    },
+    {
+     "type": "mcq",
+     "q": "Bạn đã trả lời xong câu hỏi Part 1. Kết thúc thế nào cho người nghe biết?",
+     "options": [
+      "lên giọng",
+      "xuống giọng ở từ mang nghĩa cuối",
+      "ngừng giữa câu"
+     ],
+     "answer": [
+      "xuống giọng ở từ mang nghĩa cuối"
+     ],
+     "why": "Xuống giọng báo ý đã trọn."
+    },
+    {
+     "type": "mcq",
+     "q": "Người nói lên giọng ở “You finished it? ↗”. Họ đang làm gì?",
+     "options": [
+      "hỏi lại cho chắc",
+      "ra lệnh",
+      "khẳng định"
+     ],
+     "answer": [
+      "hỏi lại cho chắc"
+     ],
+     "why": "Câu dạng khẳng định mà lên giọng thì thành câu hỏi."
+    },
+    {
+     "type": "mcq",
+     "q": "Vì sao không nên lên giọng ở cuối mọi câu?",
+     "options": [
+      "Vì làm bạn nói chậm lại.",
+      "Nghe như bạn không chắc hoặc chưa nói xong.",
+      "Vì sai ngữ pháp."
+     ],
+     "answer": [
+      "Nghe như bạn không chắc hoặc chưa nói xong."
+     ],
+     "why": "Lên giọng thường báo câu hỏi hoặc còn ý phía sau."
+    }
+   ],
+   "go": {
+    "label": "Luyện phát âm từng câu có ghi âm",
+    "href": "#/ielts/phat-am"
+   },
+   "sources": [
+    {
+     "label": "Cambridge Grammar: intonation",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/intonation"
+    },
+    {
+     "label": "ielts.org: Speaking key assessment criteria",
+     "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-speaking-key-assessment-criteria.pdf"
+    },
+    {
+     "label": "ielts.org: Speaking band descriptors",
+     "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-speaking-band-descriptors.pdf"
+    },
+    {
+     "label": "Cambridge University Press: trích đoạn English Intonation (J. C. Wells)",
+     "url": "https://assets.cambridge.org/97805216/83807/excerpt/9780521683807_excerpt.pdf"
+    }
+   ]
+  }
+ ]
+}

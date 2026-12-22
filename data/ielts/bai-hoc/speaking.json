@@ -1,0 +1,1028 @@
+{
+ "lessons": [
+  {
+   "id": "s-mo-rong",
+   "skill": "speaking",
+   "title": "Kéo dài câu trả lời Part 1",
+   "lead": "Trả lời một câu rồi im là phí điểm trôi chảy. Thêm một lý do, một ví dụ hoặc một so sánh là đủ, khoảng hai tới ba câu.",
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "Tiêu chí FC band 6: nói tiếp được và sẵn sàng nói dài hơn"
+   },
+   "sections": [
+    {
+     "h": "Bốn cách thêm ý",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Cách",
+         "Mở bằng",
+         "Ví dụ"
+        ],
+        "rows": [
+         [
+          "Lý do",
+          "**mainly because**",
+          "Yes, I cook most days, **mainly because** eating out is expensive."
+         ],
+         [
+          "Ví dụ",
+          "**for example, like**",
+          "I love old films. **Last week, for example,** I watched one from the 1950s."
+         ],
+         [
+          "So sánh trước và nay",
+          "**I used to … but now**",
+          "**I used to** take the bus, **but now** I cycle."
+         ],
+         [
+          "Giới hạn",
+          "**it depends, unless**",
+          "I read in the evening, **unless** I have an exam."
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Nghe một câu trả lời đủ dài",
+     "blocks": [
+      {
+       "p": "Câu hỏi: Do you like living in your neighbourhood?"
+      },
+      {
+       "say": [
+        {
+         "en": "Yes, I do, mainly because everything is close by. I can walk to the market in five minutes, for example. The only problem is the noise at weekends.",
+         "vi": "Trả lời, lý do, ví dụ, rồi một điểm trừ nhỏ."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỗi cần tránh",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "Yes. (rồi im)",
+         "right": "Yes, especially at weekends, when I have more time.",
+         "why": "Một câu trả lời cụt không cho thấy khả năng nói tiếp."
+        },
+        {
+         "wrong": "Đọc thuộc một đoạn dài về chủ đề khác",
+         "right": "Trả lời đúng câu hỏi rồi thêm một ý",
+         "why": "Tiêu chí chấm xét cả việc lời nói có đúng câu hỏi không."
+        },
+        {
+         "wrong": "I am use to cook every day.",
+         "right": "I cook every day. / I used to cook every day.",
+         "why": "Used to nói thói quen cũ, không đi với am."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "“Do you enjoy music?” Câu trả lời nào mở rộng tốt nhất?",
+     "options": [
+      "Yes. Music was invented thousands of years ago in many countries.",
+      "Yes, I do.",
+      "Yes, I listen while I’m working because it helps me focus."
+     ],
+     "answer": [
+      "Yes, I listen while I’m working because it helps me focus."
+     ],
+     "why": "Có thêm hoàn cảnh và lý do, vẫn đúng câu hỏi."
+    },
+    {
+     "type": "gap",
+     "q": "I usually walk to class, mainly ___ parking is difficult.",
+     "answer": [
+      "because",
+      "as",
+      "since"
+     ],
+     "why": "Mainly because + mệnh đề nêu lý do."
+    },
+    {
+     "type": "gap",
+     "q": "I ___ to play the piano, but I stopped when I was ten. (thói quen cũ)",
+     "answer": [
+      "used"
+     ],
+     "why": "Used to + động từ nguyên thể."
+    },
+    {
+     "type": "mcq",
+     "q": "“How often do you exercise?” Câu nào thêm ý bằng cách nêu giới hạn?",
+     "options": [
+      "Three times a week.",
+      "Three times a week, unless I have a deadline.",
+      "Exercise is important for everyone."
+     ],
+     "answer": [
+      "Three times a week, unless I have a deadline."
+     ],
+     "why": "Unless cho biết khi nào thì không."
+    },
+    {
+     "type": "mcq",
+     "q": "“What do you do at weekends?” Câu nào có ví dụ cụ thể?",
+     "options": [
+      "Weekends are Saturday and Sunday.",
+      "I usually see friends. Last Saturday, for example, we went to a street food market.",
+      "I usually see friends and do many different things."
+     ],
+     "answer": [
+      "I usually see friends. Last Saturday, for example, we went to a street food market."
+     ],
+     "why": "Có ngày và việc cụ thể."
+    },
+    {
+     "type": "fix",
+     "q": "I am used to live in a small town, but now I live in Hanoi.",
+     "answer": [
+      "I used to live in a small town, but now I live in Hanoi."
+     ],
+     "why": "Used to nói về trước đây. Be used to + V-ing nghĩa là đã quen với."
+    },
+    {
+     "type": "mcq",
+     "q": "Phần nào nên bỏ? “Do you like your job?” “Yes, I do. I work with friendly people. (1) My office has nine floors and was built in 1998. (2) That makes long days easier. (3)”",
+     "options": [
+      "(3)",
+      "(1)",
+      "(2)"
+     ],
+     "answer": [
+      "(2)"
+     ],
+     "why": "Năm xây tòa nhà không trả lời câu hỏi về công việc."
+    },
+    {
+     "type": "mcq",
+     "q": "Câu nào dùng so sánh trước và nay?",
+     "options": [
+      "I used to buy paper books, but now I mostly read on my phone.",
+      "I read books, magazines and news.",
+      "I read books because they are interesting."
+     ],
+     "answer": [
+      "I used to buy paper books, but now I mostly read on my phone."
+     ],
+     "why": "Used to … but now … nêu sự thay đổi."
+    }
+   ],
+   "go": {
+    "label": "Nói thử một bài Part 1",
+    "href": "#/ielts/speaking/lam?part=1"
+   },
+   "sources": [
+    {
+     "label": "ielts.org: Speaking key assessment criteria",
+     "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-speaking-key-assessment-criteria.pdf"
+    },
+    {
+     "label": "ielts.org: Speaking band descriptors",
+     "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-speaking-band-descriptors.pdf"
+    }
+   ]
+  },
+  {
+   "id": "s-tu-noi",
+   "skill": "speaking",
+   "title": "Từ nối khi nói: well, actually, I mean",
+   "lead": "Khi nói, người ta dùng từ nối khác với khi viết. Moreover và Furthermore nghe như đọc bài, còn well, anyway, the thing is giúp câu chuyện trôi.",
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7
+    ],
+    "why": "Tiêu chí FC band 7: “Flexible use of spoken discourse markers”; band 6 dùng nhưng chưa luôn hợp"
+   },
+   "sections": [
+    {
+     "h": "Từ nào làm việc gì",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Từ",
+         "Dùng để",
+         "Ví dụ"
+        ],
+        "rows": [
+         [
+          "**Well,**",
+          "mở đầu câu trả lời, cho mình thêm một nhịp",
+          "**Well,** I’d say it depends on the job."
+         ],
+         [
+          "**Actually,**",
+          "nói điều người nghe có thể không ngờ",
+          "**Actually,** I’ve never owned a car."
+         ],
+         [
+          "**I mean,**",
+          "nói rõ hơn hoặc sửa lại ý vừa nói",
+          "It’s cheap. **I mean,** cheaper than Hanoi."
+         ],
+         [
+          "**The thing is,**",
+          "báo ý quan trọng sắp tới, thường là vấn đề",
+          "I’d love to travel, but **the thing is,** I can’t afford it."
+         ],
+         [
+          "**Anyway,**",
+          "quay lại ý chính hoặc khép chuyện",
+          "**Anyway,** we got there in the end."
+         ]
+        ]
+       }
+      },
+      {
+       "p": "**I mean** không có nghĩa là I think. Muốn nêu ý kiến thì nói **I think** hoặc **I’d say**."
+      }
+     ]
+    },
+    {
+     "h": "Nghe trong một câu trả lời",
+     "blocks": [
+      {
+       "say": [
+        {
+         "en": "Well, I grew up by the sea, so I love seafood. Actually, I can’t cook it very well. The thing is, my mother always did it for us. Anyway, I’m learning now.",
+         "vi": "Nghe xem mỗi từ nối đứng trước ý nào."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỗi cần tránh",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "Firstly, I like coffee. Secondly, I like tea. Moreover, I like juice.",
+         "right": "I like coffee, and tea as well, but I’m not really into juice.",
+         "why": "Từ nối kiểu bài luận nghe không tự nhiên khi nói chuyện."
+        },
+        {
+         "wrong": "I mean, cities are too crowded. (mở đầu ý kiến)",
+         "right": "I think cities are too crowded.",
+         "why": "I mean làm rõ điều vừa nói, không mở ý kiến mới."
+        },
+        {
+         "wrong": "You know, you know, it’s, you know, nice.",
+         "right": "It’s nice, especially in spring.",
+         "why": "Lặp một từ nối quá nhiều cũng bị tính là lạm dụng."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "Bạn muốn nói rõ hơn ý vừa nói. Chọn từ hợp: “It’s far. ___, it takes two hours by train.”",
+     "options": [
+      "Anyway",
+      "I mean",
+      "Firstly"
+     ],
+     "answer": [
+      "I mean"
+     ],
+     "why": "I mean làm rõ far là bao xa."
+    },
+    {
+     "type": "mcq",
+     "q": "Bạn kể lan man và muốn quay lại câu chuyện. Chọn từ hợp: “___, we finally found the hotel.”",
+     "options": [
+      "Actually",
+      "Anyway",
+      "For example"
+     ],
+     "answer": [
+      "Anyway"
+     ],
+     "why": "Anyway quay lại ý chính."
+    },
+    {
+     "type": "mcq",
+     "q": "Người nghe có thể nghĩ bạn thích thể thao, nhưng không phải: “___, I can’t stand football.”",
+     "options": [
+      "Anyway",
+      "Actually",
+      "Moreover"
+     ],
+     "answer": [
+      "Actually"
+     ],
+     "why": "Actually báo một điều trái với suy đoán."
+    },
+    {
+     "type": "mcq",
+     "q": "Chọn câu nghe tự nhiên khi nói.",
+     "options": [
+      "Firstly, I like the area. Secondly, the rent.",
+      "I like the area. Nevertheless, the rent keeps escalating.",
+      "I like the area. The thing is, the rent keeps going up."
+     ],
+     "answer": [
+      "I like the area. The thing is, the rent keeps going up."
+     ],
+     "why": "The thing is báo vấn đề, đúng giọng nói chuyện."
+    },
+    {
+     "type": "mcq",
+     "q": "Câu nào dùng I mean sai?",
+     "options": [
+      "We met in June. I mean, July.",
+      "She’s shy. I mean, she doesn’t talk much at first.",
+      "I mean, governments should invest in trains. (mở đầu câu trả lời)"
+     ],
+     "answer": [
+      "I mean, governments should invest in trains. (mở đầu câu trả lời)"
+     ],
+     "why": "I mean làm rõ hoặc sửa điều vừa nói. Ở đầu câu trả lời nên dùng I think."
+    },
+    {
+     "type": "gap",
+     "q": "___, I’d say it depends on the person. (từ mở đầu câu trả lời, bốn chữ cái)",
+     "answer": [
+      "well"
+     ],
+     "why": "Well cho bạn một nhịp để nghĩ."
+    },
+    {
+     "type": "mcq",
+     "q": "Vì sao không nên dùng “Furthermore” liên tục trong Speaking?",
+     "options": [
+      "Giám khảo không hiểu từ này.",
+      "Từ này hợp với văn viết trang trọng, nói chuyện nghe cứng.",
+      "Từ này sai ngữ pháp."
+     ],
+     "answer": [
+      "Từ này hợp với văn viết trang trọng, nói chuyện nghe cứng."
+     ],
+     "why": "Từ nối phải hợp với hoàn cảnh nói."
+    },
+    {
+     "type": "gap",
+     "q": "I wanted to go, but the ___ is, I had an exam the next day.",
+     "answer": [
+      "thing"
+     ],
+     "why": "The thing is, + vấn đề."
+    }
+   ],
+   "go": {
+    "label": "Nói thử một bài Part 3",
+    "href": "#/ielts/speaking/lam?part=3"
+   },
+   "sources": [
+    {
+     "label": "Cambridge Grammar: discourse markers (so, right, okay)",
+     "url": "https://dictionary.cambridge.org/grammar/british-grammar/discourse-markers-so-right-okay"
+    },
+    {
+     "label": "Cambridge Grammar: mean (I mean)",
+     "url": "https://dictionary.cambridge.org/us/grammar/british-grammar/mean"
+    },
+    {
+     "label": "ielts.org: Speaking band descriptors",
+     "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-speaking-band-descriptors.pdf"
+    },
+    {
+     "label": "ielts.org: Speaking key assessment criteria",
+     "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-speaking-key-assessment-criteria.pdf"
+    }
+   ]
+  },
+  {
+   "id": "s-noi-vong",
+   "skill": "speaking",
+   "title": "Nói vòng khi quên từ",
+   "lead": "Quên từ thì đừng dừng lại. Tả vật đó dùng để làm gì hoặc giống cái gì, người nghe vẫn hiểu và bạn còn được tính là biết paraphrase.",
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7
+    ],
+    "why": "Tiêu chí LR band 7: “Effective use of paraphrase as required”"
+   },
+   "sections": [
+    {
+     "h": "Ba cách nói vòng",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Cách",
+         "Mẫu",
+         "Ví dụ"
+        ],
+        "rows": [
+         [
+          "Nói loại và công dụng",
+          "**a kind of** … **that you use to** …",
+          "It’s **a kind of** tool **that you use to** open bottles."
+         ],
+         [
+          "Nói nó giống gì",
+          "**It’s like** …, **but** …",
+          "**It’s like** a sofa, **but** it turns into a bed."
+         ],
+         [
+          "Nói người hoặc nơi",
+          "**someone who** … / **a place where** …",
+          "She’s **someone who** looks after old buildings."
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Câu nối cho khỏi ngập ngừng",
+     "blocks": [
+      {
+       "say": [
+        {
+         "en": "I can’t remember the word, but it’s the thing you put over a bed to keep mosquitoes out.",
+         "vi": "Mosquito net."
+        },
+        {
+         "en": "What do you call it? The person who checks your tickets on a train.",
+         "vi": "Ticket inspector."
+        }
+       ]
+      },
+      {
+       "p": "Nói một câu báo là đang quên từ rồi tả luôn, đừng im lặng tìm từ."
+      }
+     ]
+    },
+    {
+     "h": "Lỗi cần tránh",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "It’s a… a… how to say… (im lặng)",
+         "right": "It’s a kind of small boat that you row yourself.",
+         "why": "Tả ngay công dụng thì lời nói không bị ngắt."
+        },
+        {
+         "wrong": "It’s a thing use for cutting paper.",
+         "right": "It’s a thing you use for cutting paper.",
+         "why": "Dùng used for hoặc you use for."
+        },
+        {
+         "wrong": "She is a person which repairs shoes.",
+         "right": "She is a person who repairs shoes.",
+         "why": "Người thì dùng who."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "Câu nào tả “umbrella” rõ nhất?",
+     "options": [
+      "It’s black and useful.",
+      "It’s something you hold over your head when it rains.",
+      "It’s a thing for weather."
+     ],
+     "answer": [
+      "It’s something you hold over your head when it rains."
+     ],
+     "why": "Có cách dùng và hoàn cảnh dùng."
+    },
+    {
+     "type": "mcq",
+     "q": "“It’s a place where you can borrow books.” Từ đang tìm là gì?",
+     "options": [
+      "library",
+      "museum",
+      "bookshop"
+     ],
+     "answer": [
+      "library"
+     ],
+     "why": "Borrow là mượn. Hiệu sách thì buy."
+    },
+    {
+     "type": "gap",
+     "q": "It’s a kind of machine ___ you use to wash dishes.",
+     "answer": [
+      "that",
+      "which"
+     ],
+     "why": "That hoặc which nối danh từ với phần tả."
+    },
+    {
+     "type": "gap",
+     "q": "He’s someone ___ designs buildings.",
+     "answer": [
+      "who",
+      "that"
+     ],
+     "why": "Người thì dùng who."
+    },
+    {
+     "type": "gap",
+     "q": "It’s a tool used ___ cutting wood.",
+     "answer": [
+      "for"
+     ],
+     "why": "Used for + V-ing nêu công dụng."
+    },
+    {
+     "type": "mcq",
+     "q": "Bạn quên từ “shy”. Câu nào nói vòng được?",
+     "options": [
+      "She finds it hard to talk to people she doesn’t know.",
+      "She is a person.",
+      "She is very, um, very, you know."
+     ],
+     "answer": [
+      "She finds it hard to talk to people she doesn’t know."
+     ],
+     "why": "Tả hành vi thay cho tính từ."
+    },
+    {
+     "type": "mcq",
+     "q": "Bạn quên từ “deadline”. Câu nào nói vòng được?",
+     "options": [
+      "an important day at school",
+      "a line that is dead",
+      "the last day you can hand something in"
+     ],
+     "answer": [
+      "the last day you can hand something in"
+     ],
+     "why": "Đúng nghĩa: ngày cuối còn được nộp."
+    },
+    {
+     "type": "fix",
+     "q": "It’s a place which you can fix your bike.",
+     "answer": [
+      "It’s a place where you can fix your bike.",
+      "It’s a place in which you can fix your bike.",
+      "It’s a place where you can get your bike fixed."
+     ],
+     "why": "Nơi chốn dùng where."
+    }
+   ],
+   "go": {
+    "label": "Nói thử một bài Part 2",
+    "href": "#/ielts/speaking/lam?part=2"
+   },
+   "sources": [
+    {
+     "label": "ielts.org: Speaking key assessment criteria",
+     "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-speaking-key-assessment-criteria.pdf"
+    },
+    {
+     "label": "ielts.org: Speaking band descriptors",
+     "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-speaking-band-descriptors.pdf"
+    },
+    {
+     "label": "British Council LearnEnglish: relative clauses",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/b1-b2/relative-clauses-defining-relative-clauses"
+    }
+   ]
+  },
+  {
+   "id": "s-hai-phut",
+   "skill": "speaking",
+   "title": "Giữ mạch cho bài nói hai phút",
+   "lead": "Part 2 cần một lượt nói dài mà người nghe vẫn theo được. Chia bài thành ba chặng và báo trước khi sang chặng mới.",
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7
+    ],
+    "why": "Tiêu chí FC band 7: “readily produce long turns without noticeable effort”"
+   },
+   "sections": [
+    {
+     "h": "Ba chặng",
+     "blocks": [
+      {
+       "list": [
+        "**Mở**: nói thẳng bạn sẽ kể về ai, việc gì, khi nào.",
+        "**Kể**: chuyện diễn ra thế nào, có một chi tiết cụ thể.",
+        "**Khép**: vì sao bạn nhớ hoặc thích chuyện đó."
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Câu báo chuyển chặng",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Chặng",
+         "Câu báo"
+        ],
+        "rows": [
+         [
+          "Mở",
+          "**I’d like to talk about** the time I …"
+         ],
+         [
+          "Bối cảnh",
+          "**This was about** two years ago, **when I was** …"
+         ],
+         [
+          "Đi tiếp",
+          "**What happened was that** …"
+         ],
+         [
+          "Khép",
+          "**What I remember most is** … / **The reason I still think about it is** …"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Nghe mẫu ngắn",
+     "blocks": [
+      {
+       "say": [
+        {
+         "en": "I’d like to talk about the time I got lost in the mountains. This was about two years ago, when I was still at university. What happened was that our group took the wrong path, and by five o’clock it was already getting dark. In the end, an old farmer walked us back to the village. What I remember most is how calm he was.",
+         "vi": "Mở, bối cảnh, sự việc, khép."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỗi cần tránh",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "I go there last year and I see a bear.",
+         "right": "I went there last year and saw a bear.",
+         "why": "Chuyện đã qua thì giữ thì quá khứ suốt bài."
+        },
+        {
+         "wrong": "That’s all. (sau 40 giây)",
+         "right": "What I remember most is …",
+         "why": "Hết ý thì sang chặng khép: cảm xúc và lý do."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "Đề: Describe a teacher who influenced you. Câu mở nào tốt nhất?",
+     "options": [
+      "Hello, my name is Minh and I will answer the question.",
+      "I’d like to talk about my maths teacher in high school, Ms Lan.",
+      "Teachers are very important in society."
+     ],
+     "answer": [
+      "I’d like to talk about my maths teacher in high school, Ms Lan."
+     ],
+     "why": "Nói thẳng người sẽ kể, đúng đề."
+    },
+    {
+     "type": "mcq",
+     "q": "Câu nào là câu khép?",
+     "options": [
+      "What I remember most is the way she listened to everyone.",
+      "What happened was that she gave me a book.",
+      "This was when I was sixteen."
+     ],
+     "answer": [
+      "What I remember most is the way she listened to everyone."
+     ],
+     "why": "Câu khép nói điều đọng lại."
+    },
+    {
+     "type": "mcq",
+     "q": "Xếp đúng thứ tự.\n(1) What happened was that the bus broke down.\n(2) I’d like to talk about a trip to Hue.\n(3) The reason I still think about it is the people we met.\n(4) This was in my second year at university.",
+     "options": [
+      "2 – 1 – 3 – 4",
+      "2 – 4 – 1 – 3",
+      "4 – 2 – 3 – 1"
+     ],
+     "answer": [
+      "2 – 4 – 1 – 3"
+     ],
+     "why": "Mở, bối cảnh, sự việc, khép."
+    },
+    {
+     "type": "gap",
+     "q": "What I remember ___ is the view from the top.",
+     "answer": [
+      "most",
+      "best"
+     ],
+     "why": "What I remember most is … mở phần khép."
+    },
+    {
+     "type": "fix",
+     "q": "Last summer I travel to Da Lat with my family.",
+     "answer": [
+      "Last summer I travelled to Da Lat with my family.",
+      "Last summer I traveled to Da Lat with my family.",
+      "I travelled to Da Lat with my family last summer.",
+      "I traveled to Da Lat with my family last summer."
+     ],
+     "why": "Last summer đi với quá khứ đơn."
+    },
+    {
+     "type": "gap",
+     "q": "What ___ was that we missed the last train.",
+     "answer": [
+      "happened"
+     ],
+     "why": "What happened was that … dẫn vào sự việc."
+    },
+    {
+     "type": "mcq",
+     "q": "Bạn nói hết ý sau 50 giây. Làm gì tiếp?",
+     "options": [
+      "Nói “That’s all” và im lặng",
+      "Kể thêm một chi tiết hoặc nói vì sao chuyện đó quan trọng với mình",
+      "Kể sang một chuyện khác không liên quan"
+     ],
+     "answer": [
+      "Kể thêm một chi tiết hoặc nói vì sao chuyện đó quan trọng với mình"
+     ],
+     "why": "Thêm chi tiết và lý do vẫn đúng đề, lại cho thấy bạn nói dài được."
+    },
+    {
+     "type": "mcq",
+     "q": "Chi tiết nào làm câu chuyện sống động hơn?",
+     "options": [
+      "The soup was so hot that I burned my tongue, and everyone laughed.",
+      "We ate food at the restaurant.",
+      "The food was good and I was happy."
+     ],
+     "answer": [
+      "The soup was so hot that I burned my tongue, and everyone laughed."
+     ],
+     "why": "Một việc cụ thể dễ hình dung hơn tính từ chung chung."
+    }
+   ],
+   "go": {
+    "label": "Nói thử một bài Part 2",
+    "href": "#/ielts/speaking/lam?part=2"
+   },
+   "sources": [
+    {
+     "label": "ielts.org: Speaking key assessment criteria",
+     "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-speaking-key-assessment-criteria.pdf"
+    },
+    {
+     "label": "ielts.org: Speaking band descriptors",
+     "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-speaking-band-descriptors.pdf"
+    },
+    {
+     "label": "British Council LearnEnglish: cleft sentences (What … is …)",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/c1/emphasis-cleft-sentences-inversion-auxiliaries"
+    }
+   ]
+  },
+  {
+   "id": "s-part-3",
+   "skill": "speaking",
+   "title": "Part 3: so sánh và suy đoán",
+   "lead": "Part 3 hỏi về xã hội nói chung chứ không hỏi riêng bạn. Hai việc hay gặp là so sánh trước với nay và đoán tương lai.",
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7
+    ],
+    "why": "Tiêu chí LR và GRA band 7: vốn từ linh hoạt cho nhiều chủ đề, dùng được nhiều cấu trúc"
+   },
+   "sections": [
+    {
+     "h": "Chuyển từ chuyện của mình sang chuyện chung",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "I like reading on paper. → **For most people my age**, reading on a screen is normal."
+        },
+        {
+         "en": "My mother cooks. → **In many families**, one person still does most of the cooking."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "So sánh trước và nay",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "People **are far more likely to** move for work **than they were** twenty years ago."
+        },
+        {
+         "en": "Children **used to** play outside, **whereas now** many spend their free time indoors."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Đoán tương lai",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Mức chắc chắn",
+         "Mẫu"
+        ],
+        "rows": [
+         [
+          "Khá chắc",
+          "… **will probably** … / … **is bound to** …"
+         ],
+         [
+          "Có thể",
+          "… **may well** … / … **might** …"
+         ],
+         [
+          "Khó xảy ra",
+          "**I doubt** … **will** … / … **is unlikely to** …"
+         ]
+        ]
+       }
+      },
+      {
+       "say": [
+        {
+         "en": "I doubt cash will disappear completely, but it may well become rare in big cities.",
+         "vi": "Đoán hai vế, có giới hạn rõ."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỗi cần tránh",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "I don’t know, I’m not a politician.",
+         "right": "I’m not an expert, but I’d guess cost is the main reason.",
+         "why": "Không biết chắc vẫn đoán được."
+        },
+        {
+         "wrong": "I doubt that it will not happen.",
+         "right": "I doubt that it will happen.",
+         "why": "Doubt đã mang nghĩa phủ định."
+        },
+        {
+         "wrong": "Robots are bound to can do housework.",
+         "right": "Robots are bound to do more housework.",
+         "why": "Be bound to + động từ nguyên thể."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "“Why do people move to big cities?” Câu nào hợp với Part 3?",
+     "options": [
+      "I moved because my sister lives here.",
+      "Many people move because better-paid jobs tend to be there.",
+      "I like big cities."
+     ],
+     "answer": [
+      "Many people move because better-paid jobs tend to be there."
+     ],
+     "why": "Part 3 hỏi chung nên trả lời về mọi người."
+    },
+    {
+     "type": "gap",
+     "q": "Online shopping may ___ replace small shops in some areas. (rất có thể)",
+     "answer": [
+      "well"
+     ],
+     "why": "May well = rất có thể."
+    },
+    {
+     "type": "gap",
+     "q": "I ___ robots will ever replace teachers completely. (tôi nghi là không)",
+     "answer": [
+      "doubt"
+     ],
+     "why": "I doubt + mệnh đề."
+    },
+    {
+     "type": "gap",
+     "q": "Prices are ___ to rise next year. (gần như chắc chắn, năm chữ cái)",
+     "answer": [
+      "bound"
+     ],
+     "why": "Be bound to: gần như chắc chắn."
+    },
+    {
+     "type": "fix",
+     "q": "I doubt people will not stop using phones.",
+     "answer": [
+      "I doubt people will stop using phones.",
+      "I doubt that people will stop using phones."
+     ],
+     "why": "Doubt đã phủ định nên bỏ not."
+    },
+    {
+     "type": "mcq",
+     "q": "Câu nào so sánh trước và nay?",
+     "options": [
+      "People live alone in many cities.",
+      "People are more likely to live alone than they were in the past.",
+      "Living alone is expensive."
+     ],
+     "answer": [
+      "People are more likely to live alone than they were in the past."
+     ],
+     "why": "Có mốc in the past để so."
+    },
+    {
+     "type": "mcq",
+     "q": "Bạn chưa từng nghĩ về câu hỏi. Câu nào giúp bạn nói tiếp?",
+     "options": [
+      "I don’t know.",
+      "Next question, please.",
+      "I’ve never really thought about it, but I’d guess it’s partly about money."
+     ],
+     "answer": [
+      "I’ve never really thought about it, but I’d guess it’s partly about money."
+     ],
+     "why": "Nhận là chưa nghĩ tới rồi đoán vẫn là một câu trả lời."
+    },
+    {
+     "type": "gap",
+     "q": "Fifty years ago, most people worked on farms, ___ now many work in offices.",
+     "answer": [
+      "whereas",
+      "while",
+      "but"
+     ],
+     "why": "Whereas đối chiếu trước và nay."
+    }
+   ],
+   "go": {
+    "label": "Nói thử một bài Part 3",
+    "href": "#/ielts/speaking/lam?part=3"
+   },
+   "sources": [
+    {
+     "label": "ielts.org: Speaking key assessment criteria",
+     "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-speaking-key-assessment-criteria.pdf"
+    },
+    {
+     "label": "ielts.org: Speaking band descriptors",
+     "url": "https://ielts.org/cdn/ielts-downloadable-assets/ielts-guidance-and-support/ielts-guides/ielts-speaking-band-descriptors.pdf"
+    },
+    {
+     "label": "British Council LearnEnglish: modals of probability",
+     "url": "https://learnenglish.britishcouncil.org/free-resources/grammar/c1/modals-probability"
+    }
+   ]
+  }
+ ]
+}
