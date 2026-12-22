@@ -4821,6 +4821,13 @@
     const newToday = today0.filter(x => x.first === k).length;
     return { fresh, review, newToday, reviewedToday: today0.length - newToday, total: list.length };
   }
+  // Gắn cấp CEFR của bài học (mục lục: topics { chủ điểm: bài }, lessons[].level) vào chủ điểm để grammarQueue xếp thứ tự
+  function grammarTagLevels(topics, index) {
+    const ix = index || {}, by = {};
+    (Array.isArray(ix.lessons) ? ix.lessons : []).forEach(l => { if (l && l.level && l.level.cefr) by[l.id] = l.level; });
+    (Array.isArray(topics) ? topics : []).forEach(t => { const lv = t && ix.topics && by[ix.topics[t.id]]; if (lv) t.lv = lv; });
+    return topics;
+  }
   // newN: số chủ điểm mới kế hoạch giao hôm nay. Chưa đủ thì ra bài mới trước, đủ rồi thì ra bài ôn, hết bài ôn thì cho học thêm bài mới.
   // Không truyền newN thì theo hàng chung như trước.
   function nextGrammarTopic(topics, grammarMap, studyPlan, today, newN) {
@@ -14828,7 +14835,7 @@
 
     // [ke-hoach]
     PLAN_SECTION_LABEL, planSectionOf, planSections,
-    COVER_RULES, COVER_EPOCH, coverBy, coverShare, coveragePlan, lessonMix, grammarQueue, grammarNewToday, viDay,
+    COVER_RULES, COVER_EPOCH, coverBy, coverShare, coveragePlan, lessonMix, grammarQueue, grammarTagLevels, grammarNewToday, viDay,
 
   };
   root.Core = Core;

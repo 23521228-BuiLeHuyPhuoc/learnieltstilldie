@@ -9250,6 +9250,7 @@
       bank: { index, ws: own },
     };
     C.ieltsSetOwnIndex(index);   // hạn mức Listening/Reading tính cả đề tự soạn
+    C.grammarTagLevels((GRAMMAR && GRAMMAR.topics) || [], grammar);   // chủ điểm mới đi từ dễ tới khó
   }
   const lessonQueueNow = () => (typeof C.lessonQueue === 'function' ? C.lessonQueue(S, PLAN_IDX.lessons) || [] : []);
   function coverGroups(k) {
@@ -14552,7 +14553,7 @@
       onDone,
       note: others.length ? 'Bài này dùng chung cho: ' + others.map(t => t.title).join(' · ') + '.' : '',
       back: { href: '#/ngu-phap', label: 'Về Ngữ pháp' },
-      next: () => { const n = C.nextGrammarTopic(GRAMMAR.topics || [], S.grammar || {}, S.studyPlan, today()); return n && n.id !== topic.id ? { href: '#/ngu-phap/tiep-theo', label: 'Chủ điểm tiếp theo: ' + n.title } : null; },
+      next: () => { const n = C.nextGrammarTopic(GRAMMAR.topics || [], S.grammar || {}, S.studyPlan, today(), C.grammarNewToday(S, today())); return n && n.id !== topic.id ? { href: '#/ngu-phap/tiep-theo', label: 'Chủ điểm tiếp theo: ' + n.title } : null; },
       record(g, k, r) {
         if (C.grammarEntry(topic, S.grammar, k).last === k) return false;
         // Một bài có thể ứng với vài chủ điểm: học xong thì các chủ điểm đó cùng lên lịch, khỏi học lại đúng bài này
@@ -14978,7 +14979,7 @@
         return;
       }
       if (prac.state === 'done') {
-        const nextTopic = C.nextGrammarTopic(GRAMMAR.topics || [], S.grammar || {}, S.studyPlan, today());
+        const nextTopic = C.nextGrammarTopic(GRAMMAR.topics || [], S.grammar || {}, S.studyPlan, today(), C.grammarNewToday(S, today()));
         const rows = prac.log.map((entry, idx) => {
           const q = entry.q;
           const vBadge = grammarItemBadgeHtml(entry);
