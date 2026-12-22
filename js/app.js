@@ -12080,7 +12080,7 @@
       if (q && box1Now(scope).left === 0) progress('vocab_b1', Math.max(1, (Number(q.target) || 0) - (Number(q.progress) || 0)));
     }
     const ROUND = 12;
-    let dead = false, runner = null, right = 0, passed = 0, failed = [], roundN = 0, noAudio = false, drillsBusy = false;
+    let dead = false, runner = null, right = 0, passed = 0, failed = [], roundN = 0, noAudio = false, drillsBusy = false, firstRound = true;
     const tried = new Set();   // từ đã xin AI soạn câu trong lần mở màn này
     onCleanup(() => { dead = true; });
     async function moreDrills(list) {
@@ -12118,11 +12118,13 @@
         dead: () => dead,
         head: () => { const s = box1Now(scope); return gameHead(scopedGameTitle('Hộp 1', scope), 'Lượt này ' + C.vtProgress(st).done + '/' + roundN, 'Hôm nay ' + s.done + '/' + s.target); },
         passText: ' · lên hộp 2',
+        kindsOpen: firstRound,
         // XP cộng theo từng từ: rời trang hay F5 giữa lượt không mất phần đã làm
         onPass: id => { const f1 = firstOk(id); passed++; if (f1) right++; addXp(f1 ? C.XP.review_ok : C.XP.review_fail); box1Word(id, true, f1); progress(kind, 1); },
         onFail: id => { failed.push(id); addXp(C.XP.review_fail); box1Word(id, false, false); progress(kind, 1); },
         onEnd: () => { noAudio = st.noAudio; save(); renderTop(); end(true); },
       });
+      firstRound = false;
       runner.next();
       const upcoming = C.vocabBox1Queue(pool().filter(w => !list.some(x => x.id === w.id)), k, 6);
       fillGlosses(noMeaning()).then(() => moreDrills(list.slice().reverse())).then(() => moreDrills(upcoming));
@@ -13188,14 +13190,33 @@
     }
   }
 
+  // Hàng chọn kiểu bài (22/12): trang bắt đầu Học từ mới và đầu lượt Hộp 1 dùng chung, lựa chọn nhớ ở S.vtKinds ('' là trộn).
+  function vtKindChips() {
+    const sel = C.vtGroups(S.vtKinds);
+    const chip = (id, label, note, on) => `<button type="button" class="chip${on ? ' active' : ''}" data-vkind="${id}" aria-pressed="${on}" title="${esc(note)}">${esc(label)}</button>`;
+    const note = sel.length
+      ? 'Gồm ' + C.VT_GROUPS.filter(g => sel.includes(g.id)).map(g => g.note).join(', ') + '. Bấm thêm để chọn nhiều kiểu. Từ nào không có câu kiểu này thì web hỏi kiểu khác.'
+      : 'Web đổi dạng câu liên tục. Muốn luyện riêng một kiểu thì chọn ở đây, web nhớ cho lần sau.';
+    return `<div class="vt-kinds" role="group" aria-label="Kiểu bài">${chip('', 'Trộn', 'đủ mọi dạng câu', !sel.length)}${C.VT_GROUPS.map(g => chip(g.id, g.label, g.note, sel.includes(g.id))).join('')}</div>
+      <p class="small muted vt-kinds-note">${esc(note)}</p>`;
+  }
+  function vtKindPick(id) {
+    S.vtKinds = C.vtGroupToggle(S.vtKinds, id);
+    save();
+  }
+  const vtKindSetup = () => `<div class="setup-row vt-setup-kinds"><span>Kiểu bài</span><div>${vtKindChips()}</div></div>`;
+
   // ---------------- Lượt luyện trộn: Học từ mới và Hộp 1 dùng chung (22/12) ----------------
-  // Câu hỏi do C.vtNext dựng (xen kẽ từ, mỗi lần gặp lại là dạng khác và câu khác). o: { st, head(), dead(), onPass(id), onFail(id), onEnd(), foot(), passText }.
+  // Câu hỏi do C.vtNext dựng (xen kẽ từ, mỗi lần gặp lại là dạng khác và câu khác). o: { st, head(), dead(), onPass(id), onFail(id), onEnd(), foot(), passText, kindsOpen }.
+  // kindsOpen: mở sẵn hàng chọn kiểu bài ở câu đầu (màn không có trang bắt đầu).
   // Trang chủ gọi render/click/key/input; mọi nút của lượt luyện mang data-vt hoặc data-vopt.
   function vtRunner(o) {
     const st = o.st;
     let q = null, res = null, phase = 'ask';   // ask | shown | rescue | end
     let typed = '', rescue = null, sent = '', sentBusy = false, sentRes = null, sentErr = '';
     let shownAt = 0;   // lúc hiện đáp án: Enter bấm dồn trong 0,4 giây đầu không được lướt qua phần giải thích
+    let kindsOpen = !!o.kindsOpen;
+    C.vtUseGroups(st, S.vtKinds);
     const live = id => V.find(x => x.id === id) || st.words.get(id);
     // Chép lịch sử dạng bài và từ hay chọn nhầm vào sổ, để hôm sau không hỏi lại đúng dạng, đúng câu đó
     function keep(id) {
@@ -13205,7 +13226,8 @@
       if (w.mx) V[i].mx = w.mx;
       saveVocab();
     }
-    function next() {
+    function next(keepKinds) {
+      if (!keepKinds && st.step) kindsOpen = false;   // qua câu thứ hai thì gọn lại một dòng
       q = C.vtNext(st);
       res = null; typed = ''; rescue = null; phase = 'ask';
       if (!q) { phase = 'end'; return o.onEnd(); }
@@ -13215,6 +13237,18 @@
       else if (q.type === 'type') focusInput();
     }
     function focusInput() { const inp = $('#vtInp'); if (inp) inp.focus({ preventScroll: true }); }
+    // Đổi kiểu bài giữa lượt: câu chưa trả lời mà khác kiểu vừa chọn thì thay luôn, câu đã trả lời thì áp dụng từ câu sau
+    function setKinds(id) {
+      const inp = $('#vtInp');
+      if (inp) typed = inp.value;
+      vtKindPick(id);
+      if (C.vtGroups(S.vtKinds).includes('nghe')) st.noAudio = false;
+      const only = C.vtUseGroups(st, S.vtKinds);
+      if (phase === 'ask' && only && !only.has(q.kind)) next(true);
+      else { render(); if (phase === 'ask' && q.type === 'type') focusInput(); }
+      if (q && !(phase === 'ask' && q.type === 'type')) { const b = $(`[data-vkind="${id}"]`); if (b) b.focus({ preventScroll: true }); }
+    }
+    const kindBar = () => `<div class="vt-kindbar"><button type="button" class="btn ghost sm" data-vt="kinds" aria-expanded="${kindsOpen}">Kiểu bài: <b>${esc(C.vtGroupsText(S.vtKinds))}</b>${I('chevron-down')}</button>${kindsOpen ? vtKindChips() : ''}</div>`;
     function answer(ok, picked, chk) {
       if (phase !== 'ask' || !q) return;
       const r = C.vtAnswer(st, q, ok, picked);
@@ -13351,7 +13385,7 @@
     }
     function render() {
       if (o.dead() || phase === 'end' || !q) return;
-      view.innerHTML = page(o.head() + (phase === 'rescue' ? rescueHtml() : askHtml()) + (o.foot ? o.foot() : ''), 'game');
+      view.innerHTML = page(o.head() + (phase === 'rescue' ? rescueHtml() : kindBar() + askHtml()) + (o.foot ? o.foot() : ''), 'game');
       const f = $('#vtForm');
       if (f) f.onsubmit = ev => { ev.preventDefault(); submit(); };
       const s = $('#vtSentForm');
@@ -13361,10 +13395,20 @@
     function click(e) {
       const op = e.target.closest('[data-vopt]');
       if (op) { pick(Number(op.dataset.vopt)); return true; }
+      const kd = e.target.closest('[data-vkind]');
+      if (kd) { if (q) setKinds(kd.dataset.vkind); return true; }
       const b = e.target.closest('[data-vt]');
       if (!b) return false;
       const act = b.dataset.vt;
       if (act === 'next') go();
+      else if (act === 'kinds') {
+        const inp = $('#vtInp');
+        if (inp) typed = inp.value;
+        kindsOpen = !kindsOpen;
+        render();
+        const kb = $('[data-vt="kinds"]');
+        if (kb) kb.focus({ preventScroll: true });
+      }
       else if (act === 'giveup') { typed = ''; answer(false, undefined, {}); }
       else if (act === 'noaudio') { st.noAudio = true; next(); }
       else if (act === 'bad') { dropDrill(); b.disabled = true; }
@@ -13871,10 +13915,10 @@
           ${gameHead('Học bài tiếp', newLim.planned ? 'Hôm nay ' + quota.learned + '/' + quota.limit : '', '', vocabHome('moi'))}
           <div class="card card-pad learn-setup">
             <h2 style="margin:0 0 6px">Bài tiếp theo lộ trình${openRow ? ': tầng ' + openRow.tier + ' · ' + esc(openRow.label) : ''}</h2>
-            <p class="small muted" style="margin:0 0 12px">Khoảng ${n} từ: ${deN ? `<b>${deN}</b> từ B2–C1 trong đề bạn đã làm (còn ${deLeft} từ, từ trong câu chứa đáp án câu sai đi trước), phần còn lại theo lộ trình` : 'phần lớn ở tầng đang mở, khoảng 30% theo chủ đề Writing và cụm chức năng của tuần'}. Từ chưa hỏi biết / chưa biết thì lướt trước, từ bạn biết rồi vào hộp 4 và bài lấy từ khác bù vào; AI chỉ soạn thẻ cho từ chưa biết. Xem thẻ xong ${C.VT_CLUSTER} từ thì luyện trộn cả cụm: câu nào cũng khác dạng, không hỏi liền hai câu về một từ. Từ đạt 2 câu là vào hộp 1 và được tính vào kế hoạch hôm nay.</p>
+            <p class="small muted" style="margin:0 0 12px">Khoảng ${n} từ: ${deN ? `<b>${deN}</b> từ B2–C1 trong đề bạn đã làm (còn ${deLeft} từ, từ trong câu chứa đáp án câu sai đi trước), phần còn lại theo lộ trình` : 'phần lớn ở tầng đang mở, khoảng 30% theo chủ đề Writing và cụm chức năng của tuần'}. Từ chưa hỏi biết / chưa biết thì lướt trước, từ bạn biết rồi vào hộp 4 và bài lấy từ khác bù vào; AI chỉ soạn thẻ cho từ chưa biết. Xem thẻ xong ${C.VT_CLUSTER} từ thì luyện chung cả cụm: không hỏi liền hai câu về một từ, gặp lại từ nào thì đổi câu khác. Từ đạt 2 câu là vào hộp 1 và được tính vào kế hoạch hôm nay.</p>
             ${st && st.quickCheck ? `<div class="banner warn">${I('zap')}<span>Còn <b>${st.quickCheck}</b> từ tầng ${st.quickTier || 1}${st.quickTier === 6 ? ' (B1)' : ''} chưa hỏi nhanh. Hỏi nhanh trước để khỏi học lại từ đã biết.</span><a class="btn sm" href="#/tu-vung/hoi-nhanh">Hỏi nhanh</a></div>` : ''}
             ${!ps ? `<p class="small muted">${pathServerOld() ? 'Server đang chạy bản cũ nên chưa có lộ trình. Tắt cửa sổ server rồi mở lại start.bat.' : pathLoadErr ? 'Chưa tải được lộ trình: ' + esc(pathLoadErr) + ' <button type="button" class="btn sm" data-act="path-reload">' + I('rotate-ccw') + 'Tải lại</button>' : 'Đang tải lộ trình…'}</p>` : ''}
-            ${st && !st.open && !deLeft ? '<p class="small muted">Bạn đã đi hết lộ trình. Muốn học thêm thì mở Kho mở rộng ở trang Từ vựng.</p>' : ''}
+            ${st && !st.open && !deLeft ? '<p class="small muted">Bạn đã đi hết lộ trình. Muốn học thêm thì mở Kho mở rộng ở trang Từ vựng.</p>' : vtKindSetup()}
             <div class="row" style="margin-top:14px">
               <button class="btn primary" data-act="start" ${!st || (!st.open && !deLeft) ? 'disabled' : ''}>${I('play')}Bắt đầu</button>
               <a class="btn ghost" href="${vocabHome('moi')}">Xem lộ trình</a>
@@ -13918,6 +13962,7 @@
               <div class="select" style="flex:1;min-width:220px"><select id="learnAlbSel" style="width:100%;max-width:460px">${optHtml || '<option value="">Chưa có album</option>'}</select></div>
             </div>
             ${selHint}
+            ${vtKindSetup()}
             ${isCoreAlbum ? `<div class="banner warn">${I('lightbulb')}<span>Album <b>Cốt lõi</b> có nhiều từ rất quen thuộc (the, be, and…). Bạn nên bấm <b>Lướt nhanh album</b> trước để đánh dấu nhanh từ đã biết vào hộp 4!</span></div>` : ''}
             ${noNewToday ? `<div class="banner warn">${I('lightbulb')}<span>${esc(noNewText(newLim.vb))}${newLim.vb.limitedBy === 'done' ? '' : ' (học thêm khi còn tồn sẽ làm ôn dồn thêm)'}. Bạn vẫn có thể học một lượt <b>${limit}</b> từ nếu còn sức.</span></div>`
               : dailyReached ? `<div class="banner" style="background:var(--ok-soft);border-color:var(--ok-border)">${I('circle-check-big')}<span>Hôm nay bạn đã học <b>${quota.learned}</b> từ mới${newLim.planned ? ', đủ số từ vừa sức (' + quota.limit + ' từ)' : ''}! Bạn vẫn có thể học thêm một lượt nữa nếu muốn.</span></div>` : ''}
@@ -14143,6 +14188,15 @@
       const slow = e.target.closest('[data-say-slow]');
       if (slow) return speak(slow.dataset.saySlow, { rate: 0.62 });
       if (phase === 'drill' && drill && drill.click(e)) return;
+      const kd = e.target.closest('[data-vkind]');
+      if (kd) {
+        if (phase !== 'setup') return;
+        vtKindPick(kd.dataset.vkind);
+        render();
+        const again = $(`[data-vkind="${kd.dataset.vkind}"]`);
+        if (again) again.focus({ preventScroll: true });
+        return;
+      }
       const b = e.target.closest('[data-act]');
       if (!b) return;
       const act = b.dataset.act;

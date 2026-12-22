@@ -9584,6 +9584,31 @@
     gocau: { label: 'Gõ vào câu', ask: 'Gõ từ còn thiếu, đúng dạng trong câu', deep: true },
     nghego: { label: 'Nghe → gõ', ask: 'Nghe rồi gõ lại từ', audio: true, deep: true },
   };
+  // Kiểu bài người học chọn trước khi luyện (22/12). Không chọn gì, hoặc chọn đủ cả bốn, là trộn mọi dạng như cũ.
+  const VT_GROUPS = [
+    { id: 'chon', label: 'Chọn nghĩa, chọn từ', note: 'nghĩa trong câu, nghĩa → từ, gần nghĩa', kinds: ['nghia', 'tu', 'dongnghia'] },
+    { id: 'cau', label: 'Điền vào câu', note: 'điền từ, collocation, dạng từ, sửa lỗi', kinds: ['cau', 'cum', 'dang', 'sua'] },
+    { id: 'go', label: 'Gõ từ', note: 'gõ từ theo nghĩa, gõ vào câu', kinds: ['go', 'gocau'] },
+    { id: 'nghe', label: 'Nghe', note: 'nghe → nghĩa, nghe → gõ', kinds: ['nghe', 'nghego'] },
+  ];
+  // Lưu trong dữ liệu dạng chuỗi 'go,nghe'; chuỗi rỗng là trộn.
+  function vtGroups(v) {
+    const has = new Set((Array.isArray(v) ? v : String(v || '').split(',')).map(x => String(x).trim()));
+    const ids = VT_GROUPS.map(g => g.id).filter(id => has.has(id));
+    return ids.length === VT_GROUPS.length ? [] : ids;
+  }
+  function vtGroupToggle(v, id) {
+    if (!id) return '';
+    const cur = vtGroups(v);
+    return vtGroups(cur.includes(id) ? cur.filter(x => x !== id) : cur.concat([id])).join(',');
+  }
+  const vtGroupsText = v => vtGroups(v).map(id => VT_GROUPS.find(g => g.id === id).label).join(' + ') || 'Trộn';
+  // Đổi kiểu bài của lượt đang chạy; trả tập dạng câu được chọn, null là trộn.
+  function vtUseGroups(st, v) {
+    const ids = vtGroups(v);
+    st.only = ids.length ? new Set([].concat(...VT_GROUPS.filter(g => ids.includes(g.id)).map(g => g.kinds))) : null;
+    return st.only;
+  }
   const VT_HIST = 12;         // nhớ 12 lần hỏi gần nhất của mỗi từ
   const VT_GAP = 3;           // câu kế của cùng một từ cách ít nhất 2 câu khác (khi còn từ để xen)
   const VT_MAX_WRONG = 6;     // sai tới 6 lần trong một lượt thì để mai hỏi tiếp
@@ -9983,7 +10008,7 @@
 
   // ---------------- Lượt luyện trộn: Học từ mới và Hộp 1 dùng chung ----------------
   // words: mục từ (đã ghép thẻ). opts: { vocab, need (số lần đúng liên tiếp để đạt, mặc định 2), rand, fillers (từ xen khi còn một từ),
-  // shown: { id: [câu đã hiện trên thẻ] }, noAudio }.
+  // shown: { id: [câu đã hiện trên thẻ] }, noAudio, groups (kiểu bài đã chọn, xem VT_GROUPS) }.
   function vtSession(words, opts) {
     const o = opts || {};
     const map = new Map();
@@ -9999,7 +10024,9 @@
     Object.keys(o.shown || {}).forEach(id => { shown[id] = new Set((o.shown[id] || []).map(vtSid)); });
     const base = Array.isArray(o.vocab) ? o.vocab : [];
     const pool = base.map(v => (v && map.has(v.id) ? map.get(v.id) : v)).concat(Array.from(map.values()).filter(w => !base.some(v => v && v.id === w.id)));
-    return { words: map, items, fillers, shown, pool, rand: typeof o.rand === 'function' ? o.rand : Math.random, noAudio: !!o.noAudio, step: 0, prevId: '', prev: { en: '', vi: '' }, lastAsk: {} };
+    const st = { words: map, items, fillers, shown, pool, rand: typeof o.rand === 'function' ? o.rand : Math.random, noAudio: !!o.noAudio, step: 0, prevId: '', prev: { en: '', vi: '' }, lastAsk: {}, only: null };
+    vtUseGroups(st, o.groups);
+    return st;
   }
   function vtCtx(st, id) {
     const mates = new Set(st.items.map(x => x.id));
@@ -10011,7 +10038,8 @@
     };
   }
   // Chọn dạng cho một từ: khác dạng lần trước (kể cả lần trước ở hôm khác); lần đầu nhận diện, lần chốt thì tự gõ / dạng từ / sửa lỗi.
-  function vtPick(st, id, it, maxLeak, any) {
+  // strict: chỉ dựng dạng thuộc kiểu bài người học chọn. Không strict mà có chọn kiểu: dạng ngoài kiểu xếp sau cùng, chỉ dùng khi từ thiếu dữ liệu.
+  function vtPick(st, id, it, maxLeak, any, strict) {
     const w = st.words.get(id);
     if (!w) return null;
     const ctx = vtCtx(st, id);
@@ -10019,8 +10047,10 @@
     const wantDeep = it ? (it.need > 1 ? it.got.length >= it.need - 1 : true) : false;
     // Dạng vừa hỏi gần đây xếp sau dạng hỏi lâu rồi, dạng chưa hỏi đứng đầu
     const ago = k => { const i = hist.lastIndexOf(k); return i < 0 ? 0 : Math.max(0.3, 1.7 - 0.13 * (hist.length - 1 - i)); };
-    const all = Object.keys(VT_KINDS).filter(k => (any || k !== last) && !(st.noAudio && VT_KINDS[k].audio));
-    const rank = k => (!!VT_KINDS[k].deep === wantDeep ? 0 : 4) + (inRun.has(k) ? 2 : 0) + ago(k) + st.rand() * 0.9;
+    const only = st.only, askedNow = it ? inRun.has(last) : st.lastAsk[id] !== undefined;
+    // Một kiểu chỉ có hai đến bốn dạng nên cho hỏi lại đúng dạng lần trước, miễn là câu khác (hoặc lần trước ở hôm khác).
+    const all = Object.keys(VT_KINDS).filter(k => (strict ? only.has(k) : any || k !== last) && !(st.noAudio && VT_KINDS[k].audio));
+    const rank = k => (!!VT_KINDS[k].deep === wantDeep ? 0 : 4) + (inRun.has(k) ? 2 : 0) + ago(k) + st.rand() * 0.9 + (strict && k === last ? 5 : 0) + (only && !only.has(k) ? 20 : 0);
     const order = all.map(k => [k, rank(k)]).sort((a, b) => a[1] - b[1]);
     // Câu vừa làm rồi thì người học nhớ đáp án chứ không nhớ từ: để sau mọi dạng còn câu mới cùng nhóm.
     const used = vtUsedSids(w);
@@ -10029,6 +10059,7 @@
       if (old && old[1] <= order[i][1]) break;
       const q = vtBuild(order[i][0], w, ctx);
       if (!q || vtLeak(q, st.prev) > maxLeak) continue;
+      if (strict && q.kind === last && askedNow && (!q.sid || used.has(q.sid))) continue;
       if (!q.sid || !used.has(q.sid)) return q;
       if (!old || order[i][1] + 3.9 < old[1]) old = [q, order[i][1] + 3.9];
     }
@@ -10043,11 +10074,16 @@
     const far = jit(cand.filter(x => st.step - x.last >= VT_GAP)), near = jit(cand.filter(x => st.step - x.last < VT_GAP));
     const spare = st.items.filter(x => x.done && x.id !== st.prevId).map(x => x.id).concat(st.fillers.filter(id => id !== st.prevId))
       .map(id => [id, (st.lastAsk[id] === undefined ? -99 : st.lastAsk[id]) + st.rand()]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
-    const tryItems = (list, leak, any) => { for (let i = 0; i < list.length; i++) { const q = vtPick(st, list[i].id, list[i], leak, any); if (q) return q; } return null; };
-    const trySpare = leak => {
-      for (let i = 0; i < Math.min(spare.length, 6); i++) { const q = vtPick(st, spare[i], null, leak); if (q) { q.filler = true; return q; } }
+    const tryItems = (list, leak, any, strict) => { for (let i = 0; i < list.length; i++) { const q = vtPick(st, list[i].id, list[i], leak, any, strict); if (q) return q; } return null; };
+    const trySpare = (leak, strict) => {
+      for (let i = 0; i < Math.min(spare.length, 6); i++) { const q = vtPick(st, spare[i], null, leak, false, strict); if (q) { q.filler = true; return q; } }
       return null;
     };
+    // Người học chọn kiểu bài: từ nào còn câu thuộc kiểu đó thì hỏi trước. Hết mới tới các từ thiếu câu, hỏi bằng kiểu khác.
+    if (st.only) {
+      const q = tryItems(far, 0, false, true) || tryItems(far, 1, false, true) || (near.length === 1 ? trySpare(1, true) : null) || tryItems(near, 0, false, true) || tryItems(near, 1, false, true);
+      if (q) return q;
+    }
     return tryItems(far, 0) || tryItems(far, 1) || (near.length && near.length < 2 ? trySpare(1) : null) || tryItems(near, 0) || tryItems(near, 1) || trySpare(1)
       || tryItems(open, 1) || tryItems(open, 2) || tryItems(open, 2, true) || null;   // cuối cùng: từ thiếu dữ liệu, chỉ có một dạng
   }
@@ -12896,7 +12932,7 @@
   // Hai tab cùng đánh dấu xong thì là xong
   const MERGE_OR = /^days\/[^/]+\/(full|rerolled|quests\/[^/]+\/(done|rewarded))$/;
   // Lựa chọn hiển thị, số liệu chép từ sheet, chữ mô tả của kế hoạch ngày: khác nhau thì giữ bản của tab đang dùng
-  const MERGE_MINE = /^(days\/|thesisSummary|vocabKho|vocabTab$|vocabScope$|newWordAlbum$|grammarDiff$|ivCfg|imgRecent$)/;
+  const MERGE_MINE = /^(days\/|thesisSummary|vocabKho|vocabTab$|vocabScope$|vtKinds$|newWordAlbum$|grammarDiff$|ivCfg|imgRecent$)/;
   const hasIds = a => Array.isArray(a) && a.every(x => isObj(x) && x.id !== undefined && x.id !== null) && new Set(a.map(x => String(x.id))).size === a.length;
   function mergeNode(b, l, r, path) {
     if (sameData(l, r) || sameData(b, r)) return l;
@@ -15121,7 +15157,7 @@
     // Chỗ export riêng của từng gói việc 22/12 (docs/chia-viec-22-12.md): thêm tên hàm mới ngay dưới dòng của mình để khỏi đụng khi gộp.
     // [tu-vung]
     BOX1_DAY, BOX1_WORD_MIN, newWordsDetail, NEW_WORD_MIN, REVIEWS_PER_MIN, VOCAB_REST_DAYS, reviewIsLate, vocabReviewCost, vocabUnkRate, vocabKho, vocabPace, vocabWorkload, vocabTodayRows, vocabInBox1, vocabBox1Target, vocabBox1Stats, vocabBox1Queue, vocabBox1Done,
-    VT_KINDS, VT_HIST, VT_GAP, VT_MAX_WRONG, VT_LEECH, VT_CLUSTER, applyLearnCard, vtMerge, vtCardDrills, vtCleanDrills, vtAddDrills, vtDrillSid, vtSid, vtHist, vtNeedDrills, vtSameMeaning, vtCloze, vtGaps, vtConfusers, vtBuild, vtCheck, vtTexts, vtLeak, vtSession, vtCtx, vtNext, vtAnswer, vtShown, vtProgress, vtMark, vtAddMix, vtIsLeech, vtRescue, vtHoldout,
+    VT_KINDS, VT_GROUPS, vtGroups, vtGroupToggle, vtGroupsText, vtUseGroups, VT_HIST, VT_GAP, VT_MAX_WRONG, VT_LEECH, VT_CLUSTER, applyLearnCard, vtMerge, vtCardDrills, vtCleanDrills, vtAddDrills, vtDrillSid, vtSid, vtHist, vtNeedDrills, vtSameMeaning, vtCloze, vtGaps, vtConfusers, vtBuild, vtCheck, vtTexts, vtLeak, vtSession, vtCtx, vtNext, vtAnswer, vtShown, vtProgress, vtMark, vtAddMix, vtIsLeech, vtRescue, vtHoldout,
 
     // [kho-de]
     strayPress, IELTS_R_YNNG_LABEL, IELTS_R_WORDS, ieltsRIsGap, ieltsRWordCount, ieltsROverLimit,

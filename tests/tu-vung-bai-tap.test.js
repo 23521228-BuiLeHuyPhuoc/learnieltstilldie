@@ -313,4 +313,63 @@ t('chấm câu gõ: đổi chỗ hai chữ là gần đúng, chính tả Anh và
   assert.ok(!C.vtCheck(q('adapt'), 'adopt').ok && !C.vtCheck(q('merchant'), 'mechrant').near);
 });
 
+t('chọn kiểu bài: bật tắt từng kiểu, chọn đủ bốn hoặc bỏ hết là trộn', () => {
+  assert.deepStrictEqual(C.vtGroups(undefined), []);
+  assert.deepStrictEqual(C.vtGroups('nghe, la,go'), ['go', 'nghe']);
+  assert.strictEqual(C.vtGroupToggle('', 'nghe'), 'nghe');
+  assert.strictEqual(C.vtGroupToggle('nghe', 'go'), 'go,nghe');
+  assert.strictEqual(C.vtGroupToggle('go,nghe', 'nghe'), 'go');
+  assert.strictEqual(C.vtGroupToggle('go', 'go'), '');
+  assert.strictEqual(C.vtGroupToggle('go,nghe', ''), '');
+  assert.strictEqual(C.vtGroupToggle('chon,cau,go', 'nghe'), '');
+  assert.strictEqual(C.vtGroupsText('nghe,go'), 'Gõ từ + Nghe');
+  assert.strictEqual(C.vtGroupsText(''), 'Trộn');
+  const all = [].concat(...C.VT_GROUPS.map(g => g.kinds));
+  assert.deepStrictEqual(all.slice().sort(), Object.keys(C.VT_KINDS).sort());   // dạng nào cũng thuộc đúng một kiểu
+});
+
+t('chọn kiểu bài: lượt nào cũng chạy hết, từ có câu thuộc kiểu đã chọn thì chỉ hỏi kiểu đó, từ thiếu câu mới dùng kiểu khác', () => {
+  const rate = {};
+  ['chon', 'cau', 'go', 'nghe', 'go,nghe', 'chon,cau'].forEach(groups => {
+    const inG = new Set([].concat(...C.VT_GROUPS.filter(g => C.vtGroups(groups).includes(g.id)).map(g => g.kinds)));
+    let asked = 0, hit = 0;
+    for (let seed = 1; seed <= 120; seed++) {
+      const vocab = clone();
+      const words = C.shuffle(vocab, C.rng(seed + 50)).slice(0, 2 + (seed % 9));
+      const { st, log } = run(words, vocab, seed, [0.5, 0.7, 0.9, 1][seed % 4], 1 + (seed % 2), { groups, again: 2 });
+      assert.ok(st.items.every(x => x.done));
+      log.forEach(({ q }, i) => {
+        asked++;
+        if (inG.has(q.kind)) hit++;
+        if (i && words.length > 1) assert.notStrictEqual(q.wordId, log[i - 1].q.wordId, groups + ' hạt ' + seed + ': hai câu liền cùng từ');
+        // cùng từ, cùng dạng, cùng câu hai lần liên tiếp trong một lượt là lặp y chang
+        const prev = log.slice(0, i).reverse().find(x => x.q.wordId === q.wordId);
+        if (prev) assert.notStrictEqual(q.kind + '|' + q.sid + '|' + q.text, prev.q.kind + '|' + prev.q.sid + '|' + prev.q.text, groups + ' hạt ' + seed + ': lặp y chang');
+      });
+    }
+    rate[groups] = hit / asked;
+  });
+  // Sổ mẫu cố ý có nhiều từ chỉ có nghĩa, nên kiểu "Điền vào câu" thiếu câu nhiều hơn các kiểu kia
+  ['chon', 'go', 'nghe', 'go,nghe', 'chon,cau'].forEach(g => assert.ok(rate[g] > 0.6, g + ' chỉ đạt ' + rate[g].toFixed(2)));
+  assert.ok(rate.cau > 0.4, 'cau chỉ đạt ' + rate.cau.toFixed(2));
+  if (process.env.XEM) console.log(rate);
+});
+
+t('chọn kiểu bài: từ đủ dữ liệu thì mọi câu đều thuộc kiểu đã chọn; đổi kiểu giữa lượt có hiệu lực ngay câu sau', () => {
+  const vocab = clone();
+  const full = vocab.slice(0, 6).map((w, i) => Object.assign(w, { bt: undefined,
+    examples: ['one', 'two', 'three', 'four'].map(x => ({ en: 'In case ' + x + i + ' they ' + w.word + ' it at once.', vi: 'câu ' + x })) }));
+  for (let seed = 1; seed <= 60; seed++) {
+    const { log } = run(full.map(w => Object.assign({}, w)), vocab, seed, 1, 2, { groups: 'go' });
+    log.forEach(({ q }) => assert.ok(['go', 'gocau'].includes(q.kind), 'hạt ' + seed + ': ' + q.kind));
+  }
+  const st = C.vtSession(full, { vocab, need: 2, rand: C.rng(5), groups: 'go' });
+  const q1 = C.vtNext(st);
+  assert.ok(['go', 'gocau'].includes(q1.kind));
+  C.vtUseGroups(st, 'nghe');
+  assert.ok(['nghe', 'nghego'].includes(C.vtNext(st).kind));
+  C.vtUseGroups(st, '');
+  assert.strictEqual(st.only, null);
+});
+
 console.log(pass + ' test bài tập từ vựng đạt');

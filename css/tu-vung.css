@@ -17,6 +17,21 @@
 .vt-vs-cell .row { gap: 4px; }
 .vt-rescue .mnemonic-box { margin: 12px 0; }
 
+/* Chọn kiểu bài trước khi luyện */
+.vt-kindbar { margin: 0 0 10px; }
+.vt-kindbar > .btn { padding-inline: 8px; margin-inline-start: -8px; }
+.vt-kindbar > .btn b { font-weight: 600; color: var(--fg); }
+.vt-kindbar > .btn[aria-expanded="true"] svg { transform: rotate(180deg); }
+.vt-kindbar .vt-kinds { margin-top: 6px; }
+.vt-kindbar .vt-kinds-note { margin-bottom: 14px; }
+.vt-kinds { display: flex; flex-wrap: wrap; gap: 6px; }
+.vt-kinds .chip { height: 34px; padding: 0 14px; font-size: var(--fs-sm); }
+.vt-kinds-note { margin: 6px 0 0; }
+.vt-setup-kinds { align-items: flex-start; margin-top: 14px; }
+.vt-setup-kinds > span { padding-top: 7px; }
+.vt-setup-kinds > div { flex: 1; min-width: 0; }
+@media (max-width: 640px) { .vt-setup-kinds > div { width: 100%; } .vt-setup-kinds > span { padding-top: 0; } }
+
 /* Khối hôm nay và nhịp từ mới ở trang Từ vựng */
 .vb-today { display: block; }
 .vb-today-main { display: flex; align-items: center; gap: 14px; }

@@ -3715,3 +3715,13 @@ Người dùng không muốn web tự vẽ bản đồ, biểu đồ hay sơ đ�
 **Chưa thử:** điện thoại thật; nghe trọn hai Part mới bằng tai; Task 1 của 17 đề nháp (có vị trí hình nhưng đề chưa đặt vào thư mục sách).
 
 **Vận hành:** cần khởi động lại 8777 để có hình cắt. Trước lúc đó web mở cả trang PDF.
+
+## Chọn kiểu bài trước khi học từ mới và luyện Hộp 1 (chiều 22/12/2026)
+
+Trước đây hai màn này luôn trộn đủ 11 dạng câu. Người dùng muốn chọn kiểu bài trước khi học, nên có thêm hàng "Kiểu bài": Trộn (mặc định), Chọn nghĩa chọn từ, Điền vào câu, Gõ từ, Nghe. Chọn được nhiều kiểu, web nhớ cho lần sau.
+
+- **Chỗ hiện:** trang bắt đầu của Học từ mới; Hộp 1 không có trang bắt đầu nên hàng này mở sẵn ở câu đầu, sang câu hai thì gọn còn một dòng. Bấm vào dòng đó để đổi giữa lượt: câu chưa trả lời mà khác kiểu vừa chọn thì thay ngay.
+- **Luật chọn câu** (`vtPick`, `vtNext` trong `js/core.js`): từ còn câu thuộc kiểu đã chọn thì hỏi trước. Từ không có câu kiểu đó, hoặc câu duy nhất vừa hỏi xong, thì hỏi bằng kiểu khác, không lặp y chang một câu hai lần liền.
+- **Không đổi:** cách lên hộp, số câu cần đạt, số từ mỗi ngày. Các game ôn hộp 2–5 ở mục "Game ôn tập" vẫn chọn riêng như cũ.
+- **Dữ liệu:** `state.vtKinds`, chuỗi như `go,nghe`; rỗng là trộn. Hai tab chọn khác nhau thì giữ lựa chọn của tab đang dùng.
+- Kiểu bài khai ở `VT_GROUPS`. Thêm dạng câu mới vào `VT_KINDS` thì phải xếp vào một kiểu, test `tests/tu-vung-bai-tap.test.js` báo nếu quên.
