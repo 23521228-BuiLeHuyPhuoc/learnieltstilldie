@@ -134,7 +134,8 @@ t('Đợt H — dailyPlan: từ đến hạn (134 / 250 / 0), ngữ pháp, Speak
 
   assert.strictEqual(byId.grammar.target, 1);
   assert.strictEqual(byId.grammar.href, '#/ngu-phap/tiep-theo');
-  assert.strictEqual(byId.grammar.minutes, 8);
+  assert.strictEqual(byId.grammar.minutes, 20);   // planV 10: bài mới khoảng 20 phút (đọc bài + bài tập trên web)
+  assert.strictEqual(byId.grammar.newN, 1);
 
   // Đợt 4a: 28/11/2026 là thứ Bảy, tuần chưa thi thử → bước Speaking là Giám khảo thử Part 1–3
   assert.strictEqual(byId.ielts_s.suggestedKind, 'mock');

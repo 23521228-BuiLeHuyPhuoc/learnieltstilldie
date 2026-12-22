@@ -4409,7 +4409,10 @@
   // thêm bước Vá lỗi (1–2 vòng) mỗi ngày có kiểu lỗi đang lặp, tới hạn kiểm lại hay tái phát.
   // planV 9 (20/12/2026, khổ luyện Đọc/Viết/Nói): luyện đọc mỗi ngày (2 bài ngày không làm Passage sách), viết câu 6 câu,
   // viết lại và nói lại bài đã chấm theo góp ý, nói hằng ngày đủ Part 1–3; luyện đọc có cả trong hai tuần khởi động.
-  const PLAN_V = 9;
+  // planV 10 (22/12/2026, học hết kho trước mốc sẵn sàng thi): ngữ pháp tách suất bài mới khỏi suất ôn và chạy từ hôm nay; thêm bước
+  // Học bài (ielts_bai: chiến thuật Nghe/Đọc, bài Viết/Nói, phát âm, sổ lỗi). Phần mỗi ngày tính từ kho còn lại (coverShare).
+  const PLAN_V = 10;
+  const PLAN_KEEP_V = 9;   // từ bản này, soạn lại trong ngày giữ chỉ tiêu của bước đã bắt đầu, kể cả khi vừa lên bản kế hoạch mới
   const ON_TAP_CAP = 6;
   const JOB_ORDER = ['interview', 'dsa', 'project_rn', 'project_kt'];
   const DEFAULT_TRACK_STARTS = {
@@ -4431,9 +4434,42 @@
     const k = today || dayKey();
     return grammarDueList(topics, grammarMap, studyPlan, k).filter(item => !(item && item.state && item.state.last === k));
   }
-  function nextGrammarTopic(topics, grammarMap, studyPlan, today) {
-    const list = nextGrammarDueList(topics, grammarMap, studyPlan, today);
-    return list.length ? list[0].topic : null;
+  // Hàng ngữ pháp tách làm hai: chủ điểm chưa học lần nào (fresh) và chủ điểm đã học tới hạn ôn (review). Trước 22/12 hai loại chung
+  // một hàng với một suất mỗi ngày, nên càng học nhiều thì bài ôn càng chiếm hết chỗ của bài mới.
+  // fresh: chủ điểm được ưu tiên vì lỗi gần đây đứng trước, rồi theo cấp từ dễ tới khó, rồi theo thứ tự trong sách.
+  function grammarQueue(topics, grammarMap, studyPlan, today) {
+    const k = today || dayKey();
+    const list = (Array.isArray(topics) ? topics : []).filter(t => t && t.id);
+    const prio = new Map();
+    ((studyPlan && Array.isArray(studyPlan.grammarPriority)) ? studyPlan.grammarPriority : []).forEach((p, i) => { if (p && p.id && !prio.has(p.id)) prio.set(p.id, i); });
+    const st = t => grammarEntry(t, grammarMap, k);
+    const CEFR_ORDER = { A1: 1, A2: 2, B1: 3, B2: 4, C1: 5, C2: 6 };
+    const rank = t => CEFR_ORDER[t.lv && t.lv.cefr] || 4.5;   // bài chưa có nhãn cấp xếp giữa B2 và C1
+    const fresh = list.map((topic, i) => ({ topic, state: st(topic), i }))
+      .filter(x => !(Number(x.state.n) > 0))
+      .sort((a, b) => (prio.has(a.topic.id) ? prio.get(a.topic.id) : 1e6) - (prio.has(b.topic.id) ? prio.get(b.topic.id) : 1e6) || rank(a.topic) - rank(b.topic) || a.i - b.i)
+      .map(x => ({ topic: x.topic, state: x.state, priority: prio.has(x.topic.id) }));
+    const review = nextGrammarDueList(list, grammarMap, studyPlan, k).filter(x => Number(x.state.n) > 0);
+    const today0 = list.map(st).filter(x => Number(x.n) > 0 && x.last === k);
+    const newToday = today0.filter(x => x.first === k).length;
+    return { fresh, review, newToday, reviewedToday: today0.length - newToday, total: list.length };
+  }
+  // newN: số chủ điểm mới kế hoạch giao hôm nay. Chưa đủ thì ra bài mới trước, đủ rồi thì ra bài ôn, hết bài ôn thì cho học thêm bài mới.
+  // Không truyền newN thì theo hàng chung như trước.
+  function nextGrammarTopic(topics, grammarMap, studyPlan, today, newN) {
+    if (newN === undefined || newN === null) {
+      const list = nextGrammarDueList(topics, grammarMap, studyPlan, today);
+      return list.length ? list[0].topic : null;
+    }
+    const q = grammarQueue(topics, grammarMap, studyPlan, today);
+    const it = (q.newToday < Number(newN) && q.fresh[0]) || q.review[0] || q.fresh[0] || null;
+    return it ? it.topic : null;
+  }
+  // Số chủ điểm mới trong bước Ngữ pháp của kế hoạch hôm nay (chưa có kế hoạch thì 1)
+  function grammarNewToday(state, today) {
+    const d = state && state.days && state.days[today || dayKey()];
+    const q = d && Array.isArray(d.quests) ? d.quests.find(x => x && x.kind === 'grammar') : null;
+    return q && q.newN !== undefined ? Math.max(0, Number(q.newN) || 0) : 1;
   }
   // Tính route đích cho các đường dẫn "việc tiếp theo" lúc người dùng bấm.
   function resolveNextRoute(route, ctx) {
@@ -4443,7 +4479,7 @@
     const k = c.today || dayKey();
     if (r === 'ngu-phap' || r === 'grammar') {
       const topics = Array.isArray(c.grammarTopics) ? c.grammarTopics : [];
-      const next = nextGrammarTopic(topics, state.grammar || {}, state.studyPlan || c.studyPlan, k);
+      const next = nextGrammarTopic(topics, state.grammar || {}, state.studyPlan || c.studyPlan, k, grammarNewToday(state, k));
       return next && next.id ? '#/ngu-phap/' + encodeURIComponent(next.id) : '#/ngu-phap';
     }
     if (r === 'kotlin') {
@@ -4512,6 +4548,25 @@
       return 'Gợi ý: ' + IELTS_SKILLS[sk].label + ' (' + why + ') · đề Cambridge, ' + IELTS_SKILLS[sk].minutes + ' phút' + (left >= 0 ? ' · còn ' + left + ' ngày tới thi IELTS' : '');
     }
 
+    if (step.kind === 'ielts_bai') {
+      const lq = lessonMix(c.lessonQueue);
+      if (!lq.length) return Number(step.progress) > 0 || step.done ? 'Đã học hết bài trong kho' : String(step.detail || '');
+      const share = coverShare(lq.length, k, coverBy('bai', set, k), COVER_RULES.bai.max);
+      const next = lq[0];
+      return 'Tiếp theo: ' + next.title + (Number(next.min) > 0 ? ' (khoảng ' + Math.round(next.min) + ' phút)' : '') +
+        ' · còn ' + lq.length + ' bài, theo lịch này học hết khoảng ' + viDay(share.finish);
+    }
+    if ((step.kind === 'grammar' || step.id === 'grammar') && step.newN !== undefined && Array.isArray(c.grammarTopics) && c.grammarTopics.length) {
+      const q = grammarQueue(c.grammarTopics, state.grammar || {}, sp, k);
+      const parts = [];
+      const newLeft = Math.max(0, Number(step.newN) - q.newToday);
+      if (newLeft && q.fresh[0]) parts.push('Bài mới: ' + q.fresh[0].topic.title);
+      if (q.review[0] && !step.done) parts.push((newLeft ? 'rồi ôn: ' : 'Ôn: ') + q.review[0].topic.title);
+      const left = q.fresh.length;
+      if (left) parts.push('còn ' + left + ' chủ điểm chưa học, theo lịch này học hết khoảng ' + viDay(coverShare(left, k, coverBy('grammar', set, k), COVER_RULES.grammar.max).finish));
+      else parts.push('đã học hết ' + q.total + ' chủ điểm, từ giờ chỉ ôn tới hạn');
+      return parts.join(' · ');
+    }
     if (step.kind === 'grammar' || step.id === 'grammar') {
       const topics = Array.isArray(c.grammarTopics) ? c.grammarTopics : [];
       const hasTopics = topics.length > 0;
@@ -4822,6 +4877,90 @@
     return d;
   }
 
+  // ---------------- Chia lịch học hết kho (22/12/2026) ----------------
+  // Mỗi loại kiến thức có hạn xong riêng, lùi từ mốc sẵn sàng thi (30/09/2027): lý thuyết xong trước để còn thời gian dùng vào đề,
+  // tháng cuối chỉ ôn và thi thử. Phần mỗi ngày = phần còn lại ÷ số ngày còn lại, nên kho có thêm bài hay bỏ lỡ ngày nào thì
+  // phần mỗi ngày tự tăng. Chạm trần một ngày (max) thì ngày xong lùi lại và báo trễ, không lặng lẽ bỏ bớt bài.
+  const COVER_EPOCH = '2026-12-22';
+  const COVER_RULES = {
+    bai: { label: 'Bài học', unit: 'bài', back: 7, max: 3 },            // tới 28/02/2027
+    grammar: { label: 'Ngữ pháp', unit: 'chủ điểm', back: 5, max: 3 },  // tới 30/04/2027
+    vocab: { label: 'Từ vựng', unit: 'từ', back: 1, max: 60 },          // tới 31/08/2027
+    bank: { label: 'Kho đề', unit: 'phần', back: 0, max: 4 },           // tới 30/09/2027
+  };
+  const COVER_CATCH_UP = 14;   // hạn đã qua mà còn bài (kho có thêm bài về sau): rải trong 14 ngày tới
+  const GRAMMAR_NEW_MIN = 20, GRAMMAR_REV_MIN = 8, GRAMMAR_REV_CAP = 3, LESSON_MIN = 15;
+  const viDay = d => (isDay(d) ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : '');
+  function coverBy(kind, set, today) {
+    const k = today || dayKey();
+    const r = COVER_RULES[kind] || COVER_RULES.bank;
+    const ready = ieltsReadyDate(set);
+    const by = r.back ? monthEndBefore(ready, r.back) : ready;
+    if (k <= by) return by;
+    const soon = addDays(k, COVER_CATCH_UP - 1);
+    return k <= ready && soon > ready ? ready : soon;
+  }
+  // left: số bài còn lại (tính cả bài đã học hôm nay để soạn lại giữa ngày không đổi số). Trả n = số bài hôm nay.
+  // Còn bài thì mỗi ngày ít nhất một bài; phần lẻ (ví dụ 1,4 bài/ngày) rải đều thành ngày 1 bài, ngày 2 bài.
+  function coverShare(left, today, by, max) {
+    const k = today || dayKey();
+    const n = Math.max(0, Math.round(Number(left) || 0));
+    if (!n) return { n: 0, left: 0, rate: 0, perWeek: 0, finish: '', by: by || '', late: false };
+    const cap = Math.max(1, Math.round(Number(max) || 1));
+    const days = Math.max(1, isDay(by) ? diffDays(k, by) + 1 : 1);
+    const need = n / days;
+    const rate = Math.max(1, Math.min(cap, need));
+    const base = Math.floor(rate + 1e-9), frac = rate - base > 1e-9 ? rate - base : 0;
+    const i = Math.max(0, diffDays(COVER_EPOCH, k));
+    const extra = Math.floor((i + 1) * frac + 1e-9) - Math.floor(i * frac + 1e-9);
+    const finish = addDays(k, Math.ceil(n / rate - 1e-9) - 1);
+    return { n: Math.min(n, cap, base + extra), left: n, rate, perWeek: Math.min(n, Math.round(rate * 7)), finish, by: by || '', late: isDay(by) && finish > by };
+  }
+  // Xếp xen kẽ các loại bài (chiến thuật, Viết, Nói, phát âm, sổ lỗi) để không học liền một tuần toàn một loại; trong mỗi loại giữ đúng thứ tự.
+  function lessonMix(queue) {
+    const list = (Array.isArray(queue) ? queue : []).filter(x => x && x.id && x.href);
+    const by = new Map();
+    list.forEach(x => { const t = String(x.kind || ''); if (!by.has(t)) by.set(t, []); by.get(t).push(x); });
+    const rows = Array.from(by.values());
+    const out = [];
+    for (let i = 0; out.length < list.length; i++) rows.forEach(r => { if (i < r.length) out.push(r[i]); });
+    return out;
+  }
+  // Bảng "học hết kho" cho trang Tiến độ. groups: [{ kind: 'bai'|'grammar'|'vocab'|'bank', rows: [{ id, label, unit, total, done, minPer, href, perDay?, finish? }] }].
+  // Các dòng cùng nhóm 'bai' chia chung một phần mỗi ngày; nhóm khác thì mỗi dòng tính riêng. Dòng tự mang perDay/finish thì giữ số đó.
+  function coveragePlan(groups, today, set) {
+    const k = today || dayKey();
+    const num = v => Math.max(0, Math.round(Number(v) || 0));
+    const out = [];
+    (Array.isArray(groups) ? groups : []).forEach(g => {
+      const rule = g && COVER_RULES[g.kind];
+      const rows = ((g && g.rows) || []).filter(r => r && num(r.total) > 0).map(r => {
+        const total = num(r.total), done = Math.min(total, num(r.done));
+        return Object.assign({}, r, { total, done, left: total - done, minPer: Math.max(0, Number(r.minPer) || 0) });
+      });
+      if (!rule || !rows.length) return;
+      const by = coverBy(g.kind, set, k);
+      const shape = (left, own) => {
+        const s = coverShare(left, k, by, rule.max);
+        const rate = own && Number(own.perDay) > 0 ? Number(own.perDay) : s.rate;
+        const finish = !left ? '' : own && isDay(own.finish) ? own.finish : own && Number(own.perDay) > 0 ? addDays(k, Math.ceil(left / rate - 1e-9) - 1) : s.finish;
+        return { perDay: left ? rate : 0, perWeek: left ? Math.min(left, Math.round(rate * 7)) : 0, finish, by, late: !!finish && finish > by };
+      };
+      if (g.kind === 'bai') {
+        const total = rows.reduce((a, r) => a + r.total, 0), done = rows.reduce((a, r) => a + r.done, 0), left = total - done;
+        const mins = rows.reduce((a, r) => a + r.left * r.minPer, 0);
+        const row = Object.assign({ kind: g.kind, id: g.kind, label: rule.label, unit: rule.unit, total, done, left, minPer: left ? mins / left : 0, href: rows[0].href, parts: rows }, shape(left, null));
+        out.push(Object.assign(row, { minPerDay: row.perDay * row.minPer }));
+      } else rows.forEach(r => {
+        const row = Object.assign({ kind: g.kind }, r, shape(r.left, r));
+        out.push(Object.assign(row, { minPerDay: row.perDay * row.minPer }));
+      });
+    });
+    const open = out.filter(r => r.left > 0);
+    const last = open.map(r => r.finish).sort().pop() || '';
+    return { rows: out, minPerDay: Math.round(open.reduce((a, r) => a + r.minPerDay, 0)), finish: last, late: open.filter(r => r.late).map(r => r.id), ready: ieltsReadyDate(set) };
+  }
+
   // Kế hoạch hôm nay: trả về mảng các bước theo đúng thứ tự nên làm, tính theo khối lượng kiến thức còn lại.
   function dailyPlan(today, ctx) {
     const k = today || dayKey();
@@ -4947,9 +5086,26 @@
       });
     }
 
-    // 3. Ngữ pháp: duy trì một chủ điểm mỗi ngày.
-    const ieWarm = ieltsInWarmup(k) && diffDays(k, ieltsExamDate(set, c)) >= 0;   // 18–31/12/2026: khởi động nhẹ, chỉ từ vựng và bài đầu vào
-    if (enabled.grammar !== false && !paused('grammar') && !ieWarm) {
+    // 3. Ngữ pháp: suất bài mới chia đều để học hết trước hạn (coverBy 'grammar'), cộng suất ôn các chủ điểm tới hạn.
+    // 22/12: chạy cả trong hai tuần khởi động, người học muốn mọi phần kiến thức được chia từ bây giờ.
+    const ieWarm = ieltsInWarmup(k) && diffDays(k, ieltsExamDate(set, c)) >= 0;   // 18–31/12/2026: chưa có bài viết và đề sách mỗi ngày
+    const gTopics = Array.isArray(c.grammarTopics) ? c.grammarTopics : [];
+    if (enabled.grammar !== false && !paused('grammar') && gTopics.length) {
+      const gq = grammarQueue(gTopics, state.grammar || {}, sp, k);
+      const newN = Math.min(ieWarm ? 1 : COVER_RULES.grammar.max, coverShare(gq.fresh.length + gq.newToday, k, coverBy('grammar', set, k), COVER_RULES.grammar.max).n);
+      const revN = Math.min(ieWarm ? 1 : GRAMMAR_REV_CAP, gq.review.length + gq.reviewedToday);
+      const target = newN + revN;
+      if (target > 0) {
+        const gStep = {
+          id: 'grammar', kind: 'grammar', group: 'ielts',
+          label: 'Ngữ pháp: ' + [newN ? 'học ' + newN + ' bài mới' : '', revN ? 'ôn ' + revN + ' chủ điểm' : ''].filter(Boolean).join(', '),
+          detail: '', target, newN, progress: 0, xp: clampNum(15 + newN * 20 + revN * 10, 25, 85),
+          href: '#/ngu-phap/tiep-theo', unit: 'chủ điểm', minutes: newN * GRAMMAR_NEW_MIN + revN * GRAMMAR_REV_MIN,
+        };
+        gStep.detail = planStepDetail(gStep, k, c);
+        steps.push(gStep);
+      }
+    } else if (enabled.grammar !== false && !paused('grammar') && !ieWarm) {   // chưa nạp được danh sách chủ điểm: giữ một chủ điểm mỗi ngày
       const target = 1;
       const gStep = {
         id: 'grammar',
@@ -4967,6 +5123,21 @@
       gStep.detail = planStepDetail(gStep, k, c);
       steps.push(gStep);
     }
+
+    // Bước "Học bài" (22/12): bài chưa học trong kho bài học, xen kẽ các loại. lessonsToday: bài đã học hôm nay, để soạn lại giữa ngày không đổi số.
+    const lessonStep = () => {
+      const lq = lessonMix(c.lessonQueue);
+      const n = coverShare(lq.length + Math.max(0, Number(c.lessonsToday) || 0), k, coverBy('bai', set, k), COVER_RULES.bai.max).n;
+      if (!lq.length || !n) return null;
+      const s = {
+        id: 'ielts_bai', kind: 'ielts_bai', group: 'ielts',
+        label: 'Học ' + n + ' bài mới trong kho bài học',
+        detail: '', target: n, progress: 0, xp: Math.min(90, 30 * n), href: lq[0].href, unit: 'bài',
+        minutes: lq.slice(0, n).reduce((t, x) => t + (Number(x.min) > 0 ? Math.round(Number(x.min)) : LESSON_MIN), 0) || LESSON_MIN,
+      };
+      s.detail = planStepDetail(s, k, c);
+      return s;
+    };
 
     // Bước "Sửa điểm yếu": việc tới hạn đầu tiên của lộ trình đang chạy. Khổ luyện 20/12: tuần nhiều việc (nhiều điểm yếu)
     // thì giao 2 việc tới hạn đầu tiên; làm việc nào của lộ trình cũng tính.
@@ -5037,6 +5208,8 @@
 
     // 4a. Hai tuần khởi động: mỗi ngày một phần bài đầu vào (Writing Task 2 → Speaking → Listening → Reading), kể cả khi đang tập trung ôn phỏng vấn.
     if (ieWarm && enabled.ielts !== false) {
+      const bai = paused('ielts') ? null : lessonStep();
+      if (bai) steps.push(bai);
       const dg = ieltsDiagnostic(state.ielts);
       if (dg.next) {
         const D = IELTS_DIAG_STEP[dg.next];
@@ -5077,6 +5250,8 @@
     const rmTask = rmNow && rmNow.next ? rmNow.next : null;
     const ieFocus = ieMain && !rmTask ? ieltsWeekFocus(state, set, k) : null;
     const focusNote = ieltsFocusNote(ieFocus);
+    // Ngày thi thử 4 kỹ năng (khoảng 3 giờ) không giao bài học, phần đó tự chia lại cho các ngày sau
+    if (ieMain && !fmToday) { const bai = lessonStep(); if (bai) steps.push(bai); }
     if (ieMain && fmToday) {
       // Thi thử thay đề Cambridge, bài Writing và bài nói của ngày; phần sàn còn lại (viết câu, nghe chép) giữ nguyên
       const fmStep = {
@@ -6066,7 +6241,7 @@
   // Các bước có chỉ tiêu đếm theo phần CÒN LẠI (từ đến hạn, mục cần ôn, việc lộ trình chưa xong). Soạn lại giữa ngày thì phần còn lại
   // đã trừ phần vừa làm, nên bước đã bắt đầu phải giữ chỉ tiêu cũ; lấy chỉ tiêu mới thì ôn được nửa số từ đã báo xong (21/12: 174/174
   // trong khi sáng đó có 348 từ đến hạn).
-  const PLAN_LEFT_KINDS = ['vocab', 'vocab_it', 'vocab_new', 'on_tap', 'ielts_yeu', 'ielts_va'];
+  const PLAN_LEFT_KINDS = ['vocab', 'vocab_it', 'vocab_new', 'on_tap', 'ielts_yeu', 'ielts_va', 'grammar', 'ielts_bai'];
   function keepStartedStep(prev, fq, opts) {
     if (!prev || !fq || prev.kind !== fq.kind || !PLAN_LEFT_KINDS.includes(fq.kind)) return null;
     const prog = Math.max(0, Number(prev.progress) || 0);
@@ -6098,6 +6273,10 @@
   function planStepHref(step, today, ctx) {
     if (!step) return '';
     const ie = ctx && ctx.state && ctx.state.ielts;
+    if (step.kind === 'ielts_bai') {
+      const next = lessonMix(ctx && ctx.lessonQueue)[0];
+      return next ? next.href : step.href;
+    }
     if (ie && step.kind === 'ielts_va') {
       const f = ieltsFixTodo(ie, today)[0];
       return f ? '#/ielts/va-loi/' + encodeURIComponent(f.id) : step.href;
@@ -6119,7 +6298,7 @@
       return Object.assign({ rerolled: false, full: false, xp: 0 }, day || {}, { planV: PLAN_V, quests: freshList });
     }
     const isV2 = Number(day.planV) >= 2;
-    const samePlan = Number(day.planV) >= PLAN_V && !day.preplanned;   // soạn lại trong cùng một ngày, cùng bản kế hoạch
+    const samePlan = Number(day.planV) >= PLAN_KEEP_V && !day.preplanned;   // soạn lại trong cùng một ngày
     const prevById = new Map();
     const prevByKind = new Map();
     day.quests.forEach(q => {
@@ -6714,6 +6893,7 @@
   function reviewGrammar(entry, outcome, today) {
     const k = today || dayKey();
     const n = Object.assign({ box: 1, due: k, n: 0, ok: 0, lapses: 0, priority: false }, entry || {});
+    if (!(Number(n.n) > 0)) n.first = k;   // ngày học lần đầu: đếm bài mới của hôm nay
     n.n = (n.n || 0) + 1;
     n.last = k;
     if (outcome === true || outcome === 'up') {
@@ -13437,6 +13617,7 @@
     // [bai-hoc]
 
     // [ke-hoach]
+    COVER_RULES, COVER_EPOCH, coverBy, coverShare, coveragePlan, lessonMix, grammarQueue, grammarNewToday, viDay,
 
   };
   root.Core = Core;

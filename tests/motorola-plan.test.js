@@ -519,10 +519,10 @@ t('giai đoạn tập trung: bước phỏng vấn đứng đầu, tạm ngưng 
   // Tắt track phỏng vấn theo kế hoạch -> không tập trung, kế hoạch như cũ
   const off = C.dailyPlan('2026-12-04', Object.assign({}, ctx, { settings: Object.assign({}, settings, { enabledTracks: Object.assign({}, C.DEFAULT_ENABLED_TRACKS, { motorola: false }) }) }));
   assert.ok(off.some(s => s.id === 'grammar') && off.some(s => s.id === 'kotlin') && !off.some(s => s.id === 'motorola'));
-  // Sau 17/12: hết tập trung, có lại Kotlin; ngữ pháp chưa có vì 18–31/12 là hai tuần khởi động IELTS (chỉ bài đầu vào)
+  // Sau 17/12: hết tập trung, có lại Kotlin; từ planV 10 (22/12) ngữ pháp học cả trong hai tuần khởi động IELTS
   const after = C.dailyPlan('2026-12-18', ctx);
   assert.ok(after.some(s => s.id === 'kotlin') && !after.some(s => s.id === 'motorola'));
-  assert.ok(!after.some(s => s.id === 'grammar') && after.some(s => s.id === 'ielts_diag'));
+  assert.ok(after.some(s => s.id === 'grammar') && after.some(s => s.id === 'ielts_diag'));
 });
 
 t('giai đoạn tập trung: bước Ôn tập không tính Kotlin và React Native', () => {
