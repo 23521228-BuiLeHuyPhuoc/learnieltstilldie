@@ -444,13 +444,42 @@ t('joinPages, pdfInfo: cắt thật bằng Python (đường dẫn có dấu và
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
+// ---------- TramBaiTap.listAny: "List 3 …", "Name 2 …" bị tách thành nhiều ô cùng câu hỏi ----------
+const li = (qs, as, o) => as.map((a, j) => Object.assign({ n: '1' + 'abcde'[j], q: qs, a: [a], src: 'key' }, o));
+const listAny = raw => { const bs = C.btCleanBlocks(raw, 9); return W.TramBaiTap.listAny(C, bs).map((b, i) => (b === bs[i] ? b : JSON.parse(JSON.stringify(b)))); };
+t('listAny: hỏi liệt kê mấy thứ thì ghi theo thứ tự nào cũng đúng, một thứ ghi hai lần chỉ tính một', () => {
+  const bs = listAny([{ no: '1', kind: 'text', items: li('List 3 animals the guide saw.', ['owl(s)', 'grey heron', 'toad']).concat(li('Name TWO tools the farmer needs', ['rake', 'spade / shovel']), [{ n: '3', q: 'Who ___ first?', a: ['spoke'] }]) }]);
+  const cham = (...a) => Object.values(C.btScore(bs, { g: [0], ans: Object.fromEntries(a.map((v, j) => ['0.' + j, v])) }).per);
+  assert.deepStrictEqual(cham('toad', 'owls', 'Grey Heron', 'shovel', 'rake', 'spoke'), [true, true, true, true, true, true]);
+  assert.deepStrictEqual(cham('toad', 'toad', 'fox', 'rake', 'rake', 'speak'), [true, false, false, true, false, false]);
+  assert.deepStrictEqual(cham('rake', 'spoke', '', 'toad', '', ''), [false, false, false, false, false, false], 'đáp án của câu khác không được tính');
+  assert.deepStrictEqual(bs[0].items.map(x => x.own), ['owl(s)', 'grey heron', 'toad', 'rake', 'spade / shovel', undefined]);
+});
+t('listAny: nhiều chỗ trống trong một câu, tên từng phần của hình, số không khớp số ô, câu chọn, câu tự viết thì vẫn theo vị trí', () => {
+  const giu = [
+    { kind: 'text', items: li('Bring 2 ___ and a ___.', ['pens', 'ruler']) },
+    { kind: 'text', items: li('The two ... are in the ...', ['boxes', 'hall']) },
+    { kind: 'text', items: li('Label the 2 parts of the tent.', ['pole', 'peg']) },
+    { kind: 'text', items: li('Name 2 birds.', ['owl', 'heron', 'duck']) },
+    { kind: 'text', items: li('Birds in the park', ['owl', 'heron']) },
+    { kind: 'choice', options: ['A', 'B', 'C'], items: li('Which TWO are true?', ['A', 'C']) },
+    { kind: 'open', items: li('Give 2 reasons.', ['It is cheap.', 'It is quiet.']) },
+    { kind: 'text', items: li('Name 2 birds.', ['owl / heron', 'owl / heron'], { any: '1' }) },
+    { kind: 'text', items: li('', ['two', '2']) }
+  ].map((b, i) => Object.assign({ no: String(i + 1) }, b));
+  const bs = C.btCleanBlocks(giu, 9), out = W.TramBaiTap.listAny(C, bs);
+  assert.strictEqual(bs.length, giu.length);
+  bs.forEach((b, i) => assert.strictEqual(out[i], b, 'bài ' + b.no + ' phải giữ nguyên'));
+  assert.strictEqual(W.TramBaiTap.listAny(C, null).length, 0);
+});
+
 // ---------- TramBaiTap.why: câu đã chấm → thông tin cho khối giải thích <cau-sai> (js/cau-sai.js) ----------
 // Hai file nghe cùng số 5 ở hai đĩa: sách chỉ in "5" thì không biết chắc đĩa nào
 const WA = ['nghe/CD1/CD1 Track 03.mp3', 'nghe/CD1/CD1 Track 05.mp3', 'nghe/CD2/CD2 Track 05.mp3'];
 const WM = o => Object.assign({ id: 'gfi:3', name: 'Sách A, Unit 3', pdf: 'x/a.pdf', from: 20, to: 29, keys: [{ pdf: 'x/a.pdf', from: 200, to: 201 }], loi: 150, audios: WA, cd: 0 }, o);
 // ans: câu trả lời theo mã 'bài.câu'; mọi bài đều đã chấm trừ khi khai g
 function why(m, page, raw, ans, o) {
-  const bs = C.btCleanBlocks(raw, 9), w = Object.assign({ v: 1797955997265, ans: ans || {}, g: bs.map((b, i) => i), skip: [], over: {}, open: {} }, o && o.w);
+  const bs = listAny(raw), w = Object.assign({ v: 1797955997265, ans: ans || {}, g: bs.map((b, i) => i), skip: [], over: {}, open: {} }, o && o.w);
   // Object tạo trong vm có prototype khác, đổi về object thường để deepStrictEqual so được
   return JSON.parse(JSON.stringify(W.TramBaiTap.why(C, WM(m), page, bs, w, C.btScore(bs, w).per, o && o.track)));
 }
@@ -518,6 +547,17 @@ t('why: đáp án và chữ gửi đi khớp với bản server lưu (tối đa 
   assert.ok(a.key.length <= 160 && a.user.length <= 160); assert.strictEqual(gon(luu(a.key)), gon(a.key)); assert.strictEqual(gon(luu(a.user)), gon(a.user));
   const nhieu = why({}, 24, [{ no: '1', kind: 'choice', options: ['A', 'B', 'C', 'D'], items: [{ n: '1', a: ['A', 'C'] }, { n: '2', a: ['B or D'] }] }], { '0.0': ['A', 'D'], '0.1': 'A' });
   assert.deepStrictEqual(nhieu['0.0'].spec.asks.map(x => [x.key, x.user]), [['A, C', 'A, D'], ['B or D', 'A']]);
+});
+t('why: câu liệt kê, ô sai được giải thích bằng đáp án còn thiếu, ưu tiên đáp án gần giống chữ đã ghi', () => {
+  const raw = [{ no: '1', kind: 'text', items: li('List 3 animals the guide saw.', ['owl(s)', 'grey heron', 'toad']) }];
+  const hoi = (r, k) => r[k].spec.asks.map(a => [a.n, a.key, a.user]);
+  const r = why({}, 24, raw, { '0.0': 'toad', '0.1': 'fox', '0.2': 'grey herons' });
+  assert.deepStrictEqual(hoi(r, '0.1'), [['1b', 'owl(s)', 'fox'], ['1c', 'grey heron', 'grey herons']]);
+  assert.deepStrictEqual(hoi(r, '0.0'), [['1a', 'toad', '']], 'câu đúng: giải thích đúng thứ người học đã ghi');
+  assert.deepStrictEqual(hoi(why({}, 24, raw, {}), '0.0').map(a => a[1]), ['owl(s)', 'grey heron', 'toad'], 'bỏ trống hết thì mỗi ô một đáp án');
+  // Sách tự ghi "in any order": AI đưa cùng một danh sách cho mọi ô, có thể có cả cách viết khác của một đáp án
+  const sach = [{ no: '2', kind: 'text', items: li('Animals: ___', ['owl / barn owl / toad', 'owl / barn owl / toad'], { any: '1' }) }];
+  assert.deepStrictEqual(hoi(why({}, 24, sach, { '0.0': 'toad', '0.1': 'fox' }), '0.1'), [['1b', 'owl / barn owl', 'fox']]);
 });
 t('why: lời giải AI trả về ghép lại đúng câu đã hỏi', () => {
   const s = why({}, 24, [{ no: '1', kind: 'text', items: [gap('1', 'like'), gap('2', 'had')] }], { '0.0': 'liked', '0.1': 'have' })['0.1'].spec;
