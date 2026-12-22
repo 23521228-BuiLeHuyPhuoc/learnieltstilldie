@@ -323,11 +323,11 @@ a.ly-tool:hover { border-color: var(--border-strong); background: var(--surface-
 .ly-today p { margin: 6px 0 0; }
 .ly-progress h3 { color: var(--fg); }
 .ly-progress h3 .i, .ly-progress h3 svg { color: var(--c); }
-.ly-prog-t { display: grid; gap: 8px; margin-bottom: 8px; }
+.ly-prog-t { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-bottom: 8px; }
 .ly-prog-r { display: flex; align-items: center; gap: 10px; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
-.ly-prog-r > span:first-child { flex: 1; min-width: 0; }
+.ly-prog-r > span:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .ly-prog-r > b { min-width: 3.2em; text-align: right; }
-.ly-prog-r > small { min-width: 7.5em; text-align: right; }
+.ly-prog-r > small { flex: none; min-width: 5.6em; text-align: right; }
 .ly-fixsum { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-bottom: 12px; font-size: var(--fs-sm); color: var(--muted); }
 .ly-fixsum span { display: flex; align-items: baseline; gap: 6px; }
 .ly-fixsum b { font-size: var(--fs-lg); color: var(--fg); font-variant-numeric: tabular-nums; }

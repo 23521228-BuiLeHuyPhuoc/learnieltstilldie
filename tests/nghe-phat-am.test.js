@@ -110,7 +110,7 @@ t('Kế hoạch ngày có bước Nghe chép hoặc nhại theo 30 câu (khổ l
   assert.strictEqual(st.minutes, 45);
   assert.strictEqual(C.IELTS_NGHE_BATCH, 10, 'trang nghe chép làm từng lượt 10 câu');
   assert.strictEqual(st.href, '#/ielts/nghe-chep');
-  assert.ok(st.detail.includes('Chưa có bài nghe'), st.detail);
+  assert.ok(st.detail.includes('Chưa có bài nào được chia câu'), st.detail);
   const ie = C.ieltsNgheSaveClip(null, { id: 'c1', rel: 'a.mp3', name: 'A', segs: [{ id: 'a', s: 0, e: 2, text: 'Hi.' }] });
   assert.ok(C.dailyPlan('2027-01-04', { state: { ielts: ie }, settings }).find(s => s.id === 'ielts_nghe').detail.includes('1 bài nghe đã chia 1 câu'));
   // Hai tuần khởi động cũng có (khổ luyện), trừ ngày đợt phỏng vấn gác IELTS

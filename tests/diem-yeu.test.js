@@ -238,6 +238,13 @@ t('Tiến bộ từng điểm yếu từ ngày áp dụng: tỉ lệ sai dạng 
   assert.deepStrictEqual(pg0['reading:headings'], { total: 0, wrong: 0 });
   assert.strictEqual(pg0['writing:cc'].n, 0);
   assert.strictEqual(pg0['speaking:fc'].n, 0);
+  // 22/12: lộ trình tự áp dụng từ kỹ năng thi đầu tiên, các kỹ năng còn lại của cùng lần thi nộp sau mốc: vẫn không phải bài luyện
+  const early = Object.assign({}, same, { roadmaps: [Object.assign({}, same.roadmaps[0], { since: 1, t: 1 })] });
+  const pg1 = C.ieltsRoadmapProgress(Object.assign({}, early, {
+    attempts: early.attempts.filter(a => a.id === fm.l || a.id === fm.r), writing: early.writing.filter(a => a.id === fm.w1 || a.id === fm.w2),
+  }), early.roadmaps[0]);
+  assert.deepStrictEqual(pg1['reading:headings'], { total: 0, wrong: 0 });
+  assert.strictEqual(pg1['writing:cc'].n, 0);
 });
 
 t('Kế hoạch ngày: bước "Sửa điểm yếu" thay kỹ năng tập trung của tuần; bài viết lại thay bài Writing của ngày', () => {
@@ -472,6 +479,20 @@ t('20/12 tối: lộ trình nhiều điểm yếu thì bước "Sửa điểm y�
   const y1 = C.dailyPlan('2027-02-12', { state: { ielts: one }, settings }).find(s => s.id === 'ielts_yeu');
   assert.strictEqual(y1.target, 1);
   assert.ok(!y1.label.includes('2 việc'));
+});
+
+t('22/12: hai tiêu chí yếu cùng rút từ một bài thì chỉ giao viết lại, nói lại bài đó một lần', () => {
+  const { st, fm } = scenarioA();
+  const d = C.ieltsRoadmapDraft(st, fm, {}, null, null, '2027-02-10');
+  const redo = d.tasks.filter(x => /\/lai\//.test(x.href)).map(x => x.href);
+  assert.ok(redo.length >= 1);
+  assert.strictEqual(new Set(redo).size, redo.length, redo.join(' '));
+  assert.strictEqual(new Set(d.tasks.map(x => x.id)).size, d.tasks.length, 'mã việc không trùng');
+  // Lộ trình đã lưu từ trước có hai việc trùng: làm một lần là xong cả hai, dữ liệu cũ cũng được vá
+  const old = { roadmaps: [{ id: 'r', tasks: [{ id: 'a', href: '#/ielts/writing/lai/x', doneDay: '2026-12-21' }, { id: 'b', href: '#/ielts/writing/lai/x', doneDay: '' }, { id: 'c', href: '#/ielts/on', doneDay: '' }] }] };
+  const fixed = C.ieltsRoadmapFixRedo(old);
+  assert.deepStrictEqual(fixed.roadmaps[0].tasks.map(x => x.doneDay), ['2026-12-21', '2026-12-21', '']);
+  assert.strictEqual(C.ieltsRoadmapFixRedo(fixed), fixed, 'không có gì để vá thì trả nguyên');
 });
 
 console.log(process.exitCode ? '' : '✓ ' + pass + ' test điểm yếu và lộ trình đều qua');

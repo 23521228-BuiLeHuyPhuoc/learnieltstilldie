@@ -74,10 +74,12 @@
   // để không ghi đè tiến độ vừa lưu ở tab khác. Mỗi loại dữ liệu chỉ có một yêu cầu lưu đang chạy.
   // Kết quả chấm bài / kế hoạch ôn dùng /api/state/patch + BroadcastChannel để nhiều tab cùng sống mà không báo ghi đè oan.
   const TAB_ID = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  // base: bản dữ liệu (JSON) ở lần đồng bộ gần nhất, làm gốc để gộp khi tab khác lưu trước (C.mergeData3)
   const SYNC = {
-    state: { rev: null, remoteRev: null, inflight: null, again: false, pulling: null },
-    vocab: { rev: null, remoteRev: null, inflight: null, again: false, pulling: null },
+    state: { rev: null, remoteRev: null, inflight: null, again: false, pulling: null, base: '', merges: 0 },
+    vocab: { rev: null, remoteRev: null, inflight: null, again: false, pulling: null, base: '', merges: 0 },
   };
+  const markSynced = name => { SYNC[name].base = JSON.stringify(name === 'state' ? S : V); };
   let staleTab = false;
   let activeRecorders = 0;
   let activeWordFills = 0;
@@ -103,7 +105,8 @@
   function notifyGradeUi() {
     if (S) { renderTop(); renderSidebar(); }
   }
-  function applyLoadedState(rawState) {
+  // Dữ liệu đọc từ server về đúng dạng web đang dùng (thiếu mục nào thì điền mặc định)
+  function normState(rawState) {
     const next = Object.assign(blankState(), rawState || {});
     next.ivActive = C.ivNormalizeActive(next.ivActive);
     next.ielts = C.normalizeIelts(next.ielts);
@@ -116,11 +119,36 @@
     next.paraphraseLog = Array.isArray(next.paraphraseLog) ? next.paraphraseLog : [];
     next.rnQuiz = next.rnQuiz && typeof next.rnQuiz === 'object' && !Array.isArray(next.rnQuiz) ? next.rnQuiz : {};
     next.flows = next.flows && typeof next.flows === 'object' && !Array.isArray(next.flows) ? next.flows : {};
+    return next;
+  }
+  function applyLoadedState(rawState) {
+    const next = normState(rawState);
     if (S) Object.assign(S, next); else S = next;
     ensureRoadmapState();
     ensureKotlinLab();
     ensureCppAlgoLab();
     ensureLyThuyet();
+    markSynced('state');
+    if (S.ielts) S.ielts = C.ieltsRoadmapFixRedo(S.ielts);   // lộ trình soạn trước 22/12 giao hai lần cùng một bài viết lại
+  }
+  // Trang IELTS đang làm bài (đang gõ, đang ghi âm, đang bấm giờ): không tự vẽ lại, không tự chép dữ liệu tab khác đè lên giữa chừng.
+  // Các trang IELTS còn lại chỉ để xem và chọn việc, tab khác vừa lưu thì tự cập nhật.
+  function ieltsBusyRoute(parts) {
+    const p1 = parts[1] || '', p2 = parts[2] || '';
+    if (!p1) return false;
+    if (['lam', 'on', 'paraphrase', 'sach', 'noi'].includes(p1)) return true;
+    if (p1 === 'va-loi') return !!p2;
+    if (p1 === 'viet') return !!p2 && p2 !== 'so-sanh';
+    if (['nghe-chep', 'phat-am', 'viet-cau', 'doc', 'de', 'so-loi'].includes(p1)) return !!p2 && p2 !== 'ket-qua';
+    if (p1 === 'writing' || p1 === 'speaking') return !!p2 && p2 !== 'bai-hoc' && p2 !== 'buoi';
+    if (p1 === 'thi-thu') return !!p2 && p2 !== 'ket-qua';
+    return false;
+  }
+  function rerenderHere() {
+    const y = window.scrollY;
+    route();
+    animateNext = false;
+    window.scrollTo(0, y);
   }
   function refreshPassiveViewAfterSync(patch) {
     if (!S) return;
@@ -130,6 +158,7 @@
     if (p0 === 'home') { refreshToday(); return; }
     if (p0 === 'lich-su') { animateNext = false; viewHistory(); return; }
     if (p0 === 'ielts' && !parts[1]) { viewIelts(); return; }
+    if (!patch && (p0 === 'tien-do' || (p0 === 'ielts' && !ieltsBusyRoute(parts)))) { rerenderHere(); return; }
     if (p0 === 'ielts' && parts[1] === 'speaking' && parts[2] === 'buoi' && parts[3]) { animateNext = false; viewIeltsSSess(decodeURIComponent(parts[3])); return; }
     if (p0 === 'ielts' && (parts[1] === 'writing' || parts[1] === 'speaking') && !parts[2]) {
       animateNext = false;
@@ -147,7 +176,9 @@
       if ((p0 === 'dsa' || p0 === 'ngu-phap' || p0 === 'kotlin' || p0 === 'thuat-toan') && parts[1]) return false;
       if (p0 === 'react-native' && parts[1] === 'lam') return false;
       if (p0 === 'luong-du-an' && parts[1]) return false;
-      if (p0 === 'ielts' && parts[1]) return false;
+      if (p0 === 'ielts' && ieltsBusyRoute(parts)) return false;
+      const ae = document.activeElement;
+      if (p0 === 'ielts' && ae && view.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return false;   // đang gõ dở vào ô trên trang
       return true;
     }
     if (name === 'vocab') {
@@ -174,6 +205,7 @@
           V = Array.isArray(j.vocab) ? j.vocab : [];
           SYNC.vocab.rev = j.vocabRev;
           SYNC.vocab.remoteRev = j.vocabRev;
+          markSynced('vocab');
           renderSidebar();
           return true;
         }
@@ -191,6 +223,63 @@
     if (SYNC.vocab.remoteRev && SYNC.vocab.rev !== null && SYNC.vocab.remoteRev > SYNC.vocab.rev && canSilentlyPull('vocab')) {
       pullLatest('vocab');
     }
+  }
+  // Chuyển trang mà biết tab khác vừa lưu: lấy bản mới trước rồi mới mở trang, để trang sắp mở không làm việc trên dữ liệu cũ.
+  let routePull = false;
+  function pullBeforeRoute() {
+    if (routePull || staleTab || !S) return false;
+    const behind = n => SYNC[n].remoteRev && SYNC[n].rev !== null && SYNC[n].remoteRev > SYNC[n].rev;
+    const idle = !saveTimer && !SYNC.state.inflight && !SYNC.state.pulling && !vocabTimer && !SYNC.vocab.inflight && !SYNC.vocab.pulling &&
+      !beforeFlush.length && !activeRecorders && !activeWordFills;
+    if (!idle || !(behind('state') || behind('vocab'))) return false;
+    routePull = true;
+    api('/state').then(j => {
+      if (saveTimer || SYNC.state.inflight || vocabTimer || SYNC.vocab.inflight) return;
+      if (typeof j.stateRev === 'number' && j.stateRev > SYNC.state.rev) { applyLoadedState(j.state); SYNC.state.rev = SYNC.state.remoteRev = j.stateRev; }
+      if (typeof j.vocabRev === 'number' && j.vocabRev > SYNC.vocab.rev) { V = Array.isArray(j.vocab) ? j.vocab : []; SYNC.vocab.rev = SYNC.vocab.remoteRev = j.vocabRev; markSynced('vocab'); }
+    }).catch(() => {}).finally(() => { route(); routePull = false; });
+    return true;
+  }
+  // Server từ chối vì tab khác lưu trước: gộp bản trên server vào bản của tab này rồi lưu lại. Trả false khi phải dừng và báo tải lại
+  // (hai tab sửa cùng một chỗ, hoặc trang đang mở ở khu khác IELTS có thể đang giữ bản cũ của đúng phần vừa bị đổi).
+  const ROUTE_KEYS = {
+    dsa: ['dsa'], 'ngu-phap': ['grammar', 'grammarSessions'], kotlin: ['kotlinLab'], 'thuat-toan': ['cppAlgoLab'], 'react-native': ['rnQuiz'],
+    'phong-van': ['interviews', 'ivActive'], 'phong-van-cv': ['cvDrill', 'cvMock', 'flows', 'lyThuyet'], 'luong-du-an': ['flows'], 'ly-thuyet': ['lyThuyet'],
+  };
+  async function mergeRemote(name) {
+    const st = SYNC[name];
+    if (!st.base || st.merges >= 5) return false;
+    st.merges++;
+    let j = null;
+    try { j = await api('/state'); } catch (e) { return false; }
+    const rev = name === 'state' ? j.stateRev : j.vocabRev;
+    if (typeof rev !== 'number') return false;
+    const theirs = name === 'state' ? normState(j.state) : (Array.isArray(j.vocab) ? j.vocab : []);
+    const m = C.mergeData3(JSON.parse(st.base), name === 'state' ? S : V, theirs);
+    if (!m.ok) { console.warn('Hai tab cùng sửa', name, m.at); return false; }
+    if (name === 'state') {
+      const inside = location.hash.replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean).length > 1;   // đang mở một bài, không phải trang danh sách
+      if (inside && (ROUTE_KEYS[routeKey()] || []).some(x => m.remoteKeys.includes(x))) return false;
+      Object.assign(S, m.data);
+      ensureRoadmapState(); ensureKotlinLab(); ensureCppAlgoLab(); ensureLyThuyet();
+    } else {
+      // Giữ nguyên các thẻ từ đang mở trong lượt ôn: thẻ nào bên kia đổi thì chép giá trị vào đúng thẻ đó
+      const old = new Map(V.map(w => [w.id, w]));
+      const next = m.data.map(w => {
+        const cur = old.get(w.id);
+        if (!cur || cur === w) return w;
+        Object.keys(cur).forEach(x => { if (!(x in w)) delete cur[x]; });
+        return Object.assign(cur, w);
+      });
+      V.splice(0, V.length, ...next);
+    }
+    st.base = JSON.stringify(theirs);
+    st.rev = rev;
+    st.remoteRev = Math.max(st.remoteRev || 0, rev);
+    st.again = true;   // lưu lại bản đã gộp
+    renderTop();
+    renderSidebar();
+    return true;
   }
   if (syncChan) {
     syncChan.onmessage = ev => {
@@ -214,7 +303,8 @@
       if (m.type === 'saved' && (m.res === 'state' || m.res === 'vocab') && typeof m.rev === 'number') {
         const st = SYNC[m.res];
         st.remoteRev = Math.max(st.remoteRev || 0, m.rev);
-        if (st.rev !== null && m.rev > st.rev && canSilentlyPull(m.res)) {
+        // Tab đang bị che thì đợi mở lại mới lấy (sự kiện focus/visibilitychange), khỏi tải cả file mỗi lần tab kia lưu
+        if (!document.hidden && st.rev !== null && m.rev > st.rev && canSilentlyPull(m.res)) {
           pullLatest(m.res);
         }
       }
@@ -225,15 +315,21 @@
     const data = name === 'state' ? S : V;
     if (staleTab || !data) return Promise.resolve();
     if (st.inflight) { st.again = true; return st.inflight; }
-    const body = JSON.stringify(name === 'state' ? { state: S, baseRev: st.rev } : { vocab: V, baseRev: st.rev });
+    const sent = JSON.stringify(data);
+    const body = '{"' + name + '":' + sent + ',"baseRev":' + JSON.stringify(st.rev) + '}';
     const opts = { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body };
     if (keepalive && body.length < 60000) opts.keepalive = true;
     st.inflight = fetch('/api/' + name, opts)
       .then(async r => {
         let j = {};
         try { j = await r.json(); } catch (e) { /* không có JSON */ }
-        if (r.status === 409) { markStale(j.error); return; }
+        if (r.status === 409) {
+          if (!(await mergeRemote(name))) markStale(j.error);
+          return;
+        }
         if (!r.ok) throw new Error(j.error || 'Lỗi ' + r.status);
+        st.base = sent;
+        st.merges = 0;
         if (name === 'state' && Array.isArray(j.mergedPatches) && j.mergedPatches.length && S) {
           const merged = C.applyStatePatches(S, j.mergedPatches);
           if (merged.ok) {
@@ -378,37 +474,30 @@
     thesisInflight = p;
     return p;
   }
+  // Dấu của kế hoạch hôm nay (C.dayPlanSig): các mục đang bật, cộng việc hôm nay có nằm trong kế hoạch phỏng vấn hay không
+  function planSigNow(k) {
+    return C.dayPlanSig(SET, MOTOROLA_PLAN && C.motorolaDayIndex(MOTOROLA_PLAN, k) >= 0 ? 'pv' : '');
+  }
   function ensureDay() {
     const k = today();
     const cur = S.days[k];
+    const sig = planSigNow(k);
     if (!cur || !Array.isArray(cur.quests)) {
-      S.days[k] = { planV: C.PLAN_V, quests: C.dailyPlan(k, buildPlanCtx(k)), rerolled: false, full: false, xp: 0 };
+      S.days[k] = { planV: C.PLAN_V, sig, quests: C.dailyPlan(k, buildPlanCtx(k)), rerolled: false, full: false, xp: 0 };
       save();
-    } else if (cur.preplanned || !(Number(cur.planV) >= C.PLAN_V)) {
-      // Ngày đã soạn sẵn từ hôm trước (làm trước phần ngày mai) hoặc kế hoạch bản cũ: tính lại theo hôm nay, giữ tiến độ.
+    } else if (C.dayPlanStale(cur, sig)) {
+      // Ngày đã soạn sẵn từ hôm trước (làm trước phần ngày mai), kế hoạch bản cũ, hoặc vừa bật/tắt mục: soạn lại đúng một lần, giữ tiến độ.
       const up = C.upgradeDayPlan(cur, C.dailyPlan(k, buildPlanCtx(k)));
       delete up.preplanned;
+      up.sig = sig;
       S.days[k] = up;
       if (cur.preplanned && up.full) S.streak = C.touchStreak(S.streak, k);   // đã làm trước trọn ngày: vẫn giữ chuỗi
       save();
     } else {
-      const ktEnabled = !SET || !SET.enabledTracks || SET.enabledTracks.kotlin !== false;
-      const missingKotlin = ktEnabled && !cur.quests.some(q => q && q.id === 'kotlin');
-      const motoEnabled = !SET || !SET.enabledTracks || SET.enabledTracks.motorola !== false;
-      const missingMotorola = !!(motoEnabled && MOTOROLA_PLAN && C.motorolaDayIndex(MOTOROLA_PLAN, k) >= 0 && !cur.quests.some(q => q && q.id === 'motorola'));
-      // 16/12/2026: kế hoạch hôm nay soạn từ trước khi có IELTS thì thêm bước IELTS (giữ tiến độ các bước khác)
-      const ieEnabled = !SET || !SET.enabledTracks || SET.enabledTracks.ielts !== false;
-      const missingIelts = ieEnabled && C.diffDays(k, C.ieltsExamDate(SET)) >= 0 &&
-        ['ielts', 'ielts_w', 'ielts_s'].some(id => !cur.quests.some(q => q && q.id === id));
-      if (missingKotlin || missingMotorola || missingIelts) {
-        S.days[k] = C.upgradeDayPlan(cur, C.dailyPlan(k, buildPlanCtx(k)));
+      const mig = C.migrateDayPlanRoutes(cur);
+      if (mig.changed) {
+        S.days[k] = mig.day;
         save();
-      } else {
-        const mig = C.migrateDayPlanRoutes(cur);
-        if (mig.changed) {
-          S.days[k] = mig.day;
-          save();
-        }
       }
     }
     if (MOTOROLA_PLAN && S.days[k] && Array.isArray(S.days[k].quests) && S.days[k].quests.some(q => q && (q.kind === 'motorola' || q.id === 'motorola'))) {
@@ -458,6 +547,11 @@
   }
   // Hôm nay có bước loại kind chưa xong không
   function questOpen(kind) { return ((ensureDay().quests) || []).some(q => q && q.kind === kind && !q.done); }
+  // Bước "Bài đầu vào" hôm nay: làm phần nào của bài đầu vào lần đầu cũng tính, không chỉ phần web gợi ý
+  function progressDiag(skill, attId) {
+    const step = (ensureDay().quests || []).find(q => q && q.id === 'ielts_diag');
+    if (C.ieltsDiagStepHit(step, S.ielts, skill, attId)) progress(step.kind, 1);
+  }
   function progress(kind, amount) {
     const k = today();
     currentDay = k;
@@ -995,7 +1089,7 @@
     }
     if (p0 === 'lich-su') return 'lich-su';
     if (p0 === 'tien-do') return 'tien-do';
-    if (p0 === 'cai-dat') return 'cai-dat';
+    if (p0 === 'cai-dat' || p0 === 'giong') return 'cai-dat';   // trang Giọng đọc mở từ Cài đặt
     return 'home';
   }
   // 20/12: sidebar khu IELTS chia theo 4 kỹ năng; công cụ cũ (Writing, Viết câu, Nghe chép, Luyện đọc…) sáng mục kỹ năng của nó
@@ -1157,12 +1251,13 @@
       ${item('#/tu-vung', 'tu-vung', 'layers', 'Từ vựng', vocabBadge)}
       ${item('#/ngu-phap', 'ngu-phap', 'text-cursor', 'Ngữ pháp', gDue)}
       ${item('#/ielts/phat-am', 'ielts-pa', 'volume-2', 'Phát âm', pronRv || '')}
-      <div class="nav-label">Thi và kết quả</div>
-      ${item('#/ielts', 'ielts', 'gauge', 'Tổng quan và band', '', ieActive && !lrDraft('listening') && !lrDraft('reading') ? 'Có đề IELTS đang dở' : '')}
-      ${item('#/ielts/thi-thu', 'ielts-t', 'trophy', 'Thi thử', '', fmOpen ? 'Có lần thi thử đang làm dở' : '')}
+      <div class="nav-label">Sửa lỗi và ôn</div>
       ${rmNav ? item('#/ielts/lo-trinh', 'ielts-lt', 'flag', 'Lộ trình sau thi thử') : ''}
       ${item('#/ielts/va-loi', 'ielts-va', 'wrench', 'Vá lỗi')}
       ${item('#/ielts/on-tap', 'ielts-on', 'rotate-ccw', 'Ôn tập', rvTotal || '')}
+      <div class="nav-label">Thi và kết quả</div>
+      ${item('#/ielts/thi-thu', 'ielts-t', 'trophy', 'Thi thử', '', fmOpen ? 'Có lần thi thử đang làm dở' : '')}
+      ${item('#/ielts', 'ielts', 'gauge', 'Tổng quan và band', '', ieActive && !lrDraft('listening') && !lrDraft('reading') ? 'Có đề IELTS đang dở' : '')}
       ${item('#/tien-do', 'tien-do', 'trending-up', 'Tiến độ')}
       ${item('#/lich-su', 'lich-su', 'history', 'Lịch sử')}
       <div class="nav-label">Khác</div>
@@ -1253,8 +1348,8 @@
       extraReview: () => {
         const k = today();
         const sp = C.dueSplit(V, k);
-        const g = C.grammarDueList(GRAMMAR.topics || [], (S && S.grammar) || {}, S && S.studyPlan, k).length;
-        return [{ title: 'Từ vựng', sub: 'Thẻ từ tới hạn ôn', n: sp.learn + Math.min(sp.known, C.KNOWN_CHECK_CAP), href: '#/tu-vung' }, { title: 'Ngữ pháp', sub: 'Chủ điểm tới hạn ôn', n: g, href: '#/ngu-phap' }];
+        const gs = C.grammarStats(GRAMMAR.topics || [], (S && S.grammar) || {}, S && S.studyPlan, k);
+        return [{ title: 'Từ vựng', sub: 'Thẻ từ tới hạn ôn', n: sp.learn + Math.min(sp.known, C.KNOWN_CHECK_CAP), href: '#/tu-vung' }, { title: 'Ngữ pháp', sub: 'Chủ điểm đã luyện, tới hạn ôn' + (gs.fresh ? ' · ' + gs.fresh + ' chủ điểm chưa luyện' : ''), n: gs.review, href: '#/ngu-phap' }];
       },
       // Nộp bài viết có hướng dẫn: lưu như bài Writing thường rồi chấm nền
       submitWriting: att => {
@@ -1300,7 +1395,7 @@
     closeMenu();
     window.scrollTo(0, 0);
     renderTop();
-    syncRemoteIfIdle();
+    if (pullBeforeRoute()) return;
     switch (parts[0]) {
       case 'tu-vung': return parts[1] ? viewGame(parts[1]) : viewVocab();
       // Đường cũ: chuyển sang trang IELTS tương ứng
@@ -1455,7 +1550,8 @@
     const k = today();
     const ie = ieltsState();
     const st = C.ieltsStats(ie);
-    const rv = C.ieltsReviewList(ie, k);
+    // Trang này trước đây liệt kê riêng câu sai Nghe/Đọc nên con số lệch với trang Ôn tập: giờ chỉ dẫn sang, cùng một con số
+    const rvN = LY().reviewGroups(ie, k).reduce((a, g) => a + g.items.length, 0);
     const act = ie.active;
     const dI = C.diffDays(k, C.ieltsExamDate(SET));
     const skillCard = sk => {
@@ -1532,12 +1628,8 @@
       <div class="grid cols-2 today-bottom-grid">${ieltsBossHtml(k)}
         <div class="card card-pad"><b>Hai mục tiêu cần nhớ</b><p class="small muted">Overall 7.5 cần tổng 4 kỹ năng từ 29.0: đích của bạn là L 8.0 + R 8.0 + W 7.0 + S 7.0 = 30.0, không kỹ năng nào dưới 7.0. Theo mốc ielts.org, band 8 thường cần khoảng 35/40 câu đúng, band 7 khoảng 30/40.</p><p class="small muted">${esc(ieltsBandNote)}</p></div>
       </div>
-      ${reviewSectionHtml({
-        items: rv.map(x => ({ href: x.href, title: x.title, sub: x.sub, reason: x.reason, srs: x.srs })),
-        boxes: C.ieltsReviewBoxes(ie),
-        desc: 'Mỗi câu sai là một mục. Mở lại bài trong sách, làm lại câu đó mà không xem đáp án, rồi gõ đáp án mới. Đúng thì lên hộp, sai thì về hộp 1.',
-        empty: 'Chưa có câu sai cần ôn. Làm một đề rồi chấm là câu sai sẽ vào đây.',
-      })}
+      <div class="section-title">${I('rotate-ccw')}Ôn tập</div>
+      <div class="card"><a class="list-row" href="#/ielts/on-tap"><div class="title"><b>${rvN ? 'Ôn lại ' + rvN + ' mục tới hạn' : 'Hôm nay không còn mục nào tới hạn'}</b><span>Câu sai Nghe và Đọc, bài Viết và Nói chưa tới đích, câu phát âm cần nói lại. Xếp theo hộp ở trang Ôn tập.</span></div>${rvN ? `<span class="badge warn">${rvN}</span>` : ''}<span class="chev">${I('chevron-right')}</span></a></div>
       <div class="section-title">${I('list-checks')}Dạng câu hay sai</div>
       <div class="card card-pad">${typeRows
         ? `<table class="ie-table"><thead><tr><th>Dạng câu (bấm xem chiến thuật)</th><th>Kỹ năng</th><th>Sai</th><th>Tỉ lệ sai</th></tr></thead><tbody>${typeRows}</tbody></table>`
@@ -2072,7 +2164,7 @@
         // Khổ luyện 20/12: bài viết lại tính vào bước "Viết lại theo góp ý" nếu hôm nay có bước đó, không thì như bài mới
         progress(att.redoOf && questOpen('ielts_wre') ? 'ielts_wre' : 'ielts_w', 1);
         rmAutoWriting(att);   // Đợt 6b: bài Writing của lộ trình thì xong luôn việc hôm nay
-        if (Number(d.task) === 2) progress('ielts_diag_w', 1);   // bài đầu vào (chỉ có trong hai tuần khởi động)
+        if (Number(d.task) === 2) progressDiag('writing', att.id);   // bài đầu vào (chỉ có trong hai tuần khởi động)
         if (att.redoOf) progress('on_tap', 1);
         location.hash = '#/ielts/writing/bai/' + att.id;
         ieltsGrade('writing', att.id);
@@ -4621,7 +4713,7 @@
         atts.forEach(a => fmAttach(run.fmId, 'w' + a.task, a.id));
         gain(70, 'nộp bài IELTS Writing trong buổi thi thử');
         progress('ielts_w', 2);
-        progress('ielts_diag_w', 1);
+        progressDiag('writing', ids[1]);
         save(true);
         (async () => { for (const a of atts) await ieltsGrade('writing', a.id); })();
         route();
@@ -5656,7 +5748,7 @@
       // Khổ luyện 20/12: nói lại một phần đã chấm tính vào bước "Nói lại theo góp ý" nếu hôm nay có bước đó
       if (!multi && o.redoOf && questOpen('ielts_sre')) progress('ielts_sre', 1);
       else progress('ielts_s', atts.length);
-      progress('ielts_diag_s', 1);
+      progressDiag('speaking', atts[0].att.id);
       if (!multi && o.redoOf) progress('on_tap', 1);
       b.innerHTML = '<span class="spinner sm"></span> Đang gửi bản ghi…';
       for (const x of atts) {
@@ -6314,7 +6406,7 @@
     if (!spec.isPart && !a.fmId) fmHook(skill === 'listening' ? 'l' : 'r', r.attempt.id);
     // Bước kế hoạch đếm theo Part/Passage (hạn mức tuần, chốt 19/12): làm trọn đề tính đủ số phần của đề
     progress('ielts', spec.isPart ? 1 : C.ieltsAttemptSections(r.attempt).length || 1);
-    if (C.ieltsAttemptBand(r.attempt) !== null) progress(skill === 'reading' ? 'ielts_diag_r' : 'ielts_diag_l', 1);
+    if (C.ieltsAttemptBand(r.attempt) !== null) progressDiag(skill, r.attempt.id);
     save(true);
     // Đợt 6a: bài của buổi thi thử gắn thẳng vào lần thi
     if (a.fmId) fmAttach(a.fmId, skill === 'listening' ? 'l' : 'r', r.attempt.id);
@@ -8807,7 +8899,7 @@
       heroCtaHtml = '';   // khu này hôm nay chưa có bước nào: không chúc mừng "xong 0 bước"
     } else if (!sum.allDone && sum.nextStep) {
       heroCtaHtml = `<div class="today-hero-cta">
-        <a class="btn primary" href="${esc(sum.nextStep.href)}">${I('play')}Làm bước tiếp theo${I('arrow-right')}</a>
+        <a class="btn primary" href="${esc(C.planStepHref(sum.nextStep, k, planCtx))}">${I('play')}Làm bước tiếp theo${I('arrow-right')}</a>
         <span class="small muted">Bước ${nextIdx}/${sum.totalSteps}: <b>${esc(sum.nextStep.label)}</b></span>
       </div>`;
     } else {
@@ -8958,7 +9050,7 @@
             <span class="qnum">${q.progress || 0}/${q.target}${q.unit ? ' ' + esc(q.unit) : ''}</span>
             <span class="badge soft qmin">${I('clock')}~${Number(q.minutes) || 0}p</span>
             <span class="badge soft hide-sm">+${q.xp} XP</span>
-            ${q.done ? '' : `<a class="btn sm ${isNext ? 'primary' : ''}" href="${esc(q.href)}">Đi${I('arrow-right')}</a>`}
+            ${q.done ? '' : `<a class="btn sm ${isNext ? 'primary' : ''}" href="${esc(C.planStepHref(q, k, planCtx))}">Đi${I('arrow-right')}</a>`}
             ${!q.done && !d.rerolled && q.kind !== 'motorola' && !String(q.kind).startsWith('ielts_diag') ? `<button class="btn sm ghost" data-reroll="${esc(q.id)}" title="${esc(rerollHintFor(q))}">${I('shuffle')}</button>` : ''}
           </div>
         </div>`;
@@ -9096,7 +9188,7 @@
       <div class="card pg-table-card"><table class="pg-table pg-week">
         <thead><tr><th>Tuần</th>${dn.map(x => `<th>${x}</th>`).join('')}<th>Phút</th><th>Ngày đủ sàn</th></tr></thead>
         <tbody>${rows}</tbody></table></div>
-      <p class="small muted">Phút tính theo các bước của kế hoạch IELTS đã làm (làm một phần thì tính một phần). Đích ${C.IELTS_WEEK_MIN.target} phút/tuần (270 phút ngày thường, 330 cuối tuần), tối thiểu ${C.IELTS_WEEK_MIN.min}. Phần sàn: ôn từ, từ mới, viết câu, nói, nghe chép. ${reps[0].counted ? '' : 'Báo cáo chỉ tính từ tuần kế hoạch nghiêm đầu tiên (04/01/2027).'}</p>`;
+      <p class="small muted">Phút tính theo các bước của kế hoạch IELTS đã làm (làm một phần thì tính một phần). Đích ${C.IELTS_WEEK_MIN.target} phút/tuần (270 phút ngày thường, 330 cuối tuần), tối thiểu ${C.IELTS_WEEK_MIN.min}. Phần sàn: ôn từ, từ mới, viết câu, nói, nghe chép. ${reps[0].counted ? '' : 'Trước tuần kế hoạch nghiêm đầu tiên (04/01/2027) số phút chỉ để xem, chưa tính hụt và chưa nhắc dời mốc.'}</p>`;
   }
 
   function viewProgress() {
@@ -13738,13 +13830,14 @@
     const st = C.grammarEntry(t, S.grammar, k);
     const pri = priMap.get(t.id);
     const isDueNow = !!pri || st.priority || st.due <= k;
+    const isNew = !pri && !st.priority && !(Number(st.n) > 0);
     return `<a class="list-row grammar-row" href="#/ngu-phap/${encodeURIComponent(t.id)}">
       <div class="title">
         <b>${esc(t.title)}${t.source === 'bo-sung' ? ' <span class="badge soft">Bổ sung</span>' : ''}${pri ? ' <span class="badge warn">ưu tiên</span>' : ''}</b>
         <span>${pri && pri.why_vi ? esc(pri.why_vi) : esc(t.rule)}</span>
       </div>
-      <span class="badge boxb b${st.box}">Hộp ${st.box}</span>
-      <span class="small muted hide-sm due">${isDueNow ? 'đến hạn' : 'ôn ' + viDate(st.due).slice(0, 5)}</span>
+      ${isNew ? '' : `<span class="badge boxb b${st.box}">Hộp ${st.box}</span>`}
+      <span class="small muted hide-sm due">${isNew ? 'chưa luyện' : isDueNow ? 'đến hạn' : 'ôn ' + viDate(st.due).slice(0, 5)}</span>
       <span class="chev">${I('chevron-right')}</span>
     </a>`;
   }
@@ -13759,7 +13852,7 @@
     }
     api('/buffer/warm', 'POST', { kinds: ['grammar_spot'] }).catch(() => {});
     const gs = C.grammarStats(topics, S.grammar, S.studyPlan, k);
-    const dueItems = C.grammarDueList(topics, S.grammar, S.studyPlan, k);
+    const dueItems = C.grammarDueList(topics, S.grammar, S.studyPlan, k).filter(C.grammarIsReview);   // chủ điểm chưa luyện xem ở danh sách bên dưới
     const priMap = new Map(((S.studyPlan && S.studyPlan.grammarPriority) || []).map(p => [p.id, p]));
     const maxBox = Math.max(1, ...gs.boxes.slice(1));
     const groupCounts = new Map();
@@ -13807,9 +13900,11 @@
       const order = groups.filter(g => byGroup.has(g)).concat(Array.from(byGroup.keys()).filter(g => !groups.includes(g)));
       el.innerHTML = order.map(g => {
         const list = byGroup.get(g);
-        const dueN = list.filter(t => { const st = C.grammarEntry(t, S.grammar, k); return priMap.has(t.id) || st.priority || st.due <= k; }).length;
+        const ents = list.map(t => ({ t, st: C.grammarEntry(t, S.grammar, k) }));
+        const dueN = ents.filter(x => priMap.has(x.t.id) || x.st.priority || (Number(x.st.n) > 0 && x.st.due <= k)).length;
+        const newN = ents.filter(x => !(Number(x.st.n) > 0)).length;
         return `<div class="card grammar-group">
-          <div class="grammar-group-head"><b>${esc(g)}</b><span class="spacer"></span>${dueN ? `<span class="badge warn">${dueN} cần ôn</span>` : ''}<span class="badge soft">${list.length} chủ điểm</span></div>
+          <div class="grammar-group-head"><b>${esc(g)}</b><span class="spacer"></span>${dueN ? `<span class="badge warn">${dueN} cần ôn</span>` : ''}${newN ? `<span class="badge soft">${newN} chưa luyện</span>` : ''}<span class="badge soft">${list.length} chủ điểm</span></div>
           ${list.map(t => renderGrammarRow(t, k, priMap)).join('')}
         </div>`;
       }).join('');
@@ -13820,7 +13915,7 @@
       ${renderTodayHereCard('grammar')}
       <div class="grid cols-3">
         <div class="card stat"><div class="k">${I('book-open')}Tổng chủ điểm</div><div class="v">${gs.total}</div><div class="s">Từ sheet + bổ sung</div></div>
-        <div class="card stat"><div class="k">${I('clock')}Cần ôn hôm nay</div><div class="v">${gs.due}</div><div class="s">${gs.priorityCount ? gs.priorityCount + ' chủ điểm ưu tiên từ lỗi gần đây' : 'Theo lịch Leitner hằng ngày'}</div></div>
+        <div class="card stat"><div class="k">${I('clock')}Cần ôn hôm nay</div><div class="v">${gs.review}</div><div class="s">${gs.fresh ? 'Còn ' + gs.fresh + ' chủ điểm chưa luyện' : gs.priorityCount ? gs.priorityCount + ' chủ điểm ưu tiên từ lỗi gần đây' : 'Theo lịch Leitner hằng ngày'}</div></div>
         <div class="card stat"><div class="k">${I('trophy')}Đã vững (hộp 4–5)</div><div class="v">${gs.mastered}</div>
           <div class="boxes">${[1, 2, 3, 4, 5].map(b => `<div title="Hộp ${b}: ${gs.boxes[b]} chủ điểm"><i class="b${b}" style="height:${Math.max(4, Math.round((40 * gs.boxes[b]) / maxBox))}px"></i><span>${b}</span></div>`).join('')}</div></div>
       </div>
@@ -13844,7 +13939,8 @@
         <input class="input" id="gSearch" placeholder="Tìm chủ điểm, công thức, ví dụ…" style="flex:1;min-width:200px">
         <div class="seg" id="gMode">
           <button class="on" data-gmode="all">Tất cả</button>
-          <button data-gmode="due">Cần ôn</button>
+          <button data-gmode="review">Cần ôn</button>
+          <button data-gmode="new">Chưa luyện</button>
           <button data-gmode="bo-sung">Bổ sung</button>
           <button data-gmode="mastered">Đã vững</button>
         </div>
@@ -15737,8 +15833,7 @@
       .slice(0, 15);
     const gAll = Array.isArray(S.grammarSessions) ? S.grammarSessions : [];
     const gSessions = gAll.slice().reverse().slice(0, 15);
-    view.innerHTML = page(`${head('Lịch sử', 'Mọi bài IELTS, ngữ pháp, buổi phỏng vấn và bài DSA đã nộp, kèm điểm và nhận xét.', 'Khác')}
-      <div class="section-title">${I('headphones')}IELTS Listening &amp; Reading (${ie.attempts.length + lrPend.length})</div>
+    const ieHtml = `<div class="section-title">${I('headphones')}IELTS Listening &amp; Reading (${ie.attempts.length + lrPend.length})</div>
       <div class="card">${lrPend.join('') + lrRows || '<div class="empty">Chưa làm đề nào.</div>'}</div>
       ${ie.ownRuns && ie.ownRuns.length ? `<div class="section-title">${I('file-text')}Đề tự soạn Listening &amp; Reading (${ie.ownRuns.length})</div>
       <div class="card">${lyHtml('ownHistHtml', 15) || '<div class="empty small">Chưa làm đề nào.</div>'}</div>` : ''}
@@ -15753,15 +15848,17 @@
         const discussN = (gs.items || []).reduce((acc, it) => acc + ((it.discuss && it.discuss.length) || 0), 0);
         const cls = (gs.outcome === 'up' || gs.passed) ? 'ok' : (gs.outcome === 'hold' ? 'warn' : 'soft');
         return `<a class="list-row" href="#/ngu-phap/${encodeURIComponent(gs.topicId)}"><div class="title"><b>${esc(gs.topicTitle || gs.topicId)}</b><span>${fmtDate(gs.t)} · Hộp ${gs.prevBox} → ${gs.nextBox}${gs.difficulty === 'hard' ? ' · Khó' : ''}${discussN ? ' · ' + discussN + ' tin bàn luận' : ''}</span></div><span class="badge ${cls}">${fmtScore(gs.ok)}/${gs.total}</span><span class="chev">${I('chevron-right')}</span></a>`;
-      }).join('') : '<div class="empty">Chưa có bài luyện ngữ pháp nào được lưu.</div>'}</div>
-      <div class="section-title">${I('message-square')}Phỏng vấn (${ivTotal})</div>
+      }).join('') : '<div class="empty">Chưa có bài luyện ngữ pháp nào được lưu.</div>'}</div>`;
+    const jobHtml = `<div class="section-title">${I('message-square')}Phỏng vấn (${ivTotal})</div>
       <div class="card">${ivRowsHtml || '<div class="empty">Chưa có buổi nào.</div>'}</div>
       <div class="section-title">${I('code-xml')}DSA nộp code (${dsaDone.length})</div>
       <div class="card">${dsaDone.length ? dsaDone.map(([pid, e]) => {
         const p = dsaProblemFor(pid);
         const vCls = e.lastVerdict === 'Accepted' ? 'ok' : e.lastVerdict ? 'bad' : 'soft';
         return `<a class="list-row" href="#/dsa/${encodeURIComponent(pid)}"><div class="title"><b>${esc(p ? p.title : pid)}</b><span>${e.lastAt ? fmtDate(e.lastAt) + ' · ' : ''}${e.attempts} lượt nộp${e.lang ? ' · ' + dsaLangLabel(e.lang) : ''}</span></div><span class="badge ${vCls}">${esc(e.lastVerdict || (e.solved ? 'Accepted' : 'Đang làm'))}</span><span class="chev">${I('chevron-right')}</span></a>`;
-      }).join('') : '<div class="empty">Chưa nộp bài DSA nào.</div>'}</div>`);
+      }).join('') : '<div class="empty">Chưa nộp bài DSA nào.</div>'}</div>`;
+    view.innerHTML = page(`${head('Lịch sử', 'Mọi bài IELTS, ngữ pháp, buổi phỏng vấn và bài DSA đã nộp, kèm điểm và nhận xét.', 'Khác')}
+      ${SPACE === 'career' ? jobHtml + ieHtml : ieHtml + jobHtml}`);
     view.onclick = e => {
       const iv = e.target.closest('[data-iv]');
       if (iv) { e.preventDefault(); const p = S.interviews.find(x => x.id === iv.dataset.iv); if (p) showSavedInterview(p); }
@@ -27211,6 +27308,7 @@
       const prevSheet = SET.thesisSheetId;
       const prevRepo = SET.thesisRepoDir;
       const prevThesisDate = SET.thesisDate;
+      const prevVocabPlan = [SET.vocabMinutes, SET.dailyNewWords].join('|');
       const body = collectSettingsPayload();
       try {
         const j = await api('/settings', 'PUT', body);
@@ -27228,7 +27326,7 @@
           fetchThesisData(true).catch(() => {});
         }
         const k = today();
-        S.days[k] = C.upgradeDayPlan(S.days[k], C.dailyPlan(k, buildPlanCtx(k)));
+        S.days[k] = Object.assign(C.upgradeDayPlan(S.days[k], C.dailyPlan(k, buildPlanCtx(k)), { vocab: [SET.vocabMinutes, SET.dailyNewWords].join('|') !== prevVocabPlan }), { sig: planSigNow(k) });
         save();
         toast('Đã lưu cài đặt và cập nhật kế hoạch hôm nay', 'ok');
         renderTop();
@@ -30134,6 +30232,7 @@
       SYNC.state.remoteRev = j.stateRev; SYNC.vocab.remoteRev = j.vocabRev;
       applyLoadedState(j.state);
       V = j.vocab || [];
+      markSynced('vocab');
       // Từ đang "AI đang điền…" lúc tải lại trang sẽ không bao giờ được điền nữa, nên bỏ nhãn đó.
       if (V.some(w => w.pending)) { V.forEach(w => { if (w.pending) w.pending = false; }); saveVocab(); }
       // Ở bộ Phỏng vấn IT, nút "Đã biết" từng được dùng cho từ thấy không hợp: từ IT "Đã biết" chưa ôn lần nào

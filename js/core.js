@@ -2173,6 +2173,17 @@
     const done = IELTS_DIAG_ORDER.filter(sk => out[sk]).length;
     return Object.assign(out, { done, complete: done === 4, next: IELTS_DIAG_ORDER.find(sk => !taken(sk)) || null, pending: IELTS_DIAG_ORDER.filter(sk => taken(sk) && !out[sk]) });
   }
+  // Bài vừa nộp có tính cho bước "Bài đầu vào" của hôm nay không: đúng phần web gợi ý, hoặc là lần đầu của một phần khác
+  // (làm Listening trước cũng là làm bài đầu vào).
+  function ieltsDiagStepHit(step, ielts, skill, attId) {
+    if (!step || step.done || step.id !== 'ielts_diag') return false;
+    if (step.suggestedKind === skill) return true;
+    const dg = ieltsDiagnostic(ielts);
+    if (dg[skill]) return dg[skill].id === attId;
+    if (!dg.pending.includes(skill)) return false;
+    const mine = ieltsWSList(normalizeIelts(ielts), skill).filter(x => skill !== 'writing' || Number(x.task) === 2);
+    return mine.length > 0 && mine.slice().sort((a, b) => (Number(a.t) || 0) - (Number(b.t) || 0))[0].id === attId;
+  }
   // Mốc quý: Q3 là mốc nội bộ, Q2 sớm hơn 3 tháng, Q1 sớm hơn 6 tháng (ngày cuối tháng).
   // Band mốc đi 1/3, 2/3 quãng từ điểm xuất phát (ieltsBaseline, Đợt 6b; trước đó là bài đầu vào) tới đích, làm tròn tới 0.5. Cần tăng từ IELTS_FAR_GAP band trở lên thì báo "quãng xa".
   const IELTS_FAR_GAP = 2;
@@ -4018,7 +4029,8 @@
   const IELTS_RM_MIN_PER = 2;
   const IELTS_RM_DAY_MAX = 2;
   const IELTS_RM_WEEKS = { 1: 'Học lại cách làm, làm lại câu sai', 2: 'Luyện đúng dạng', 3: 'Luyện có giờ, ôn câu sai mới', 4: 'Kiểm tra nhỏ, rồi thi thử lần sau' };
-  function ieltsRoadmapTasks(ielts, w, week, count, weekly) {
+  // redo: { attemptId: [ngắn của các tiêu chí cùng rút từ bài đó] }, xóa khỏi redo sau khi đã giao việc viết lại
+  function ieltsRoadmapTasks(ielts, w, week, count, weekly, redo) {
     const st = normalizeIelts(ielts);
     const tasks = [];
     const add = (title, detail, href, minutes, extra) => tasks.push(Object.assign({ title, detail: detail || '', href: href || '', minutes }, extra || {}));
@@ -4074,7 +4086,9 @@
       if (weekly) { while (tasks.length < count) essay(true, false); return tasks; }
       if (week === 1) {
         if (link0) add('Đọc ' + link0.label.replace(/^Bài học: /, 'bài học '), 'Đọc lại phần liên quan tới ' + w.label + ' rồi đối chiếu với bài thi thử.', link0.href, 15);
-        if (w.attemptId) add('Viết lại bài ' + T.label + ' của buổi thi thử, sửa theo nhận xét ' + w.short, 'Mở nhận xét của bài thi thử, viết lại cả bài; AI chấm lại để so. Bài này thay bài Writing của ngày.', '#/ielts/writing/lai/' + encodeURIComponent(w.attemptId), T.minutes + 10, { replacesW: true });
+        const shorts = redo && w.attemptId ? redo[w.attemptId] : [w.short];
+        if (redo && w.attemptId) redo[w.attemptId] = null;
+        if (w.attemptId && shorts) add('Viết lại bài ' + T.label + ' của buổi thi thử, sửa theo nhận xét ' + shorts.join(' và '), 'Mở nhận xét của bài thi thử, viết lại cả bài; AI chấm lại để so. Bài này thay bài Writing của ngày.', '#/ielts/writing/lai/' + encodeURIComponent(w.attemptId), T.minutes + 10, { replacesW: true });
         const el = (w.links || []).find(x => x.href.indexOf('#/ielts/so-loi/') === 0);
         if (el && tasks.length < count) add('Học ' + el.label, 'Nhóm lỗi này đang lặp trong sổ lỗi và thuộc tiêu chí ' + w.short + '.', el.href, 15);
         while (tasks.length < count) essay(false, false);
@@ -4094,7 +4108,9 @@
     if (weekly) { while (tasks.length < count) talk(true); return tasks; }
     if (week === 1) {
       if (link0) add('Đọc ' + link0.label.replace(/^Bài học: /, 'bài học '), 'Đọc phần liên quan tới ' + w.label + ' rồi nghe lại bản ghi buổi thi thử.', link0.href, 15);
-      if (w.attemptId) add('Nói lại ' + P.label + ' của buổi thi thử', 'Cùng câu hỏi, sửa theo nhận xét ' + w.short + '; AI chấm lại để so.', '#/ielts/speaking/lai/' + encodeURIComponent(w.attemptId), 15);
+      const shorts = redo && w.attemptId ? redo[w.attemptId] : [w.short];
+      if (redo && w.attemptId) redo[w.attemptId] = null;
+      if (w.attemptId && shorts) add('Nói lại ' + P.label + ' của buổi thi thử', 'Cùng câu hỏi, sửa theo nhận xét ' + shorts.join(' và ') + '; AI chấm lại để so.', '#/ielts/speaking/lai/' + encodeURIComponent(w.attemptId), 15);
       while (tasks.length < count) (w.key === 'p' && tasks.length % 2 ? pron() : talk(false));
     } else if (week === 2) {
       while (tasks.length < count) (w.key === 'p' && tasks.length % 2 ? pron() : talk(false));
@@ -4118,7 +4134,9 @@
     if (keep.length) {
       for (let wn = 1; wn <= weeks; wn++) {
         const per = keep.map((w, i) => (wn === 4 ? 1 : Math.max(IELTS_RM_MIN_PER, Math.floor(IELTS_RM_WEEK_TASKS / keep.length) + (i < IELTS_RM_WEEK_TASKS % keep.length ? 1 : 0))));
-        const lists = keep.map((w, i) => ieltsRoadmapTasks(st, w, wn, per[i], weekly).slice(0, Math.max(per[i], 1)).map((t, j) => Object.assign(t, { id: w.id + ':' + wn + ':' + (j + 1), wid: w.id, week: wn })));
+        const redo = {};
+        keep.forEach(w => { if (w.kind === 'crit' && w.attemptId) (redo[w.attemptId] = redo[w.attemptId] || []).push(w.short); });
+        const lists = keep.map((w, i) => ieltsRoadmapTasks(st, w, wn, per[i], weekly, redo).slice(0, Math.max(per[i], 1)).map((t, j) => Object.assign(t, { id: w.id + ':' + wn + ':' + (j + 1), wid: w.id, week: wn })));
         // Xoay vòng giữa các điểm yếu để mỗi ngày một việc của một điểm yếu khác
         const maxLen = Math.max(...lists.map(l => l.length));
         for (let j = 0; j < maxLen; j++) lists.forEach(l => { if (l[j]) tasks.push(l[j]); });
@@ -4180,8 +4198,34 @@
     const st = normalizeIelts(ielts);
     const k = toDayKey(today === undefined ? dayKey() : today);
     return Object.assign({}, st, {
-      roadmaps: st.roadmaps.map(r => (r.id !== rmId ? r : Object.assign({}, r, { tasks: r.tasks.map(x => (x.id === taskId ? Object.assign({}, x, { doneDay: x.doneDay ? '' : k }) : x)) }))),
+      roadmaps: st.roadmaps.map(r => {
+        if (r.id !== rmId) return r;
+        const me = r.tasks.find(x => x.id === taskId);
+        const done = me && !me.doneDay ? k : '';
+        return Object.assign({}, r, { tasks: r.tasks.map(x => (x.id === taskId || rmSameRedo(me, x) ? Object.assign({}, x, { doneDay: done }) : x)) });
+      }),
     });
+  }
+  // Lộ trình soạn trước 22/12 có thể giao "viết lại bài Task 2" hai lần cho hai tiêu chí của cùng một bài: viết lại một lần là xong cả hai
+  function rmSameRedo(a, b) {
+    return !!(a && b && /\/lai\//.test(String(a.href || '')) && a.href === b.href);
+  }
+  // Vá lộ trình đã lưu theo luật trên. Không có gì phải sửa thì trả nguyên ielts.
+  function ieltsRoadmapFixRedo(ielts) {
+    const rms = ielts && Array.isArray(ielts.roadmaps) ? ielts.roadmaps : [];
+    let changed = false;
+    const next = rms.map(r => {
+      if (!r || !Array.isArray(r.tasks)) return r;
+      const tasks = r.tasks.map(x => {
+        if (x.doneDay) return x;
+        const twin = r.tasks.find(y => y !== x && y.doneDay && rmSameRedo(x, y));
+        if (!twin) return x;
+        changed = true;
+        return Object.assign({}, x, { doneDay: twin.doneDay });
+      });
+      return Object.assign({}, r, { tasks });
+    });
+    return changed ? Object.assign({}, ielts, { roadmaps: next }) : ielts;
   }
   // Lộ trình đang chạy hôm nay: bản áp dụng gần nhất còn trong khung tuần. Việc của hôm nay là việc chưa xong đầu tiên
   // thuộc tuần hiện tại hoặc tuần trước đó (việc tuần sau làm trước ở trang lộ trình vẫn được, nhưng kế hoạch ngày không giao).
@@ -4230,17 +4274,21 @@
     const st = normalizeIelts(ielts);
     if (!rm) return {};
     const since = Number(rm.since) || Number(rm.t) || 0;
+    // Lộ trình tự áp dụng khi mới xong một kỹ năng (20/12), nên các kỹ năng thi sau của cùng lần đó có giờ nộp sau mốc: phải loại ra theo id
+    const fm = st.fullMocks.find(m => m.id === rm.fmId) || {};
+    const sm = fm.s ? ieltsSMockFind(st, fm.s) : null;
+    const own = new Set([fm.l, fm.r, fm.w1, fm.w2].concat(sm && Array.isArray(sm.ids) ? sm.ids : []).filter(Boolean));
     const out = {};
     rm.items.forEach(it => {
       if (it.kind === 'type') {
         let total = 0, wrong = 0;
-        st.attempts.filter(a => a.skill === it.skill && Number(a.t) > since).forEach(a => {
+        st.attempts.filter(a => a.skill === it.skill && Number(a.t) > since && !own.has(a.id)).forEach(a => {
           const wn = new Set((a.wrong || []).map(w => Number(w.n)));
           Object.keys(a.types || {}).forEach(n => { if (a.types[n] === it.key) { total++; if (wn.has(Number(n))) wrong++; } });
         });
         out[it.id] = { total, wrong };
       } else {
-        const xs = ieltsWSList(st, it.skill).filter(a => Number(a.t) > since && a.result && a.result.bands && ieltsIsBand(a.result.bands[it.key]))
+        const xs = ieltsWSList(st, it.skill).filter(a => Number(a.t) > since && !own.has(a.id) && a.result && a.result.bands && ieltsIsBand(a.result.bands[it.key]))
           .map(a => Number(a.result.bands[it.key]));
         out[it.id] = { n: xs.length, last: xs.length ? xs[xs.length - 1] : null, avg: xs.length ? Math.round((xs.reduce((t, x) => t + x, 0) / xs.length) * 2) / 2 : null };
       }
@@ -4400,7 +4448,7 @@
       const ns = ieltsNgheStats(state.ielts, k);
       return ns.segs
         ? 'Có ' + ns.clips + ' bài nghe đã chia ' + ns.segs + ' câu. Nghe từng câu rồi gõ lại, web so từng từ; hoặc nhại theo để luyện âm và ngữ điệu' + (ns.dictAvg !== null ? ' · nghe chép gần đây đúng ' + ns.dictAvg + '%' : '')
-        : 'Chưa có bài nghe nào: đặt file audio (sách Cambridge, VOA, TED…) vào thư mục IELTS rồi bấm "Chia câu" một lần';
+        : 'Chưa có bài nào được chia câu. Mở trang này, chọn một file nghe rồi bấm "Chia câu" (chỉ làm một lần cho mỗi bài), xong là nghe chép được';
     }
     if (step.kind === 'ielts_s') {
       const ws = ieltsWSStats(state.ielts, 'speaking');
@@ -4447,7 +4495,8 @@
         : Math.max(0, Math.round(Number(c.grammarDueCount) || 0));
       const dueCount = hasTopics ? nextItems.length : allDueCount;
       if (dueCount > 0) {
-        let detail = dueCount + ' chủ điểm cần ôn · duy trì 1 chủ điểm/ngày';
+        const rv = hasTopics ? nextItems.filter(grammarIsReview).length : dueCount;
+        let detail = (rv ? rv + ' chủ điểm cần ôn' : 'Chủ điểm chưa luyện lần nào') + ' · duy trì 1 chủ điểm/ngày';
         if (nextItems[0] && nextItems[0].topic) {
           detail += ((Number(step.progress) || 0) > 0 ? ' · tiếp theo: ' : ' · bắt đầu: ') + nextItems[0].topic.title;
         }
@@ -5977,13 +6026,74 @@
     return Object.assign({}, day, { quests, rerolled: true, full: Boolean(day.full || allDone) });
   }
 
+  // 22/12: dấu của kế hoạch ngày (bản kế hoạch + các mục đang bật). Trùng dấu thì cả ngày giữ nguyên kế hoạch đã soạn;
+  // khác dấu (bật/tắt mục, web lên bản kế hoạch mới) thì mới soạn lại một lần. Trước đó web tự hỏi "thiếu bước nào không", mà ngày
+  // không có bước đề sách hay bài viết thì luôn bị coi là thiếu: mỗi lần mở trang lại soạn lại kế hoạch và ghi cả file dữ liệu.
+  function dayPlanSig(set, extra) {
+    const on = normalizeEnabledTracks(set && set.enabledTracks);
+    return PLAN_V + ':' + Object.keys(on).filter(x => on[x]).sort().join(',') + (extra ? ':' + extra : '');
+  }
+  function dayPlanStale(day, sig) {
+    return !day || !Array.isArray(day.quests) || !!day.preplanned || !(Number(day.planV) >= PLAN_V) || day.sig !== sig;
+  }
+
+  // Các bước có chỉ tiêu đếm theo phần CÒN LẠI (từ đến hạn, mục cần ôn, việc lộ trình chưa xong). Soạn lại giữa ngày thì phần còn lại
+  // đã trừ phần vừa làm, nên bước đã bắt đầu phải giữ chỉ tiêu cũ; lấy chỉ tiêu mới thì ôn được nửa số từ đã báo xong (21/12: 174/174
+  // trong khi sáng đó có 348 từ đến hạn).
+  const PLAN_LEFT_KINDS = ['vocab', 'vocab_it', 'vocab_new', 'on_tap', 'ielts_yeu', 'ielts_va'];
+  function keepStartedStep(prev, fq, opts) {
+    if (!prev || !fq || prev.kind !== fq.kind || !PLAN_LEFT_KINDS.includes(fq.kind)) return null;
+    const prog = Math.max(0, Number(prev.progress) || 0);
+    if (!prev.done && prog <= 0) return null;
+    const o = opts || {};
+    const words = fq.kind === 'vocab' || fq.kind === 'vocab_it';
+    if (o.vocab && fq.kind === 'vocab_new' && !prev.done) return null;   // vừa đổi số từ mới hay số phút trong Cài đặt: theo chỉ tiêu mới
+    let target = Math.max(1, Number(prev.target) || 1);
+    if (o.vocab && words && !prev.done) target = prog + Math.max(0, Number(fq.target) || 0);
+    if (fq.kind === 'ielts_yeu') {
+      if (prev.rmId !== fq.rmId) return null;   // lộ trình khác (lần thi thử mới): theo việc mới
+      const F = Array.isArray(fq.taskIds) ? fq.taskIds : [], P = Array.isArray(prev.taskIds) ? prev.taskIds : [];
+      const doneIds = P.filter(id => !F.includes(id)).slice(0, prog);
+      const ids = P.filter(id => doneIds.includes(id) || F.includes(id));
+      F.forEach(id => { if (ids.length < target && !ids.includes(id)) ids.push(id); });
+      const next = ids.find(id => F.includes(id)) || ids[0] || fq.taskId;
+      const nq = Object.assign({}, prev, { taskIds: ids.slice(0, target), taskId: next, href: '#/ielts/lo-trinh?viec=' + encodeURIComponent(next) });
+      return nq;
+    }
+    const nq = Object.assign({}, prev, { href: fq.href || prev.href, target, progress: Math.min(target, prog) });
+    if (target !== Number(prev.target)) {
+      nq.label = String(prev.label || '').replace(/\d+/, String(target));
+      nq.minutes = Math.max(1, Math.round(((Number(prev.minutes) || 1) * target) / Math.max(1, Number(prev.target) || 1)));
+    }
+    if (nq.progress >= target) nq.done = true;
+    return nq;
+  }
+  // Chỗ bấm "Đi" của một bước: việc đang tới lượt lúc bấm, không phải việc đầu tiên lúc soạn kế hoạch
+  function planStepHref(step, today, ctx) {
+    if (!step) return '';
+    const ie = ctx && ctx.state && ctx.state.ielts;
+    if (ie && step.kind === 'ielts_va') {
+      const f = ieltsFixTodo(ie, today)[0];
+      return f ? '#/ielts/va-loi/' + encodeURIComponent(f.id) : step.href;
+    }
+    if (ie && step.kind === 'ielts_yeu') {
+      const rm = (Array.isArray(ie.roadmaps) ? ie.roadmaps : []).find(r => r && r.id === step.rmId);
+      const ids = Array.isArray(step.taskIds) && step.taskIds.length ? step.taskIds : [step.taskId];
+      const open = rm ? ids.map(id => (rm.tasks || []).find(x => x.id === id)).find(x => x && !x.doneDay) : null;
+      return open ? '#/ielts/lo-trinh?viec=' + encodeURIComponent(open.id) : step.href;
+    }
+    return step.href || '';
+  }
+
   // Chuyển ngày cũ (không có planV) hoặc cập nhật khi đổi Cài đặt sang kế hoạch mới nhưng vẫn GIỮ tiến độ.
-  function upgradeDayPlan(day, fresh) {
+  // opts.vocab: vừa đổi số từ mới hay số phút từ vựng trong Cài đặt.
+  function upgradeDayPlan(day, fresh, opts) {
     const freshList = Array.isArray(fresh) ? fresh.map(q => Object.assign({}, q)) : [];
     if (!day || !Array.isArray(day.quests) || !day.quests.length) {
       return Object.assign({ rerolled: false, full: false, xp: 0 }, day || {}, { planV: PLAN_V, quests: freshList });
     }
     const isV2 = Number(day.planV) >= 2;
+    const samePlan = Number(day.planV) >= PLAN_V && !day.preplanned;   // soạn lại trong cùng một ngày, cùng bản kế hoạch
     const prevById = new Map();
     const prevByKind = new Map();
     day.quests.forEach(q => {
@@ -6039,6 +6149,13 @@
       // Bước đã làm trước từ hôm qua: giữ đã xong, không tăng chỉ tiêu theo kế hoạch tính lại.
       if (pKind && pKind.done && pKind.doneAhead && !usedKinds.has(pKind.kind)) {
         out.push(Object.assign({}, fq, { label: pKind.label || fq.label, target: pKind.target, progress: pKind.progress, done: true, doneAhead: true }));
+        usedIds.add(fq.id);
+        usedKinds.add(fq.kind);
+        return;
+      }
+      const kept = samePlan && pKind && !usedKinds.has(pKind.kind) ? keepStartedStep(pKind, fq, opts) : null;
+      if (kept) {
+        out.push(Object.assign(kept, { id: fq.id }));
         usedIds.add(fq.id);
         usedKinds.add(fq.kind);
         return;
@@ -6622,6 +6739,9 @@
     return out.concat(dueOthers);
   }
 
+  // Chủ điểm chưa luyện lần nào cũng có hộp và ngày hạn (chia sẵn lúc đầu) nên từng bị đếm là "cần ôn" (133 mục dù mới luyện 7).
+  // Cần ôn = đã luyện và tới hạn, hoặc được ưu tiên vì lỗi gần đây; còn lại là chưa luyện.
+  const grammarIsReview = item => !!(item && (item.priority || (item.state && (item.state.priority || Number(item.state.n) > 0))));
   function grammarStats(topics, grammarMap, studyPlan, today) {
     const k = today || dayKey();
     const list = Array.isArray(topics) ? topics : [];
@@ -6634,7 +6754,9 @@
     const dueItems = grammarDueList(list, grammarMap, studyPlan, k);
     const byId = new Set(list.map(t => t.id));
     const priorityCount = ((studyPlan && studyPlan.grammarPriority) || []).filter(p => p && byId.has(p.id)).length;
-    return { total: list.length, due: dueItems.length, priorityCount, mastered: boxes[4] + boxes[5], boxes };
+    const review = dueItems.filter(grammarIsReview).length;
+    const fresh = list.filter(t => !(Number(grammarEntry(t, grammarMap, k).n) > 0)).length;
+    return { total: list.length, due: dueItems.length, review, fresh, priorityCount, mastered: boxes[4] + boxes[5], boxes };
   }
 
   function filterGrammarTopics(topics, opts) {
@@ -6650,6 +6772,8 @@
       if (group && t.group !== group) return false;
       const st = grammarEntry(t, o.grammarMap, k);
       if (mode === 'due' && !(priIds.has(t.id) || st.priority || st.due <= k)) return false;
+      if (mode === 'review' && !(priIds.has(t.id) || st.priority || (Number(st.n) > 0 && st.due <= k))) return false;
+      if (mode === 'new' && Number(st.n) > 0) return false;
       if (mode === 'bo-sung' && t.source !== 'bo-sung') return false;
       if (mode === 'mastered' && (st.box || 1) < 4) return false;
       if (q) {
@@ -11024,6 +11148,91 @@
     return { ok: true, state: cur };
   }
 
+  // ---------------- Gộp dữ liệu khi hai tab cùng lưu (22/12/2026) ----------------
+  // Web mở hai khu ở hai tab, chung một file dữ liệu. Tab lưu sau bị server từ chối (409) vì lệch số phiên bản; trước đây tab đó ngừng lưu
+  // hẳn, bài viết dở trong tab coi như mất. Giờ so ba bản: gốc (lần đồng bộ gần nhất), bản của tab này, bản trên server.
+  // Chỗ nào chỉ một bên sửa thì lấy bên đó. Cùng một chỗ mà hai bên sửa khác nhau thì trả ok: false, tab báo tải lại như cũ, không đoán.
+  const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  function sameData(a, b) {
+    if (a === b) return true;
+    if (Array.isArray(a)) return Array.isArray(b) && a.length === b.length && a.every((x, i) => sameData(x, b[i]));
+    if (!isObj(a) || !isObj(b)) return false;
+    const has = o => Object.keys(o).filter(x => o[x] !== undefined);
+    const ka = has(a);
+    return ka.length === has(b).length && ka.every(x => sameData(a[x], b[x]));
+  }
+  // Số cộng dồn: XP, tiến độ bước, số từ mới, số lượt nhớ đúng trong ngày. Hai tab cùng cộng thì cộng cả hai phần.
+  const MERGE_SUM = /^(xp|days\/[^/]+\/(xp|newLearned|rv\/[^/]+|quests\/[^/]+\/progress))$/;
+  // Hai tab cùng đánh dấu xong thì là xong
+  const MERGE_OR = /^days\/[^/]+\/(full|rerolled|quests\/[^/]+\/(done|rewarded))$/;
+  // Lựa chọn hiển thị, số liệu chép từ sheet, chữ mô tả của kế hoạch ngày: khác nhau thì giữ bản của tab đang dùng
+  const MERGE_MINE = /^(days\/|thesisSummary|vocabTab$|vocabScope$|newWordAlbum$|grammarDiff$|ivCfg|imgRecent$)/;
+  const hasIds = a => Array.isArray(a) && a.every(x => isObj(x) && x.id !== undefined && x.id !== null) && new Set(a.map(x => String(x.id))).size === a.length;
+  function mergeNode(b, l, r, path) {
+    if (sameData(l, r) || sameData(b, r)) return l;
+    if (sameData(b, l)) return r;
+    if (path === 'streak' && isObj(l) && isObj(r)) {
+      const newer = String(l.last || '') !== String(r.last || '') ? String(l.last || '') > String(r.last || '') : (Number(l.count) || 0) >= (Number(r.count) || 0);
+      return newer ? l : r;
+    }
+    if (MERGE_SUM.test(path)) return (Number(l) || 0) + (Number(r) || 0) - (Number(b) || 0);
+    if (MERGE_OR.test(path)) return !!(l || r);
+    if (isObj(l) && isObj(r)) {
+      const bb = isObj(b) ? b : {};
+      const out = {};
+      Object.keys(l).concat(Object.keys(r).filter(k => !(k in l))).forEach(k => {
+        const v = mergeNode(bb[k], l[k], r[k], path ? path + '/' + k : k);
+        if (v !== undefined) out[k] = v;
+      });
+      if (/^days\/[^/]+\/quests\/[^/]+$/.test(path) && Number(out.target) > 0) {
+        out.progress = Math.min(Number(out.target), Number(out.progress) || 0);
+        if (out.progress >= Number(out.target)) out.done = true;
+      }
+      return out;
+    }
+    if (Array.isArray(l) && Array.isArray(r)) {
+      const bb = Array.isArray(b) ? b : [];
+      if (hasIds(l) && hasIds(r) && hasIds(bb)) {
+        const by = a => new Map(a.map(x => [String(x.id), x]));
+        const B = by(bb), L = by(l), R = by(r);
+        const pick = id => mergeNode(B.get(id), L.get(id), R.get(id), path + '/' + id);
+        const out = l.map(x => pick(String(x.id))).filter(x => x !== undefined);
+        // Mục mới của bên kia: danh sách xếp mới trước thì vẫn để đầu, không thì nối vào cuối
+        const firstShared = r.findIndex(x => L.has(String(x.id)));
+        const head = [], tail = [];
+        r.forEach((x, i) => {
+          if (L.has(String(x.id))) return;
+          const v = pick(String(x.id));
+          if (v !== undefined) (firstShared > i ? head : tail).push(v);
+        });
+        return head.concat(out, tail);
+      }
+      // Danh sách chỉ nối thêm: gốc còn nguyên ở đầu cả hai bản
+      const grown = a => a.length >= bb.length && sameData(a.slice(0, bb.length), bb);
+      if (grown(l) && grown(r)) return r.concat(l.slice(bb.length));
+    }
+    if (MERGE_MINE.test(path)) return l;
+    // Một bên xóa, bên kia sửa tiếp: giữ bản đã sửa
+    if (l === undefined) return r;
+    if (r === undefined) return l;
+    throw new Error('gop:' + path);
+  }
+  // Trả { ok, data, remoteKeys } (remoteKeys: các phần bên kia đã đổi so với gốc) hoặc { ok: false, at: chỗ hai bên sửa khác nhau }
+  function mergeData3(base, mine, theirs) {
+    try {
+      const top = isObj(theirs) && isObj(mine) && isObj(base);
+      const remoteKeys = top ? Object.keys(theirs).filter(k => theirs[k] !== undefined && !sameData(base[k], theirs[k])) : [];
+      if (!top) return { ok: true, data: mergeNode(base, mine, theirs, ''), remoteKeys };
+      const data = Object.assign({}, mine);
+      remoteKeys.forEach(k => { data[k] = mergeNode(base[k], mine[k], theirs[k], k); });
+      return { ok: true, data, remoteKeys };
+    } catch (e) {
+      const m = /^gop:(.*)$/.exec(String(e && e.message));
+      if (!m) throw e;
+      return { ok: false, at: m[1], remoteKeys: [] };
+    }
+  }
+
   // ---------------- Bẫy collocation (đợt Q) ----------------
   function collocNormalize(s) {
     return String(s === undefined || s === null ? '' : s)
@@ -13088,8 +13297,8 @@
     IELTS_FM_SLOTS, ieltsFMFilled, ieltsFMFind, ieltsFMOpen, ieltsFMStart, ieltsFMAttach, ieltsFMResult, ieltsFMDue,
     IELTS_RT, ieltsRTValid, ieltsRTPhases, ieltsRTCandidates, ieltsRTPick, ieltsRTStart, ieltsRTAudioEnd, ieltsRTDeadline, ieltsRTAudioPos, ieltsRTWTab, ieltsRTSubmit, ieltsRTAdvance, ieltsRTBlank, ieltsRTTrim, ieltsRTStop, ieltsRTWCandidates, ieltsRTPickW, ieltsRTToGrade, ieltsRTWritingAtts, ieltsFMReport,
     ieltsBandHistory, ieltsExpectedBand, IELTS_TRACK_WARN, ieltsSkillTrack, IELTS_WEEK_MIN, IELTS_FLOOR_IDS, ieltsWeekReport, ieltsWeekMoveHint, ieltsWeekFocus, ieltsFocusNote, IELTS_SKILL_VI, ieltsMainSkill,
-    ieltsCoachLevel, ieltsAim, IELTS_R_FOCUS, IELTS_R_HUNT_LABEL, ieltsRFocusOk, ieltsBufKey, dedupeByKey, ieltsRGapOk, ieltsRFocusPlan, ieltsBaseline, IELTS_ERR_CRIT, IELTS_WK, ieltsWeaknesses, ieltsWeakLinks, IELTS_RM_WEEKS, IELTS_RM_WEEK_TASKS, ieltsRoadmapTasks, ieltsRoadmapDraft, ieltsRoadmapValid, vocabDeOrder, vocabLemmaCands, vocabDeLevel, vocabSentences, vocabDeScan, vocabDeFromBook, vocabDeMerge, vocabDeAlbum, VOCAB_DE_PREFIX, VOCAB_DE_LEVELS, VOCAB_DE_SHARE, ieltsRoadmapApply, ieltsRoadmapAutoKeep, ieltsRoadmapPerDay, IELTS_RM_MIN_PER, ieltsRoadmapToggle, ieltsRoadmapNow, ieltsRoadmapProgress, ieltsRoadmapWritingMatch,
-    IELTS_DEFAULT_DATE, ieltsExamDate, IELTS_TARGET, IELTS_READY_DEFAULT, IELTS_WARMUP, ieltsReadyDate, ieltsInWarmup, IELTS_DIAG_ORDER, IELTS_DIAG_STEP, ieltsDiagnostic, IELTS_FAR_GAP, monthEndBefore, ieltsMilestones, ieltsCurrentQuarter,
+    ieltsCoachLevel, ieltsAim, IELTS_R_FOCUS, IELTS_R_HUNT_LABEL, ieltsRFocusOk, ieltsBufKey, dedupeByKey, ieltsRGapOk, ieltsRFocusPlan, ieltsBaseline, IELTS_ERR_CRIT, IELTS_WK, ieltsWeaknesses, ieltsWeakLinks, IELTS_RM_WEEKS, IELTS_RM_WEEK_TASKS, ieltsRoadmapTasks, ieltsRoadmapDraft, ieltsRoadmapValid, vocabDeOrder, vocabLemmaCands, vocabDeLevel, vocabSentences, vocabDeScan, vocabDeFromBook, vocabDeMerge, vocabDeAlbum, VOCAB_DE_PREFIX, VOCAB_DE_LEVELS, VOCAB_DE_SHARE, ieltsRoadmapApply, ieltsRoadmapAutoKeep, ieltsRoadmapPerDay, IELTS_RM_MIN_PER, ieltsRoadmapToggle, ieltsRoadmapFixRedo, ieltsRoadmapNow, ieltsRoadmapProgress, ieltsRoadmapWritingMatch,
+    IELTS_DEFAULT_DATE, ieltsExamDate, IELTS_TARGET, IELTS_READY_DEFAULT, IELTS_WARMUP, ieltsReadyDate, ieltsInWarmup, IELTS_DIAG_ORDER, IELTS_DIAG_STEP, ieltsDiagnostic, ieltsDiagStepHit, IELTS_FAR_GAP, monthEndBefore, ieltsMilestones, ieltsCurrentQuarter,
     IELTS_ERR_CATS, IELTS_ERR_KEYS, ieltsErrCat, ieltsErrPieces, IELTS_ERR_WINDOW, ieltsErrorLog, ieltsErrRecurring, ieltsErrPracticeRecord,
     ieltsNormSent, ieltsHasPhrase, ieltsSentCheckFix, ieltsSentenceOf, ieltsApplyFix, ieltsMustFix, ieltsWRewriteSave, ieltsWSRewriteSave,
     IELTS_SENT_EPOCH, ieltsWeekTopic, ieltsSentCandidates, ieltsSentPick, ieltsSentAdd, ieltsSentFind, ieltsSentUpdate, ieltsSentSetResult,
@@ -13101,8 +13310,8 @@
     IELTS_UNIT_RATES, ieltsUnitId, ieltsUnitHref, ieltsUnitFind, ieltsUnitGuide, ieltsBookShort, ieltsGuideName, ieltsGuidePick, ieltsOfficialTopic, ieltsOfficialSets, ieltsUnitRecord, ieltsUnitReviewList, ieltsUnitStats, ieltsUnitBoxes, ieltsAttemptBand, ieltsRecordAttempt, ieltsSetCause, ieltsStats, ieltsReadiness, ieltsNextSkill, ieltsReviewId, ieltsReviewList, ieltsReviewRecord, ieltsReviewBoxes,
     BOX_DAYS, IVL_LADDER, KNOWN_PASS_IVL, dueSplit, VOCAB_MIN_DEFAULT, KNOWN_CHECK_CAP, addRecallTally, recallRate, expectedReviews, vocabBudgetPlan, vocabPlanFor, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, ALBUM_TITLE_RULES, albumTitle, levelMixLabel, wordLevelLabel, TECH_ALBUM_KEY, VOCAB_SCOPES, isTechWord, wordMatchesAlbum, normVocabScope, isTechScope, isNewWord, isLearnedWord, learnedWords, isNotNeededWord, isPendingNewWord, techOrderFromAlbums, newWordsList, notNeededList, vocabPool, isDue, dueList, review, setWordBox, wordBoxFilter, pageList, dictationOutcome, dictationQueue, dictationQueueForScope, dictationKeyAction, vocabStats, vocabStatsForScope, pickWords, pickWordsForScope, localMcq, hardWords, hardWordsForScope, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, encodeWav16, CARD_STALE_DAYS, cardStale,
     SPACES, SPACE_LABEL, SPACE_PAGE, CAREER_ROUTES, IELTS_ROUTES, normSpace, routeSpace, planStepSpace, filterPlanBySpace,
-    XP, levelInfo, touchStreak, streakNow, DAILY_TRACKS, DEFAULT_ENABLED_TRACKS, normalizeEnabledTracks, FOCUS_ORDER, FOCUS_QUESTS, enabledFocusKinds, pickFocusKind, REVIEW_CAP, JOB_ORDER, nextGrammarDueList, nextGrammarTopic, resolveNextRoute, planStepDetail, migrateDayPlanRoutes, eligibleJobKinds, rotatingJobKinds, planReviewCounts, planReviewParts, PLAN_V, ON_TAP_CAP, AHEAD_SKIP_KINDS, canWorkAhead, armWorkAhead, applyEventAhead, aheadProgressList, dailyPlan, planSummary, makeQuests, rerollQuest, upgradeDayPlan, syncTodayQuests, applyEvent, albumStatusInfo, blankStudyPlan, applyStudyPlan, pickInterviewCards, IV_MIX, ivReviewList, ivCountsAsReview, ivStateReviewReason, IV_BOX_DAYS, ivCardState, ivRecordAnswer, ivNoteAsked, ivNoteQuestion, ivStartStep, ivTrackSchedule, extractJson, countWords,
-    stripDiacritics, grammarInitBox, grammarEntry, initGrammarState, reviewGrammar, grammarDueList, grammarStats, filterGrammarTopics, normalizeGrammarSentence, matchGrammarRewrite, matchGrammarCloze, grammarItemScore, grammarPassTarget, grammarSessionOutcome, grammarVerdictInfo, grammarSanitizeDiscuss, grammarBuildSessionRecord, LOCAL_GRAMMAR_SPOT,
+    XP, levelInfo, touchStreak, streakNow, DAILY_TRACKS, DEFAULT_ENABLED_TRACKS, normalizeEnabledTracks, FOCUS_ORDER, FOCUS_QUESTS, enabledFocusKinds, pickFocusKind, REVIEW_CAP, JOB_ORDER, nextGrammarDueList, nextGrammarTopic, resolveNextRoute, planStepDetail, migrateDayPlanRoutes, eligibleJobKinds, rotatingJobKinds, planReviewCounts, planReviewParts, PLAN_V, ON_TAP_CAP, AHEAD_SKIP_KINDS, canWorkAhead, armWorkAhead, applyEventAhead, aheadProgressList, dailyPlan, planSummary, makeQuests, rerollQuest, upgradeDayPlan, dayPlanSig, dayPlanStale, planStepHref, syncTodayQuests, applyEvent, albumStatusInfo, blankStudyPlan, applyStudyPlan, pickInterviewCards, IV_MIX, ivReviewList, ivCountsAsReview, ivStateReviewReason, IV_BOX_DAYS, ivCardState, ivRecordAnswer, ivNoteAsked, ivNoteQuestion, ivStartStep, ivTrackSchedule, extractJson, countWords,
+    stripDiacritics, grammarInitBox, grammarEntry, initGrammarState, reviewGrammar, grammarDueList, grammarStats, grammarIsReview, filterGrammarTopics, normalizeGrammarSentence, matchGrammarRewrite, matchGrammarCloze, grammarItemScore, grammarPassTarget, grammarSessionOutcome, grammarVerdictInfo, grammarSanitizeDiscuss, grammarBuildSessionRecord, LOCAL_GRAMMAR_SPOT,
     INTERVIEW_STEPS, INTERVIEW_LEVELS, interviewLevelConfig, interviewStepInfo, nextInterviewStep,
     ivCreateSession, ivSanitizeReview, answerLang, cardQuestion, ivMarkRecorded, ivNormalizeActive, hasActiveInterview, ivRestoreSession, ivSetPending, ivSetDraft, ivApplyAsk, ivApplyCandidateAnswer, ivApplyReply, ivMarkQuestCounted, ivSetDiscussing, ivAddDiscussUser, ivSetDiscussPending, ivApplyDiscussReply, ivAdvanceQuestion, ivDetectPending, ivItemsForSummary, ivProgressInfo, ivToCompletedRecord, ivToAbandonedRecord,
     dailyNewQuota, newVocabStats, pickNewWordsForSession, VOCAB_PATH_KEY, VOCAB_TIER_IT, VOCAB_TIER_KHO, VOCAB_TIERS, VOCAB_IELTS_PREFIX, VOCAB_FUNC_PREFIX, VOCAB_PV_PREFIX, VOCAB_CEFR_RANK, vocabNeedsQuick, vocabCefrAlbums, VOCAB_LESSON_SIZE, VOCAB_WEEK_SHARE, vocabPathSets, vocabTierOf, vocabPathStats, vocabPathWeek, vocabIsNawlAlbum, vocabPathImports, vocabPathPick, vocabQuickList, markQuickUnknown, newWordNeedsPrecheck, newWordReadyForCard, newWordPrecheckIndex, completeNewWord, hasWordMemoryGuide, applyWordMemoryGuide, markWordKnown, markWordWantLearn, markWordNotNeeded, unmarkWordNotNeeded, techKnownToNotNeeded, unmarkWordSkim, wordSkimMeaning, pickGlossBatch, applyWordGloss, buildGuessOptions, shortSense, balancedMeaningOptions, meaningPool, matchNewWordGuess, splitHighlight, buildNewWordMixQuestions,
@@ -13120,7 +13329,7 @@
     parseUnifiedDiff, fixbotContext,
     VOCAB_PROMPT_KINDS, vocabCloze, vocabPromptKind, dsaReviewPick, dsaRecordReviewFor, kotlinIsVariantId, kotlinVariantBaseId, kotlinReviewSibling, kotlinRecordReview,
     srsRecord, srsReviewReason, srsBoxCounts, dsaSolveQuality, dsaRecordSolve, dsaSrsOf, dsaReviewList, dsaReviewReason, dsaCountsAsReview, kotlinSolveQuality, kotlinSrsOf, kotlinReviewList,
-    applyStudyPlanPatch, applyStatePatch, applyStatePatches,
+    applyStudyPlanPatch, applyStatePatch, applyStatePatches, mergeData3, sameData,
     collocNormalize, collocCheck, collocHint, collocReviewList, collocPick,
     PARAPHRASE_SOURCE, PARAPHRASE_TECHNIQUES, paraphraseTechnique, paraphraseReviewList, paraphrasePickTechnique, paraphraseRecordResult, paraphraseWordDiff,
     rnQuizModuleOf, rnQuizPickQuestion, rnQuizRecord, rnQuizReviewList, rnQuizDueCount, rnQuizPruneOrphans, rnQuizModuleStats, rnQuizSession, rnQuizShuffleOptions,
