@@ -742,6 +742,73 @@ t('Một file nghe nhiều Part: tách đủ Part trong kho, đoạn nghe tính 
   assert.strictEqual(C.ieltsAudioUse(ie, 'podcast.mp3').use, 'free');
 });
 
+// ---------- 22/12: sách không kèm đáp án, đáp án tự giải (selfKey) ----------
+const SELF_NAME = 'Plus Ba Test 1', SELF_CANON = C.ieltsCanonTest('reading', SELF_NAME);
+const selfBooks = more => {
+  const b = plusBooks();
+  const e = b[0].manifest.tests.find(x => x.name === SELF_NAME);
+  delete e.noKey;
+  Object.assign(e, { selfKey: true, key: Array.from({ length: 40 }, () => 'A'), selfDoubt: [29, 3, 3, 99, 'x'] }, more || {});
+  return b;
+};
+t('Đáp án tự giải: đủ 40 câu mới nhận, Thư viện ghi rõ là tự giải và câu còn phân vân, server có đáp án', () => {
+  const m = C.ieltsManifestTests(selfBooks());
+  const e = m.tests.find(x => x.name === SELF_NAME);
+  assert.deepStrictEqual([m.errors.length, e.selfKey, e.selfDoubt, e.noKey, e.key], [0, true, [3, 29], undefined, undefined]);
+  assert.strictEqual(C.ieltsManifestReads([selfBooks()[0].manifest]).key[SELF_CANON].count, 40);
+  const lack = C.ieltsManifestTests(selfBooks({ key: ['A', '', 'C'] }));
+  const l = lack.tests.find(x => x.name === SELF_NAME);
+  assert.deepStrictEqual([l.selfKey, l.noKey, lack.errors.length], [undefined, true, 1]);
+  assert.ok(lack.errors[0].includes('còn thiếu câu 2, 4'), lack.errors[0]);
+});
+t('Đáp án tự giải thêm sau: mục Thư viện cũ hết "chưa có đáp án", kể cả mục người học sửa tay; đề vào hạn mức luyện', () => {
+  const old = plusLib();
+  const id = Object.keys(old.library).find(k => old.library[k].name === SELF_NAME);
+  assert.strictEqual(old.library[id].noKey, true);
+  const a = C.ieltsAutoLibrary(old, selfBooks()).ielts.library[id];
+  assert.deepStrictEqual([a.noKey, a.selfKey, a.selfDoubt], [undefined, true, [3, 29]]);
+  // Mục sửa tay (không còn cờ auto)
+  const hand = C.normalizeIelts(JSON.parse(JSON.stringify(old)));
+  delete hand.library[id].auto;
+  const h = C.ieltsAutoLibrary(hand, selfBooks()).ielts;
+  assert.deepStrictEqual([h.library[id].noKey, h.library[id].selfKey], [undefined, true]);
+  // Bỏ đáp án tự giải đi thì về lại như cũ; tự gắn file đáp án thì theo file
+  const back = C.ieltsAutoLibrary(h, plusBooks()).ielts.library[id];
+  assert.deepStrictEqual([back.noKey, back.selfKey, back.selfDoubt], [true, undefined, undefined]);
+  const own = C.normalizeIelts(JSON.parse(JSON.stringify(hand)));
+  own.library[id].keyPdf = 'x.pdf'; delete own.library[id].noKey;
+  assert.strictEqual(C.ieltsAutoLibrary(own, selfBooks()).ielts.library[id].selfKey, undefined);
+  const row = C.ieltsBankRows(h, 'reading', null, {}).filter(x => x.name === SELF_NAME);
+  assert.deepStrictEqual(row.map(x => [x.noKey, x.self]), [[false, true], [false, true], [false, true]]);
+  assert.ok(C.ieltsTypeQueue(h, 'reading', 'mcq', { [SELF_CANON]: { types: { 1: 'mcq' } } }).items.length, 'chấm được thì đưa vào luyện theo dạng');
+});
+t('Chấm theo đáp án tự giải: lượt làm ghi keyBy self, bản tự giải sửa sau thì dùng bản mới, câu người học sửa thì giữ', () => {
+  const ie = C.ieltsAutoLibrary(C.normalizeIelts({}), selfBooks()).ielts;
+  const dec = {}; for (let n = 1; n <= 40; n++) dec[n] = 'A';
+  const ans = {}; for (let n = 1; n <= 13; n++) ans[n] = n === 5 ? 'B' : 'A';
+  const p0 = C.ieltsSelfKeyPart('reading', 0, null, dec);
+  assert.deepStrictEqual([p0.count, p0.ready, p0.self], [13, true, true]);
+  const r = C.ieltsRecordAttempt(ie, { skill: 'reading', name: SELF_NAME, section: 0, answers: ans, key: p0.key, keyBy: 'self', t: 9, day: '2027-01-04' });
+  const tid = r.attempt.testId;
+  assert.deepStrictEqual([r.attempt.keyBy, r.attempt.raw, r.ielts.tests[tid].selfQ.length], ['self', 12, 13]);
+  // Người học thấy câu 5 phải là B: sửa rồi chấm lại
+  const g = C.ieltsRegrade(r.ielts, r.attempt.id, { key: Object.assign({}, p0.key, { 5: 'B' }), ok: true });
+  assert.deepStrictEqual([g.attempt.raw, g.attempt.keyBy, g.ielts.tests[tid].selfQ.includes(5), g.ielts.tests[tid].selfQ.length], [13, 'self', false, 12]);
+  // Bản tự giải sửa câu 6 thành C: lượt sau câu 6 theo bản mới, câu 5 theo người học
+  const p1 = C.ieltsSelfKeyPart('reading', 0, g.ielts.tests[tid], Object.assign({}, dec, { 6: 'C' }));
+  assert.deepStrictEqual([p1.key[5], p1.key[6], p1.self], ['B', 'C', true]);
+  const again = C.ieltsRecordAttempt(g.ielts, { skill: 'reading', name: SELF_NAME, section: 0, answers: ans, key: p1.key, keyBy: 'self', t: 10, day: '2027-01-05' });
+  assert.deepStrictEqual([again.attempt.raw, again.ielts.tests[tid].selfQ.includes(5)], [12, false]);
+  // Người học nhập cả phần bằng đáp án của sách thì hết là đáp án tự giải
+  const real = {}; for (let n = 1; n <= 13; n++) real[n] = 'D';
+  const mine = C.ieltsRecordAttempt(again.ielts, { skill: 'reading', name: SELF_NAME, section: 0, answers: ans, key: real, t: 11, day: '2027-01-06' });
+  assert.deepStrictEqual([mine.attempt.keyBy, mine.ielts.tests[tid].selfQ, C.ieltsSelfKeyPart('reading', 0, mine.ielts.tests[tid], dec).self], [undefined, undefined, false]);
+  // Bài làm lúc đề chưa có đáp án, nay chấm theo bản tự giải
+  const nk = C.ieltsRecordAttempt(ie, { skill: 'reading', name: SELF_NAME, section: 0, answers: ans, key: {}, noKey: true, t: 12, day: '2027-01-07' });
+  const late = C.ieltsRegrade(nk.ielts, nk.attempt.id, { key: p0.key, keyBy: 'self' });
+  assert.deepStrictEqual([late.attempt.noKey, late.attempt.keyBy, late.attempt.raw, late.ielts.tests[tid].selfQ.length], [undefined, 'self', 12, 13]);
+});
+
 t('Đề không có đáp án: ghi đã làm, không tính điểm, không đè đáp án đã nhớ, có đáp án thì chấm lại được', () => {
   let ie = plusLib();
   const name = 'Plus Ba Test 1';

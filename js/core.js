@@ -659,13 +659,19 @@
     });
     return Array.from(out);
   }
+  // Số viết tách nhóm khác sách vẫn là một số: 0208685114 với 0208 685 114, 1,200 với 1200
+  function ieltsNumForm(s) {
+    const d = s.replace(/[\s-]/g, '');
+    if (/^\d{7,}$/.test(d)) return d;
+    return /^[£$€]?\d{1,3}(,\d{3})+$/.test(s) ? s.replace(/,/g, '') : s;
+  }
   // Không phân biệt hoa thường; gõ tắt T/F/NG, Y/N/NG chỉ được tính khi đáp án là TRUE/FALSE/NOT GIVEN/YES/NO
   function ieltsAnswerOk(given, key) {
     let g = ieltsNorm(given);
     if (!g) return false;
     const vs = ieltsKeyVariants(key);
     if (IELTS_SHORT[g] && vs.includes(IELTS_SHORT[g])) g = IELTS_SHORT[g];
-    return vs.includes(g);
+    return vs.includes(g) || (/\d/.test(g) && vs.some(v => ieltsNumForm(v) === ieltsNumForm(g)));
   }
   // Dán đáp án từ sách, mỗi dòng một câu: "1 A", "2. NOT GIVEN", "3) (the) river/stream"; dòng trống bỏ qua
   function ieltsParseKey(text) {
@@ -931,6 +937,7 @@
     if (skill === old.skill && entry.pdf === old.pdf) ['secPages', 'skipSecs', 'secPdfs', 'secQ', 'level'].forEach(k => { if (old[k]) entry[k] = old[k]; });
     if (old.audioAt && JSON.stringify(old.audio) === JSON.stringify(audio)) entry.audioAt = old.audioAt;
     if (old.noKey && !entry.keyPdf) entry.noKey = true;
+    if (old.selfKey && !entry.keyPdf) { entry.selfKey = true; if (old.selfDoubt) entry.selfDoubt = old.selfDoubt; }
     if (cfg.auto === true) entry.auto = true;   // web tự tạo từ tên file; người học sửa tay thì bỏ cờ này
     return Object.assign({}, st, { library: Object.assign({}, st.library, { [id]: entry }) });
   }
@@ -1104,6 +1111,8 @@
   //   gồm nhiều Part (khai cùng file ở cả bốn chỗ trong "audio"); "noKey": true khi sách không kèm đáp án; "key" (mảng 40 đáp án,
   //   hoặc { "1": "A", ... }) và "types" ([[1, 5, "headings"], ...]) đã đọc sẵn từ trang sách, server trả thay cho AI đọc;
   //   "level": nhãn độ khó từng phần [{ cefr, band, why } hoặc null, ...]. "key", "types" không vào Thư viện (state.json).
+  //   "selfKey": true khi sách không kèm đáp án và "key" là đáp án tự giải (phải đủ 40 câu): web chấm được nhưng luôn ghi rõ đó
+  //   không phải đáp án của sách; "selfDoubt": [số câu người giải còn phân vân], hiện cạnh câu đó khi chấm.
   // Tên hiện của một track audio: bỏ đuôi file; tên kiểu "MindsetIELTS_L3_07" hay "track-07" (bản tải từ nhiều nguồn) thành
   // "Track 07" để khớp số in cạnh ký hiệu tai nghe trong sách và xếp đúng thứ tự
   function ieltsTrackLabel(rel) {
@@ -1171,6 +1180,18 @@
           if (at) entry.audioAt = at; else errors.push(where + ': "audioAt" phải là [giây đầu, giây cuối] của từng Part');
         }
         if (t.noKey === true) entry.noKey = true;
+        else if (t.selfKey === true) {
+          // Thiếu câu nào thì coi như chưa có đáp án, không chấm nửa chừng
+          const got = ieltsManifestKey(t.key);
+          const lack = [];
+          for (let n = 1; n <= 40; n++) if (!got[n]) lack.push(n);
+          if (lack.length) { entry.noKey = true; errors.push(where + ': đáp án tự giải ("selfKey") còn thiếu câu ' + lack.slice(0, 8).join(', ') + (lack.length > 8 ? '…' : '')); }
+          else {
+            entry.selfKey = true;
+            const doubt = ieltsQNums(t.selfDoubt);
+            if (doubt.length) entry.selfDoubt = doubt;
+          }
+        }
         if (Array.isArray(t.level) && t.level.length === nSec && t.level.some(Boolean)) entry.level = t.level.map(x => (x && typeof x === 'object' ? x : null));
         const keyPdf = String(t.keyPdf || ''), trPdf = String(t.transcriptPdf || '');
         if (keyPdf && pdfs.has(keyPdf)) { entry.keyPdf = keyPdf; if (pg(t.keyPage)) entry.keyPage = pg(t.keyPage); }
@@ -1230,15 +1251,22 @@
   }
   // Đáp án và dạng câu khai sẵn trong de.json, theo mã chuẩn của đề: { key: { mã: { key, count } }, types: { mã: { types, ranges, count } } }.
   // Server trả thay cho lượt AI đọc trang sách.
+  // Số câu hợp lệ (1–40), bỏ trùng, xếp tăng dần
+  function ieltsQNums(list) { return Array.from(new Set((Array.isArray(list) ? list : []).map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= 40))).sort((a, b) => a - b); }
+  // "key" trong de.json: mảng 40 đáp án hoặc { "1": "A", ... } → { [câu]: đáp án }
+  function ieltsManifestKey(raw) {
+    const key = {};
+    const put = (n, v) => { const x = String(v === null || v === undefined ? '' : v).trim(); if (n >= 1 && n <= 40 && x) key[n] = x; };
+    if (Array.isArray(raw)) raw.slice(0, 40).forEach((v, i) => put(i + 1, v));
+    else if (raw && typeof raw === 'object') Object.keys(raw).forEach(n => put(Number(n), raw[n]));
+    return key;
+  }
   function ieltsManifestReads(manifests) {
     const out = { key: {}, types: {} };
     (Array.isArray(manifests) ? manifests : []).forEach(m => (m && Array.isArray(m.tests) ? m.tests : []).forEach(t => {
       if (!t || !IELTS_SKILLS[t.skill] || !String(t.name || '').trim()) return;
       const canon = ieltsCanonTest(t.skill, String(t.name).replace(/\s+/g, ' ').trim().slice(0, 80));
-      const key = {};
-      const put = (n, v) => { const x = String(v === null || v === undefined ? '' : v).trim(); if (n >= 1 && n <= 40 && x) key[n] = x; };
-      if (Array.isArray(t.key)) t.key.slice(0, 40).forEach((v, i) => put(i + 1, v));
-      else if (t.key && typeof t.key === 'object') Object.keys(t.key).forEach(n => put(Number(n), t.key[n]));
+      const key = ieltsManifestKey(t.key);
       const n = Object.keys(key).length;
       if (n && t.noKey !== true) out.key[canon] = { key, count: n, src: 'de.json' };
       const types = ieltsTypesFromRanges((Array.isArray(t.types) ? t.types : []).map(r => (Array.isArray(r) ? { from: r[0], to: r[1], type: r[2] } : r)), t.skill);
@@ -1302,6 +1330,10 @@
           // Đoạn nghe chỉ đúng với đúng các file đã khai; người học chọn file khác thì không áp. Tự gắn file đáp án rồi thì hết là đề thiếu đáp án
           if (e.audioAt && !old.audioAt && JSON.stringify(e.audio) === JSON.stringify(old.audio)) next.audioAt = e.audioAt;
           if (e.noKey && !old.noKey && !old.keyPdf) next.noKey = true;
+          // Đáp án tự giải thêm sau, sửa sau hoặc bỏ đi: mục người học sửa tay cũng theo, trừ khi đã tự gắn file đáp án
+          if (e.selfKey && !old.keyPdf) { delete next.noKey; next.selfKey = true; }
+          else delete next.selfKey;
+          if (next.selfKey && e.selfDoubt) next.selfDoubt = e.selfDoubt; else delete next.selfDoubt;
         }
         if (JSON.stringify(next) !== JSON.stringify(old)) { lib[oldId] = next; updated++; }
         return;
@@ -2118,11 +2150,21 @@
       bookBand: ieltsIsBand(opt.bookBand) ? Number(opt.bookBand) : null,
       wrong: g.items.filter(x => !x.ok).map(x => ({ n: x.n, given: x.given, key: x.key, type: x.type, cause: '' })),
     };
-    if (opt.keyBy === 'ai') att.keyBy = 'ai';   // đáp án do AI đọc từ trang sách, người học chưa soát
+    if (opt.keyBy === 'ai' || opt.keyBy === 'self') att.keyBy = opt.keyBy;   // ai: AI đọc từ trang sách, người học chưa soát; self: đáp án tự giải
     const secQ = ieltsSecQ(skill, opt.secQ);
     if (secQ) att.secQ = secQ;
     if (opt.noKey && !g.total) att.noKey = true;   // sách không kèm đáp án: ghi là đã làm, chưa có điểm
-    const tests = Object.assign({}, st.tests, { [testId]: had || { id: testId, skill, name, key, types } });
+    const rec = had || { id: testId, skill, name, key, types };
+    if (!had) {
+      // selfQ: câu đang nhớ theo đáp án tự giải. Đáp án tự giải sửa sau thì lượt sau dùng bản mới; câu người học tự nhập thì giữ
+      const was = st.tests[testId] || {}, wasSelf = ieltsQNums(was.selfQ);
+      const qs = Object.keys(key).map(Number), mine = new Set(wasSelf.filter(n => !qs.includes(n)));
+      const typed = n => !wasSelf.includes(n) && !!was.key && was.key[n] !== undefined && String(was.key[n]) === String(key[n]);
+      if (opt.keyBy === 'self') qs.filter(n => !typed(n)).forEach(n => mine.add(n));
+      const selfQ = ieltsQNums(Array.from(mine));
+      if (selfQ.length) rec.selfQ = selfQ;
+    }
+    const tests = Object.assign({}, st.tests, { [testId]: rec });
     return { ielts: Object.assign({}, st, { tests, attempts: st.attempts.concat([att]), active: null }), attempt: att };
   }
   // 19/12: tự chấm khi nộp. Lấy phần đáp án của bài đang chấm (cả đề hoặc một Part/Passage); ready khi không thiếu câu nào.
@@ -2134,6 +2176,15 @@
       if (v) part[n] = v; else miss.push(n);
     }
     return { key: part, miss, ready: !miss.length, count: Object.keys(part).length };
+  }
+  // Đáp án để chấm đề có đáp án tự giải: câu người học đã tự nhập hoặc sửa thì theo người học, còn lại theo bản tự giải mới nhất.
+  // self: phần này có dùng đáp án tự giải.
+  function ieltsSelfKeyPart(skill, section, test, declared, secQ) {
+    const t = test || {};
+    const own = {}, auto = new Set(ieltsQNums(t.selfQ));
+    Object.keys(t.key || {}).forEach(n => { if (!auto.has(Number(n))) own[n] = t.key[n]; });
+    const part = ieltsKeyPart(skill, section, Object.assign({}, declared || {}, own), secQ);
+    return Object.assign(part, { self: Object.keys(part.key).some(n => own[n] === undefined) });
   }
   // Điểm hiện ở danh sách bài đã làm
   function ieltsScoreText(a) { return !a || a.noKey || !a.total ? 'đã làm, chưa chấm' : a.raw + '/' + a.total + ' câu đúng'; }
@@ -2165,12 +2216,17 @@
       wrong: g.items.filter(x => !x.ok).map(x => ({ n: x.n, given: x.given, key: x.key, type: x.type, cause: cause[x.n] || '' })),
     });
     if (opt.ok) att.keyOk = true;
+    if (opt.keyBy === 'self') att.keyBy = 'self';   // đề nay mới có đáp án tự giải
     if (g.total) delete att.noKey;
     const still = new Set(att.wrong.map(w => ieltsReviewId(a.id, w.n)));
     const review = {};
     Object.keys(st.review).forEach(id => { if (id.indexOf(a.id + '#') !== 0 || still.has(id)) review[id] = st.review[id]; });
     const t0 = st.tests[a.testId] || { id: a.testId, skill: a.skill, name: a.name };
-    const tests = Object.assign({}, st.tests, { [a.testId]: Object.assign({}, t0, { key: Object.assign({}, t0.key || {}, key), types: Object.assign({}, t0.types || {}, types) }) });
+    const t1 = Object.assign({}, t0, { key: Object.assign({}, t0.key || {}, key), types: Object.assign({}, t0.types || {}, types) });
+    // Câu người học sửa khác đáp án tự giải thì từ nay theo người học
+    if (opt.keyBy === 'self' && opt.key) t1.selfQ = ieltsQNums((t0.selfQ || []).concat(Object.keys(key).filter(n => (t0.key || {})[n] === undefined)));
+    else if (t0.selfQ && opt.key) t1.selfQ = ieltsQNums(t0.selfQ).filter(n => key[n] === undefined || String(key[n]).trim() === String((t0.key || {})[n] || '').trim());
+    const tests = Object.assign({}, st.tests, { [a.testId]: t1 });
     return { ielts: Object.assign({}, st, { tests, review, attempts: st.attempts.map(x => (x.id === a.id ? att : x)) }), attempt: att };
   }
   // Kết quả một lượt theo dạng câu: câu đã chấm (có đáp án, trong phần đã làm) gom theo dạng, dạng sai nhiều đứng trước.
@@ -6600,7 +6656,7 @@
         const a = atts.find(y => ieltsAttemptSections(y).includes(i === null ? 0 : i)) || null;
         const isDone = i === null ? d.length > 0 : d.includes(i);
         const score = a && !a.noKey ? { raw: to - from + 1 - (a.wrong || []).filter(w => w.n >= from && w.n <= to).length, total: to - from + 1, day: a.day } : null;
-        out.push({ src: 'sach', book: x.bookNum ? 'Cambridge ' + x.bookNum : (x.book || 'Sách khác'), test: x.id, name: x.name, part: i, label: i === null ? 'Cả đề' : secs[i][0], title: '', topic: '', types, done: isDone, score, noKey: !!x.noKey, old: !!x.old, level: (x.level && i !== null && x.level[i]) || null, from, to,
+        out.push({ src: 'sach', book: x.bookNum ? 'Cambridge ' + x.bookNum : (x.book || 'Sách khác'), test: x.id, name: x.name, part: i, label: i === null ? 'Cả đề' : secs[i][0], title: '', topic: '', types, done: isDone, score, noKey: !!x.noKey, self: !!x.selfKey, old: !!x.old, level: (x.level && i !== null && x.level[i]) || null, from, to,
           href: '#/ielts/lam/' + sk + '?lib=' + encodeURIComponent(x.id) + (i === null ? '' : '&sec=' + i), resultHref: a ? '#/ielts/bai/' + encodeURIComponent(a.id) : '' });
       });
     });
@@ -15115,7 +15171,7 @@
     IELTS_ERR_CATS, IELTS_ERR_KEYS, IELTS_ERR_LESSONS, ieltsErrCat, ieltsErrPieces, IELTS_ERR_WINDOW, ieltsErrorLog, ieltsErrRecurring, ieltsErrPracticeRecord,
     ieltsNormSent, ieltsHasPhrase, ieltsSentCheckFix, ieltsSentenceOf, ieltsApplyFix, ieltsMustFix, ieltsWRewriteSave, ieltsWSRewriteSave,
     IELTS_SENT_EPOCH, ieltsWeekTopic, ieltsSentCandidates, ieltsSentPick, ieltsSentAdd, ieltsSentFind, ieltsSentUpdate, ieltsSentSetResult,
-    ieltsKeyPart, ieltsAttemptKey, ieltsRegrade, ieltsRTSubmitted,
+    ieltsKeyPart, ieltsSelfKeyPart, ieltsAttemptKey, ieltsRegrade, ieltsRTSubmitted,
     ieltsSentReviewItems, ieltsSentReviewList, ieltsSentReviewRecord, ieltsSentReviewBoxes, IELTS_SKILLS, IELTS_BAND_ANCHORS, ieltsBandFromRaw, ieltsIsBand, ieltsBandText, ieltsOverall, IELTS_TYPES, IELTS_CAUSES, ieltsTypeLabel, ieltsCausesFor, ieltsNorm, ieltsKeyVariants, ieltsAnswerOk, ieltsParseKey, ieltsKeyText, ieltsTypesFromRanges, ieltsRangesFromTypes, ieltsTypesPages, ieltsTypeQueue, ieltsTypePick, ieltsTypeWeakSecs, ieltsRoadmapLrTask, ieltsAttemptTypeStats, ieltsGrade, ieltsTestId, normalizeIelts, ieltsSectionSpec, IELTS_FM_MIN_BOOK, IELTS_PLAN_MIN_BOOK, ieltsBookNum, ieltsBookUse, ieltsSaveLibraryItem, ieltsDeleteLibraryItem, ieltsToggleStrategyRead, ieltsGuessAudio,
     ieltsTestNumOf, ieltsCanonTest, ieltsKeyPages, ieltsPrintOffset, ieltsCamFiles, ieltsAutoLibrary, ieltsAttemptSections, ieltsDoneSections,
     ieltsPracticeTests, ieltsPracticeQueue, ieltsBaselinePick, ieltsPoolStats, ieltsTrackLabel, IELTS_LR_DOSE, ieltsLRDose, ieltsLRDoseText, ieltsAudioUse, ieltsBookRef, ieltsBookWSList, ieltsBookWSNext, ieltsBookWSPick, ieltsFigEntry, ieltsBookWType, ieltsBookWPlan, ieltsGuideFrames, ieltsGuideFresh, ieltsWSPlanHref, ieltsOfficialSamples, ieltsToggleOfficialDone, ieltsOfficialProgress, ieltsOfficialIsDone, ieltsDupRels, ieltsKeyNotes, ieltsManifestTests, ieltsOfficialAudioSid,

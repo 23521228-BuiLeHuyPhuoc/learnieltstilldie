@@ -49,6 +49,10 @@ t('ieltsAnswerOk: hoa thường, khoảng trắng, đáp án thay thế "/", ch�
   assert.ok(C.ieltsAnswerOk('The  River', '(the) river/stream'));
   assert.ok(C.ieltsAnswerOk('stream', '(the) river/stream'));
   assert.ok(!C.ieltsAnswerOk('rivers', '(the) river/stream'));
+  assert.ok(C.ieltsAnswerOk('0208685114', '0208 685 114'));   // số điện thoại viết liền hay tách nhóm đều được
+  assert.ok(!C.ieltsAnswerOk('0208685115', '0208 685 114'));
+  assert.ok(C.ieltsAnswerOk('1200', '1,200'));
+  assert.ok(!C.ieltsAnswerOk('4 5', '45'));
   assert.ok(C.ieltsAnswerOk('ng', 'NOT GIVEN'));
   assert.ok(C.ieltsAnswerOk('Not given.', 'NOT GIVEN'));
   assert.ok(C.ieltsAnswerOk('f', 'FALSE'));

@@ -3725,3 +3725,21 @@ Trước đây hai màn này luôn trộn đủ 11 dạng câu. Người dùng m
 - **Không đổi:** cách lên hộp, số câu cần đạt, số từ mỗi ngày. Các game ôn hộp 2–5 ở mục "Game ôn tập" vẫn chọn riêng như cũ.
 - **Dữ liệu:** `state.vtKinds`, chuỗi như `go,nghe`; rỗng là trộn. Hai tab chọn khác nhau thì giữ lựa chọn của tab đang dùng.
 - Kiểu bài khai ở `VT_GROUPS`. Thêm dạng câu mới vào `VT_KINDS` thì phải xếp vào một kiểu, test `tests/tu-vung-bai-tap.test.js` báo nếu quên.
+
+## Đề sách không kèm đáp án: chấm theo bản tự giải (chiều 22/12/2026)
+
+Bảy đề Practice Tests Plus 3 trên máy là bản không có đáp án, trước đây làm xong web không chấm được. Người dùng nhờ tự giải để chấm. Đáp án nằm trong `de.json` cạnh sách (`data/user/`), không đưa vào repo.
+
+**Trong `de.json`**
+- `"selfKey": true` cùng `"key"` đủ 40 câu: đáp án do người (hoặc AI) tự giải. Thiếu câu nào thì web báo lỗi và coi như chưa có đáp án.
+- `"selfDoubt": [29]`: các câu người giải còn phân vân. Bỏ `noKey` khi đã có `selfKey`.
+- Sửa đáp án trong `de.json` rồi F5: lượt làm sau dùng bản mới. Câu người học đã tự sửa trên web thì giữ theo người học.
+
+**Trên web**
+- Kho đề, màn chấm và trang kết quả đều ghi "đáp án tự giải", không gọi là đáp án của sách. Câu còn phân vân có nhãn riêng.
+- Trang kết quả có nút "Sửa đáp án, chấm lại" cho lúc người học thấy bản tự giải sai.
+- Bài làm từ trước, hồi đề chưa có đáp án, có nút "Chấm bài này".
+- Dữ liệu: lượt chấm ghi `keyBy: 'self'`, `state.ielts.tests[id].selfQ` là các câu đang theo bản tự giải. Hàm: `ieltsSelfKeyPart`, `ieltsManifestKey` trong `js/core.js`, test ở `tests/ielts-kho-de.test.js`.
+- Số viết tách nhóm khác sách vẫn tính đúng (`0208685114` với `0208 685 114`, `1200` với `1,200`).
+
+**Cách giải:** phần Đọc giải hai lần từ trang sách rồi so. Phần Nghe chép lời bằng Whisper tại chỗ, chỗ có số, tên đánh vần thì nghe lại đoạn ngắn, rồi giải và soát lại lần hai.
