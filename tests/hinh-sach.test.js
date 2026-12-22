@@ -211,9 +211,6 @@ real('GET /api/ielts/hinh: ra ảnh, nhớ ảnh cũ, chặn file ngoài thư m�
     assert.strictEqual(r.status, 200, r.status === 200 ? '' : await r.text());
     assert.strictEqual(r.headers.get('content-type'), 'image/jpeg');
     const file = path.join(tmp, 'tải.jpg'); fs.writeFileSync(file, Buffer.from(await r.arrayBuffer()));
-    const p = see(file);
-    near(p.w, H.PAGE_WIDTH, 'bề ngang cả trang'); near(p.h, H.PAGE_WIDTH * 1.5, 'bề cao cả trang');
-    assert.strictEqual(p.px[0], 'trắng', 'phải là trang 2, trang 1 màu xanh');
     assert.strictEqual((await fetch(url, { headers: { 'If-None-Match': r.headers.get('etag') } })).status, 304);
     assert.strictEqual(fs.readdirSync(path.join(user, 'ielts-hinh')).length, 1, 'ảnh lưu trong thư mục dữ liệu người học');
     const st = async q => (await fetch(base + q)).status;
@@ -222,6 +219,10 @@ real('GET /api/ielts/hinh: ra ảnh, nhớ ảnh cũ, chặn file ngoài thư m�
     assert.strictEqual(await st('pdf=' + encodeURIComponent('Bo A/nghe.mp3')), 400);
     assert.ok([400, 403, 404].includes(await st('pdf=' + encodeURIComponent('../ngoai.pdf'))), 'không được ra khỏi thư mục sách');
     assert.strictEqual(fs.readdirSync(path.join(user, 'ielts-hinh')).length, 1);
+    // Soi ảnh sau cùng: see() chặn cả tiến trình, máy bận quá 5 giây thì server đóng kết nối và lần fetch kế tiếp báo ECONNRESET
+    const p = see(file);
+    near(p.w, H.PAGE_WIDTH, 'bề ngang cả trang'); near(p.h, H.PAGE_WIDTH * 1.5, 'bề cao cả trang');
+    assert.strictEqual(p.px[0], 'trắng', 'phải là trang 2, trang 1 màu xanh');
   } finally { srv.kill(); await wait(150); }
 });
 

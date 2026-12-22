@@ -773,10 +773,10 @@ window.TramLuyen = function (K) {
       const lineText = () => { const l = (g.body || []).find(b => b.includes('{' + n + '}')) || q.q || ''; const i = l.indexOf('{' + n + '}'); if (i < 0) return l; const s0 = l.lastIndexOf('. ', i); const e0 = l.indexOf('. ', i); return l.slice(s0 < 0 ? 0 : s0 + 2, e0 < 0 ? undefined : e0 + 1).replace(/\{(\d+)\}/g, (_, m) => (Number(m) === n ? '______' : '…')); };
       const stem = (qText || lineText()).replace(/\{\d+\}/g, '______');
       const around = () => { const a = Math.max(0, Math.min(...q.ev) - 1), b = Math.min(part.lines.length - 1, Math.max(...q.ev) + 1); const r = []; for (let i = a; i <= b; i++) r.push(i); return r; };
-      // Câu để chép: câu chứa cụm đáp án trong dòng dẫn chứng, tối đa khoảng 25 chữ
+      // Câu để chép: câu chứa cụm đáp án trong dòng dẫn chứng; không có thì câu đầu của dòng
       const dictSrc = () => {
         const frag = C.ieltsNormSent((q.pair[1] || '').split('…')[0]);
-        for (const i of q.ev) for (const s of sentences(part.lines[i][1])) if (g.type === 'map' || (frag && C.ieltsNormSent(s).includes(frag))) return { voice: part.voices[part.lines[i][0]], text: s };
+        for (const i of q.ev) for (const s of sentences(part.lines[i][1])) if (frag && C.ieltsNormSent(s).includes(frag)) return { voice: part.voices[part.lines[i][0]], text: s };
         const i = q.ev[0];
         return { voice: part.voices[part.lines[i][0]], text: sentences(part.lines[i][1])[0] };
       };

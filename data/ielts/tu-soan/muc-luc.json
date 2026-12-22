@@ -157,7 +157,7 @@
    "file": "nghe-1.json",
    "skill": "listening",
    "name": "Đề nghe tự soạn 1",
-   "note": "Đề do Trạm học soạn mới, theo khuôn Listening của ielts.org. Không lấy từ sách hay đề thi.",
+   "note": "Đề do Trạm học soạn mới, theo khuôn Listening của ielts.org. Lời thoại và câu hỏi không lấy từ sách hay đề thi. Bản đồ ở Part 2 là hình gốc trong sách.",
    "parts": [
     {
      "id": "ts-n1-p1",
@@ -174,7 +174,7 @@
     {
      "id": "ts-n1-p2",
      "part": 2,
-     "title": "Volunteer day at Harden Wood",
+     "title": "Volunteer day at Harden Park",
      "topic": "Môi trường",
      "types": [
       "mcq",
@@ -182,7 +182,7 @@
      ],
      "from": 11,
      "to": 20,
-     "words": 497
+     "words": 563
     },
     {
      "id": "ts-n1-p3",
@@ -276,7 +276,7 @@
    "file": "nghe-3.json",
    "skill": "listening",
    "name": "Đề nghe tự soạn 3",
-   "note": "Đề do Trạm học soạn mới, theo khuôn Listening của ielts.org. Không lấy từ sách hay đề thi. Dồn vào các dạng còn ít đề: trả lời ngắn, sơ đồ, hoàn thành câu.",
+   "note": "Đề do Trạm học soạn mới, theo khuôn Listening của ielts.org. Lời thoại và câu hỏi không lấy từ sách hay đề thi. Sơ đồ ở Part 2 là hình gốc trong đề mẫu của Cambridge. Dồn vào các dạng còn ít đề: trả lời ngắn, sơ đồ, hoàn thành câu.",
    "parts": [
     {
      "id": "ts-n3-p1",
@@ -294,15 +294,15 @@
     {
      "id": "ts-n3-p2",
      "part": 2,
-     "title": "Welcome to the Railway Museum",
-     "topic": "Du lịch",
+     "title": "The new town library",
+     "topic": "Đời sống",
      "types": [
       "map",
       "sentence"
      ],
      "from": 11,
      "to": 20,
-     "words": 511
+     "words": 525
     },
     {
      "id": "ts-n3-p3",
