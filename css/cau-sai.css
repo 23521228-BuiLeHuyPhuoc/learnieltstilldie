@@ -25,3 +25,18 @@ cau-sai { display: block; }
   .cs-line { grid-template-columns: minmax(0, 1fr); }
   .cs-line b { line-height: 1.5; }
 }
+
+/* Trang ôn câu sai: thanh nghe theo nhóm câu, lời thoại bấm để hiện, câu hỏi in trong sách */
+nghe-nhom, cau-hoi { display: block; }
+nghe-nhom > audio { width: 100%; margin-top: 8px; }
+.cs-nhom { gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; min-height: 36px; }
+.cs-chu { margin-top: 10px; }
+.cs-chu-ds { position: relative; max-height: 320px; overflow: auto; margin-top: 6px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); line-height: 1.6; }
+.cs-chu-l { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 0 8px; margin: 0; padding: 3px 4px; border-radius: 6px; max-width: 78ch; }
+.cs-chu-l.ngoai { color: var(--muted); }
+.cs-chu-l.dang { background: var(--accent-soft); }
+.cs-chu-dau { margin: 8px 0 4px; font-size: var(--fs-sm); font-weight: 600; }
+.cs-gio { align-self: start; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: var(--fs-sm); line-height: calc(1.6 * var(--fs-base)); text-align: left; text-decoration: underline; text-underline-offset: 3px; font-variant-numeric: tabular-nums; cursor: pointer; }
+.cs-hoi { margin: 0 0 12px; padding: 10px 12px; background: var(--surface-2); border-radius: var(--radius-sm); max-width: 74ch; line-height: 1.6; }
+.cs-hoi > * { margin: 0 0 6px; }
+.cs-hoi > :last-child { margin-bottom: 0; }

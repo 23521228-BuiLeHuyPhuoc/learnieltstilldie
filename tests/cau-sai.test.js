@@ -153,6 +153,56 @@ t('prompt: nhiều câu nhất vẫn trong giới hạn dòng lệnh', () => {
   assert.ok(TASKS.ielts_book_why.prompt({ file: FILE, skill: 'listening', pages: 24, srcPages: 0, heard: 'w '.repeat(20000), asks }).length < 26000);
   assert.ok(TASKS.ielts_book_why.prompt({ file: FILE, skill: 'bai-tap', pages: 24, srcPages: 9, asks }).length < 26000);
 });
+// Băng tự bịa: hai nhóm câu 21–26 và 27–30, có lời dẫn trước mỗi nhóm
+const BANG = [
+  [0, 4, 'Part 3. You will hear two students talking about a garden.'], [6, 11, 'First you have some time to look at questions 21 to 26.'], [30, 36, 'Now listen carefully and answer questions 21'], [36, 38, 'to 26.'],
+  [40, 44, 'So, shall we begin with the soil?'], [44, 60, 'Yes, we had two questions about that.'], [60, 90, 'The roses did better than we expected.'],
+  [92, 97, 'Before you hear the rest of the discussion,'], [97, 102, 'you have some time to look at questions 27 to 30.'], [120, 125, 'Now listen and answer questions 27 to 30.'],
+  [126, 160, 'What about the pond?'], [160, 170, 'That is the end of part 3.'],
+];
+t('nhóm câu trong băng: câu 26 thuộc nhóm 21–26 thì phát từ lúc câu 21 bắt đầu, dừng trước lời dẫn nhóm sau', () => {
+  const r = C.ieltsSetAt(BANG, 26);
+  assert.deepStrictEqual([r.a, r.b, r.from, r.to], [21, 26, 38, 92]);
+  assert.deepStrictEqual(C.ieltsSetAt(BANG, 21), r);
+  const s = C.ieltsSetAt(BANG, 28);
+  assert.deepStrictEqual([s.a, s.b, s.from, s.to], [27, 30, 125, 160]);
+});
+t('nhóm câu: máy chưa nghe tới thì chưa có điểm đầu hoặc điểm cuối; không có lời dẫn thì null', () => {
+  assert.strictEqual(C.ieltsSetAt(BANG.slice(0, 5), 28), null);
+  assert.strictEqual(C.ieltsSetAt(BANG.slice(0, 6), 26).to, null);
+  assert.strictEqual(C.ieltsSetAt([[0, 5, 'Any questions about the pond?']], 3), null);
+  assert.strictEqual(C.ieltsSetAt([], 3), null);
+  assert.strictEqual(C.ieltsSetAt(null, 3), null);
+});
+t('nhóm câu: số viết bằng chữ cũng nhận ra', () => {
+  const r = C.ieltsSetAt([[0, 5, 'Listen carefully and answer questions twenty one to twenty six.'], [6, 9, 'Hello.']], 25);
+  assert.deepStrictEqual([r.a, r.b, r.from], [21, 26, 5]);
+});
+t('lời thoại máy nghe: gộp mẩu thành câu, không mất chữ, giờ tăng dần', () => {
+  const ls = C.ieltsSegLines([[0, 2, 'So could we'], [2, 4, 'say Thursday?'], [4, 6, 'Fine.'], [12, 14, 'And the'], [20, 22, 'teacher is late.']]);
+  assert.deepStrictEqual(ls, [[0, 4, 'So could we say Thursday?'], [4, 6, 'Fine.'], [12, 14, 'And the'], [20, 22, 'teacher is late.']]);
+  assert.deepStrictEqual(C.ieltsSegLines([]), []);
+});
+t('đề tự soạn: nhóm câu sau bắt đầu ngay sau chỗ có đáp án của nhóm trước, không vượt quá đáp án đầu tiên của nhóm', () => {
+  const p = { groups: [{ qs: [{ ev: [1] }, { ev: [3, 4] }] }, { qs: [{ ev: [8] }, { ev: [6] }] }, { qs: [{ ev: [5] }] }] };
+  assert.deepStrictEqual(p.groups.map(g => C.ieltsOwnGroupFrom(p, g)), [0, 5, 5]);
+  // Mọi nhóm nghe trong kho: điểm đầu nằm trong bài và không sau đáp án đầu tiên
+  const dir = path.join(__dirname, '../data/ielts/tu-soan');
+  let n = 0;
+  const walk = d => fs.readdirSync(d, { withFileTypes: true }).forEach(e => {
+    if (e.isDirectory()) return walk(path.join(d, e.name));
+    if (!e.name.endsWith('.json')) return;
+    const j = JSON.parse(fs.readFileSync(path.join(d, e.name), 'utf8'));
+    (j.parts || []).filter(x => x.lines).forEach(x => x.groups.forEach(g => { n++; const a = C.ieltsOwnGroupFrom(x, g); assert.ok(a >= 0 && a <= Math.min(...[].concat(...g.qs.map(q => q.ev))), e.name + ' ' + g.from); }));
+  });
+  walk(dir);
+  assert.ok(n > 10, 'chỉ thấy ' + n + ' nhóm');
+});
+t('lời giải kèm nhóm câu, đề bài của nhóm và trang; giá trị lạ thì bỏ', () => {
+  const mk = x => C.ieltsWhyClean([Object.assign({ id: '4', q: 'Lesson day', lines: LINES, hit: 'Thursday', why_vi: 'Vì vậy.' }, x)], ['4'])['4'];
+  assert.deepStrictEqual((x => [x.set, x.todo, x.page])(mk({ set: '1 – 5', todo: 'Complete the form.', page: 2 })), ['1-5', 'Complete the form.', 2]);
+  assert.deepStrictEqual((x => [x.set, x.todo, x.page])(mk({ set: 'tất cả', page: -3 })), ['', '', 0]);
+});
 t('kết quả: không thấy lời thoại thì báo thiếu để server đưa thêm trang; quá ít câu thì hỏi lại', () => {
   const v = (out, n) => TASKS.ielts_book_why.validate(out, { skill: 'listening', asks: Array.from({ length: n }, (_, i) => ({ id: String(i + 1) })) });
   assert.strictEqual(v({ found: false }, 3).missing, true);

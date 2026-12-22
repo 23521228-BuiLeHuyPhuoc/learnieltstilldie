@@ -905,7 +905,7 @@
       const why = tx(x.why_vi, 700);
       if ((!lines.length && !noLines) || !why) return;
       const all = ' ' + whyWords(lines.map(l => l.t).join(' ')).join(' ') + ' ', hit = tx(x.hit, 300), hw = whyWords(hit).join(' ');
-      out[id] = { q: tx(x.q, 600), opts: (Array.isArray(x.opts) ? x.opts : []).map(o => tx(o, 200)).filter(Boolean).slice(0, 12), para: tx(x.para, 12), lines, hit: hw && all.includes(' ' + hw + ' ') ? hit : '', vi: tx(x.vi, 500), why, you: tx(x.you_vi, 500) };
+      out[id] = { q: tx(x.q, 600), set: /^\d{1,2}\s*[-–]\s*\d{1,2}$/.test(tx(x.set, 12)) ? tx(x.set, 12).replace(/\s*[-–]\s*/, '-') : '', page: Math.max(0, Math.round(Number(x.page)) || 0), todo: tx(x.todo, 300), opts: (Array.isArray(x.opts) ? x.opts : []).map(o => tx(o, 200)).filter(Boolean).slice(0, 12), para: tx(x.para, 12), lines, hit: hw && all.includes(' ' + hw + ' ') ? hit : '', vi: tx(x.vi, 500), why, you: tx(x.you_vi, 500) };
     });
     return out;
   }
@@ -949,8 +949,7 @@
   // segs: [[giây đầu, giây cuối, chữ máy nghe ra]] của file nghe; quote: câu in trong lời thoại sách.
   // Dò chỗ khớp nhất (khớp từng đoạn, cho phép máy nghe sót hoặc nhầm vài chữ) → { from, to, score } giây, hoặc null khi không đủ chắc.
   function ieltsQuoteAt(segs, quote) {
-    const q = whyWords(quote).slice(0, 160), w = [];
-    (segs || []).forEach(x => { const ws = whyWords(x[2]), d = (x[1] - x[0]) / Math.max(1, ws.length); ws.forEach((v, i) => w.push([v, x[0] + d * i, x[0] + d * (i + 1)])); });
+    const q = whyWords(quote).slice(0, 160), w = whyTimed(segs);
     if (!q.length || !w.length) return null;
     let prev = new Array(w.length + 1).fill(null).map(() => ({ s: 0, m: 0, i: -1 })), best = { s: 0, m: 0, i: -1, j: -1 };
     for (let a = 0; a < q.length; a++) {
@@ -970,6 +969,70 @@
     const score = best.m / q.length;
     if (best.j < 0 || best.i < 0 || score < (q.length <= 4 ? 0.75 : 0.5)) return null;
     return { from: Math.round(w[best.i][1] * 10) / 10, to: Math.round(w[best.j][2] * 10) / 10, score: Math.round(score * 100) / 100 };
+  }
+  // Chữ máy nghe ra → từng từ kèm giờ (chia đều trong dòng)
+  function whyTimed(segs) {
+    const w = [];
+    (segs || []).forEach(x => { const ws = whyWords(x[2]), d = (x[1] - x[0]) / Math.max(1, ws.length); ws.forEach((v, i) => w.push([v, x[0] + d * i, x[0] + d * (i + 1)])); });
+    return w;
+  }
+  const NUM_TENS = { twenty: 20, thirty: 30, forty: 40 }, NUM_TEENS = ['ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+  // Số câu (1–40) ở vị trí i, viết bằng chữ số hay bằng chữ ("twenty six"): [số, mấy từ] hoặc null
+  function setNum(w, i) {
+    const v = w[i] && w[i][0];
+    if (!v) return null;
+    if (/^\d{1,2}$/.test(v)) return Number(v) >= 1 && Number(v) <= 40 ? [Number(v), 1] : null;
+    if (NUM_TENS[v]) { const u = w[i + 1] && Number(WHY_NUM[w[i + 1][0]]); return u >= 1 && u <= 9 ? [NUM_TENS[v] + u, 2] : [NUM_TENS[v], 1]; }
+    const k = NUM_TEENS.indexOf(v);
+    if (k >= 0) return [10 + k, 1];
+    const o = Number(WHY_NUM[v]);
+    return o >= 1 && o <= 9 ? [o, 1] : null;
+  }
+  // Ôn câu sai phần nghe: phát từ đầu nhóm câu chứa câu đó (câu 26 trong nhóm 21–26 thì từ lúc câu 21 bắt đầu), không phải từ đúng câu đó.
+  // Băng đọc "Now listen and answer questions 21 to 26" trước mỗi nhóm, nên lấy giờ ngay sau lời dẫn. Trả { a, b, from, to } (to null khi
+  // máy chưa nghe tới cuối nhóm), hoặc null khi băng không có lời dẫn hay chưa nghe tới.
+  function ieltsSetAt(segs, n) {
+    const w = whyTimed(segs);
+    let hit = null;
+    for (let i = 0; i < w.length; i++) {
+      if (!/^questions?$/.test(w[i][0])) continue;
+      const x = setNum(w, i + 1);
+      if (!x) continue;
+      let j = i + 1 + x[1];
+      if (w[j] && /^(to|and|through|until)$/.test(w[j][0])) j++;
+      const y = setNum(w, j), b = y && y[0] > x[0] ? y[0] : x[0], end = y && y[0] > x[0] ? j + y[1] - 1 : i + x[1];
+      const before = w.slice(Math.max(0, i - 4), i).map(v => v[0]);
+      if (before.includes('answer') && x[0] <= n && n <= b) hit = { a: x[0], b, from: Math.round(w[end][2] * 10) / 10, to: null, at: end };
+      // "…have some time to look at questions 27 to 30": nhóm trước đã hết
+      else if (hit && hit.to === null && before.includes('look') && w[i][1] > hit.from) hit.to = whyEnd(segs, w[i][1]);
+    }
+    if (!hit) return null;
+    if (hit.to === null) { const e = w.findIndex((v, i) => i > hit.at && v[0] === 'end' && w[i + 1] && w[i + 1][0] === 'of' && w[i + 2] && /^(part|section)$/.test(w[i + 2][0])); if (e > 0) hit.to = whyEnd(segs, w[e][1]); }
+    return { a: hit.a, b: hit.b, from: hit.from, to: hit.to };
+  }
+  // Lời dẫn hay bị ngắt làm mấy dòng ("Before you hear the rest…, you have / some time to look at…"): lùi về đầu câu dẫn
+  function whyEnd(segs, t) {
+    let i = segs.findIndex(x => x[1] >= t);
+    while (i > 0 && t - segs[i - 1][0] < 14 && !/[.?!]["”’']?$/.test(segs[i - 1][2])) i--;
+    return i < 0 ? null : segs[i][0];
+  }
+  // Lời thoại máy nghe ra, gộp các mẩu ngắn thành từng câu: [[giây đầu, giây cuối, câu]]
+  function ieltsSegLines(segs) {
+    const out = [];
+    let cur = null;
+    (segs || []).forEach(x => {
+      if (cur && x[0] - cur[1] < 2.5) { cur[1] = x[1]; cur[2] += ' ' + x[2]; } else { if (cur) out.push(cur); cur = x.slice(0, 3); }
+      if (/[.?!]["”’']?$/.test(cur[2]) || cur[2].length > 220) { out.push(cur); cur = null; }
+    });
+    if (cur) out.push(cur);
+    return out;
+  }
+  // Đề tự soạn: dòng thoại đầu tiên của nhóm câu (ngay sau chỗ chứa đáp án của nhóm trước), để ôn câu sai nghe từ đầu nhóm
+  function ieltsOwnGroupFrom(part, g) {
+    const k = part.groups.indexOf(g), ev = x => [].concat(...x.qs.map(q => q.ev || []));
+    const prev = [].concat(...part.groups.slice(0, Math.max(0, k)).map(ev)), own = ev(g), first = own.length ? Math.min(...own) : 0;
+    const last = prev.length ? Math.max(...prev) + 1 : 0;
+    return Math.max(0, Math.min(first, last));
   }
   // Đoạn cần phát cho một câu: ca là cả lời trích (có câu dẫn vào), dich là đúng câu chứa đáp án. Thêm chút đệm để không cụt chữ.
   function ieltsWhyClip(segs, item) {
@@ -15626,7 +15689,7 @@
     ieltsPracticeTests, ieltsPracticeQueue, ieltsBaselinePick, ieltsPoolStats, ieltsTrackLabel, IELTS_LR_DOSE, ieltsLRDose, ieltsLRDoseText, ieltsAudioUse, ieltsBookRef, ieltsBookWSList, ieltsBookWSNext, ieltsBookWSPick, ieltsFigEntry, ieltsBookWType, ieltsBookWPlan, ieltsGuideFrames, ieltsGuideFresh, ieltsWSPlanHref, ieltsOfficialSamples, ieltsToggleOfficialDone, ieltsOfficialProgress, ieltsOfficialIsDone, ieltsDupRels, ieltsKeyNotes, ieltsManifestTests, ieltsOfficialAudioSid,
     IELTS_SHELF_AREAS, IELTS_SHELF_ROLE, ieltsShelf, ieltsShelfSetPage,
     BT_PART, BT_KEEP_ANS, btCleanBlocks, btKindOf, btFindUnit, btParts, btCacheKey, btMauId, btTrack, btTextOk, btBlank, btItemOk, btScore, btPct, btQuality, btSave, btUnitSum, btOpenBatches,
-    IELTS_UNIT_RATES, ieltsUnitId, ieltsUnitHref, ieltsUnitFind, ieltsUnitGuide, ieltsBookShort, ieltsGuideName, ieltsGuidePick, ieltsOfficialTopic, ieltsOfficialSets, ieltsUnitRecord, ieltsUnitReviewList, ieltsUnitStats, ieltsUnitBoxes, ieltsAttemptBand, ieltsRecordAttempt, ieltsSetCause, ieltsStats, ieltsReadiness, ieltsNextSkill, ieltsWhyKey, ieltsWhySrc, ieltsWhyClean, ieltsWhyHit, ieltsQuoteAt, ieltsWhyClip, ieltsReviewId, ieltsReviewList, ieltsReviewRecord, ieltsReviewBoxes,
+    IELTS_UNIT_RATES, ieltsUnitId, ieltsUnitHref, ieltsUnitFind, ieltsUnitGuide, ieltsBookShort, ieltsGuideName, ieltsGuidePick, ieltsOfficialTopic, ieltsOfficialSets, ieltsUnitRecord, ieltsUnitReviewList, ieltsUnitStats, ieltsUnitBoxes, ieltsAttemptBand, ieltsRecordAttempt, ieltsSetCause, ieltsStats, ieltsReadiness, ieltsNextSkill, ieltsWhyKey, ieltsWhySrc, ieltsWhyClean, ieltsWhyHit, ieltsQuoteAt, ieltsSetAt, ieltsSegLines, ieltsOwnGroupFrom, ieltsWhyClip, ieltsReviewId, ieltsReviewList, ieltsReviewRecord, ieltsReviewBoxes,
     BOX_DAYS, IVL_LADDER, KNOWN_PASS_IVL, dueSplit, VOCAB_MIN_DEFAULT, KNOWN_CHECK_CAP, addRecallTally, recallRate, expectedReviews, vocabBudgetPlan, vocabPlanFor, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, ALBUM_TITLE_RULES, albumTitle, levelMixLabel, wordLevelLabel, TECH_ALBUM_KEY, VOCAB_SCOPES, isTechWord, wordMatchesAlbum, normVocabScope, isTechScope, isNewWord, isLearnedWord, learnedWords, isNotNeededWord, isPendingNewWord, techOrderFromAlbums, newWordsList, notNeededList, vocabPool, isDue, dueList, review, setWordBox, wordBoxFilter, pageList, dictationOutcome, dictationQueue, dictationQueueForScope, dictationKeyAction, vocabStats, vocabStatsForScope, pickWords, pickWordsForScope, localMcq, hardWords, hardWordsForScope, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, encodeWav16, CARD_STALE_DAYS, cardStale,
     SPACES, SPACE_LABEL, SPACE_PAGE, CAREER_ROUTES, IELTS_ROUTES, normSpace, routeSpace, planStepSpace, filterPlanBySpace,
     XP, levelInfo, touchStreak, streakNow, DAILY_TRACKS, DEFAULT_ENABLED_TRACKS, normalizeEnabledTracks, FOCUS_ORDER, FOCUS_QUESTS, enabledFocusKinds, pickFocusKind, REVIEW_CAP, JOB_ORDER, nextGrammarDueList, nextGrammarTopic, resolveNextRoute, planStepDetail, migrateDayPlanRoutes, eligibleJobKinds, rotatingJobKinds, planReviewCounts, planReviewParts, PLAN_V, ON_TAP_CAP, AHEAD_SKIP_KINDS, canWorkAhead, armWorkAhead, applyEventAhead, aheadProgressList, dailyPlan, planSummary, makeQuests, rerollQuest, upgradeDayPlan, dayPlanSig, dayPlanStale, planStepHref, syncTodayQuests, applyEvent, albumStatusInfo, blankStudyPlan, applyStudyPlan, pickInterviewCards, IV_MIX, ivReviewList, ivCountsAsReview, ivStateReviewReason, IV_BOX_DAYS, ivCardState, ivRecordAnswer, ivNoteAsked, ivNoteQuestion, ivStartStep, ivTrackSchedule, extractJson, countWords,

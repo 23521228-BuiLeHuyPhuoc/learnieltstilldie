@@ -1871,7 +1871,7 @@
   function btHtml(meta, auto) {
     try {
       if (!BT_MOD) BT_MOD = window.TramBaiTap({
-        C, esc, I, api, runAI, today, toast, viDate, gain, fileUrl: ieltsFileUrl, whyHtml,
+        C, esc, I, api, runAI, today, toast, viDate, gain, fileUrl: ieltsFileUrl, whyHtml, whyPrefetch: specs => csMod().prefetch(specs),
         state: () => ieltsState(), put: (ie, now) => { S.ielts = ie; save(!!now); },
         beforeFlush: f => onBeforeFlush(f), canListen: () => !!SR, recognizer: (onUpdate, onFail) => makeRecognizer('en-US', onUpdate, onFail),
         unit: id => ieltsState().units[id] || null,
@@ -7095,27 +7095,28 @@
     const revPdf = lib ? (lib.secPdfs || [])[partIdx] || lib.pdf : '';
     const revPage = lib ? Number((lib.secPages || [])[partIdx]) || lib.page || 1 : 1;
     const revSeg = lib && item.skill === 'listening' ? (C.ieltsAudioAt(lib.audioAt) || [])[partIdx] || null : null;
+    const specOf = x => { const a = ie.attempts.find(y => y.id === x.attemptId); return a ? ieWhySpec(a, x.n) : null; };
+    const ws = specOf(item);
+    let bookPage = revPage;   // AI đọc được câu này in ở trang nào thì mở đúng trang đó
     const audRel = lib && item.skill === 'listening' && Array.isArray(lib.audio) ? (lib.audio[partIdx] || lib.audio.find(Boolean) || '') : '';
     const refHtml = lib && (lib.pdf || audRel)
       ? `<div class="card card-pad" style="margin-bottom:12px">
           <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
-            <b>${I('file-text')}Tài liệu đề trong Thư viện Cambridge</b>
-            ${lib.pdf ? `<div class="row" style="gap:6px"><button type="button" class="btn sm" data-act="rev-pdf">${I('eye')}Mở/ẩn PDF (tr.${revPage})</button><a class="btn sm ghost" href="${esc(ieltsFileUrl(revPdf, revPage))}" target="_blank" rel="noopener">${I('external-link')}Tab riêng</a></div>` : ''}
+            <b>${I(audRel ? 'headphones' : 'file-text')}${audRel ? 'Nghe lại' : 'Đề trong sách'}</b>
+            ${lib.pdf ? `<div class="row" style="gap:6px"><button type="button" class="btn sm" data-act="rev-pdf">${I('eye')}Mở/ẩn đề</button><a class="btn sm ghost" id="ieRevTab" href="${esc(ieltsFileUrl(revPdf, revPage))}" target="_blank" rel="noopener">${I('external-link')}Tab riêng</a></div>` : ''}
           </div>
-          ${audRel ? `<audio id="ieRevAud" controls preload="metadata" src="${esc(ieltsFileUrl(audRel))}" style="width:100%;margin-top:8px"></audio>${revSeg ? '<p class="small muted" id="ieRevSeg" style="margin:4px 0 0"></p>' : ''}` : ''}
+          ${audRel ? csMod().listen({ k: item.id, n: item.n, audio: { path: audRel, from: revSeg ? revSeg[0] : 0, to: revSeg ? revSeg[1] : 0 }, loi: lib.transcriptPdf ? { pdf: lib.transcriptPdf, page: lib.transcriptPage || 1 } : null }) : ''}
           ${lib.pdf ? `<div id="ieRevPdf" style="display:none;margin-top:10px"><iframe class="ie-pdf-frame" style="height:460px" src="" title="PDF ôn câu sai"></iframe></div>` : ''}
         </div>` : '';
     view.innerHTML = page(`${head('Ôn câu sai · ' + esc(item.name), C.IELTS_SKILLS[item.skill].label + ' · ' + esc(C.ieltsTypeLabel(item.skill, item.type)) + ' · còn ' + list.length + ' câu cần ôn', 'IELTS · Ôn tập')}
       ${refHtml}
       <div class="card card-pad"><form id="ieRev" class="form">
-        <p style="margin-top:0">Mở lại <b>${esc(where)}</b> của <b>${esc(item.name)}</b> trong sách và làm lại <b>câu ${item.n}</b> mà không xem đáp án.${item.skill === 'listening' ? ' Trả lời xong web hiện lời thoại, giải thích và phát lại đúng đoạn đó.' : ' Trả lời xong web hiện câu chứa đáp án trong bài và giải thích.'}${item.type ? ` <a class="ie-link" href="#/ielts/chien-thuat/${encodeURIComponent(ieltsStrategyIdFor(item.skill, item.type))}">Xem chiến thuật dạng này</a>` : ''}</p>
+        <p style="margin-top:0">Mở lại <b>${esc(where)}</b> của <b>${esc(item.name)}</b> trong sách và làm lại <b>câu ${item.n}</b> mà không xem đáp án.${item.skill === 'listening' ? ' Băng tua sẵn tới đầu nhóm câu này. Trả lời xong web giải thích và phát lại đúng đoạn có đáp án.' : ' Trả lời xong web hiện câu chứa đáp án trong bài và giải thích.'}${item.type ? ` <a class="ie-link" href="#/ielts/chien-thuat/${encodeURIComponent(ieltsStrategyIdFor(item.skill, item.type))}">Xem chiến thuật dạng này</a>` : ''}</p>
+        ${ws ? csMod().question(ws, it => { if (!it.page) return; bookPage = it.page; const t = $('#ieRevTab'); if (t) t.href = ieltsFileUrl(revPdf, bookPage); }) : ''}
         <label><span>Đáp án của bạn</span><input class="input" name="ans" autocomplete="off" spellcheck="false"></label>
         <div class="row"><button class="btn primary" type="submit">${I('check')}Kiểm tra</button><a class="btn ghost" href="#/ielts">${I('chevron-left')}Về IELTS</a></div>
       </form><div data-ie-rev-result></div></div>`);
-    if (revSeg) ieSegPlayer($('#ieRevAud'), $('#ieRevSeg'), () => revSeg, null);
     // Tìm sẵn lời giải và đoạn nghe của câu này, rồi của các câu kế, để trả lời xong là có liền
-    const specOf = x => { const a = ie.attempts.find(y => y.id === x.attemptId); return a ? ieWhySpec(a, x.n) : null; };
-    const ws = specOf(item);
     csMod().prefetch([ws].concat(list.slice(0, 12).map(specOf)));
     const inp = $('#ieRev input[name="ans"]');
     const forget = keepTyping('cau-sai:' + item.id, '#ieRev input[name="ans"]');
@@ -7127,7 +7128,7 @@
         const show = w.style.display === 'none';
         w.style.display = show ? '' : 'none';
         const fr = w.querySelector('iframe');
-        if (show && fr && !fr.getAttribute('src')) fr.src = ieltsFileUrl(revPdf, revPage);
+        if (show && fr && !fr.getAttribute('src')) fr.src = ieltsFileUrl(revPdf, bookPage);
       }
     };
     $('#ieRev').onsubmit = e => {
@@ -7139,7 +7140,7 @@
       progress('on_tap_ie', 1);   // mỗi câu ôn tính 1 mục cho bước Ôn tập trong kế hoạch (progress tự lưu)
       const rest = C.ieltsReviewList(S.ielts, k).length;
       $('#ieRev').querySelectorAll('input,button').forEach(x => { x.disabled = true; });
-      const ra = $('#ieRevAud');
+      const ra = view.querySelector('nghe-nhom audio');
       if (ra) ra.pause();
       $('[data-ie-rev-result]').innerHTML = `<div class="banner ${ok ? 'ok' : 'bad'}" style="margin-top:12px">${I(ok ? 'check' : 'circle-x')}<span>${ok ? 'Đúng rồi. Câu này lên hộp và sẽ hỏi lại sau.' : 'Chưa đúng. Câu này về hộp 1, mai hỏi lại.'} Đáp án: <b>${esc(item.key)}</b> · lần đầu bạn ghi: ${item.given ? esc(item.given) : '(bỏ trống)'}</span></div>
         ${ws ? whyHtml(Object.assign({}, ws, { gap: ok, noFull: true })) : ieWhyMiss}

@@ -401,10 +401,10 @@ t('unitSpan: trang không chồng unit sau, đáp án nằm sau bài, vừa gi�
     Object.keys(p.ends || {}).forEach(i => assert.strictEqual(BU.unitSpan(def, Number(i)).to, p.ends[i], def.key + ' unit ' + i));
   });
 });
-t('unitSpan: chỉ Complete IELTS cần số đĩa, unit nào cũng là 1 hoặc 2', () => {
+t('unitSpan: chỉ Complete IELTS và Collins Listening cần số đĩa, unit nào cũng là 1 hoặc 2 (Test cuối sách thì không)', () => {
   BU.BOOKS.forEach(def => def.titles.forEach((_, i) => {
     const cd = BU.unitSpan(def, i + 1).cd;
-    assert.ok(def.key === 'cplt' ? cd === 1 || cd === 2 : cd === 0, def.key + ' unit ' + (i + 1) + ': đĩa ' + cd);
+    assert.ok(def.key === 'cplt' || (def.key === 'collinsL' && i < 12) ? cd === 1 || cd === 2 : cd === 0, def.key + ' unit ' + (i + 1) + ': đĩa ' + cd);
   }));
   assert.strictEqual(BU.unitSpan({ key: 'khong-co', titles: ['x'], pages: [5], offset: 0 }, 1), null);
 });
