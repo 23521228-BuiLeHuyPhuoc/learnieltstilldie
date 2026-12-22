@@ -22,3 +22,11 @@
 .gl-more > summary small { display: block; color: var(--muted); font-size: var(--fs-xs); }
 .gl-more[open] > summary > svg:last-child { transform: rotate(90deg); }
 .gl-more > .card { margin-top: 8px; }
+/* Hàng danh sách có nhãn độ khó: ở điện thoại tên bài chiếm trọn dòng trên, nhãn và trạng thái xuống dòng dưới */
+@media (max-width: 640px) {
+  .list-row:has(> .lv) { flex-wrap: wrap; row-gap: 8px; }
+  .list-row:has(> .lv) > .title { flex: 1 0 calc(100% - 44px); max-width: calc(100% - 44px); }
+  .list-row:has(> .lv) > .chev { order: 1; margin-left: auto; }
+  .list-row:has(> .lv) > .lv, .list-row:has(> .lv) > .badge { order: 2; }
+}
+.gl > .lv { margin-bottom: 8px; }
