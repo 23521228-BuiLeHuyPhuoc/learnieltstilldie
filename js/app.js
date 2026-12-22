@@ -70,6 +70,8 @@
   // để không ghi đè tiến độ vừa lưu ở tab khác. Mỗi loại dữ liệu chỉ có một yêu cầu lưu đang chạy.
   // Kết quả chấm bài / kế hoạch ôn dùng /api/state/patch + BroadcastChannel để nhiều tab cùng sống mà không báo ghi đè oan.
   const TAB_ID = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  // Địa chỉ gõ tay có dấu % hỏng thì coi như chữ thường, để trang báo không tìm thấy thay vì đứng yên
+  const decodeURIComponent = s => { try { return window.decodeURIComponent(s); } catch (e) { return String(s); } };
   // base: bản dữ liệu (JSON) ở lần đồng bộ gần nhất, làm gốc để gộp khi tab khác lưu trước (C.mergeData3)
   const SYNC = {
     state: { rev: null, remoteRev: null, inflight: null, again: false, pulling: null, base: '', merges: 0 },
@@ -393,6 +395,44 @@
     beforeFlush.forEach(f => { try { f(); } catch (e) { /* bỏ qua */ } });
     if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; sendState(true); }
     if (vocabTimer) { clearTimeout(vocabTimer); vocabTimer = null; sendVocab(true); }
+  }
+  // Trang đang đóng mà còn bản đang gửi: trình duyệt sẽ hủy, nên ghi phần khác bản đã lưu vào localStorage, lần mở sau áp lại.
+  const UNSAVED_KEY = 'tram-chua-luu:';
+  function stashUnsaved() {
+    if (staleTab) return;
+    [['state', S], ['vocab', V]].forEach(([name, data]) => {
+      const st = SYNC[name];
+      if (!data || !st.inflight || !st.base) return;
+      try {
+        const list = C.unsavedDiff(JSON.parse(st.base), JSON.parse(JSON.stringify(data)));
+        if (list.length) localStorage.setItem(UNSAVED_KEY + name + ':' + TAB_ID, JSON.stringify({ t: Date.now(), list }));
+      } catch (e) { /* hết chỗ thì thôi */ }
+    });
+  }
+  function restoreUnsaved() {
+    let keys = [];
+    try { keys = Object.keys(localStorage).filter(k => k.startsWith(UNSAVED_KEY)); } catch (e) { return; }
+    keys.forEach(k => {
+      let x = null;
+      try { x = JSON.parse(localStorage.getItem(k)); localStorage.removeItem(k); } catch (e) { x = null; }
+      if (!x || !Array.isArray(x.list) || Date.now() - x.t > 3 * 864e5) return;
+      if (k.startsWith(UNSAVED_KEY + 'vocab:')) {
+        const r = C.unsavedApply(V, x.list);
+        if (r.applied) { V = r.data; saveVocab(); }
+      } else {
+        const r = C.unsavedApply(S, x.list);
+        if (r.applied) { Object.assign(S, r.data); save(); }
+      }
+    });
+  }
+  // Giữ chữ đang gõ qua F5 (sessionStorage của tab). key: trang và câu đang hỏi, để câu khác không nhận nhầm chữ cũ. Trả hàm xóa.
+  function keepTyping(key, sel) {
+    const sk = 'chu-dang-go:' + key, boxes = () => Array.from(view.querySelectorAll(sel));
+    let old = null;
+    try { old = JSON.parse(sessionStorage.getItem(sk)); } catch (e) { old = null; }
+    if (Array.isArray(old)) boxes().forEach((el, i) => { if (typeof old[i] === 'string') el.value = old[i]; });
+    boxes().forEach(el => el.addEventListener('input', () => { try { sessionStorage.setItem(sk, JSON.stringify(boxes().map(x => x.value))); } catch (e) { /* hết chỗ thì thôi */ } }));
+    return () => { try { sessionStorage.removeItem(sk); } catch (e) { /* bỏ qua */ } };
   }
   const today = () => C.dayKey();
   let currentDay = today();
@@ -3247,6 +3287,7 @@
         const nErr = s.result ? s.result.sentences.reduce((n, x) => n + x.must_fix.length, 0) : 0;
         return `<a class="list-row" href="#/ielts/viet-cau/bo/${encodeURIComponent(s.id)}"><div class="title"><b>${esc(s.phrase.text)}</b><span>${viDate(s.day)} · ${s.texts.length} câu</span></div><span class="badge ${!s.result ? 'soft' : nErr ? 'warn' : 'ok'}">${!s.result ? 'chưa chấm' : nErr ? nErr + ' lỗi phải sửa' : 'không lỗi phải sửa'}</span><span class="chev">${I('chevron-right')}</span></a>`;
       }).join('') : '<div class="empty small">Chưa viết lượt nào.</div>'}</div>`);
+    const forget = keepTyping('viet-cau:' + (ph ? ph.text : ''), '[data-s]');
     view.onclick = e => {
       const b = e.target.closest('[data-act]');
       if (!b) return;
@@ -3266,6 +3307,7 @@
         const set = { id: uid(), t: Date.now(), phrase: { text: ph.text, meaning_vi: ph.meaning_vi || '', example: ph.example || '', src: ph.src, vocabId: ph.vocabId || '' }, topic: topic ? { id: topic.id, en: topic.en, vi: topic.vi } : null, texts };
         S.ielts = C.ieltsSentAdd(S.ielts, set);
         save(true);
+        forget();
         sentOffset = 0; sentCustom = null;
         progress('ielts_sent', texts.length);
         ieltsSentGrade(set.id);
@@ -3343,6 +3385,7 @@
       ${body}
       <div class="row" style="margin-top:16px">${acts}<a class="btn ghost" href="#/ielts/viet-cau">${I('chevron-left')}Về Viết câu</a></div>`);
     if (job) every(1000, () => { const el = $('#slEl'); if (el) el.textContent = Math.round((Date.now() - job) / 1000); });
+    const forget = keepTyping('viet-cau-sua:' + id, '[data-fix]');
     view.onclick = e => {
       const b = e.target.closest('[data-act]');
       if (!b) return;
@@ -3351,6 +3394,7 @@
         const fixes = s.texts.map((t, i) => { const el = view.querySelector('[data-fix="' + i + '"]'); return el ? el.value.replace(/\s+/g, ' ').trim() : ''; });
         S.ielts = C.ieltsSentUpdate(S.ielts, id, { fixes, revealed: true });
         save(true);
+        forget();
         viewIeltsSentSet(id);
       }
     };
@@ -3456,6 +3500,7 @@
       </div>`).join('')}
       <div id="prDone"></div>
       <div class="row" style="margin-top:16px"><a class="btn ghost" href="#/ielts/so-loi">${I('chevron-left')}Về Sổ lỗi</a></div>`);
+    const forget = keepTyping('so-loi:' + cat, '[data-pi] textarea');
     const settle = (j, ok) => {
       if (results[j] !== null) return;
       results[j] = ok;
@@ -3466,6 +3511,7 @@
         save(true);
         if (firstTime) lessonLearned(cat);
         gain(10, 'luyện ' + l.label.toLowerCase());
+        forget();
         $('#prDone').innerHTML = `<div class="banner ${score >= 4 ? 'ok' : 'warn'}">Xong 5 câu: đúng ${score}/5. ${score >= 4 ? 'Giờ để ý nhóm lỗi này trong bài viết và bài nói tới.' : 'Đọc lại quy tắc rồi luyện lại sau.'}</div>`;
       }
     };
@@ -6919,6 +6965,7 @@
       </form><div data-ie-rev-result></div></div>`);
     if (revSeg) ieSegPlayer($('#ieRevAud'), $('#ieRevSeg'), () => revSeg, null);
     const inp = $('#ieRev input[name="ans"]');
+    const forget = keepTyping('cau-sai:' + item.id, '#ieRev input[name="ans"]');
     inp.focus();
     view.onclick = e => {
       if (e.target.closest('[data-act="rev-pdf"]') && lib && lib.pdf) {
@@ -6935,6 +6982,7 @@
       if (!inp.value.trim()) { inp.focus(); return; }
       const ok = C.ieltsAnswerOk(inp.value, item.key);
       S.ielts = C.ieltsReviewRecord(S.ielts, item.id, ok, k);
+      forget();
       progress('on_tap_ie', 1);   // mỗi câu ôn tính 1 mục cho bước Ôn tập trong kế hoạch (progress tự lưu)
       const rest = C.ieltsReviewList(S.ielts, k).length;
       $('#ieRev').querySelectorAll('input,button').forEach(x => { x.disabled = true; });
@@ -15997,6 +16045,9 @@
       return diff.fixedParts.map(p => (p.changed ? `<mark class="para-diff-add">${esc(p.text)}</mark>` : esc(p.text))).join(' ');
     }
 
+    const PARA_KEEP = 'paraphrase-dang-viet';
+    const paraKept = () => { try { const x = JSON.parse(sessionStorage.getItem(PARA_KEEP)); return x && x.item ? x : null; } catch (e) { return null; } };
+    const paraKeep = () => { try { if (item && phase === 'write') sessionStorage.setItem(PARA_KEEP, JSON.stringify({ tech: curTech.id, review: isReviewMode, item, draft })); else sessionStorage.removeItem(PARA_KEEP); } catch (e) { /* hết chỗ thì thôi */ } };
     async function startPractice(techObj, opts) {
       const o = opts || {};
       const tech = (techObj && techObj.id ? techObj : C.paraphraseTechnique(techObj)) || C.paraphrasePickTechnique(S, today());
@@ -16023,6 +16074,14 @@
       dErrOut = false;
       dStart = 0;
       loadSec = 0;
+      const kept = o.fresh ? null : paraKept();
+      if (kept && kept.tech === tech.id && kept.review === isReviewMode) {
+        item = kept.item;
+        draft = String(kept.draft || '');
+        phase = 'write';
+        render();
+        return;
+      }
       phase = 'loading';
       render();
 
@@ -16041,6 +16100,7 @@
         if (!got) throw new Error('AI chưa soạn được câu luyện tập cho kỹ thuật này.');
         item = got;
         phase = 'write';
+        paraKeep();
         render();
         const ta = $('#paraAns');
         if (ta) ta.focus();
@@ -16110,6 +16170,7 @@
         }
         res = r;
         phase = 'result';
+        paraKeep();
         render();
       } catch (e) {
         if (dead || mySeq !== reqSeq) return;
@@ -16497,6 +16558,7 @@
     view.oninput = e => {
       if (e.target && e.target.id === 'paraAns') {
         draft = e.target.value;
+        paraKeep();
         const wc = $('#paraWc');
         if (wc) wc.textContent = String(C.countWords(draft));
       }
@@ -16517,7 +16579,7 @@
       const trainBtn = e.target.closest('[data-train]');
       if (trainBtn) {
         const tObj = C.paraphraseTechnique(trainBtn.dataset.train);
-        if (tObj) return startPractice(tObj, { review: false });
+        if (tObj) return startPractice(tObj, { review: false });   // còn câu viết dở của đúng kỹ thuật này thì mở lại câu đó
         return;
       }
 
@@ -16531,6 +16593,8 @@
       if (act === 'back-home') {
         stopTimers();
         reqSeq++;
+        phase = 'home';
+        paraKeep();
         if (location.hash !== '#/ielts/paraphrase') {
           location.hash = '#/ielts/paraphrase';
         } else {
@@ -16561,7 +16625,7 @@
         await dropBufferItem('paraphrase_items', item, { tech: curTech.id });
         if (dead) return;
         toast('Đã bỏ câu này, đang lấy câu mới…');
-        return startPractice(curTech, { review: isReviewMode });
+        return startPractice(curTech, { review: isReviewMode, fresh: true });
       }
       if (act === 'retry-load') {
         const pre = loadErrOut ? api('/ai/retry', 'POST').catch(() => {}) : Promise.resolve();
@@ -16573,11 +16637,11 @@
         return pre.then(() => submitGrade());
       }
       if (act === 'same-tech') {
-        return startPractice(curTech, { review: false });
+        return startPractice(curTech, { review: false, fresh: true });
       }
       if (act === 'next-tech') {
         const nextT = C.paraphrasePickTechnique(S, today(), { excludeId: curTech ? curTech.id : '' });
-        return startPractice(nextT, { review: false });
+        return startPractice(nextT, { review: false, fresh: true });
       }
       if (act === 'report') {
         return report({ kind: 'grade_paraphrase', tech: curTech && curTech.id, source: item && item.source, answer: draft, result: res });
@@ -16612,8 +16676,12 @@
     const rq = routeQuery();
     const wantTechId = initialTechParam || rq.get('tech') || '';
     const wantTech = wantTechId ? C.paraphraseTechnique(wantTechId) : null;
+    const kept0 = wantTech ? null : paraKept();
+    const keptTech = kept0 && String(kept0.draft || '').trim() ? C.paraphraseTechnique(kept0.tech) : null;
     if (wantTech) {
       startPractice(wantTech, { review: rq.get('on') === '1' });
+    } else if (keptTech) {
+      startPractice(keptTech, { review: kept0.review });   // đang viết dở mà tải lại trang
     } else {
       render();
     }
@@ -31047,6 +31115,7 @@
       applyLoadedState(j.state);
       V = j.vocab || [];
       markSynced('vocab');
+      restoreUnsaved();
       // Từ đang "AI đang điền…" lúc tải lại trang sẽ không bao giờ được điền nữa, nên bỏ nhãn đó.
       if (V.some(w => w.pending)) { V.forEach(w => { if (w.pending) w.pending = false; }); saveVocab(); }
       // Ở bộ Phỏng vấn IT, nút "Đã biết" từng được dùng cho từ thấy không hợp: từ IT "Đã biết" chưa ôn lần nào
@@ -31101,7 +31170,7 @@
       else { checkDayRollover(); syncRemoteIfIdle(); }
     });
     window.addEventListener('focus', () => { checkDayRollover(); syncRemoteIfIdle(); });
-    window.addEventListener('pagehide', flushSaves);
+    window.addEventListener('pagehide', () => { flushSaves(); stashUnsaved(); });
     window.addEventListener('hashchange', route);
     route();
     fmCatchUp();

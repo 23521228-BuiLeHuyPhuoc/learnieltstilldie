@@ -12848,6 +12848,53 @@
       return { ok: false, at: m[1], remoteKeys: [] };
     }
   }
+  // ---------------- Phần chưa kịp lưu lúc đóng trang ----------------
+  // Dữ liệu vài MB không gửi kịp khi trang đang đóng (trình duyệt chỉ cho 64 KB), nên web ghi lại đúng những chỗ khác bản đã lưu
+  // gần nhất, lần mở sau áp vào bản lấy từ server. Mỗi chỗ: { p: đường dẫn, h: dấu của giá trị gốc, v: giá trị mới (thiếu là đã xóa) }.
+  // Mảng mà phần tử nào cũng có id thì đi theo id (khóa '#<id>').
+  const UNSAVED_DEPTH = 5;
+  const idArray = a => Array.isArray(a) && a.length > 0 && a.every(x => isObj(x) && (typeof x.id === 'string' || typeof x.id === 'number')) && new Set(a.map(x => String(x.id))).size === a.length;
+  const unsavedMark = v => { const j = v === undefined ? '' : JSON.stringify(v); return hashStr(j).toString(36) + '.' + j.length; };
+  function unsavedDiff(base, cur) {
+    const out = [];
+    const walk = (a, b, p) => {
+      if (a === b) return;
+      if (p.length < UNSAVED_DEPTH && isObj(a) && isObj(b)) {
+        new Set(Object.keys(a).concat(Object.keys(b))).forEach(k => walk(a[k], b[k], p.concat(k)));
+        return;
+      }
+      if (p.length < UNSAVED_DEPTH && idArray(a) && idArray(b)) {
+        const old = new Map(a.map(x => [String(x.id), x])), now = new Set(b.map(x => String(x.id)));
+        b.forEach(x => walk(old.get(String(x.id)), x, p.concat('#' + x.id)));
+        a.forEach(x => { if (!now.has(String(x.id))) out.push({ p: p.concat('#' + x.id), h: unsavedMark(x) }); });
+        return;
+      }
+      if (unsavedMark(a) !== unsavedMark(b)) out.push(b === undefined ? { p, h: unsavedMark(a) } : { p, h: unsavedMark(a), v: b });
+    };
+    walk(base, cur, []);
+    return out;
+  }
+  // Chỗ nào trên server vẫn y như lúc ghi lại thì áp; đã giống bản mới (gửi kịp) hoặc nơi khác đã đổi thì bỏ qua.
+  function unsavedApply(data, list) {
+    const out = JSON.parse(JSON.stringify(data === undefined ? null : data));
+    let applied = 0, skipped = 0;
+    const at = (node, k) => (Array.isArray(node) && String(k)[0] === '#' ? node.find(x => x && String(x.id) === String(k).slice(1)) : node[k]);
+    (Array.isArray(list) ? list : []).forEach(d => {
+      if (!d || !Array.isArray(d.p) || !d.p.length) { skipped++; return; }
+      let node = out;
+      for (let i = 0; i < d.p.length - 1 && node && typeof node === 'object'; i++) node = at(node, d.p[i]);
+      if (!node || typeof node !== 'object') { skipped++; return; }
+      const k = d.p[d.p.length - 1], mark = unsavedMark(at(node, k));
+      if (mark === unsavedMark(d.v)) return;
+      if (mark !== d.h) { skipped++; return; }
+      applied++;
+      if (Array.isArray(node) && String(k)[0] === '#') {
+        const i = node.findIndex(x => x && String(x.id) === String(k).slice(1));
+        if (d.v === undefined) node.splice(i, 1); else if (i < 0) node.push(d.v); else node[i] = d.v;
+      } else if (d.v === undefined) delete node[k]; else node[k] = d.v;
+    });
+    return { data: out, applied, skipped };
+  }
 
   // ---------------- Bẫy collocation (đợt Q) ----------------
   function collocNormalize(s) {
@@ -14972,7 +15019,7 @@
 
     // [ke-hoach]
     PLAN_SECTION_LABEL, planSectionOf, planSections,
-    COVER_RULES, COVER_EPOCH, coverBy, coverShare, coveragePlan, lessonMix, grammarQueue, grammarTagLevels, grammarNewToday, viDay,
+    COVER_RULES, COVER_EPOCH, coverBy, coverShare, coveragePlan, lessonMix, grammarQueue, grammarTagLevels, grammarNewToday, viDay, unsavedDiff, unsavedApply,
 
   };
   root.Core = Core;

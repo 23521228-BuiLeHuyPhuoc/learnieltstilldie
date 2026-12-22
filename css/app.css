@@ -3002,6 +3002,7 @@ textarea.dsa-editor:focus {
   border-color: var(--warn-border);
   background: color-mix(in srgb, var(--warn-soft) 52%, var(--surface));
 }
+.ie-sources > .res-title { display: flex; align-items: center; gap: 8px; }
 .import-box > .row > b { display: inline-flex; align-items: center; gap: 8px; }
 .iv-resume-card > .row > b {
   display: inline-flex;
@@ -3177,7 +3178,7 @@ details[open] > .cv-row > .i { transform: rotate(180deg); }
 .cv-parts { list-style: none; margin: 0; padding: 0 34px var(--sp-3) 0; font-size: var(--fs-sm); }
 .cv-parts li { display: flex; justify-content: space-between; gap: var(--sp-4); padding: 5px 0; color: var(--fg-2); font-variant-numeric: tabular-nums; }
 .cv-parts a:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
-@media (max-width: 900px) {
+@media (max-width: 1100px) {
   .cv-row { grid-template-columns: minmax(0, 1fr) auto 18px; gap: 4px var(--sp-3); padding: var(--sp-3) 0; }
   .cv-n { grid-area: 1 / 1; } .cv-c { grid-area: 1 / 2; }
   .cv-row > .i { grid-area: 1 / 3; }
