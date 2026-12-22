@@ -1797,7 +1797,7 @@
       ],
       "title": "Except, except for, apart from",
       "lead": "Task 1 hay cần câu “mọi nước đều tăng, trừ Nhật”. Đây là cách viết câu đó.",
-      "noLevel": "Chưa tìm được bậc CEFR cho except, apart from trong English Grammar Profile",
+      "level": {"cefr": "B2", "why": "English Grammar Profile: except (that) ở B2"},
       "sections": [
         {
           "h": "Trừ một thứ ra",

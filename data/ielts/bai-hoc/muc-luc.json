@@ -422,7 +422,11 @@
    "skill": "listening",
    "title": "Nghe số, giờ, tên đánh vần",
    "n": 8,
-   "min": 6
+   "min": 6,
+   "level": {
+    "cefr": "A2",
+    "why": "British Council LearnEnglish: bài nghe số điện thoại và email đánh vần xếp ở A1 và A2"
+   }
   },
   {
    "id": "l-doi-y",
@@ -462,7 +466,11 @@
    "skill": "listening",
    "title": "Nghe chỉ đường và tả vị trí",
    "n": 7,
-   "min": 6
+   "min": 6,
+   "level": {
+    "cefr": "A2",
+    "why": "British Council LearnEnglish: bài nghe tin nhắn chỉ đường xếp ở A2"
+   }
   },
   {
    "id": "l-bao-hieu",
