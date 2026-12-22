@@ -1,0 +1,183 @@
+// node tests/tu-vung-nhip.test.js: số từ mới mỗi ngày tính ngược từ kho, và hộp 1 cạn mỗi ngày (22/12)
+const assert = require('assert');
+const C = require('../js/core.js');
+
+let pass = 0;
+function t(name, fn) { try { fn(); pass++; } catch (e) { console.error('✗', name, '\n ', e.message); process.exitCode = 1; } }
+
+t('tỉ lệ nhớ: một ngày ôn dồn không kéo sập, lượt quá hạn lâu đếm riêng', () => {
+  // Đúng số liệu thật 14–21/12: 21/12 ôn dồn 176 lượt, đúng 108
+  const days = { '2026-12-14': { rv: { n: 3, ok: 2 } }, '2026-12-19': { rv: { n: 11, ok: 7 } }, '2026-12-21': { rv: { n: 176, ok: 108 } } };
+  const r = C.recallRate({ days }, [], '2026-12-22');
+  assert.ok(r.p > 0.68 && r.p < 0.72, 'trước đây ra 0,62; được ' + r.p);
+  assert.strictEqual(r.n, 190);
+  let rv;
+  rv = C.addRecallTally(rv, true);
+  assert.deepStrictEqual(rv, { n: 1, ok: 1 }, 'không có lượt quá hạn thì giữ dạng cũ');
+  rv = C.addRecallTally(rv, false, true);
+  rv = C.addRecallTally(rv, true, true);
+  assert.deepStrictEqual(rv, { n: 1, ok: 1, ln: 2, lok: 1 });
+  assert.deepStrictEqual(C.addRecallTally(rv, false), { n: 2, ok: 1, ln: 2, lok: 1 });
+  assert.strictEqual(C.reviewIsLate({ due: '2026-12-19' }, '2026-12-22'), false);
+  assert.strictEqual(C.reviewIsLate({ due: '2026-12-18' }, '2026-12-22'), true);
+  assert.strictEqual(C.reviewIsLate({}, '2026-12-22'), false);
+});
+
+t('kho từ: đếm cả từ chưa nhập, không đếm trùng, không tính từ IT; ước từ chưa biết theo số đo', () => {
+  const sets = C.vocabPathSets({ ngsl: ['one', 'two', 'three'], nawl: ['alpha', 'beta', 'gamma'], cefr: { delta: 'B2', epsilon: 'C1', alpha: 'B2' } });
+  const vocab = [
+    { id: '1', word: 'one', status: 'new', box: 1 },
+    { id: '2', word: 'two', status: 'new', box: 1, qc: '2026-12-21' },
+    { id: '3', word: 'three', status: 'known', box: 4, knownAt: '2026-12-01' },
+    { id: '4', word: 'alpha', status: 'learning', box: 2, learnedAt: '2026-12-21' },
+    { id: '5', word: 'zeta', status: 'new', box: 1, de: { t: 1 } },
+    { id: '6', word: 'mutex', status: 'new', box: 1, kind: 'tech' },
+    { id: '7', word: 'eta', status: 'new', box: 1 },
+  ];
+  const kho = C.vocabKho(vocab, sets, '2026-12-22');
+  // còn: one, two (tầng 1); beta, gamma (tầng 2); delta, epsilon (tầng 6); zeta (từ trong đề). Không có mutex (IT) và eta (kho mở rộng)
+  assert.strictEqual(kho.left, 7);
+  assert.strictEqual(kho.learned, 1);
+  assert.strictEqual(kho.known, 1);
+  assert.strictEqual(kho.total, 9);
+  assert.strictEqual(kho.sure, 1);
+  assert.ok(kho.learnLeft >= 4 && kho.learnLeft <= 6, 'ước ' + kho.learnLeft);
+  const u = C.vocabUnkRate(vocab, '2026-12-22', sets);
+  assert.strictEqual(u.n, 2, 'từ đánh dấu Đã biết hàng loạt trước 20/12 không tính vào số đo');
+});
+
+t('nhịp học: cần bao nhiêu từ mỗi ngày để hết kho trước mốc, chừa 30 ngày cuối', () => {
+  const kho = { total: 7700, learned: 198, known: 858, left: 6600, learnLeft: 3700, u: 0.56 };
+  const p = C.vocabPace(kho, '2026-12-22', { ready: '2027-09-30' });
+  assert.strictEqual(p.last, '2027-08-31');
+  assert.strictEqual(p.days, 253);
+  assert.strictEqual(p.need, Math.ceil(3700 / 253));
+  assert.strictEqual(p.pass, Math.ceil(6600 / 253));
+  assert.ok(p.finish <= p.last && !p.late);
+  const slow = C.vocabPace(kho, '2026-12-22', { ready: '2027-09-30', perDay: 11 });
+  assert.ok(slow.late && slow.finish > '2027-11-20', 'học 11 từ/ngày thì xong ' + slow.finish);
+  // Sau mốc vẫn ra số dương, không chia cho 0
+  assert.ok(C.vocabPace(kho, '2027-10-05', { ready: '2027-09-30' }).need === 3700);
+  assert.strictEqual(C.vocabPace({ left: 0, learnLeft: 0 }, '2026-12-22', {}).need, 0);
+});
+
+t('ngân sách: còn nợ so với mốc thì học theo số cần, giữ chỗ cho từ mới khi ôn nhiều; ôn dồn quá ba ngày thì dừng', () => {
+  const base = { minutes: 60, cap: 20, recall: 0.7, knownDue: 900 };
+  const free = C.vocabBudgetPlan(Object.assign({}, base, { need: 15 }));
+  assert.strictEqual(free.newTarget, 15);
+  assert.strictEqual(free.limitedBy, 'need');
+  assert.ok(free.needMinutes > 60, 'báo thật là nhịp này cần hơn 60 phút: ' + free.needMinutes);
+  const busy = C.vocabBudgetPlan(Object.assign({}, base, { need: 15, learnDue: 244, box1Due: 111 }));
+  assert.strictEqual(busy.box1Target, 74);
+  assert.strictEqual(busy.newTarget, 11, 'giữ 30% của 60 phút');
+  assert.ok(busy.reviewMinutes + busy.newTarget * C.NEW_WORD_MIN <= 60.01, 'tổng không quá thời gian đã đặt');
+  assert.ok(busy.reviewTarget < 244);
+  const old = C.vocabBudgetPlan(Object.assign({}, base, { learnDue: 244, box1Due: 111 }));
+  assert.ok(old.newTarget < busy.newTarget, 'không có số cần thì ôn trước như cũ');
+  assert.strictEqual(C.vocabBudgetPlan(Object.assign({}, base, { need: 15, learnDue: 1500 })).newTarget, 0);
+  assert.strictEqual(C.vocabBudgetPlan(Object.assign({}, base, { need: 40 })).limitedBy, 'cap');
+});
+
+t('vocabPlanFor và vocabWorkload: đọc ảnh chụp kho, trả hàng cho kế hoạch', () => {
+  const sets = C.vocabPathSets({ nawl: Array.from({ length: 5000 }, (_, i) => 'tu' + i) });
+  const vocab = Array.from({ length: 30 }, (_, i) => ({ id: 'a' + i, word: 'tu' + i, status: 'learning', box: i < 10 ? 1 : 3, due: '2026-12-22', meaning: 'nghĩa ' + i, n: 1, ok: 1 }))
+    .concat([{ id: 'n', word: 'tu99', status: 'new', box: 1, meaning: 'x' }, { id: 'it', word: 'heap', kind: 'tech', status: 'learning', box: 1, due: '2026-12-22', meaning: 'y' }]);
+  const set = { vocabMinutes: 60, dailyNewWords: 20, ieltsReadyDate: '2027-09-30' };
+  const rows = C.vocabWorkload(vocab, sets, '2026-12-22', { settings: set });
+  const by = Object.fromEntries(rows.map(r => [r.id, r]));
+  assert.deepStrictEqual(rows.map(r => r.id), ['tu-moi', 'hop-1', 'on-tu', 'kiem-tu']);
+  rows.forEach(r => { ['label', 'unit', 'href'].forEach(f => assert.ok(typeof r[f] === 'string' && r[f])); ['total', 'done', 'minPer', 'perDay'].forEach(f => assert.ok(Number.isFinite(r[f]), r.id + '.' + f)); });
+  assert.strictEqual(by['tu-moi'].done, 30);
+  assert.strictEqual(by['tu-moi'].total, 30 + by['tu-moi'].kho.learnLeft);
+  assert.strictEqual(by['tu-moi'].need, Math.ceil(by['tu-moi'].kho.learnLeft / 253));
+  assert.ok(by['tu-moi'].finish <= '2027-08-31', by['tu-moi'].finish);
+  assert.strictEqual(by['hop-1'].total, 10, 'không tính từ IT và từ chưa học');
+  assert.strictEqual(by['on-tu'].total, 20);
+  // Chưa tải kho: vẫn trả hàng của hôm nay, dùng ảnh chụp cũ nếu có
+  assert.deepStrictEqual(C.vocabWorkload(vocab, null, '2026-12-22', { settings: set }).map(r => r.id), ['hop-1', 'on-tu', 'kiem-tu']);
+  assert.strictEqual(C.vocabWorkload(vocab, null, '2026-12-22', { settings: set, state: { vocabKho: by['tu-moi'].kho } })[0].id, 'tu-moi');
+  const vb = C.vocabPlanFor({ vocab, state: { vocabKho: by['tu-moi'].kho }, settings: set }, '2026-12-22');
+  assert.ok(vb.newTarget >= vb.pace.need);
+  assert.ok(/từ\/ngày/.test(C.newWordsDetail(vb)) && /Kho còn/.test(C.newWordsDetail(vb)), C.newWordsDetail(vb));
+});
+
+t('hộp 1: không đếm từ chưa học, từ đã biết; đạt thì lên hộp 2, chưa đạt thì mai hỏi tiếp', () => {
+  const k = '2026-12-22';
+  const vocab = [
+    { id: 'moi', word: 'a', status: 'new', box: 1, meaning: 'm' },
+    { id: 'biet', word: 'b', status: 'known', box: 4, due: k, meaning: 'm' },
+    { id: 'h1', word: 'c', status: 'learning', box: 1, due: k, meaning: 'm', n: 2, ok: 1, lapses: 1 },
+    { id: 'cu', word: 'd', box: 1, due: '2026-12-10', meaning: 'm' },
+    { id: 'mai', word: 'e', status: 'learning', box: 1, due: '2026-12-23', meaning: 'm' },
+    { id: 'thieu', word: 'f', status: 'learning', box: 1, due: k, meaning: '' },
+  ];
+  const st = C.vocabBox1Stats(vocab, k);
+  assert.deepStrictEqual([st.total, st.due, st.later, st.noMeaning, st.target, st.left], [4, 2, 1, 1, 2, 2]);
+  assert.deepStrictEqual(C.vocabBox1Queue(vocab, k, 12, C.rng(1)).map(w => w.id).sort(), ['cu', 'h1']);
+  const up = C.vocabBox1Done(vocab[2], true, true, k);
+  assert.deepStrictEqual([up.box, up.due, up.ok, up.lapses, up.b1d], [2, '2026-12-24', 2, 1, k]);
+  const slow = C.vocabBox1Done(vocab[2], true, false, k);
+  assert.deepStrictEqual([slow.box, slow.due, slow.ok, slow.lapses], [2, '2026-12-23', 1, 2]);
+  const no = C.vocabBox1Done(vocab[2], false, false, k);
+  assert.deepStrictEqual([no.box, no.due], [1, '2026-12-23']);
+  const after = C.vocabBox1Stats([up, vocab[3]], k);
+  assert.deepStrictEqual([after.done, after.due, after.target, after.left], [1, 1, 2, 1]);
+  assert.deepStrictEqual([0, 5, 60, 80, 111, 300].map(C.vocabBox1Target), [0, 5, 60, 60, 74, 200]);
+});
+
+// Mô phỏng 30 ngày bằng đúng các hàm web dùng: ngân sách → hộp 1 → lật thẻ hộp 2–5 → kiểm từ đã biết → học từ mới.
+function simulate(seed, p, mode) {
+  const rand = C.rng(seed);
+  let k = '2026-12-22', nid = 0;
+  const vocab = [];
+  const add = (n, o) => { for (let i = 0; i < n; i++) vocab.push(Object.assign({ id: 'w' + (nid++), word: 'w' + nid, meaning: 'nghĩa', status: 'learning', n: 1, ok: 1, lapses: 0, due: k }, o(i))); };
+  // Sổ thật 22/12: hộp 1 có 111 từ, hộp 2 có 36, hộp 3 có 97, từ đã biết chờ kiểm 918
+  add(111, () => ({ box: 1 }));
+  add(36, () => ({ box: 2 }));
+  add(97, () => ({ box: 3 }));
+  add(918, () => ({ box: 4, status: 'known' }));
+  const kho = { total: 7700, learned: 244, known: 918, left: 6600, learnLeft: 3700, u: 0.56 };
+  const state = { days: {}, vocabKho: kho };
+  const hist = [];
+  for (let d = 0; d < 30; d++, k = C.addDays(k, 1)) {
+    const vb = C.vocabPlanFor({ vocab, state, settings: { vocabMinutes: 60, dailyNewWords: 20 } }, k);
+    let rv;
+    const put = (w, n) => { vocab[vocab.findIndex(x => x.id === w.id)] = n; };
+    if (mode !== 'cu') {
+      C.vocabBox1Queue(vocab, k, vb.box1Target, rand).forEach(w => {
+        const first = rand() < p;
+        const passed = first || rand() < 0.95;   // đo bằng bộ câu thật ở test bài tập: 6 lần sai mới để sang mai
+        rv = C.addRecallTally(rv, first);
+        put(w, C.vocabBox1Done(w, passed, first, k));
+      });
+    } else {
+      C.vocabBox1Queue(vocab, k, vb.box1Target, rand).forEach(w => { const ok = rand() < p; rv = C.addRecallTally(rv, ok); put(w, C.review(w, ok, k)); });
+    }
+    const due = C.dueList(vocab, k);
+    due.filter(w => w.status !== 'known' && w.box > 1).slice(0, vb.reviewTarget - vb.box1Target).forEach(w => { const ok = rand() < p; rv = C.addRecallTally(rv, ok); put(w, C.review(w, ok, k)); });
+    due.filter(w => w.status === 'known').slice(0, vb.knownTarget).forEach(w => put(w, C.review(w, rand() < 0.88, k)));
+    for (let i = 0; i < vb.newTarget; i++) { const w = { id: 'w' + (nid++), word: 'w' + nid, meaning: 'nghĩa', status: 'new' }; vocab.push(C.completeNewWord(w, null, k)); }
+    if (rv) state.days[k] = { rv };
+    const st = C.vocabBox1Stats(vocab, k);
+    hist.push({ k, left: st.due, total: st.total, fresh: vb.newTarget, rev: vb.reviewTarget, min: vb.reviewMinutes + vb.newTarget * C.NEW_WORD_MIN });
+  }
+  return hist;
+}
+t('mô phỏng 30 ngày: hộp 1 cạn nợ và không phình ra, ngày nào cũng còn chỗ cho từ mới', () => {
+  [0.62, 0.7, 0.8].forEach(p => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const h = simulate(seed, p);
+      const avg = (a, b) => h.slice(a, b).reduce((s, x) => s + x.total, 0) / (b - a);
+      const tag = 'p=' + p + ' hạt ' + seed + ': ' + h.map(x => x.total + '/' + x.left).join(' ');
+      const tail = h.slice(5).map(x => x.left);   // từ hộp 1 đến hạn mà tới cuối ngày chưa hỏi xong
+      assert.ok(Math.max(...tail) <= 25 && tail.reduce((s, x) => s + x, 0) / tail.length <= 6 && tail.slice(-10).includes(0), 'nợ hộp 1 phải trả hết, ' + tag);
+      assert.ok(avg(20, 30) <= avg(8, 18) + 6, 'hộp 1 không tăng dần, ' + tag);
+      assert.ok(avg(20, 30) < 80, 'hộp 1 thấp hơn lúc đầu (111), ' + tag);
+      assert.ok(h.every(x => x.fresh >= 9), 'từ mới mỗi ngày, ' + h.map(x => x.fresh).join(' '));
+      assert.ok(h.every(x => x.min <= 60.01), 'không quá 60 phút');
+    }
+  });
+});
+
+console.log(pass + ' test nhịp từ vựng đạt');
+if (process.argv.includes('--in')) [['cu', 0.7], ['moi', 0.7], ['moi', 0.62], ['moi', 0.8]].forEach(([m, p]) => { const h = simulate(3, p, m); console.log(m, p, 'hộp 1 cuối ngày (tổng/đến hạn chưa xong):', h.map(x => x.total + '/' + x.left).join(' '), '| từ mới:', h.map(x => x.fresh).join(' ')); });

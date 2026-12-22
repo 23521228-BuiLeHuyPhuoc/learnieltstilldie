@@ -4731,68 +4731,104 @@
     }, meta);
   }
 
-  // ---------------- Số từ mới mỗi ngày vừa sức ----------------
-  // Số từ mới = thời gian dành cho từ vựng ÷ (công học lần đầu + công ôn lại cho tới khi qua hộp 5).
-  // Căn cứ: Anki Manual (học đều 20 thẻ mới/ngày ≈ 200 lượt ôn/ngày, ôn dồn thì giảm thẻ mới),
+  // ---------------- Số từ mới mỗi ngày: tính ngược từ kho, trong sức học ----------------
+  // 22/12, người học: "từ vựng học 1 ngày có 11 từ mới có đủ không vậy?". Trước đây chỉ tính theo sức (phút ÷ công mỗi từ).
+  // Giờ có hai số: cần (từ chưa biết còn lại ÷ số ngày tới mốc sẵn sàng) và sức (phút ÷ công mỗi từ); lấy số lớn hơn,
+  // chặn bởi mức tối đa trong Cài đặt và thời gian còn lại sau khi ôn.
+  // Căn cứ phần công ôn: Anki Manual (học đều 20 thẻ mới/ngày ≈ 200 lượt ôn/ngày, ôn dồn thì giảm thẻ mới),
   // Nakata & Webb 2016 (giãn cách quyết định, không phải cỡ lô), Nation 1980 (học lần đầu nhanh, tốn công ở phần ôn).
   const VOCAB_MIN_DEFAULT = 30;
-  const NEW_WORD_MIN = 1.2;        // luồng Học từ mới 4 bước
-  const REVIEWS_PER_MIN = 6;       // khoảng 10 giây mỗi lượt ôn
+  const NEW_WORD_MIN = 1.6;        // xem thẻ, đoán nghĩa, khoảng 3 câu luyện trộn
+  const REVIEWS_PER_MIN = 6;       // khoảng 10 giây mỗi lượt lật thẻ
+  const BOX1_WORD_MIN = 0.45;      // một từ hộp 1 hỏi tới khi đạt: khoảng 2 câu
+  const BOX1_DAY = 60;             // hộp 1 mỗi ngày: hết sạch nếu tối đa 60 từ, dồn nhiều hơn thì làm ít nhất hai phần ba
   const KNOWN_CHECK_CAP = 30;      // mỗi ngày kiểm lại tối đa 30 từ "Đã biết rồi"
   const RECALL_DAYS = 14, RECALL_MIN_N = 30, RECALL_DEFAULT = 0.8;
-  function addRecallTally(tally, ok) {
+  const RECALL_PRIOR_N = 40;       // cộng 40 lượt giả định nhớ 80% để một ngày xấu không kéo số từ mới xuống nửa
+  const RECALL_DAY_MAX = 40;       // một ngày nặng tối đa bằng 40 lượt (21/12 ôn dồn 176 lượt, tỉ lệ rớt 81% → 62%)
+  const RECALL_LATE = 3;           // quá hạn hơn 3 ngày: quên là do nghỉ ôn, đếm riêng (ln, lok), không tính vào tỉ lệ nhớ
+  const VOCAB_REST_DAYS = 30;      // 30 ngày cuối trước mốc sẵn sàng chỉ ôn, không học từ mới
+  const VOCAB_NEW_SHARE = 0.3;     // còn nợ từ mới so với mốc thi thì giữ ít nhất 30% thời gian cho từ mới
+  const VOCAB_UNK_FROM = '2026-12-20';   // từ ngày này mới có lướt biết / chưa biết trước khi học; trước đó đánh dấu hàng loạt từ dễ
+  const VOCAB_UNK_PRIOR = 0.6, VOCAB_UNK_PRIOR_N = 40, VOCAB_UNK_DAYS = 45;
+  function addRecallTally(tally, ok, late) {
     const t = tally && typeof tally === 'object' ? tally : {};
-    return { n: (Number(t.n) || 0) + 1, ok: (Number(t.ok) || 0) + (ok ? 1 : 0) };
+    const out = { n: Number(t.n) || 0, ok: Number(t.ok) || 0 };
+    if (t.ln || late) { out.ln = (Number(t.ln) || 0) + (late ? 1 : 0); out.lok = (Number(t.lok) || 0) + (late && ok ? 1 : 0); }
+    if (!late) { out.n++; out.ok += ok ? 1 : 0; }
+    return out;
+  }
+  function reviewIsLate(w, today) {
+    return !!(w && isDay(w.due) && diffDays(w.due, today || dayKey()) > RECALL_LATE);
   }
   // Tỉ lệ nhớ đúng của từ đang học: 14 ngày gần nhất (đủ 30 lượt) → cả sổ từ (đủ 30 lượt) → tạm 0,8. Không tính lượt kiểm từ đã biết.
   function recallRate(state, vocab, today) {
     const k = today || dayKey();
     const days = (state && state.days) || {};
-    let n = 0, ok = 0;
+    const mix = (ok, n) => Math.min(1, (ok + RECALL_DEFAULT * RECALL_PRIOR_N) / (n + RECALL_PRIOR_N));
+    let n = 0, wn = 0, wok = 0;
     for (let i = 0; i < RECALL_DAYS; i++) {
       const d = days[addDays(k, -i)];
       const rv = d && d.rv;
-      if (rv) { n += Math.max(0, Number(rv.n) || 0); ok += Math.max(0, Number(rv.ok) || 0); }
+      const dn = Math.max(0, Number(rv && rv.n) || 0);
+      if (!dn) continue;
+      const w = Math.min(dn, RECALL_DAY_MAX);
+      n += dn; wn += w; wok += w * Math.min(1, Math.max(0, Number(rv.ok) || 0) / dn);
     }
-    if (n >= RECALL_MIN_N) return { p: Math.min(1, ok / n), n, src: 'days' };
+    if (n >= RECALL_MIN_N) return { p: mix(wok, wn), n, src: 'days' };
     let vn = 0, vok = 0;
     (Array.isArray(vocab) ? vocab : []).forEach(w => {
       if (!w || isNewWord(w) || isKnownWord(w)) return;
       vn += Math.max(0, Number(w.n) || 0);
       vok += Math.max(0, Number(w.ok) || 0);
     });
-    if (vn >= RECALL_MIN_N) return { p: Math.min(1, vok / vn), n: vn, src: 'vocab' };
+    if (vn >= RECALL_MIN_N) return { p: mix(vok, vn), n: vn, src: 'vocab' };
     return { p: RECALL_DEFAULT, n: n + vn, src: 'default' };
   }
-  // Sai thì về hộp 1, nên số lượt ôn kỳ vọng = số lượt để đúng 5 lần liên tiếp (hộp 1 → qua hộp 5).
-  function expectedReviews(p) {
+  // Công ôn một từ từ lúc vào hộp 1 tới khi qua hộp 5. Sai ở hộp nào cũng về hộp 1, nhưng từ 22/12 hộp 1 hỏi tới khi đạt trong
+  // ngày rồi lên hộp 2, nên chỉ cần đúng 4 lần liên tiếp (hộp 2 → 5): ghé hộp 1 trung bình 1/p⁴ lần.
+  function vocabReviewCost(p) {
     const q = clampNum(Number(p) || 0, 0.5, 0.97);
-    const p5 = Math.pow(q, 5);
-    return (1 - p5) / ((1 - q) * p5);
+    const p4 = Math.pow(q, 4);
+    const box1 = 1 / p4, reviews = (1 - p4) / ((1 - q) * p4);
+    return { box1, reviews, total: box1 + reviews, minutes: box1 * BOX1_WORD_MIN + reviews / REVIEWS_PER_MIN };
   }
+  function expectedReviews(p) { return vocabReviewCost(p).total; }
   function vocabBudgetPlan(o) {
     const opt = o || {};
     const minutes = clampNum(Math.round(Number(opt.minutes) || VOCAB_MIN_DEFAULT), 10, 120);
     const cap = clampNum(Math.round(Number(opt.cap) || 10), 1, 50);
     const rawP = opt.recall == null || !Number.isFinite(Number(opt.recall)) ? RECALL_DEFAULT : Number(opt.recall);
     const p = clampNum(rawP, 0.5, 0.97);
-    const expReviews = expectedReviews(p);
-    const perWordMin = NEW_WORD_MIN + expReviews / REVIEWS_PER_MIN;
+    const cost = vocabReviewCost(p), expReviews = cost.total;
+    const perWordMin = NEW_WORD_MIN + cost.minutes;
     const steady = Math.max(1, Math.round(minutes / perWordMin));
+    const need = Math.max(0, Math.ceil(Number(opt.need) || 0));   // số từ học mỗi ngày để kịp mốc thi; 0 = chưa biết
     const learnDue = Math.max(0, Math.round(Number(opt.learnDue) || 0));
+    const box1Due = clampNum(Math.round(Number(opt.box1Due) || 0), 0, learnDue);
     const knownDue = Math.max(0, Math.round(Number(opt.knownDue) || 0));
-    const reviewTarget = Math.min(learnDue, minutes * REVIEWS_PER_MIN);   // ôn được dùng hết thời gian dành cho từ vựng
+    const minOf = (b, r) => b * BOX1_WORD_MIN + r / REVIEWS_PER_MIN;
+    const box1Want = vocabBox1Target(box1Due), restDue = learnDue - box1Due;
+    // Giữ chỗ cho từ mới khi còn nợ so với mốc thi, trừ khi ôn đã dồn quá ba ngày sức học.
+    const flooded = minOf(box1Due, restDue) > 3 * minutes;
+    const keep = need && !flooded ? Math.min(need, cap, Math.floor((minutes * VOCAB_NEW_SHARE) / NEW_WORD_MIN + 1e-9)) : 0;
+    const revMax = minutes - keep * NEW_WORD_MIN;
+    const box1Target = Math.min(box1Want, Math.floor(revMax / BOX1_WORD_MIN + 1e-9));
+    const restTarget = Math.min(restDue, Math.max(0, Math.floor((revMax - box1Target * BOX1_WORD_MIN) * REVIEWS_PER_MIN + 1e-9)));
+    const reviewTarget = box1Target + restTarget;
     const knownTarget = Math.min(knownDue, KNOWN_CHECK_CAP);              // không tính vào thời gian, không chặn từ mới
-    const reviewMinutes = reviewTarget / REVIEWS_PER_MIN;
-    const roomWords = Math.max(0, Math.floor((minutes - reviewMinutes) / NEW_WORD_MIN + 1e-9));
-    const newTarget = Math.max(0, Math.min(steady, cap, roomWords));
-    let limitedBy = 'steady';
+    const reviewMinutes = minOf(box1Target, restTarget);
+    const roomWords = Math.max(keep, Math.floor((minutes - reviewMinutes) / NEW_WORD_MIN + 1e-9), 0);
+    const want = Math.max(steady, need);
+    const newTarget = Math.max(0, Math.min(want, cap, roomWords));
+    let limitedBy = need > steady ? 'need' : 'steady';
     if (newTarget === 0) limitedBy = 'full';
-    else if (roomWords < Math.min(steady, cap)) limitedBy = 'room';
-    else if (cap < steady) limitedBy = 'cap';
+    else if (roomWords < Math.min(want, cap)) limitedBy = 'room';
+    else if (cap < want) limitedBy = 'cap';
     const pending = opt.pending == null ? null : Math.max(0, Math.round(Number(opt.pending) || 0));
-    const weeksToFinish = pending ? Math.ceil(pending / Math.min(steady, cap) / 7) : 0;
-    return { minutes, cap, p, expReviews, perWordMin, steady, learnDue, knownDue, reviewTarget, knownTarget, reviewMinutes, newTarget, limitedBy, pending, weeksToFinish };
+    const weeksToFinish = pending ? Math.ceil(pending / Math.min(want, cap) / 7) : 0;
+    const needMinutes = need ? Math.ceil(need * perWordMin) : 0;          // số phút mỗi ngày để giữ được nhịp "cần" về lâu dài
+    return { minutes, cap, p, expReviews, perWordMin, steady, need, needMinutes, learnDue, box1Due, box1Target, knownDue, reviewTarget, knownTarget, reviewMinutes, newTarget, limitedBy, pending, weeksToFinish };
   }
   function vocabPlanFor(ctx, today) {
     const c = ctx || {};
@@ -4802,24 +4838,156 @@
     const vocab = Array.isArray(c.vocab) ? c.vocab : null;
     const split = vocab ? dueSplit(vocab, k) : { learn: Math.max(0, Math.round(Number(c.dueCount) || 0)), known: 0 };
     const rec = recallRate(c.state || {}, vocab, k);
+    // Ảnh chụp kho từ do trang Từ vựng ghi lại (S.vocabKho); chỉ dùng cho từ IELTS, kế hoạch riêng của từ IT không có.
+    const kho = c.state && c.state.vocabKho;
+    const onlyTech = vocab && vocab.length && vocab.every(isTechWord);
+    const pace = kho && !onlyTech ? vocabPace(kho, k, { ready: ieltsReadyDate(set) }) : null;
     const vb = vocabBudgetPlan({
       minutes: pick('vocabMinutes', VOCAB_MIN_DEFAULT),
       cap: pick('dailyNewWords', 10),
       recall: rec.p,
+      need: pace ? pace.need : 0,
       learnDue: split.learn,
+      box1Due: vocab ? vocab.filter(w => vocabInBox1(w) && isDue(w, k)).length : 0,
       knownDue: split.known,
       pending: vocab ? vocab.filter(isPendingNewWord).length : null,
     });
-    return Object.assign(vb, { recallSrc: rec.src, recallN: rec.n });
+    return Object.assign(vb, { recallSrc: rec.src, recallN: rec.n, pace });
   }
+  const fmtNum = n => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const fmtDay = d => (isDay(d) ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : '');
   function newWordsDetail(vb) {
     const pct = Math.round(vb.p * 100);
+    if (vb.pace && vb.pace.need) {
+      const pc = vb.pace;
+      let d = 'Kho còn ' + fmtNum(pc.left) + ' từ và cụm, ước ' + fmtNum(pc.learnLeft) + ' từ bạn chưa biết · học hết trước ' + fmtDay(pc.last) + ' cần ' + pc.need + ' từ/ngày';
+      if (vb.newTarget < pc.need) d += vb.limitedBy === 'cap' ? ' · Cài đặt đang chặn ở ' + vb.cap + ' từ/ngày' : ' · hôm nay ôn chiếm ' + Math.round(vb.reviewMinutes) + ' phút nên còn chỗ cho ' + vb.newTarget + ' từ';
+      else if (vb.newTarget > pc.need) d += ' · hôm nay còn sức nên học ' + vb.newTarget;
+      return d + ' · nhớ đúng ' + pct + '%';
+    }
     let d = (vb.recallSrc === 'default' ? 'Chưa đủ lượt ôn để đo, tạm tính nhớ đúng ' + pct + '%' : 'Nhớ đúng ' + pct + '%')
       + ' → mỗi từ cần khoảng ' + Math.round(vb.expReviews) + ' lượt ôn · ' + vb.minutes + ' phút đủ cho ' + vb.steady + ' từ/ngày';
     if (vb.limitedBy === 'cap') d += ' (tối đa ' + vb.cap + ' theo Cài đặt)';
     if (vb.limitedBy === 'room') d += ' · hôm nay ôn chiếm ' + Math.round(vb.reviewMinutes) + ' phút nên còn chỗ cho ' + vb.newTarget + ' từ';
     if (vb.pending) d += ' · ' + vb.pending + ' từ chờ học, hết trong khoảng ' + vb.weeksToFinish + ' tuần';
     return d;
+  }
+
+  // Tỉ lệ chưa biết của từ lấy ra từ lộ trình: đếm 45 ngày gần nhất (chưa biết = bấm Chưa biết hoặc đã học; biết = Biết rồi),
+  // cộng 40 từ giả định 60% chưa biết khi số liệu còn ít. Tầng 1 (từ lõi, dễ) đo riêng với các tầng sau để không ước thiếu.
+  function vocabUnkRate(vocab, today, sets) {
+    const k = today || dayKey();
+    const from = [addDays(k, -VOCAB_UNK_DAYS), VOCAB_UNK_FROM].sort()[1];
+    const g = { base: { unk: 0, known: 0 }, high: { unk: 0, known: 0 } };
+    (Array.isArray(vocab) ? vocab : []).forEach(w => {
+      if (!w || isTechWord(w)) return;
+      const unk = (w.qc && w.qc >= from) || (w.learnedAt && w.learnedAt >= from), kn = !unk && w.knownAt && w.knownAt >= from;
+      if (!unk && !kn) return;
+      const x = vocabTierOf(w, sets) === 1 ? g.base : g.high;
+      if (unk) x.unk++; else x.known++;
+    });
+    const rate = x => (x.unk + VOCAB_UNK_PRIOR * VOCAB_UNK_PRIOR_N) / (x.unk + x.known + VOCAB_UNK_PRIOR_N);
+    return { base: rate(g.base), high: rate(g.high), n: g.base.unk + g.base.known + g.high.unk + g.high.known };
+  }
+  // Kho từ của lộ trình: tổng, đã qua (đang ôn + đã biết), còn lại (chờ học trong sổ + chưa nhập), ước số từ còn phải học thật.
+  // Từ trong đề (de) ngoài các tầng cũng tính vì bài học lấy chúng. Từ IT và Kho mở rộng không tính.
+  function vocabKho(vocab, sets, today) {
+    const k = today || dayKey();
+    const s = sets || vocabPathSets(null);
+    const st = vocabPathStats(vocab, s);
+    let learned = 0, known = 0;
+    const left = { base: 0, high: 0 }, sure = { base: 0, high: 0 };
+    st.tiers.forEach(r => { learned += r.learning; known += r.known; left[r.tier === 1 ? 'base' : 'high'] += r.remaining; });
+    (Array.isArray(vocab) ? vocab : []).forEach(w => {
+      if (!w || !isPendingNewWord(w)) return;
+      const t = vocabTierOf(w, s);
+      if (t === VOCAB_TIER_IT) return;
+      if (t === VOCAB_TIER_KHO) { if (!w.de) return; left.high++; }
+      if (w.qc || w.wantLearn) sure[t === 1 ? 'base' : 'high']++;
+    });
+    const r = vocabUnkRate(vocab, k, s);
+    const est = g => sure[g] + (left[g] - sure[g]) * r[g];
+    const all = left.base + left.high, learnLeft = Math.min(all, Math.round(est('base') + est('high')));
+    return { day: k, total: learned + known + all, learned, known, left: all, sure: sure.base + sure.high, learnLeft, u: all ? Math.round((1000 * learnLeft) / all) / 1000 : 0, un: r.n };
+  }
+  // Nhịp học: cần bao nhiêu từ mới mỗi ngày để hết kho trước mốc sẵn sàng (chừa 30 ngày cuối chỉ ôn).
+  // perDay: nhịp thật (mặc định bằng nhịp cần) để tính ngày xong. pass: số mục phải lướt qua mỗi ngày, gồm từ đã biết.
+  function vocabPace(kho, today, o) {
+    const x = kho || {}, opt = o || {};
+    const k = today || dayKey();
+    const ready = isDay(opt.ready) ? opt.ready : IELTS_READY_DEFAULT;
+    const last = addDays(ready, -VOCAB_REST_DAYS);
+    const days = Math.max(1, diffDays(k, last) + 1);
+    const learnLeft = Math.max(0, Math.round(Number(x.learnLeft) || 0)), left = Math.max(learnLeft, Math.round(Number(x.left) || 0));
+    const need = Math.ceil(learnLeft / days), pass = Math.ceil(left / days);
+    const perDay = Math.max(0, Math.round(Number(opt.perDay) || 0)) || need;
+    const finish = perDay && learnLeft ? addDays(k, Math.ceil(learnLeft / perDay) - 1) : k;
+    return { ready, last, days, total: Number(x.total) || 0, learned: Number(x.learned) || 0, known: Number(x.known) || 0, left, learnLeft, u: Number(x.u) || 0, need, pass, perDay, finish, late: finish > last };
+  }
+  // Khối lượng từ vựng cho kế hoạch và trang Tiến độ. Hàng không có daily: việc phải học hết trước mốc (total, done, perDay, finish).
+  // Hàng daily: việc của riêng hôm nay. minPer là số phút cho một đơn vị.
+  function vocabWorkload(vocab, sets, today, ctx) {
+    const k = today || dayKey();
+    const c = ctx || {};
+    const list = (Array.isArray(vocab) ? vocab : []).filter(w => w && !isTechWord(w));
+    const kho = sets ? vocabKho(list, sets, k) : (c.state && c.state.vocabKho) || null;
+    const vb = vocabPlanFor({ vocab: list, state: Object.assign({}, c.state, { vocabKho: kho }), settings: c.settings }, k);
+    const b1 = vocabBox1Stats(list, k);
+    const rows = [];
+    if (kho) {
+      const steadyNew = Math.min(Math.max(vb.steady, vb.need), vb.cap);
+      const pc = vocabPace(kho, k, { ready: ieltsReadyDate(c.settings), perDay: steadyNew });
+      rows.push({ id: 'tu-moi', label: 'Từ mới theo lộ trình', unit: 'từ', total: kho.learned + kho.learnLeft, done: kho.learned, minPer: NEW_WORD_MIN,
+        perDay: steadyNew, need: pc.need, finish: pc.finish, last: pc.last, href: '#/tu-vung/hoc-moi?album=' + encodeURIComponent(VOCAB_PATH_KEY), kho, pace: pc });
+    }
+    rows.push({ id: 'hop-1', label: 'Hộp 1 hôm nay', unit: 'từ', total: b1.target, done: b1.done, minPer: BOX1_WORD_MIN, daily: true, perDay: b1.target, href: '#/tu-vung/hop-1' });
+    const rest = Math.max(0, vb.reviewTarget - vb.box1Target);
+    rows.push({ id: 'on-tu', label: 'Ôn từ hộp 2–5 đến hạn', unit: 'từ', total: rest, done: 0, minPer: 1 / REVIEWS_PER_MIN, daily: true, perDay: rest, href: '#/tu-vung/lat-the' });
+    rows.push({ id: 'kiem-tu', label: 'Kiểm lại từ đã biết', unit: 'từ', total: vb.knownTarget, done: 0, minPer: 1 / REVIEWS_PER_MIN, daily: true, perDay: vb.knownTarget, href: '#/tu-vung/lat-the' });
+    return rows;
+  }
+
+  // ---------------- Hộp 1 theo ngày (22/12) ----------------
+  // Người học: "hộp 1 tồn tại rất rất nhiều... đừng có để hộp 1 diễn tiếp miết". Từ hộp 1 đến hạn được hỏi tới khi đạt ngay trong
+  // ngày rồi lên hộp 2. Từ chờ học (status new) cũng ghi box = 1 nhưng chưa phải hộp 1, không đếm ở đây.
+  function vocabInBox1(w) { return !!w && isLearnedWord(w) && !isKnownWord(w) && (Number(w.box) || 1) === 1; }
+  function vocabBox1Target(n) { const x = Math.max(0, Math.round(Number(n) || 0)); return Math.min(x, Math.max(BOX1_DAY, Math.ceil((x * 2) / 3))); }
+  // b1d: ngày từ này được hỏi xong ở màn Hộp 1 (đạt hoặc để mai).
+  function vocabBox1Stats(vocab, today) {
+    const k = today || dayKey();
+    let due = 0, done = 0, total = 0, noMeaning = 0, later = 0;
+    (Array.isArray(vocab) ? vocab : []).forEach(w => {
+      if (!w || !isLearnedWord(w)) return;
+      if (w.b1d === k) done++;
+      if (!vocabInBox1(w)) return;
+      total++;
+      if (!isDue(w, k)) { later++; return; }
+      if (vtMeaning(w)) due++; else noMeaning++;
+    });
+    const target = Math.max(done, vocabBox1Target(due + done));
+    return { total, due, done, target, left: Math.max(0, target - done), noMeaning, later };
+  }
+  // Hàng đợi một lượt: từ hay sai và quá hạn lâu trước, xáo trong từng nhóm để không học thuộc thứ tự.
+  function vocabBox1Queue(vocab, today, n, rand) {
+    const k = today || dayKey();
+    const list = shuffle((Array.isArray(vocab) ? vocab : []).filter(w => vocabInBox1(w) && isDue(w, k) && vtMeaning(w)), rand);
+    const key = w => (Math.min(3, Number(w.lapses) || 0)) * 10 + Math.min(9, Math.max(0, diffDays(w.due || k, k)));
+    return list.sort((a, b) => key(b) - key(a)).slice(0, Math.max(1, Math.round(Number(n) || 12)));
+  }
+  // Xong một từ hộp 1. passed: đã đạt trong lượt; firstOk: đúng ngay câu đầu. Đạt thì lên hộp 2 (đúng ngay: 2 ngày sau, phải hỏi lại
+  // mới đạt: ngày mai); chưa đạt thì ở lại hộp 1, mai hỏi tiếp.
+  function vocabBox1Done(w, passed, firstOk, today) {
+    const k = today || dayKey();
+    const n = Object.assign({}, w);
+    n.n = (Number(n.n) || 0) + 1;
+    n.last = k;
+    n.b1d = k;
+    delete n.ivl;
+    if (firstOk) n.ok = (Number(n.ok) || 0) + 1; else n.lapses = (Number(n.lapses) || 0) + 1;
+    n.box = passed ? 2 : 1;
+    n.due = addDays(k, passed && firstOk ? BOX_DAYS[2] : 1);
+    if (!n.status || n.status === 'new' || n.status === 'known') n.status = 'learning';
+    return n;
   }
 
   // Kế hoạch hôm nay: trả về mảng các bước theo đúng thứ tự nên làm, tính theo khối lượng kiến thức còn lại.
@@ -8873,7 +9041,7 @@
     (Array.isArray(words) ? words : []).forEach(w => {
       if (!w || !w.id || map.has(w.id)) return;
       map.set(w.id, w);
-      items.push({ id: w.id, need: Math.max(1, Number(o.need) || 2), got: [], wrong: 0, asked: 0, last: -99, done: false, failed: false, rescued: false, first: null });
+      items.push({ id: w.id, need: Math.max(1, Number(o.need) || 2), again: Math.max(0, Number(o.again) || 0), got: [], wrong: 0, asked: 0, last: -99, done: false, failed: false, rescued: false, first: null });
     });
     const fillers = [];
     (Array.isArray(o.fillers) ? o.fillers : []).forEach(w => { if (w && w.id && !map.has(w.id)) { map.set(w.id, w); fillers.push(w.id); } });
@@ -8967,6 +9135,7 @@
       } else {
         it.wrong++;
         it.got = [];
+        it.need = Math.max(it.need, it.again || 0);   // Hộp 1: đúng ngay câu đầu là đạt, đã sai thì phải đúng 2 câu liền
         if (it.wrong >= VT_MAX_WRONG) { it.done = true; it.failed = true; out.failed = true; }
         else if (!it.rescued && (it.wrong >= 2 || vtIsLeech(w))) { it.rescued = true; out.rescue = true; }
       }
@@ -11766,7 +11935,7 @@
   // Hai tab cùng đánh dấu xong thì là xong
   const MERGE_OR = /^days\/[^/]+\/(full|rerolled|quests\/[^/]+\/(done|rewarded))$/;
   // Lựa chọn hiển thị, số liệu chép từ sheet, chữ mô tả của kế hoạch ngày: khác nhau thì giữ bản của tab đang dùng
-  const MERGE_MINE = /^(days\/|thesisSummary|vocabTab$|vocabScope$|newWordAlbum$|grammarDiff$|ivCfg|imgRecent$)/;
+  const MERGE_MINE = /^(days\/|thesisSummary|vocabKho|vocabTab$|vocabScope$|newWordAlbum$|grammarDiff$|ivCfg|imgRecent$)/;
   const hasIds = a => Array.isArray(a) && a.every(x => isObj(x) && x.id !== undefined && x.id !== null) && new Set(a.map(x => String(x.id))).size === a.length;
   function mergeNode(b, l, r, path) {
     if (sameData(l, r) || sameData(b, r)) return l;
@@ -13943,6 +14112,7 @@
     CEFR_BANDS, lessonLevel, lessonLevelRank,
     // Chỗ export riêng của từng gói việc 22/12 (docs/chia-viec-22-12.md): thêm tên hàm mới ngay dưới dòng của mình để khỏi đụng khi gộp.
     // [tu-vung]
+    BOX1_DAY, BOX1_WORD_MIN, newWordsDetail, NEW_WORD_MIN, REVIEWS_PER_MIN, VOCAB_REST_DAYS, reviewIsLate, vocabReviewCost, vocabUnkRate, vocabKho, vocabPace, vocabWorkload, vocabInBox1, vocabBox1Target, vocabBox1Stats, vocabBox1Queue, vocabBox1Done,
     VT_KINDS, VT_HIST, VT_GAP, VT_MAX_WRONG, VT_LEECH, VT_CLUSTER, applyLearnCard, vtMerge, vtCardDrills, vtCleanDrills, vtAddDrills, vtDrillSid, vtSid, vtHist, vtNeedDrills, vtSameMeaning, vtCloze, vtGaps, vtConfusers, vtBuild, vtCheck, vtTexts, vtLeak, vtSession, vtCtx, vtNext, vtAnswer, vtShown, vtProgress, vtMark, vtAddMix, vtIsLeech, vtRescue, vtHoldout,
 
     // [kho-de]
