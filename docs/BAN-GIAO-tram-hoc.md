@@ -3597,7 +3597,7 @@ Cách sửa:
 - Có bài thì bài đứng đầu. Phần luyện 6 câu AI soạn, giải thích của AI và unit trong sách gập vào mục "Luyện thêm". Chưa có bài thì trang như trước.
 - Chấm bằng `C.grammarLessonGrade`: coi hoa thường, dấu cuối câu, dạng rút gọn là một ('s là is hoặc has, 'd là had hoặc would). Câu `fix` mà đáp án chỉ khác ở dấu câu thì so cả dấu phẩy, chấm phẩy, chấm giữa câu, và đề ghi rõ "tính cả dấu câu".
 - Kết quả đi vào đúng hộp ôn và lịch sử cũ (`reviewGrammarTopic`, `S.grammarSessions`). Mỗi chủ điểm tính điểm một lần mỗi ngày, làm lại chỉ để nhớ thêm. Bài gộp nhiều chủ điểm thì các chủ điểm đó cùng lên lịch, XP tính một lần.
-- Bài làm dở giữ trong bộ nhớ của tab, F5 thì mất.
+- Bài làm dở giữ trong `sessionStorage` của tab nên F5 không mất, đóng tab thì mất.
 
 **Nguồn:** trang British Council LearnEnglish và LearnEnglish Teens (đọc trực tiếp), ielts.org, Cambridge Grammar. Trang Cambridge, Oxford và IDP từ chối công cụ đọc web (403), nên luật dẫn từ Cambridge được đối chiếu qua trích đoạn trong kết quả tìm kiếm, không phải đọc cả trang.
 

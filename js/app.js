@@ -14011,7 +14011,13 @@
     const qs = lesson.practice;
     // Bài đã chấm từ hôm trước (tab để mở qua ngày) thì mở ra là làm mới
     if (GL_DRAFT[lesson.id] && GL_DRAFT[lesson.id].res && GL_DRAFT[lesson.id].day !== today()) GL_DRAFT[lesson.id] = null;
-    const d = GL_DRAFT[lesson.id] || (GL_DRAFT[lesson.id] = { a: qs.map(() => ''), res: null, warned: false });
+    // Bài làm dở giữ qua F5 (sessionStorage của tab). Đề đổi thì bỏ bản cũ.
+    const dKey = 'gl-dang-lam:' + lesson.id, dSig = C.hashStr(JSON.stringify(qs));
+    const keep = () => { try { sessionStorage.setItem(dKey, JSON.stringify({ sig: dSig, a: d.a })); } catch (e) { /* hết chỗ thì thôi */ } };
+    const forget = () => { try { sessionStorage.removeItem(dKey); } catch (e) { /* bỏ qua */ } };
+    let kept = null;
+    try { kept = JSON.parse(sessionStorage.getItem(dKey)); } catch (e) { kept = null; }
+    const d = GL_DRAFT[lesson.id] || (GL_DRAFT[lesson.id] = { a: kept && kept.sig === dSig ? kept.a : qs.map(() => ''), res: null, warned: false });
     const HINT = { mcq: 'Chọn một', gap: 'Điền vào chỗ trống', fix: 'Sửa lại cho đúng, viết cả câu' };
     const blank = s => esc(s).replace(/_{3,}/, '<span class="blank">____</span>');
     const qHtml = (q, i) => {
@@ -14030,7 +14036,7 @@
       if (!d.res) return `<div class="row"><button type="button" class="btn primary" data-gla="cham">${I('check')}${d.warned ? 'Chấm luôn, bỏ trống tính sai' : 'Chấm bài'}</button><span class="small muted" role="status">${d.warned ? 'Còn ' + d.a.filter(x => !String(x).trim()).length + ' câu chưa làm.' : ''}</span></div>`;
       const r = d.res, next = C.nextGrammarTopic(GRAMMAR.topics || [], S.grammar || {}, S.studyPlan, today());
       const line = !r.counted ? 'Hôm nay chủ điểm này đã tính điểm rồi nên lượt này chỉ để nhớ thêm, hộp ôn giữ nguyên.'
-        : `Hộp ${r.prevBox} → ${r.nextBox}, ôn lại ${viDate(r.nextDue)}. ` + (r.result.outcome === 'up' ? 'Từ ' + fmtScore(r.result.passNeed) + ' câu đúng là lên hộp.' : 'Cần ' + fmtScore(r.result.passNeed) + '/' + qs.length + ' câu đúng để lên hộp.') + (r.xp ? ' +' + r.xp + ' XP.' : '');
+        : `Hộp ${r.prevBox} → ${r.nextBox}, ôn lại ${viDate(r.nextDue)}. ` + (r.result.outcome === 'up' ? 'Từ ' + Math.ceil(r.result.passNeed) + ' câu đúng là lên hộp.' : 'Cần ' + Math.ceil(r.result.passNeed) + '/' + qs.length + ' câu đúng để lên hộp.') + (r.xp ? ' +' + r.xp + ' XP.' : '');
       return `<div class="card card-pad gl-done" tabindex="-1" id="glDone"><div class="gl-score"><b>${r.ok}/${qs.length}</b><span>câu đúng</span></div><p>${line}</p>
         <div class="row">${next && next.id !== topic.id ? `<a class="btn primary" href="#/ngu-phap/tiep-theo">${I('play')}Chủ điểm tiếp theo: ${esc(next.title)}</a>` : ''}<button type="button" class="btn" data-gla="lai">${I('rotate-ccw')}Làm lại bài tập</button><a class="btn ghost" href="#/ngu-phap">Về Ngữ pháp</a></div></div>`;
     };
@@ -14079,13 +14085,14 @@
       if (g.ok === qs.length) celebrate();
       d.res = r;
       d.day = k;
+      forget();
       draw();
       onDone();
       const done = box.querySelector('#glDone');
       done.scrollIntoView({ block: 'center' });
       done.focus({ preventScroll: true });
     }
-    box.oninput = e => { const f = e.target.closest('[data-gli]'); if (f) d.a[Number(f.dataset.gli)] = f.value; };
+    box.oninput = e => { const f = e.target.closest('[data-gli]'); if (f) { d.a[Number(f.dataset.gli)] = f.value; keep(); } };
     box.onkeydown = e => {
       const f = e.target.closest('[data-gli]');
       if (!f || e.key !== 'Enter' || e.isComposing) return;
@@ -14098,6 +14105,7 @@
       if (o) {
         const [i, j] = o.dataset.glo.split(':').map(Number);
         d.a[i] = qs[i].options[j];
+        keep();
         o.parentElement.querySelectorAll('.opt').forEach(x => { x.classList.toggle('sel', x === o); x.setAttribute('aria-pressed', String(x === o)); });
         return;
       }
