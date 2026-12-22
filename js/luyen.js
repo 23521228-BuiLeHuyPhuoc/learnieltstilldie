@@ -87,6 +87,9 @@ window.TramLuyen = function (K) {
         </div>
         <nav class="ly-tabs" aria-label="Các phần của trang ${ten(skill)}">${tabs.map(t => `<a href="${skHref(skill, t[0])}" class="${t[0] === tab ? 'on' : ''}" ${t[0] === tab ? 'aria-current="page"' : ''}>${t[1]}</a>`).join('')}</nav>
         <div id="lyBody">${body.html}</div>`, 'ly-page');
+      // Màn hẹp: hàng tab cuộn ngang, kéo tab đang mở vào chỗ thấy được
+      const on = $('.ly-tabs a.on'), nav = on && on.parentElement;
+      if (nav && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = on.offsetLeft - nav.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2;
       if (body.after) body.after(gone);
     });
   }

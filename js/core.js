@@ -1381,6 +1381,25 @@
     if (!(p0 > 0)) return { page: 0, pageTo: 0 };
     return { page: p0, pageTo: sp.length ? Math.max(...sp) + 5 : p0 + (skill === 'reading' ? 14 : 6) };
   }
+  // Trang của riêng một Passage (part 1–3) khi đề khai "secPages": tới hết trang đầu của Passage sau, Passage cuối thêm 5 trang.
+  // Không biết thì trả khoảng trang của cả đề.
+  function ieltsPartPages(lib, skill, part) {
+    const x = lib || {};
+    const k = Math.max(0, Math.round(Number(part) || 1) - 1);
+    const own = Array.isArray(x.secPdfs) ? x.secPdfs : [];
+    const sp = (Array.isArray(x.secPages) ? x.secPages : []).map((v, i) => (own[i] ? 0 : Number(v) || 0));
+    if (!(sp[k] > 0)) return ieltsTypesPages(x, skill);
+    const next = sp.slice(k + 1).find(v => v > sp[k]);
+    return { page: sp[k], pageTo: next || sp[k] + 5 };
+  }
+  // Mở một đề sách chọn trong Kho đề khi đang có bản nháp: 'tiep' đúng đề đó (hoặc chưa có nháp), 'doi' nháp chưa viết gì
+  // thì thay bằng đề mới, 'giu' nháp đã viết hoặc đề tự chép tay thì giữ lại và báo người học.
+  function ieltsWDraftFor(draft, ref, task) {
+    if (!draft || !ref) return 'tiep';
+    if (draft.bookRef === ref && Number(draft.task) === Number(task) && !draft.redoOf) return 'tiep';
+    const started = !!draft.startedAt || !!String(draft.answer || '').trim() || !!draft.redoOf;
+    return started || (draft.source === 'book' && !draft.bookRef) ? 'giu' : 'doi';
+  }
   // Luyện theo dạng câu bằng đề trong sách: các Part/Passage của kho luyện có câu dạng `type`, theo bảng dạng câu AI đã đọc
   // (cache theo mã chuẩn của đề). Phần chưa làm đứng trước, giữ thứ tự hàng luyện. need: đề luyện chưa có bảng dạng.
   function ieltsTypeQueue(ielts, skill, type, typesCache) {
@@ -14901,7 +14920,7 @@
 
     // [kho-de]
     IELTS_R_YNNG_LABEL, IELTS_R_WORDS, ieltsRIsGap, ieltsRWordCount, ieltsROverLimit,
-    ieltsIsOldTest, ieltsOldTests, ieltsBankBooks, ieltsBankSummary, ieltsBankWSRows, ieltsSetOwnIndex, ieltsOwnParts, ieltsLRNext, ieltsLRNextHref, ieltsLRStepLabel,
+    ieltsPartPages, ieltsWDraftFor, ieltsIsOldTest, ieltsOldTests, ieltsBankBooks, ieltsBankSummary, ieltsBankWSRows, ieltsSetOwnIndex, ieltsOwnParts, ieltsLRNext, ieltsLRNextHref, ieltsLRStepLabel,
     ieltsBankWorkload, ieltsSecQ, ieltsSecs, ieltsSecQOf, ieltsAudioAt, ieltsSegPos, ieltsLimitMin, ieltsManifestReads, ieltsScoreText,
 
     // [bai-hoc]

@@ -1992,9 +1992,14 @@
   async function viewIeltsWritingRun(redoId) {
     const ie = ieltsState();
     const q = routeQuery();
-    if (ie.wDraft && q.get('de') && q.get('nguon') === 'sach' && ieltsWDraftDisposable(ie.wDraft)) { S.ielts.wDraft = null; save(); }
+    // Bấm đúng một đề trong Kho đề (de=<mã đề>): nháp chưa viết gì thì nhường, đã viết thì giữ và báo
+    const wantRef = !redoId && q.get('nguon') === 'sach' && !['', 'tiep', 'dau-vao'].includes(q.get('de') || '') ? q.get('de') : '';
+    const wantDo = C.ieltsWDraftFor(ie.wDraft, wantRef, Number(q.get('task')) === 1 ? 1 : 2);
+    if (wantRef && wantDo === 'doi') { S.ielts.wDraft = null; save(); }
+    else if (wantRef && wantDo === 'giu') toast('Bạn đang viết dở ' + (ie.wDraft.topic || 'một bài khác') + '. Viết xong, hoặc bấm "Bỏ bài này", rồi mở đề mới.');
+    else if (ie.wDraft && q.get('de') && q.get('nguon') === 'sach' && ieltsWDraftDisposable(ie.wDraft)) { S.ielts.wDraft = null; save(); }
     // Nháp chưa bấm tính giờ, chưa viết chữ nào mà link hỏi task khác thì không giữ người học ở task cũ
-    else if (ie.wDraft && !redoId && q.get('task') && ieltsWDraftUnstarted(ie.wDraft) && Number(ie.wDraft.task) !== (Number(q.get('task')) === 1 ? 1 : 2)) { S.ielts.wDraft = null; save(); }
+    else if (ie.wDraft && !redoId && !wantRef && q.get('task') && ieltsWDraftUnstarted(ie.wDraft) && Number(ie.wDraft.task) !== (Number(q.get('task')) === 1 ? 1 : 2)) { S.ielts.wDraft = null; save(); }
     // Đề tự soạn (tu-soan=<id>) mà nháp đang là đề khác chưa viết gì thì đổi sang đề này
     else if (ie.wDraft && !redoId && q.get('tu-soan') && ieltsWDraftUnstarted(ie.wDraft) && ie.wDraft.own !== q.get('tu-soan')) { S.ielts.wDraft = null; save(); }
     if (ieltsState().wDraft) return ieltsWritingEditor();
@@ -5161,7 +5166,6 @@
       const sets = await deSets();
       // Server chưa khởi động lại sau bản 20/12 thì chưa biết loại 'words' (sẽ đọc nhầm sang đề Writing/Speaking): dừng, không ghi là xong
       if (!(WORDLISTS && WORDLISTS.bookWords)) throw new Error('server Trạm học cần khởi động lại (start.bat) để AI đọc được từ trong sách');
-      const pg = rd ? C.ieltsTypesPages(lib, 'reading') : { page: Number(lib.transcriptPage) || 0, pageTo: (Number(lib.transcriptPage) || 0) + 10 };
       const canon = C.ieltsCanonTest(a.skill, a.name);
       const album = C.vocabDeAlbum(a.name, a.skill);
       const wrongQs = (a.wrong || []).map(w => w.n);
@@ -5171,6 +5175,7 @@
         const pk = key + ':' + part;
         if (deInfo(pk)) continue;
         const secName = C.IELTS_SKILLS[a.skill].sections[part - 1][0];
+        const pg = rd ? C.ieltsPartPages(lib, 'reading', part) : { page: Number(lib.transcriptPage) || 0, pageTo: (Number(lib.transcriptPage) || 0) + 10 };
         try {
           const res = await api('/ielts/book-read', 'POST', { kind: 'words', cacheKey: 'w#' + canon + '#' + part, part, pdf, page: pg.page, pageTo: pg.pageTo, skill: a.skill,
             testNum: lib.testNum || C.ieltsTestNumOf(a.name) || 1, printTest: lib.printTest || 0, name: a.name, fresh: !!opt.fresh });
