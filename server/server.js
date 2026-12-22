@@ -196,7 +196,8 @@ async function readWhy(b, cacheKey, f) {
   const asks = (Array.isArray(b.asks) ? b.asks : []).slice(0, WHY_PAGES).map(x => ({ id: String((x && x.id) || '').slice(0, 40), no: x && x.no, n: x && x.n, q: x && x.q, key: String((x && x.key) || '').slice(0, 160), user: String((x && x.user) || '').slice(0, 160) })).filter(x => x.id && x.key);
   if (!asks.length) throw new Error('Chưa có câu nào để giải thích');
   const kept = () => (readJson(WHY.file, {})[cacheKey] || {}).items || {};
-  const lack = () => { const old = kept(); return asks.filter(x => !old[x.id] || tidyAns(old[x.id].key) !== tidyAns(x.key)); };
+  // Câu AI bỏ sót được ghi lại: trong 24 giờ chỉ hỏi lại khi người học bấm Thử lại, khỏi tốn lượt mỗi lần mở trang
+  const lack = () => { const c = readJson(WHY.file, {})[cacheKey] || {}, old = c.items || {}, miss = c.miss || {}; return asks.filter(x => (!old[x.id] || tidyAns(old[x.id].key) !== tidyAns(x.key)) && (b.again || !miss[x.id] || miss[x.id].key !== tidyAns(x.key) || Date.now() - miss[x.id].t > 864e5)); };
   while (whyRunning.has(cacheKey)) {
     if (!b.nen) ai.promote(WHY.task, cacheKey);
     await whyRunning.get(cacheKey).catch(() => {});
@@ -241,16 +242,18 @@ async function askWhy(b, cacheKey, f, asks) {
       if (!cut.ok) throw Object.assign(new Error('Chưa cắt được trang sách: ' + cut.reason), { code: 'khong_cat' });
       const task = TASKS[WHY.task];
       const input = { file: name, name: String(b.name || '').slice(0, 120), skill: b.skill, testNum: Number(b.testNum) || 1, printTest: Number(b.printTest) || 0, part: Number(b.part) || 1, pages: cut.counts[0], srcPages: cut.counts.slice(1).reduce((x, y) => x + y, 0), heard, asks };
-      return await ai.enqueue({ kind: WHY.task, id: cacheKey, tier: task.tier, priority: b.nen ? 'low' : 'high', toolsOk: true, prompt: task.prompt(input), validate: out => task.validate(out, input) });
+      const out = await ai.enqueue({ kind: WHY.task, id: cacheKey, tier: task.tier, priority: b.nen ? 'low' : 'high', toolsOk: true, prompt: task.prompt(input), validate: x => task.validate(x, input) });
+      return Object.assign({ qPages: input.pages }, out);
     } finally { try { fs.unlinkSync(file); } catch (e) { /* đã xóa */ } }
   };
   const q = span(f.file, b.page, b.pageTo);
   let r = await ask([q].concat(src));
   if (r.missing && whole) r = await ask([q, whole]);
   if (r.missing) throw new Error(b.skill === 'reading' ? 'AI không tìm thấy bài đọc này trong file sách' : 'AI không tìm thấy lời thoại của phần này trong file sách');
-  const cache = readJson(WHY.file, {}), old = (cache[cacheKey] || {}).items || {};
-  asks.forEach(x => { if (r.items[x.id]) old[x.id] = Object.assign({}, r.items[x.id], { key: x.key, user: x.user, heard: heard ? 1 : undefined }); });
-  cache[cacheKey] = { t: Date.now(), items: old };
+  const cache = readJson(WHY.file, {}), old = (cache[cacheKey] || {}).items || {}, miss = (cache[cacheKey] || {}).miss || {};
+  asks.forEach(x => { if (r.items[x.id]) delete miss[x.id]; else miss[x.id] = { t: Date.now(), key: tidyAns(x.key) }; });
+  asks.forEach(x => { if (r.items[x.id]) old[x.id] = Object.assign({}, r.items[x.id], { page: r.items[x.id].page >= 1 && r.items[x.id].page <= r.qPages ? q.from + r.items[x.id].page - 1 : 0, key: x.key, user: x.user, heard: heard ? 1 : undefined }); });
+  cache[cacheKey] = { t: Date.now(), items: old, miss };
   writeJson(WHY.file, cache);
 }
 // File ghi âm tạm còn sót từ lần chạy trước (server bị tắt giữa lúc đang nghe/chấm)

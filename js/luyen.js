@@ -426,8 +426,8 @@ window.TramLuyen = function (K) {
     return `<div class="rd-passage${click ? ' is-click' : ''}"><h2 class="ly-ptitle">${esc(p.title)}</h2>${p.paras.map(x => `<p class="rd-p" data-para="${x.l}"><b class="rd-l">${x.l}</b>${x.s.map((s, i) => `<span class="rd-s${ev.has(x.l + i) ? ' is-ev' : ''}${o && o.pick === x.l + i ? (ev.size && !ev.has(x.l + i) ? ' is-miss' : ' is-pick') : ''}" ${click ? `data-s="${x.l}:${i}" role="button" tabindex="0"` : ''}>${esc(s)}</span>`).join(' ')}</p>`).join('')}${p.facts && p.facts.length && !(o && o.noFacts) ? `<p class="small muted">Thông tin trong bài đối chiếu với: ${p.facts.map(f => `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.label)}</a>`).join(', ')}.</p>` : ''}</div>`;
   }
   function scriptHtml(p, o) {
-    const ev = new Set((o && o.ev) || []);
-    return `<div class="ly-script">${p.lines.map((l, i) => `<div class="ly-line${ev.has(i) ? ' is-ev' : ''}" id="ln${i}"><button type="button" class="icon-btn" data-line="${i}" aria-label="Nghe câu này">${I('volume-2')}</button><p><b>${esc(p.names[l[0]] || l[0])}</b> ${esc(l[1])}</p></div>`).join('')}</div>`;
+    const ev = new Set((o && o.ev) || []), rg = o && o.range;   // range [dòng đầu, dòng cuối]: phần của nhóm câu đang ôn, dòng ngoài nhóm làm mờ
+    return `<div class="ly-script">${p.lines.map((l, i) => `${rg && i === rg[0] ? `<p class="ly-line-h">Từ đây là ${esc(o.name)}</p>` : ''}<div class="ly-line${ev.has(i) ? ' is-ev' : ''}${rg && (i < rg[0] || i > rg[1]) ? ' is-out' : ''}" id="ln${i}"><button type="button" class="icon-btn" data-line="${i}" aria-label="Nghe câu này">${I('volume-2')}</button><p><b>${esc(p.names[l[0]] || l[0])}</b> ${esc(l[1])}</p></div>`).join('')}</div>`;
   }
 
   // ======================= MÁY ĐỌC LỜI THOẠI =======================
@@ -507,6 +507,10 @@ window.TramLuyen = function (K) {
     return new Promise(res => { mini = makePlayer(lineItems(p, idx), { rate: (o && o.rate) || 1, onEnd: res }); mini.play(); });
   }
   const stopMini = () => { if (mini) { mini.close(); mini = null; } };
+  // Ôn câu sai: nghe từ đầu nhóm câu chứa câu đó tới hết nhóm, không nhảy thẳng vào đúng câu
+  const groupRange = (p, g) => { const a = C.ieltsOwnGroupFrom(p, g), b = Math.max(a, ...g.qs.map(q => Math.max(...q.ev))); return [a, Math.min(p.lines.length - 1, b + 1)]; };
+  const groupLines = (p, g) => { const [a, b] = groupRange(p, g), r = []; for (let i = a; i <= b; i++) r.push(i); return r; };
+  const groupName = g => (g.from === g.to ? 'câu ' + g.from : 'nhóm câu ' + g.from + '–' + g.to);
 
   // ======================= LÀM BÀI =======================
   const minutesOf = (skill, part) => (part === null ? C.IELTS_SKILLS[skill].minutes : skill === 'reading' ? 20 : 8);
@@ -681,7 +685,7 @@ window.TramLuyen = function (K) {
     const pairOk = q.pair && g.type !== 'map';
     return `<div class="ly-exp">
       <div class="ly-exp-a"><span>Đáp án</span><b>${esc(ansText(g, q, q.a))}</b></div>
-      <div class="ly-exp-e">${ev.map(e => `<blockquote><small>${esc(e.who)}</small>${mark(e.text, q.pair && q.pair[1])}</blockquote>`).join('')}${part.lines ? `<button type="button" class="btn sm ghost" data-ev="${q.n}">${I('volume-2')}Nghe đoạn này</button>` : ''}</div>
+      <div class="ly-exp-e">${ev.map(e => `<blockquote><small>${esc(e.who)}</small>${mark(e.text, q.pair && q.pair[1])}</blockquote>`).join('')}${part.lines ? `<button type="button" class="btn sm ghost" data-ev="${q.n}">${I('volume-2')}Nghe đoạn này</button><button type="button" class="btn sm ghost" data-evg="${q.n}">${I('play')}Từ đầu ${groupName(g)}</button>` : ''}</div>
       ${pairOk ? `<div class="ly-pair"><div><small>Câu hỏi viết</small>${esc(q.pair[0])}</div><div><small>Bài nói cách khác</small>${esc(q.pair[1].split('…').map(s => s.trim()).join(' … '))}</div></div>` : ''}
       ${tw ? `<p class="ly-why bad"><b>Vì sao ${esc(String(given))} sai:</b> ${esc(tw)}</p>` : ''}
       <p class="ly-why"><b>Vì sao đúng:</b> ${esc(q.why)}</p></div>`;
@@ -742,6 +746,8 @@ window.TramLuyen = function (K) {
         if (e.target.closest('[data-all]')) { openAll = true; const y = window.scrollY; draw(); window.scrollTo(0, y); return; }
         const v = e.target.closest('[data-ev]');
         if (v) { const x = partOfQ(test, Number(v.dataset.ev)); playLines(x.part, x.q.ev); return; }
+        const vg = e.target.closest('[data-evg]');
+        if (vg) { const x = partOfQ(test, Number(vg.dataset.evg)); playLines(x.part, groupLines(x.part, x.g)); return; }
         const l = e.target.closest('[data-line]');
         if (l) { const d = l.closest('details'); const i = full1(run) ? idxOfDetails(d) : run.part; playLines(test.parts[i], [Number(l.dataset.line)]); }
       };
@@ -768,12 +774,20 @@ window.TramLuyen = function (K) {
       const { part, g, q } = x;
       const L = run.skill === 'listening';
       const STEPS = L ? ['Từ khóa', 'Nghe lại', 'Nghe chép', 'Vì sao'] : ['Từ khóa', 'Tìm câu', 'Trả lời lại', 'Vì sao'];
-      let step = 0, first = null, ans = {}, plays = 0, playing = false, rate = 1, wrongNow = false, dict = null, dictText = '', dictPlays = 0, pick = '', tries = 0, found = false;
+      let step = 0, first = null, ans = {}, plays = 0, playing = '', chu = false, rate = 1, wrongNow = false, dict = null, dictText = '', dictPlays = 0, pick = '', tries = 0, found = false;
       const keys = new Set();
       const qText = g.type === 'mcq' || g.type === 'tfng' || g.type === 'ynng' || !g.body ? (q.q || '') : '';
       const lineText = () => { const l = (g.body || []).find(b => b.includes('{' + n + '}')) || q.q || ''; const i = l.indexOf('{' + n + '}'); if (i < 0) return l; const s0 = l.lastIndexOf('. ', i); const e0 = l.indexOf('. ', i); return l.slice(s0 < 0 ? 0 : s0 + 2, e0 < 0 ? undefined : e0 + 1).replace(/\{(\d+)\}/g, (_, m) => (Number(m) === n ? '______' : '…')); };
       const stem = (qText || lineText()).replace(/\{\d+\}/g, '______');
       const around = () => { const a = Math.max(0, Math.min(...q.ev) - 1), b = Math.min(part.lines.length - 1, Math.max(...q.ev) + 1); const r = []; for (let i = a; i <= b; i++) r.push(i); return r; };
+      const playHtml = () => { const left = 3 - plays; return `${playing === 'nhom' ? `<button type="button" class="btn" data-a="stop">${I('square')}Dừng</button>` : `<button type="button" class="btn ${plays ? '' : 'primary'}" data-a="play" ${left <= 0 ? 'disabled' : ''}>${I('play')}${left > 0 ? 'Nghe từ đầu ' + groupName(g) + ' (còn ' + left + ' lần)' : 'Hết lượt nghe cả nhóm'}</button>`}${plays ? (playing === 'doan' ? `<button type="button" class="btn ghost" data-a="stop">${I('square')}Dừng</button>` : `<button type="button" class="btn ghost" data-a="near">${I('volume-2')}Chỉ đoạn có đáp án</button>`) : ''}<label class="ly-check"><input type="checkbox" data-a="slow" ${rate < 1 ? 'checked' : ''}> Chậm 0,85x</label>`; };
+      // Chỉ vẽ lại hàng nút nghe: đang gõ đáp án dở mà băng hết thì con trỏ vẫn ở yên trong ô
+      const paintPlay = () => { const el = view.querySelector('.ly-playrow'); if (el) el.innerHTML = playHtml(); };
+      const listen = async (what, idx) => { playing = what; paintPlay(); const tk = listen.tk = {}; await playLines(part, idx, { rate }); if (listen.tk === tk && !gone()) { playing = ''; paintPlay(); } };
+      const hush = () => { listen.tk = null; playing = ''; stopMini(); };
+      // Nút hiện lời thoại có ở mọi bước ôn phần nghe, người học tự bấm khi cần
+      const chuHtml = () => (L && step >= 1 ? `<div class="ly-chu"><button type="button" class="btn sm" data-a="chu" aria-expanded="${chu}">${I('file-text')}${chu ? 'Ẩn lời thoại' : 'Hiện lời thoại'}</button>${chu ? `<div class="ly-chu-ds" tabindex="0" role="region" aria-label="Lời thoại">${scriptHtml(part, { ev: step === 3 ? q.ev : [], range: groupRange(part, g), name: groupName(g) })}</div>` : ''}</div>` : '');
+      const chuTop = () => { const ds = view.querySelector('.ly-chu-ds'), h = ds && ds.querySelector(step === 3 ? '.is-ev' : '.ly-line-h'); if (h) ds.scrollTop = h.offsetTop - ds.offsetTop - 8; };
       // Câu để chép: câu chứa cụm đáp án trong dòng dẫn chứng; không có thì câu đầu của dòng
       const dictSrc = () => {
         const frag = C.ieltsNormSent((q.pair[1] || '').split('…')[0]);
@@ -796,9 +810,8 @@ window.TramLuyen = function (K) {
           b = `<p>Bấm vào 1 tới 3 từ bạn sẽ dựa vào để ${L ? 'nghe' : 'tìm'} trong bài.${gap ? ' Đoán luôn chỗ trống cần loại từ gì: số, danh từ, tính từ hay động từ.' : ''}</p><div class="ly-stem">${toks}</div>${g.type === 'mcq' || (g.type === 'map' && g.box) ? `<ul class="ly-optlist">${(q.opts || g.box).map((o, i) => `<li><b>${letter(i)}</b>${esc(o)}</li>`).join('')}</ul>` : ''}${g.fig ? figOf(g.fig) : ''}${g.words ? `<p class="small muted">Giới hạn: ${g.words === 1 ? 'một từ' : g.words + ' từ'}${/NUMBER/i.test(g.ins) ? ' và/hoặc một số' : ''}.</p>` : ''}
             <div class="row"><button type="button" class="btn primary" data-a="next">${L ? 'Nghe lại' : 'Tìm trong bài'}${I('arrow-right')}</button></div>`;
         } else if (L && step === 1) {
-          const left = 3 - plays;
-          b = `<p>Nghe đoạn chứa đáp án, tối đa 3 lần, rồi trả lời lại.${q.pair && g.type !== 'map' ? ` Chú ý chỗ nói về <b>${esc(q.pair[0])}</b>.` : ''}</p>
-            <div class="row"><button type="button" class="btn ${plays ? '' : 'primary'}" data-a="play" ${left <= 0 || playing ? 'disabled' : ''}>${I('volume-2')}${playing ? 'Đang nghe…' : left > 0 ? 'Nghe (còn ' + left + ' lần)' : 'Hết lượt nghe'}</button><label class="ly-check"><input type="checkbox" data-a="slow" ${rate < 1 ? 'checked' : ''}> Chậm 0,85x</label></div>${answerHtml()}${wrongNow ? `<div class="row"><button type="button" class="btn" data-a="next">Nghe chép câu này${I('arrow-right')}</button></div>` : ''}`;
+          b = `<p>Nghe từ đầu ${groupName(g)}, tối đa 3 lần, rồi trả lời lại câu ${n}.${q.pair && g.type !== 'map' ? ` Chú ý chỗ nói về <b>${esc(q.pair[0])}</b>.` : ''}</p>
+            <div class="row ly-playrow">${playHtml()}</div>${answerHtml()}${wrongNow ? `<div class="row"><button type="button" class="btn" data-a="next">Nghe chép câu này${I('arrow-right')}</button></div>` : ''}`;
         } else if (L && step === 2) {
           b = `<p>${first ? 'Đúng rồi. ' : ''}Nghe câu chứa đáp án và gõ lại nguyên văn. Đây là cách tìm ra chữ nào tai bạn bỏ sót.</p>
             <div class="row"><button type="button" class="btn ${dictPlays ? '' : 'primary'}" data-a="dplay">${I('volume-2')}Nghe câu này</button><button type="button" class="btn ghost" data-a="dslow">Nghe chậm</button></div>
@@ -821,12 +834,13 @@ window.TramLuyen = function (K) {
         const side = !L ? `<div class="ly-read" id="lyPass">${passageHtml(part, { click: step === 1 && !found && tries < 2, pick: step === 1 ? pick : '', ev: step >= 2 || found || tries >= 2 ? evSet : [], noFacts: true })}</div>` : '';
         const keep = $('#lyPass') ? $('#lyPass').scrollTop : null;
         view.innerHTML = page(`${head('Chữa câu ' + n, '', esc(C.ieltsRunName(run)))}${stepsHtml()}
-          <div class="${L ? 'ly-one' : 'ly-split'}">${side}<div class="ly-ask"><div class="card card-pad ly-step">${step < 3 ? `<p class="small muted">Lần trước bạn trả lời: ${esc(ansText(g, q, w.given))}</p>` : ''}${b}</div></div></div>`, L ? '' : 'ly-run is-read');
+          <div class="${L ? 'ly-one' : 'ly-split'}">${side}<div class="ly-ask"><div class="card card-pad ly-step">${step < 3 ? `<p class="small muted">Lần trước bạn trả lời: ${esc(ansText(g, q, w.given))}</p>` : ''}${b}${chuHtml()}</div></div></div>`, L ? '' : 'ly-run is-read');
+        if (chu) chuTop();
         if (keep !== null && $('#lyPass')) $('#lyPass').scrollTop = keep;
         if (!L && step >= 1 && (found || tries >= 2 || step >= 2)) { const ev = $('#lyPass .is-ev'); if (ev) { const box = $('#lyPass'); const dy = ev.getBoundingClientRect().top - box.getBoundingClientRect().top; if (box.scrollHeight > box.clientHeight && (dy < 0 || dy > box.clientHeight - 60)) box.scrollTop += dy - 80; } }
       }
       const readAns = () => { const el = view.querySelector('.ly-step [data-q="' + n + '"]'); if (!el) return ''; if (el.type === 'radio') { const c = view.querySelector('.ly-step input[name="q' + n + '"]:checked'); return c ? c.value : ''; } return el.value.trim(); };
-      view.onchange = e => { if (e.target.dataset.a === 'slow') rate = e.target.checked ? 0.85 : 1; if (e.target.dataset.q) { ans[n] = readAns(); if (e.target.type === 'radio') view.querySelectorAll('.ly-step input[name="q' + n + '"]').forEach(y => y.closest('.ly-opt').classList.toggle('on', y.checked)); } };
+      view.onchange = e => { if (e.target.dataset.a === 'slow') { rate = e.target.checked ? 0.85 : 1; if (mini) mini.rate(rate); } if (e.target.dataset.q) { ans[n] = readAns(); if (e.target.type === 'radio') view.querySelectorAll('.ly-step input[name="q' + n + '"]').forEach(y => y.closest('.ly-opt').classList.toggle('on', y.checked)); } };
       view.oninput = e => { if (e.target.id === 'lyDict') dictText = e.target.value; if (e.target.dataset.q) ans[n] = readAns(); };
       view.onclick = async e => {
         const k = e.target.closest('[data-k]');
@@ -834,13 +848,19 @@ window.TramLuyen = function (K) {
         const s = e.target.closest('[data-s]');
         if (s && step === 1 && !found && tries < 2) { pick = s.dataset.s.replace(':', ''); tries++; found = isEv(pick); render(); return; }
         const v = e.target.closest('[data-ev]');
-        if (v) { playLines(part, q.ev); return; }
+        if (v) { hush(); playLines(part, q.ev); return; }
+        if (e.target.closest('[data-evg]')) { hush(); playLines(part, groupLines(part, g)); return; }
+        const ln = e.target.closest('[data-line]');
+        if (ln) { hush(); paintPlay(); playLines(part, [Number(ln.dataset.line)], { rate }); return; }
         const b = e.target.closest('[data-a]');
         if (!b) return;
         const a = b.dataset.a;
-        if (a === 'next') { stopMini(); wrongNow = false; if (L && step === 1 && first === null) return; step = Math.min(3, step + 1); if (step === 3 && first === null) record(false); render(); window.scrollTo(0, 0); }
+        if (a === 'next') { hush(); wrongNow = false; if (L && step === 1 && first === null) return; step = Math.min(3, step + 1); if (step === 3 && first === null) record(false); render(); window.scrollTo(0, 0); }
         if (a === 'giveup') { tries = 2; render(); }
-        if (a === 'play' && plays < 3) { plays++; playing = true; render(); await playLines(part, around(), { rate }); playing = false; if (!gone() && step === 1) render(); }
+        if (a === 'play' && plays < 3) { plays++; return listen('nhom', groupLines(part, g)); }
+        if (a === 'near') return listen('doan', around());
+        if (a === 'stop') { hush(); return paintPlay(); }
+        if (a === 'chu') { chu = !chu; const y = window.scrollY; render(); window.scrollTo(0, y); const c = view.querySelector('[data-a="chu"]'); if (c) c.focus({ preventScroll: true }); return; }
         if (a === 'dplay' || a === 'dslow') { dictPlays++; const d = dictSrc(); if (mini) mini.close(); mini = makePlayer([d], { rate: a === 'dslow' ? 0.8 : 1 }); mini.play(); }
         if (a === 'dcheck') { if (!dictText.trim()) return toast('Gõ câu bạn nghe được trước đã', 'bad'); dict = C.ieltsDictDiff(dictSrc().text, dictText); render(); }
         if (a === 'check') {
@@ -849,7 +869,7 @@ window.TramLuyen = function (K) {
           ans[n] = val;
           const ok = C.ieltsAnswerOk(val, q.a);
           record(ok);
-          if (ok) { stopMini(); wrongNow = false; step = L && step === 1 ? 2 : 3; render(); if (step === 2) toast('Đúng rồi', 'ok'); } else { wrongNow = true; render(); }
+          if (ok) { hush(); wrongNow = false; step = L && step === 1 ? 2 : 3; render(); if (step === 2) toast('Đúng rồi', 'ok'); } else { wrongNow = true; render(); }
         }
       };
       render();
