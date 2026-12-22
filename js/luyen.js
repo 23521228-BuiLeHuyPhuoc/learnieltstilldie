@@ -1196,11 +1196,19 @@ window.TramLuyen = function (K) {
     }
     function render() {
       const keep = window.scrollY;
-      view.innerHTML = page(`${head(esc(p.topic), '', 'Viết có hướng dẫn · Task ' + p.task + ' · ' + esc(wTypeL(p.task, p.type)))}
-        <ol class="ly-steps">${STEPS.map((s, i) => `<li class="${i === g.step ? 'on' : i < g.step ? 'done' : ''}"><button type="button" data-step="${i}"><span>${i + 1}</span>${s}</button></li>`).join('')}</ol>
-        <div class="ly-guide"><div id="lyDe"></div><div class="card card-pad ly-step">${stepBody()}
-          <div class="row ly-foot">${g.step > 0 ? `<button type="button" class="btn ghost" data-step="${g.step - 1}">${I('chevron-left')}Bước trước</button>` : ''}${g.step < 4 ? `<button type="button" class="btn primary" data-step="${g.step + 1}">${STEPS[g.step + 1]}${I('arrow-right')}</button>` : ''}<span class="spacer"></span><button type="button" class="btn ghost sm" data-a="drop">${I('trash-2')}Bỏ bài này</button></div></div></div>`, 'ly-page');
-      $('#lyDe').replaceWith(box);
+      const steps = STEPS.map((s, i) => `<li class="${i === g.step ? 'on' : i < g.step ? 'done' : ''}"><button type="button" data-step="${i}"><span>${i + 1}</span>${s}</button></li>`).join('');
+      const body = `${stepBody()}
+          <div class="row ly-foot">${g.step > 0 ? `<button type="button" class="btn ghost" data-step="${g.step - 1}">${I('chevron-left')}Bước trước</button>` : ''}${g.step < 4 ? `<button type="button" class="btn primary" data-step="${g.step + 1}">${STEPS[g.step + 1]}${I('arrow-right')}</button>` : ''}<span class="spacer"></span><button type="button" class="btn ghost sm" data-a="drop">${I('trash-2')}Bỏ bài này</button></div>`;
+      // Khung đề còn trên trang thì chỉ thay phần bước: gỡ ra gắn lại là trang PDF trong khung phải tải lại từ đầu
+      if (view.contains(box)) {
+        view.querySelector('.ly-steps').innerHTML = steps;
+        view.querySelector('.ly-step').innerHTML = body;
+      } else {
+        view.innerHTML = page(`${head(esc(p.topic), '', 'Viết có hướng dẫn · Task ' + p.task + ' · ' + esc(wTypeL(p.task, p.type)))}
+        <ol class="ly-steps">${steps}</ol>
+        <div class="ly-guide"><div id="lyDe"></div><div class="card card-pad ly-step">${body}</div></div>`, 'ly-page');
+        $('#lyDe').replaceWith(box);
+      }
       if (keep) window.scrollTo(0, keep);
     }
     view.oninput = e => {
