@@ -234,6 +234,65 @@ t('mô phỏng 90 ngày: hộp 1 vẫn thấp hơn hẳn lúc đầu và ngày n
   });
 });
 
+t('từ dồn: còn dồn thì mỗi ngày dọn thêm một phần, không lấn từ mới, không quá 120 phút; bước Ôn nói thật số còn dồn', () => {
+  const base = { minutes: 60, cap: 50, recall: 0.7, need: 16, left: 3000, learnDue: 700, box1Due: 80, knownDue: 0, pending: 1000 };
+  const a = C.vocabBudgetPlan(base), none = C.vocabBudgetPlan(Object.assign({}, base, { left: null }));
+  assert.ok(a.catchUp > 0 && none.catchUp === 0, 'chỉ dọn thêm khi đã đếm được kho');
+  assert.strictEqual(a.newTarget, 16);
+  assert.strictEqual(a.reviewTarget - none.reviewTarget, a.catchUp);
+  assert.strictEqual(a.restLeft, 620 - (a.reviewTarget - a.box1Target));
+  assert.ok(a.restLeft > 0 && a.planMinutes > none.planMinutes && a.planMinutes <= 120);
+  const huge = C.vocabBudgetPlan(Object.assign({}, base, { learnDue: 1100, box1Due: 300 }));
+  assert.ok(huge.planMinutes === 120 && huge.reviewMinutes <= 120, 'chạm trần: ' + huge.planMinutes);
+  const small = C.vocabBudgetPlan(Object.assign({}, base, { learnDue: 60, box1Due: 40 }));
+  assert.strictEqual(small.catchUp, 0);
+  const rest = C.vocabBudgetPlan({ minutes: 60, cap: 50, recall: 0.7, need: 0, left: 0, learnDue: 700, box1Due: 80, knownDue: 0, pending: 0 });
+  assert.ok(rest.newTarget === 0 && rest.limitedBy === 'done' && rest.planMinutes > 90, 'hết từ mới thì thời gian dư dùng để ôn: ' + rest.planMinutes);
+
+  const vocab = Array.from({ length: 700 }, (_, i) => ({ id: 'd' + i, word: 'word' + i, meaning: 'x', status: 'learning', box: i < 80 ? 1 : 2 + (i % 3), due: '2027-04-20', learnedAt: '2027-03-01', n: 3, ok: 2 }));
+  const state = { days: { '2027-05-01': { rv: { n: 200, ok: 140 } } }, vocabKho: { total: 7600, left: 3000, learnLeft: 1400, learned: 700, known: 0, u: 0.5 } };
+  const q = C.dailyPlan('2027-05-02', { vocab, state, settings: { ieltsReadyDate: '2027-09-30' }, today: '2027-05-02' });
+  const step = (q.quests || q).find(x => x.kind === 'vocab');
+  assert.ok(/còn dồn \d+ từ, mỗi ngày dọn thêm một ít \(hôm nay thêm \d+ từ\)/.test(step.detail), step.detail);
+});
+
+// Học hết kế hoạch từng ngày tới mốc sẵn sàng thi với tỉ lệ nhớ p. Trả số từ quá hạn cuối mỗi ngày.
+function yearSim(p) {
+  const r = C.rng(11), end = '2027-09-30';
+  let vocab = Array.from({ length: 450 }, (_, i) => ({ id: 'a' + i, word: 'old' + i, meaning: 'x', status: 'learning', box: 1 + (i % 5), due: C.addDays('2026-12-22', i % 12), learnedAt: '2026-12-01', n: 2, ok: 1 }));
+  const state = { days: {}, vocabKho: { total: 7661, left: 6592, learnLeft: 3547, learned: 450, known: 600, u: 0.54 } };
+  const out = [];
+  let id = 0;
+  for (let k = '2026-12-22'; k <= end; k = C.addDays(k, 1)) {
+    const pend = Array.from({ length: state.vocabKho.left ? 50 : 0 }, (_, i) => ({ id: 'p' + i, word: 'pend' + i, status: 'new', box: 1 }));
+    const vb = C.vocabPlanFor({ vocab: vocab.concat(pend), state, settings: { dailyNewWords: 50 } }, k);
+    let b1 = vb.box1Target, rest = vb.reviewTarget - vb.box1Target, rv;
+    vocab.map((w, i) => [w.due, i]).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] - b[1])).forEach(([due, i]) => {
+      const w = vocab[i];
+      if (due > k) return;
+      const ok = r() < p;
+      if (w.box === 1) { if (b1-- > 0) vocab[i] = C.vocabBox1Done(w, true, ok, k); }
+      else if (rest-- > 0) { rv = C.addRecallTally(rv, ok, C.reviewIsLate(w, k)); vocab[i] = C.review(w, ok, k); }
+    });
+    if (rv) state.days[k] = { rv };
+    const kho = state.vocabKho, fresh = Math.min(vb.newTarget, kho.learnLeft);
+    for (let i = 0; i < fresh; i++) vocab.push({ id: 'n' + (++id), word: 'new' + id, meaning: 'x', status: 'learning', box: 1, due: C.addDays(k, 1), learnedAt: k, n: 0, ok: 0 });
+    const learnLeft = kho.learnLeft - fresh;
+    state.vocabKho = Object.assign({}, kho, { learnLeft, left: Math.round(learnLeft / 0.54), learned: kho.learned + fresh });
+    out.push({ k, late: vocab.filter(w => w.due <= k).length, min: vb.planMinutes, fresh, learnLeft });
+  }
+  return out;
+}
+t('giả lập tới 30/09/2027, nhớ 70%: học hết kho trước tháng 8, từ quá hạn không dồn quá ba ngày ôn và dưới 100 trước 15/09', () => {
+  const h = yearSim(0.7), at = k => h.find(x => x.k === k);
+  assert.strictEqual(at('2027-08-02').learnLeft, 0);
+  const max = Math.max(...h.map(x => x.late));
+  assert.ok(max < 800, 'cao nhất ' + max);
+  assert.ok(h.filter(x => x.k >= '2027-09-15').every(x => x.late < 100), 'từ 15/09: ' + Math.max(...h.filter(x => x.k >= '2027-09-15').map(x => x.late)));
+  assert.ok(h.every(x => x.min <= 120));
+  if (process.argv.includes('--nam')) console.log(h.filter(x => x.k.endsWith('-28')).map(x => x.k + ' tồn ' + x.late + ' · ' + x.min + ' phút · mới ' + x.fresh).join('\n'));
+});
+
 console.log(pass + ' test nhịp từ vựng đạt');
 if (process.argv.includes('--90')) [0.62, 0.7, 0.8].forEach(p => { const h = simulate(1, p, '', 200); console.log(p, 'hộp 1 cuối ngày, trung bình từng 20 ngày:', Array.from({ length: 10 }, (_, i) => span(h, i * 20, i * 20 + 20).toFixed(0)).join(' '), '| chưa xong:', Array.from({ length: 10 }, (_, i) => span(h, i * 20, i * 20 + 20, 'left').toFixed(1)).join(' '), '| từ mới:', Array.from({ length: 10 }, (_, i) => span(h, i * 20, i * 20 + 20, 'fresh').toFixed(1)).join(' '), '| phút:', Array.from({ length: 10 }, (_, i) => span(h, i * 20, i * 20 + 20, 'min').toFixed(0)).join(' ')); });
 if (process.argv.includes('--in')) [['cu', 0.7], ['moi', 0.7], ['moi', 0.62], ['moi', 0.8]].forEach(([m, p]) => { const h = simulate(3, p, m); console.log(m, p, 'hộp 1 cuối ngày (tổng/đến hạn chưa xong):', h.map(x => x.total + '/' + x.left).join(' '), '| từ mới:', h.map(x => x.fresh).join(' '), '| phút:', h.map(x => Math.round(x.min)).join(' ')); });
