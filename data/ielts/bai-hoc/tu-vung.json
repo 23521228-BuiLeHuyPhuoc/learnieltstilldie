@@ -5593,6 +5593,746 @@
      "url": "https://www.oxfordlearnersdictionaries.com/definition/english/outlook"
     }
    ]
+  },
+  {
+   "id": "tv-giong-noi",
+   "skill": "tu-vung",
+   "title": "Tả giọng nói và tiếng ồn",
+   "lead": "Kể chuyện mà câu nào cũng said thì nhạt. Đổi động từ là người nghe biết người kia nói to, nói nhỏ hay lầm bầm.",
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: whisper, mutter, mumble, yell, slam ở B2; raise your voice ở C1"
+   },
+   "sections": [
+    {
+     "h": "Nói nhỏ tới nói to",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Từ",
+         "Nghĩa"
+        ],
+        "rows": [
+         [
+          "**whisper**",
+          "thì thầm"
+         ],
+         [
+          "**mumble**",
+          "nói nhỏ và không rõ chữ"
+         ],
+         [
+          "**mutter**",
+          "lầm bầm, thường vì bực"
+         ],
+         [
+          "**raise your voice**",
+          "lớn tiếng, thường vì giận"
+         ],
+         [
+          "**yell**",
+          "hét to"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Tiếng ồn xung quanh",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Từ",
+         "Nghĩa"
+        ],
+        "rows": [
+         [
+          "**slam**",
+          "đóng sầm (cửa)"
+         ],
+         [
+          "**deafening**",
+          "ồn điếc tai"
+         ],
+         [
+          "**drown out**",
+          "át tiếng khác"
+         ],
+         [
+          "**die down**",
+          "nhỏ dần rồi lặng"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Dùng khi kể chuyện",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "It was a library, so we had to **whisper**."
+        },
+        {
+         "en": "Traffic noise **drowned out** the teacher's voice."
+        },
+        {
+         "en": "When the clapping **died down**, she began to speak."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỗi cần tránh",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "He raised his sound at me.",
+         "right": "He raised his voice at me.",
+         "why": "Giọng người là voice."
+        },
+        {
+         "wrong": "The music drowned our voices.",
+         "right": "The music drowned out our voices.",
+         "why": "Át tiếng: drown out."
+        },
+        {
+         "wrong": "She whispered loudly to the whole hall.",
+         "right": "She yelled to the whole hall.",
+         "why": "Whisper là nói thật nhỏ."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "The baby was asleep, so they ___ to each other.",
+     "options": [
+      "slammed",
+      "yelled",
+      "whispered"
+     ],
+     "answer": [
+      "whispered"
+     ],
+     "why": "Nói thật nhỏ: whisper."
+    },
+    {
+     "type": "mcq",
+     "q": "Speak clearly. I can't understand you when you ___.",
+     "options": [
+      "slam",
+      "mumble",
+      "yell"
+     ],
+     "answer": [
+      "mumble"
+     ],
+     "why": "Nói không rõ chữ: mumble."
+    },
+    {
+     "type": "mcq",
+     "q": "My father never ___ his voice, even when he was angry.",
+     "options": [
+      "grew",
+      "raised",
+      "lifted up"
+     ],
+     "answer": [
+      "raised"
+     ],
+     "why": "Raise your voice."
+    },
+    {
+     "type": "mcq",
+     "q": "He left the room and ___ the door behind him.",
+     "options": [
+      "muttered",
+      "whispered",
+      "slammed"
+     ],
+     "answer": [
+      "slammed"
+     ],
+     "why": "Đóng sầm: slam."
+    },
+    {
+     "type": "mcq",
+     "q": "The engines were ___, so we had to use hand signals.",
+     "options": [
+      "silent",
+      "quiet",
+      "deafening"
+     ],
+     "answer": [
+      "deafening"
+     ],
+     "why": "Ồn điếc tai: deafening."
+    },
+    {
+     "type": "gap",
+     "q": "The rain on the roof drowned ___ the TV.",
+     "answer": [
+      "out"
+     ],
+     "why": "Át tiếng: drown out."
+    },
+    {
+     "type": "gap",
+     "q": "We waited for the noise to die ___.",
+     "answer": [
+      "down"
+     ],
+     "why": "Nhỏ dần: die down."
+    },
+    {
+     "type": "mcq",
+     "q": "He ___ something about the long queue, clearly annoyed.",
+     "options": [
+      "slammed",
+      "muttered",
+      "yelled"
+     ],
+     "answer": [
+      "muttered"
+     ],
+     "why": "Lầm bầm vì bực: mutter."
+    },
+    {
+     "type": "fix",
+     "q": "She raised her sound because nobody listened.",
+     "answer": [
+      "She raised her voice because nobody listened."
+     ],
+     "why": "Giọng người là voice."
+    }
+   ],
+   "go": {
+    "label": "Nói thử một bài Part 2",
+    "href": "#/ielts/speaking/lam?part=2&nguon=sach&de=tiep"
+   },
+   "sources": [
+    {
+     "label": "Oxford Learner’s Dictionaries: mumble",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/mumble_1"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: mutter",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/mutter_1"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: whisper",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/whisper_2"
+    },
+    {
+     "label": "Cambridge Dictionary: drown out",
+     "url": "https://dictionary.cambridge.org/dictionary/english/drown-out"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: die down",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/die-down"
+    }
+   ]
+  },
+  {
+   "id": "tv-phep-lich-su",
+   "skill": "tu-vung",
+   "title": "Phép lịch sự và cử chỉ",
+   "lead": "Đề nói hay hỏi về phép lịch sự, cách dạy trẻ, văn hóa mỗi nước. Từ dễ sai nhất ở đây là manner và manners.",
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: manners, courtesy, nod ở B2; gesture ở C1"
+   },
+   "sections": [
+    {
+     "h": "Manner hay manners",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Từ",
+         "Nghĩa"
+        ],
+        "rows": [
+         [
+          "good **manners**",
+          "phép lịch sự, luôn có s"
+         ],
+         [
+          "table **manners**",
+          "phép ăn uống"
+         ],
+         [
+          "in a friendly **manner**",
+          "một cách thân thiện, trang trọng hơn way"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Cử chỉ nói thay lời",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Cử chỉ",
+         "Thường có nghĩa"
+        ],
+        "rows": [
+         [
+          "**nod**",
+          "gật đầu: đồng ý"
+         ],
+         [
+          "**shrug**",
+          "nhún vai: không biết hoặc không quan tâm"
+         ],
+         [
+          "**raise your eyebrows**",
+          "nhướn mày: ngạc nhiên"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Dùng khi nói Part 3",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "Children learn good **manners** by watching their parents."
+        },
+        {
+         "en": "A **gesture** can mean different things in different countries."
+        },
+        {
+         "en": "Holding the door open is a simple act of **courtesy**."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỗi cần tránh",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "He has good manner.",
+         "right": "He has good manners.",
+         "why": "Nghĩa phép lịch sự thì luôn có s."
+        },
+        {
+         "wrong": "It is a bad manners to shout.",
+         "right": "It is bad manners to shout.",
+         "why": "Không có a trước manners."
+        },
+        {
+         "wrong": "She answered in a politely manner.",
+         "right": "She answered in a polite manner.",
+         "why": "In a + tính từ + manner."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "Parents should teach their children good ___.",
+     "options": [
+      "manner",
+      "a manner",
+      "manners"
+     ],
+     "answer": [
+      "manners"
+     ],
+     "why": "Phép lịch sự: manners."
+    },
+    {
+     "type": "mcq",
+     "q": "The staff dealt with my complaint in a professional ___.",
+     "options": [
+      "manners",
+      "courtesy",
+      "manner"
+     ],
+     "answer": [
+      "manner"
+     ],
+     "why": "In a + tính từ + manner."
+    },
+    {
+     "type": "mcq",
+     "q": "I asked where Tom was, but she just ___. She had no idea.",
+     "options": [
+      "whispered",
+      "shrugged",
+      "nodded"
+     ],
+     "answer": [
+      "shrugged"
+     ],
+     "why": "Không biết: shrug."
+    },
+    {
+     "type": "mcq",
+     "q": "\"Are you ready?\" He smiled and ___, so we left.",
+     "options": [
+      "nodded",
+      "muttered",
+      "shrugged"
+     ],
+     "answer": [
+      "nodded"
+     ],
+     "why": "Đồng ý: nod."
+    },
+    {
+     "type": "gap",
+     "q": "It is bad ___ to talk with your mouth full. (manner)",
+     "answer": [
+      "manners"
+     ],
+     "why": "Bad manners, có s."
+    },
+    {
+     "type": "mcq",
+     "q": "A thumbs-up is a ___ that is not polite everywhere.",
+     "options": [
+      "courtesy",
+      "gesture",
+      "manner"
+     ],
+     "answer": [
+      "gesture"
+     ],
+     "why": "Cử chỉ bằng tay: gesture."
+    },
+    {
+     "type": "fix",
+     "q": "My little brother has good manner.",
+     "answer": [
+      "My little brother has good manners."
+     ],
+     "why": "Manners có s."
+    },
+    {
+     "type": "fix",
+     "q": "It is a bad manners to arrive late.",
+     "answer": [
+      "It is bad manners to arrive late."
+     ],
+     "why": "Bỏ a."
+    }
+   ],
+   "go": {
+    "label": "Nói thử một bài Part 3",
+    "href": "#/ielts/speaking/lam?part=3&nguon=sach&de=tiep"
+   },
+   "sources": [
+    {
+     "label": "Oxford Learner’s Dictionaries: manner",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/manner"
+    },
+    {
+     "label": "Cambridge Dictionary: manners",
+     "url": "https://dictionary.cambridge.org/dictionary/english/manners"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: shrug",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/shrug_1"
+    }
+   ]
+  },
+  {
+   "id": "tv-tu-hanh-chinh",
+   "skill": "tu-vung",
+   "title": "Từ trang trọng trong thông báo và bài đọc",
+   "lead": "Thông báo, hợp đồng và bài đọc hay dùng từ dài cho ý đơn giản. Bạn cần hiểu nhanh, còn khi viết thì từ ngắn vẫn tốt.",
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7
+    ],
+    "why": "English Vocabulary Profile: resume, facilitate, notify, prior to, in the event of ở C1; cease, obtain ở B2"
+   },
+   "sections": [
+    {
+     "h": "Từ trang trọng và từ thường",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Gặp khi đọc",
+         "Nghĩa là"
+        ],
+        "rows": [
+         [
+          "**commence**",
+          "start"
+         ],
+         [
+          "**cease**",
+          "stop"
+         ],
+         [
+          "**resume**",
+          "start again"
+         ],
+         [
+          "**notify**",
+          "tell"
+         ],
+         [
+          "**obtain**, **purchase**",
+          "get, buy"
+         ],
+         [
+          "**facilitate**",
+          "make easier"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Cụm hay mở đầu câu",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Cụm",
+         "Nghĩa là"
+        ],
+        "rows": [
+         [
+          "**prior to**",
+          "before"
+         ],
+         [
+          "**in the event of**",
+          "if there is"
+         ],
+         [
+          "**with regard to**",
+          "about"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Đọc thử",
+     "blocks": [
+      {
+       "read": [
+        "In the event of heavy snow, classes will cease at noon and resume the following day.",
+        "Nếu có tuyết lớn thì lớp nghỉ từ trưa, hôm sau học lại."
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Khi viết Task 2",
+     "blocks": [
+      {
+       "p": "Không cần nhồi các từ này. Một từ vừa mức là đủ."
+      },
+      {
+       "ex": [
+        {
+         "en": "The council should **weigh up** the costs before it decides.",
+         "vi": "weigh up: cân nhắc được và mất"
+        },
+        {
+         "en": "Good public transport makes it easier to **obtain** work in the city."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỗi cần tránh",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "Prior the meeting, read this report.",
+         "right": "Prior to the meeting, read this report.",
+         "why": "Prior to + danh từ."
+        },
+        {
+         "wrong": "In the event of it rains, stay inside.",
+         "right": "In the event of rain, stay inside.",
+         "why": "In the event of + danh từ."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "\"Work will commence in June.\" Commence nghĩa là gì?",
+     "options": [
+      "start",
+      "stop",
+      "continue"
+     ],
+     "answer": [
+      "start"
+     ],
+     "why": "Commence: bắt đầu."
+    },
+    {
+     "type": "mcq",
+     "q": "\"The factory ceased production in 2019.\" Nhà máy đã làm gì?",
+     "options": [
+      "tăng sản xuất",
+      "ngừng sản xuất",
+      "bắt đầu sản xuất"
+     ],
+     "answer": [
+      "ngừng sản xuất"
+     ],
+     "why": "Cease: ngừng."
+    },
+    {
+     "type": "mcq",
+     "q": "\"Train services will resume at 6 p.m.\" Câu này báo điều gì?",
+     "options": [
+      "Tàu bị trễ tới 6 giờ",
+      "Tàu sẽ chạy lại lúc 6 giờ",
+      "Tàu ngừng chạy lúc 6 giờ"
+     ],
+     "answer": [
+      "Tàu sẽ chạy lại lúc 6 giờ"
+     ],
+     "why": "Resume: tiếp tục sau khi ngừng."
+    },
+    {
+     "type": "mcq",
+     "q": "\"Please notify us of any change of address.\" Bạn cần làm gì?",
+     "options": [
+      "Báo cho họ",
+      "Trả tiền cho họ",
+      "Chờ họ gọi"
+     ],
+     "answer": [
+      "Báo cho họ"
+     ],
+     "why": "Notify: báo chính thức."
+    },
+    {
+     "type": "mcq",
+     "q": "Chọn từ gần nghĩa với facilitate trong \"New roads will facilitate trade\".",
+     "options": [
+      "make slower",
+      "make easier",
+      "stop"
+     ],
+     "answer": [
+      "make easier"
+     ],
+     "why": "Facilitate: làm cho dễ hơn."
+    },
+    {
+     "type": "gap",
+     "q": "Passengers must check in two hours prior ___ departure.",
+     "answer": [
+      "to"
+     ],
+     "why": "Prior to: trước."
+    },
+    {
+     "type": "gap",
+     "q": "In the event ___ fire, leave by the nearest exit.",
+     "answer": [
+      "of"
+     ],
+     "why": "In the event of + danh từ."
+    },
+    {
+     "type": "fix",
+     "q": "Prior the exam, switch off your phone.",
+     "answer": [
+      "Prior to the exam, switch off your phone."
+     ],
+     "why": "Prior to."
+    },
+    {
+     "type": "mcq",
+     "q": "Before we choose, we should ___ up the pros and cons.",
+     "options": [
+      "notify",
+      "obtain",
+      "weigh"
+     ],
+     "answer": [
+      "weigh"
+     ],
+     "why": "Cân nhắc: weigh up."
+    }
+   ],
+   "go": {
+    "label": "Mở bài đọc IELTS",
+    "href": "#/ielts/doc"
+   },
+   "sources": [
+    {
+     "label": "Oxford Learner’s Dictionaries: commence",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/commence"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: resume",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/resume_1"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: notify",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/notify"
+    },
+    {
+     "label": "Cambridge Dictionary: obtain",
+     "url": "https://dictionary.cambridge.org/dictionary/english/obtain"
+    },
+    {
+     "label": "Cambridge Dictionary: purchase",
+     "url": "https://dictionary.cambridge.org/dictionary/english/purchase"
+    },
+    {
+     "label": "Cambridge Dictionary: weigh up",
+     "url": "https://dictionary.cambridge.org/dictionary/english/weigh-up"
+    }
+   ]
   }
  ]
 }

@@ -919,6 +919,54 @@
     ],
     "why": "English Vocabulary Profile: male, female dùng làm danh từ ở B2"
    }
+  },
+  {
+   "id": "tv-giong-noi",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Tả giọng nói và tiếng ồn",
+   "n": 9,
+   "min": 7,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: whisper, mutter, mumble, yell, slam ở B2; raise your voice ở C1"
+   }
+  },
+  {
+   "id": "tv-phep-lich-su",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Phép lịch sự và cử chỉ",
+   "n": 8,
+   "min": 6,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: manners, courtesy, nod ở B2; gesture ở C1"
+   }
+  },
+  {
+   "id": "tv-tu-hanh-chinh",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Từ trang trọng trong thông báo và bài đọc",
+   "n": 9,
+   "min": 7,
+   "level": {
+    "cefr": "C1",
+    "band": [
+     7,
+     7
+    ],
+    "why": "English Vocabulary Profile: resume, facilitate, notify, prior to, in the event of ở C1; cease, obtain ở B2"
+   }
   }
  ]
 }
