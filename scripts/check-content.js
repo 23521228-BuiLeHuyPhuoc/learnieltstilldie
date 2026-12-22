@@ -99,6 +99,7 @@ else if (ieltsVocab) err('data/wordlists/ielts-topics.json', 'thiếu sources');
 
 // ---------- 22/12: bài học ngữ pháp tự soạn (data/grammar/bai-hoc) ----------
 let nGramLessons = 0, nGramQs = 0;
+const noLevel = [];   // bài học chưa có căn cứ để xếp độ khó: không phải lỗi, in ra để biết
 {
   const GL = require('../server/grammar-lessons.js');
   const gdir = path.join(ROOT, 'data', 'grammar', 'bai-hoc');
@@ -109,6 +110,7 @@ let nGramLessons = 0, nGramQs = 0;
     const lbl = 'bai-hoc/' + file + ' · ' + (l && l.id);
     GL.lessonProblems(l, ids).forEach(p => err(lbl, p));
     checkSources(lbl, l && l.sources);
+    if (l && !l.level) noLevel.push(l.id);
     nGramLessons++; nGramQs += ((l && l.practice) || []).length;
   }));
   if (files.length) {
@@ -117,6 +119,45 @@ let nGramLessons = 0, nGramQs = 0;
     const idx = load('data/grammar/bai-hoc/muc-luc.json');
     if (idx && JSON.stringify(idx) !== JSON.stringify(built.index)) err('bai-hoc/muc-luc.json', 'mục lục cũ, chạy lại node scripts/build-bai-ngu-phap.js');
   }
+}
+
+// ---------- 22/12: bài kỹ năng IELTS tự soạn (data/ielts/bai-hoc) ----------
+let nSkillLessons = 0, nSkillQs = 0;
+{
+  const GL = require('../server/grammar-lessons.js');
+  const sdir = path.join(ROOT, 'data', 'ielts', 'bai-hoc');
+  const files = fs.existsSync(sdir) ? fs.readdirSync(sdir).filter(f => f.endsWith('.json') && f !== 'muc-luc.json') : [];
+  files.filter(f => !GL.SKILLS.includes(f.replace('.json', ''))).forEach(f => err('ielts/bai-hoc/' + f, 'tên file phải là một trong ' + GL.SKILLS.join(', ')));
+  const docs = GL.SKILLS.map(s => s + '.json').filter(f => files.includes(f)).map(file => ({ file, lessons: (load('data/ielts/bai-hoc/' + file) || {}).lessons || [] }));
+  docs.forEach(({ file, lessons }) => lessons.forEach(l => {
+    const lbl = 'ielts/bai-hoc/' + file + ' · ' + (l && l.id);
+    GL.skillLessonProblems(l).forEach(p => err(lbl, p));
+    if (l && l.skill !== file.replace('.json', '')) err(lbl, 'skill không khớp tên file');
+    checkSources(lbl, l && l.sources);
+    if (l && !l.level) noLevel.push(l.id);
+    ((l && l.practice) || []).forEach((q, i) => {
+      (q.answer || []).forEach(a => { if (!C.grammarLessonOk(q, a)) err(lbl, 'câu ' + (i + 1) + ': bộ chấm không nhận đáp án "' + a + '"'); });
+      (q.options || []).filter(o => !(q.answer || []).includes(o)).forEach(o => { if (C.grammarLessonOk(q, o)) err(lbl, 'câu ' + (i + 1) + ': bộ chấm nhận nhầm "' + o + '"'); });
+    });
+    nSkillLessons++; nSkillQs += ((l && l.practice) || []).length;
+  }));
+  if (docs.length) {
+    const built = GL.buildSkillIndex(docs);
+    built.problems.forEach(p => err('ielts/bai-hoc', p));
+    const idx = load('data/ielts/bai-hoc/muc-luc.json');
+    if (idx && JSON.stringify(idx) !== JSON.stringify(built.index)) err('ielts/bai-hoc/muc-luc.json', 'mục lục cũ, chạy lại node scripts/build-bai-ngu-phap.js');
+  }
+  // Bài đọc theo dạng đề, bài chiến thuật, sổ lỗi, nhóm phát âm: có nhãn độ khó đúng khoảng, hoặc noLevel ghi vì sao chưa có
+  const oldLevel = (file, xs) => (xs || []).forEach((l, i) => {
+    const lbl = file + '#' + ((l && l.id) || i);
+    if (l && l.level) GL.levelProblems(l.level).forEach(p => err(lbl, p));
+    else if (l && typeof l.noLevel === 'string' && l.noLevel.trim()) noLevel.push(l.id);
+    else err(lbl, 'thiếu level (nhãn độ khó), hoặc noLevel ghi lý do chưa có căn cứ');
+  });
+  oldLevel('data/ielts/lessons.json', (load('data/ielts/lessons.json') || {}).lessons);
+  oldLevel('data/ielts/lr-strategies.json', (load('data/ielts/lr-strategies.json') || {}).strategies);
+  oldLevel('data/ielts/error-lessons.json', (load('data/ielts/error-lessons.json') || {}).lessons);
+  oldLevel('data/ielts/pron-drills.json', (load('data/ielts/pron-drills.json') || {}).groups);
 }
 
 // ---------- 20/12: đề tự soạn (data/ielts/tu-soan) và ngân hàng câu vá lỗi ----------
@@ -405,5 +446,6 @@ if (process.argv.includes('--stale') && cardsDoc) {
 warns.forEach(w => console.log('⚠ ' + w));
 errors.forEach(e => console.log('✗ ' + e));
 const n = (cardsDoc && cardsDoc.cards ? cardsDoc.cards.length : 0);
+if (noLevel.length) console.log(`· ${noLevel.length} bài học chưa có nhãn độ khó vì chưa tìm được căn cứ: ${noLevel.join(', ')}`);
 console.log(errors.length ? `Có ${errors.length} lỗi nội dung.` : `✓ Nội dung hợp lệ: ${n} thẻ, ${(grammar && grammar.topics || []).length} chủ điểm ngữ pháp (${nGramLessons} bài học, ${nGramQs} câu bài tập), ${(roadmap && roadmap.tracks || []).length} track lộ trình, ${(dsa && dsa.problems || []).length} bài DSA, ${(collocations && collocations.items || []).length} mục collocation, ${(idioms && idioms.items || []).length} idiom, ${(itVocab && itVocab.items || []).length} từ phỏng vấn IT${ieltsVocabRes ? `, IELTS ${ieltsVocabRes.topics.length} chủ đề / ${ieltsVocabRes.total} từ / ${ieltsVocabRes.idiomCount} idiom` : ''}${ieltsLessons && ieltsLessons.lessons ? `, ${ieltsLessons.lessons.length} bài học W/S` : ''}${ieltsStrategies && ieltsStrategies.strategies ? `, ${ieltsStrategies.strategies.length} chiến thuật L/R` : ''}${rnTotal ? `, React Native ${rnTotal.lessons} bài / ${rnTotal.items} mục / ${rnTotal.questions} câu` : ''}${caTotal ? `, Thuật toán C++ ${caTotal.chapters} chương / ${caTotal.lessons} bài / ${caTotal.exercises} bài tập` : ''}${ltTotal ? `, Lý thuyết phỏng vấn ${ltTotal.lessons} bài / ${ltTotal.cards} câu` : ''}.`);
 process.exitCode = errors.length ? 1 : 0;

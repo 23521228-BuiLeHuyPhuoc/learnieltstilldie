@@ -124,7 +124,7 @@ t('Đợt H — dailyPlan: từ đến hạn (134 / 250 / 0), ngữ pháp, Speak
   assert.strictEqual(byId.review.target, 134);
   assert.strictEqual(byId.review.kind, 'vocab');
   assert.strictEqual(byId.review.group, 'ielts');
-  assert.ok(byId.review.detail.includes('Ôn hết 134 từ đang học'), byId.review.detail);
+  assert.ok(byId.review.detail.includes('Ôn hết 134 từ hộp 2–5'), byId.review.detail);
   assert.strictEqual(byId.review.minutes, 22);
 
   assert.strictEqual(byId.new.target, 4); // chưa đo được tỉ lệ nhớ → 80% → 8 từ/30 phút, nhưng ôn chiếm 22 phút nên còn chỗ cho 4
@@ -134,7 +134,8 @@ t('Đợt H — dailyPlan: từ đến hạn (134 / 250 / 0), ngữ pháp, Speak
 
   assert.strictEqual(byId.grammar.target, 1);
   assert.strictEqual(byId.grammar.href, '#/ngu-phap/tiep-theo');
-  assert.strictEqual(byId.grammar.minutes, 8);
+  assert.strictEqual(byId.grammar.minutes, 20);   // planV 10: bài mới khoảng 20 phút (đọc bài + bài tập trên web)
+  assert.strictEqual(byId.grammar.newN, 1);
 
   // Đợt 4a: 28/11/2026 là thứ Bảy, tuần chưa thi thử → bước Speaking là Giám khảo thử Part 1–3
   assert.strictEqual(byId.ielts_s.suggestedKind, 'mock');

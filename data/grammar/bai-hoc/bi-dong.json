@@ -7,6 +7,7 @@
    ],
    "title": "Câu bị động: be + V3",
    "lead": "Học xong bài này bạn đổi được câu bị động ở mọi thì hay gặp, chỉ bằng cách chia **be**.",
+   "level": {"cefr": "B2", "why": "English Grammar Profile: bị động với động từ khuyết thiếu và hiện tại hoàn thành ở B2; hiện tại đơn, quá khứ đơn ở A2"},
    "sections": [
     {
      "h": "Ý chính",
@@ -242,6 +243,7 @@
    ],
    "title": "Bị động khi câu có hai tân ngữ",
    "lead": "Từ một câu “Trường tặng Lan cái máy tính”, bạn viết được hai câu bị động, tùy muốn nói về Lan hay về cái máy.",
+   "level": {"cefr": "B2", "why": "English Grammar Profile: bị động của động từ có hai tân ngữ ở B2"},
    "sections": [
     {
      "h": "Hai cách đổi",
@@ -435,6 +437,7 @@
    ],
    "title": "It is said that… và He is said to…",
    "lead": "Cách nói “người ta cho rằng” mà không cần viết **people say**. Rất hợp với bài luận.",
+   "level": {"cefr": "C1", "why": "English Grammar Profile: bị động với it để tóm ý, đánh giá ở C1"},
    "sections": [
     {
      "h": "Hai mẫu cùng một ý",
@@ -643,6 +646,7 @@
    ],
    "title": "Get + V3: bị động lúc nói chuyện",
    "lead": "Vì sao người ta nói **My phone got stolen** thay vì **was stolen**, và khi nào không nên dùng.",
+   "level": {"cefr": "B1", "why": "English Grammar Profile: get + V3 ở B1"},
    "sections": [
     {
      "h": "Ý chính",

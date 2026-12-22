@@ -4,6 +4,7 @@
  "topics": ["bo-sung-cum-tu-neu-y-kien"],
  "title": "Nêu quan điểm, lý do và ví dụ",
  "lead": "Mỗi cụm nêu ý kiến đi với một mẫu câu riêng. Nắm mẫu câu thì đổi cách nói được mà không sai ngữ pháp.",
+ "level": {"cefr": "C1", "band": [7,7], "why": "thang điểm Writing Task 2, band 7: lập trường rõ và được phát triển"},
  "sections": [
   { "h": "Cụm nêu ý kiến và mẫu câu", "blocks": [
     {"table":{"head":["Cụm","Theo sau là","Ví dụ"],"rows":[["**In my opinion,** / **From my perspective,**","dấu phẩy + mệnh đề","In my opinion, homework should be shorter."],["**I think** / **I believe** (that)","mệnh đề","I believe that cities need more trees."],["**I agree with**","danh từ","I agree with this view."],["**I am in favour of** / **I am against**","danh từ hoặc V-ing","I am in favour of banning plastic bags."]]}}
@@ -41,6 +42,7 @@
  "topics": ["bo-sung-de-nghi-yeu-cau-email"],
  "title": "Câu hỏi gián tiếp và lời nhờ lịch sự",
  "lead": "Mở đầu bằng Could you tell me… thì phần sau trở lại trật tự câu kể: chủ ngữ trước, động từ sau.",
+ "level": {"cefr": "B1", "why": "English Grammar Profile: would để nhờ lịch sự ở B1; câu hỏi gián tiếp ở A2"},
  "sections": [
   { "h": "Từ câu hỏi thẳng sang câu hỏi gián tiếp", "blocks": [
     {"table":{"head":["Hỏi thẳng","Hỏi gián tiếp"],"rows":[["Where **is the station**?","Could you tell me where **the station is**?"],["What time **does it close**?","Do you know what time **it closes**?"],["**Is the café** open?","Do you know **if the café is** open?"]]}},
@@ -78,6 +80,7 @@
  "topics": ["bo-sung-cau-truc-mo-ta-tranh"],
  "title": "Task 1 bản đồ: vị trí và thay đổi",
  "lead": "Bài bản đồ cần hai thứ ngữ pháp: giới từ chỉ vị trí và câu bị động đúng thì.",
+ "level": {"cefr": "C1", "band": [7,7], "why": "thang điểm Writing Task 1, band 7: có tổng quan rõ, nêu được khác biệt chính"},
  "sections": [
   { "h": "Chỉ vị trí", "blocks": [
     {"table":{"head":["Mẫu","Ví dụ"],"rows":[["**to the north of** + địa điểm | nằm ngoài, ở phía bắc","The school is to the north of the river."],["**in the north of** + địa điểm | nằm trong, ở phần phía bắc","There is a lake in the north of the park."],["**next to, opposite**","The café is opposite the library."],["**on** + đường, sông, bờ","The hotel stands on the main road."],["**along**","Trees were planted along the canal."]]}}
@@ -116,6 +119,7 @@
  "topics": ["bo-sung-bo-cuc-bai-luan-bai-noi"],
  "title": "Phát triển lập luận: câu chủ đề, giải thích, ví dụ",
  "lead": "Một đoạn thân bài đi theo một ý: nêu ý, giải thích vì sao, rồi đưa ví dụ. Mỗi bước có vài mẫu câu quen.",
+ "level": {"cefr": "C1", "band": [7,7], "why": "thang điểm Writing Task 2, band 7: các ý chính được mở rộng và có dẫn chứng"},
  "sections": [
   { "h": "Bố cục bài Task 2", "blocks": [
     {"table":{"head":["Phần","Làm gì"],"rows":[["**Mở bài**","giới thiệu đề tài bằng lời của mình, nêu lập trường"],["**Thân bài**","mỗi đoạn một ý chính, có giải thích và ví dụ"],["**Kết bài**","nhắc lại lập trường, không thêm ý mới"]]}}

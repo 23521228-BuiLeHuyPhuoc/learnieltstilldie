@@ -7,6 +7,7 @@
       ],
       "title": "Hiện tại đơn: thói quen và sự thật",
       "lead": "Học xong bài này bạn hết quên **s** ở ngôi thứ ba và chia đúng **do / does**.",
+      "level": {"cefr": "A2", "why": "English Grammar Profile: câu hỏi và phủ định ở A2; thói quen, sự thật ở A1"},
       "sections": [
         {
           "h": "Ý chính",
@@ -174,6 +175,7 @@
       ],
       "title": "Hiện tại tiếp diễn: đang diễn ra hoặc chỉ tạm thời",
       "lead": "Học xong bài này bạn phân biệt được **I work** với **I'm working**.",
+      "level": {"cefr": "A2", "why": "English Grammar Profile: tình huống tạm thời ở A2; việc đang diễn ra ở A1"},
       "sections": [
         {
           "h": "Ý chính",
@@ -336,6 +338,7 @@
       ],
       "title": "Hiện tại hoàn thành khác quá khứ đơn chỗ nào",
       "lead": "Học xong bài này bạn không còn viết **I have seen him yesterday**.",
+      "level": {"cefr": "B1", "why": "English Grammar Profile: việc vừa xong, việc chưa dứt ở B1; kinh nghiệm ở A2"},
       "sections": [
         {
           "h": "Ý chính",
@@ -521,6 +524,7 @@
       ],
       "title": "How long: have been waiting hay have waited",
       "lead": "Học xong bài này bạn không còn viết **I am living here since 2021**.",
+      "level": {"cefr": "B1", "why": "English Grammar Profile: hiện tại hoàn thành tiếp diễn ở B1"},
       "sections": [
         {
           "h": "Ý chính",
@@ -700,6 +704,7 @@
       ],
       "title": "Quá khứ đơn: did đi với nguyên mẫu",
       "lead": "Học xong bài này bạn không còn viết **Did you went**.",
+      "level": {"cefr": "A2", "why": "English Grammar Profile: câu hỏi và phủ định ở A2; câu khẳng định ở A1"},
       "sections": [
         {
           "h": "Ý chính",
@@ -850,6 +855,7 @@
       ],
       "title": "Quá khứ tiếp diễn: đang làm thì có việc xen vào",
       "lead": "Học xong bài này bạn kể được **I was cooking when the phone rang**.",
+      "level": {"cefr": "A2", "why": "English Grammar Profile: việc đang diễn ra trong quá khứ ở A2"},
       "sections": [
         {
           "h": "Ý chính",
@@ -1018,6 +1024,7 @@
       ],
       "title": "Quá khứ hoàn thành: việc xảy ra trước một việc khác",
       "lead": "Học xong bài này bạn kể được chuyện có hai mốc quá khứ mà không rối.",
+      "level": {"cefr": "B1", "why": "English Grammar Profile: quá khứ hoàn thành ở B1"},
       "sections": [
         {
           "h": "Ý chính",
@@ -1183,6 +1190,7 @@
       ],
       "title": "Had been waiting: việc kéo dài tới một mốc quá khứ",
       "lead": "Học xong bài này bạn giải thích được vì sao lúc đó **her eyes were red**.",
+      "level": {"cefr": "B1", "why": "English Grammar Profile: việc kéo dài tới một mốc quá khứ ở B1"},
       "sections": [
         {
           "h": "Ý chính",
@@ -1349,6 +1357,7 @@
       ],
       "title": "Will: quyết ngay lúc nói, dự đoán, hứa",
       "lead": "Học xong bài này bạn biết lúc nào nên bật ra **I'll ...**",
+      "level": {"cefr": "A2", "why": "English Grammar Profile: will để nhờ, sẵn lòng làm ở A2; dự đoán ở B1"},
       "sections": [
         {
           "h": "Ý chính",
@@ -1513,6 +1522,7 @@
       ],
       "title": "Be going to: đã tính trước, hoặc thấy dấu hiệu",
       "lead": "Học xong bài này bạn chọn đúng giữa **will** và **be going to**.",
+      "level": {"cefr": "A2", "why": "English Grammar Profile: dự định với be going to ở A2; dự đoán ở B1"},
       "sections": [
         {
           "h": "Ý chính",
@@ -1664,6 +1674,7 @@
       ],
       "title": "I'm meeting Lan at six, the train leaves at seven",
       "lead": "Học xong bài này bạn dùng được hai thì hiện tại để nói chuyện tương lai.",
+      "level": {"cefr": "A2", "why": "English Grammar Profile: lịch hẹn và lịch trình ở A2"},
       "sections": [
         {
           "h": "Ý chính",
@@ -1832,6 +1843,7 @@
       ],
       "title": "This time tomorrow I'll be flying",
       "lead": "Học xong bài này bạn nói được mình **đang làm gì** ở một lúc trong tương lai.",
+      "level": {"cefr": "B1", "why": "English Grammar Profile: will be + V-ing ở B1"},
       "sections": [
         {
           "h": "Ý chính",
@@ -1973,6 +1985,7 @@
       ],
       "title": "By Friday I'll have finished",
       "lead": "Học xong bài này bạn nói được việc sẽ **xong trước** một mốc tương lai.",
+      "level": {"cefr": "B2", "why": "English Grammar Profile: will have + V3 ở B2"},
       "sections": [
         {
           "h": "Ý chính",
@@ -2137,6 +2150,7 @@
       ],
       "title": "By June I'll have been working here for ten years",
       "lead": "Học xong bài này bạn nói được một việc sẽ **kéo dài bao lâu** tính tới mốc tương lai.",
+      "level": {"cefr": "B2", "why": "English Grammar Profile: will have been + V-ing ở B2"},
       "sections": [
         {
           "h": "Ý chính",
@@ -2301,6 +2315,7 @@
       ],
       "title": "Be about to, be due to, be to",
       "lead": "Học xong bài này bạn phân biệt được **sắp sửa**, **theo lịch** và **quyết định chính thức**.",
+      "level": {"cefr": "B2", "why": "English Grammar Profile: be about to, be due to, be to ở B2"},
       "sections": [
         {
           "h": "Ý chính",
@@ -2460,6 +2475,7 @@
       ],
       "title": "I was going to call you: tương lai nhìn từ quá khứ",
       "lead": "Học xong bài này bạn kể được dự định cũ và lời hứa cũ.",
+      "level": {"cefr": "B1", "why": "English Grammar Profile: was going to và would ở B1"},
       "sections": [
         {
           "h": "Ý chính",
@@ -2606,6 +2622,7 @@
       ],
       "title": "I'll call you when I get home: không dùng will sau when",
       "lead": "Học xong bài này bạn không còn viết **when I will arrive**.",
+      "level": {"cefr": "A2", "why": "English Grammar Profile: when + hiện tại đơn ở A2; as soon as ở B1"},
       "sections": [
         {
           "h": "Ý chính",

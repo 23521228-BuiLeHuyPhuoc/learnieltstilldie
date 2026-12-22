@@ -756,6 +756,7 @@
       sentences: Array.isArray(r.sentences) ? r.sentences.filter(x => x && x.id && x.phrase && typeof x.phrase.text === 'string' && Array.isArray(x.texts)) : [],
       sentReview: obj(r.sentReview),
       errPractice: obj(r.errPractice),
+      baiHoc: obj(r.baiHoc),   // 22/12: hộp ôn bài kỹ năng (data/ielts/bai-hoc) { [mã bài]: { box, due, day, last, n, ok, total, best } }
       // Đợt 4a: buổi nói nhiều Part { id, t, day, kind 'daily'|'mock', setId, topic, ids: [id bài từng Part theo thứ tự] }
       sMocks: Array.isArray(r.sMocks) ? r.sMocks.filter(x => x && x.id && Array.isArray(x.ids) && (x.kind === 'daily' || x.kind === 'mock')) : [],
       // Đợt 4b: bài nghe đã chia câu { [id]: clip }, hộp ôn 'd:<bài>:<câu>' / 'sh:<bài>:<câu>', nhật ký lượt nghe (400 lượt gần nhất)
@@ -1235,7 +1236,7 @@
       .map(x => Object.assign({}, x, { bookNum: ieltsBookNum(x.book, x.name), canon: ieltsCanonTest(sk, x.name) }))
       .filter(x => { const u = ieltsBookUse(x.bookNum); return u === 'practice' || u === 'unknown'; })
       .filter(x => (sk === 'reading' ? !!x.pdf : (x.audio || []).some(Boolean)))
-      .sort((a, b) => (ieltsBookUse(a.bookNum) === 'unknown') - (ieltsBookUse(b.bookNum) === 'unknown') || (a.bookNum || 0) - (b.bookNum || 0)
+      .sort((a, b) => !!a.noKey - !!b.noKey || (ieltsBookUse(a.bookNum) === 'unknown') - (ieltsBookUse(b.bookNum) === 'unknown') || (a.bookNum || 0) - (b.bookNum || 0)
         || (a.bookNum ? 0 : String(a.book || '').localeCompare(String(b.book || '')))
         || (Number(a.testNum) || 0) - (Number(b.testNum) || 0) || String(a.name).localeCompare(String(b.name)))
       .filter(x => { if (seen.has(x.canon)) return false; seen.add(x.canon); return true; });
@@ -1340,7 +1341,10 @@
   // chia lại, không dồn nợ. Mỗi ngày làm một Part hoặc Passage, kỹ năng còn nhiều phần hơn đi trước; kỹ năng tập trung của
   // tuần được thêm 1 phần (vay của các tuần sau). Chỉ tính phần làm lần đầu của đề luyện, làm lại không trừ hạn mức.
   // Tuần thi thử ngày Chủ nhật thì phần còn lại của Chủ nhật bỏ qua, tuần sau tự chia lại.
-  const IELTS_LR_DOSE = { q3Weight: 0.5, max: 6, min: { listening: 20, reading: 30 }, unit: { listening: 'Part', reading: 'Passage' } };
+  // 22/12: trần 6 phần mỗi tuần nới thành 14 (2 phần mỗi ngày) vì kho Listening đã khoảng 200 Part. Mỗi kỹ năng trả thêm
+  // finish (ngày dự kiến hết kho nếu làm đủ hạn mức, null là không kịp trước mốc) và capped (hạn mức đang bị trần chặn).
+  // Đề không có đáp án (noKey) không tính vào hạn mức: làm xong không chấm được nên không biết sai chỗ nào.
+  const IELTS_LR_DOSE = { q3Weight: 0.5, max: 14, min: { listening: 20, reading: 30 }, unit: { listening: 'Part', reading: 'Passage' } };
   function ieltsLRDose(ielts, set, today, focusSkill) {
     const st = normalizeIelts(ielts);
     const k = toDayKey(today === undefined ? dayKey() : today);
@@ -1355,7 +1359,7 @@
     for (let w = ws; w <= end; w = addDays(w, 7)) sumW += wOf(w);
     const out = { week: ws, ready, q3, end, skills: {}, today: null, none: true };
     ['listening', 'reading'].forEach(sk => {
-      const tests = ieltsPracticeTests(st, sk);
+      const tests = ieltsPracticeTests(st, sk).filter(x => !x.noKey);
       const units = {};   // mã phần → ngày làm lần đầu ('' = chưa làm)
       tests.forEach(x => {
         const whole = sk === 'listening' && (x.audio || []).filter(Boolean).length === 1;
@@ -1372,11 +1376,19 @@
       const weekDone = days.filter(d => d && d >= ws).length;
       const before = days.filter(d => d && d >= ws && d < k).length;
       const left0 = left + weekDone;
-      let quota = left0 > 0 && sumW > 0 ? Math.max(1, Math.ceil(left0 * wOf(ws) / sumW)) : 0;
+      const need = left0 > 0 && sumW > 0 ? Math.max(1, Math.ceil(left0 * wOf(ws) / sumW)) : 0;
+      let quota = need;
       if (quota && focusSkill === sk) quota += 1;
       quota = Math.min(quota, IELTS_LR_DOSE.max, left0);
       if (tests.length) out.none = false;
-      out.skills[sk] = { total: days.length, left, left0, quota, before, doneToday: days.filter(d => d === k).length, rest: Math.max(0, quota - before) };
+      // Ngày dự kiến hết kho: tuần này làm nốt hạn mức, các tuần sau chia lại theo đúng cách trên
+      let rem = left0 - Math.max(quota, weekDone), finish = left ? null : k;
+      for (let w = ws, sw = sumW; finish === null && w <= end; w = addDays(w, 7)) {
+        if (w > ws) rem -= Math.min(IELTS_LR_DOSE.max, sw > 0 ? Math.max(1, Math.ceil(rem * wOf(w) / sw)) : 0);
+        if (rem <= 0) finish = addDays(w, 6) < end ? addDays(w, 6) : end;
+        sw -= wOf(w);
+      }
+      out.skills[sk] = { total: days.length, left, left0, quota, before, doneToday: days.filter(d => d === k).length, rest: Math.max(0, quota - before), finish, capped: need > IELTS_LR_DOSE.max };
     });
     const daysLeft = diffDays(k < start ? start : k, addDays(ws, 6)) + 1;
     const L = out.skills.listening, R = out.skills.reading;
@@ -1402,6 +1414,56 @@
     if (!L.left0 && !R.left0) return 'Đã làm hết kho luyện trong sách. Luyện tiếp bằng Ôn câu sai, Luyện đọc và Nghe chép trên audio đã làm';
     return (parts.length ? 'Tuần này ' + parts.join(', ') : 'Tuần này đã đủ phần sách') +
       ' · kho luyện còn ' + L.left + ' Part, ' + R.left + ' Passage, chia đều tới ' + vi(dose.end) + (dose.end === dose.ready ? ' (từ Q3 thi thử mỗi tuần nên bớt một nửa)' : '');
+  }
+  // Khối lượng kho đề để chia lịch và đo tiến độ (docs/chia-viec-22-12.md): mảng { id, label, unit, total, done, minPer, href }.
+  // Chỉ tính phần để luyện: Cambridge 15 trở lên giữ cho thi thử và Cambridge 1–9 không nằm trong đây. Hàng có noKey là đề
+  // sách không kèm đáp án, web không giao vào hạn mức. Hàng sách Listening, Reading có finish (ngày dự kiến hết kho theo hạn mức
+  // tuần) và perDay (số phần trung bình mỗi ngày từ nay, hoặc từ 01/01/2027, tới ngày đó).
+  // ctx: { today, settings, index: tu-soan/muc-luc.json, ws: tu-soan/viet-noi.json, books: lần quét thư mục sách }, thiếu mục nào
+  // thì bỏ hàng của mục đó. Phút: Part, Passage theo hạn mức tuần; Writing gồm 10 phút xem lại như kế hoạch ngày.
+  function ieltsBankWorkload(ielts, ctx) {
+    const st = normalizeIelts(ielts);
+    const c = ctx || {};
+    const out = [];
+    const add = (id, label, unit, total, done, minPer, href, more) => { if (total > 0) out.push(Object.assign({ id, label, unit, total, done: Math.min(done, total), minPer, href }, more || {})); };
+    const dose = ieltsLRDose(st, c.settings || {}, c.today);
+    const k = toDayKey(c.today === undefined ? dayKey() : c.today);
+    const from = k > IELTS_WARMUP.end ? k : addDays(IELTS_WARMUP.end, 1);
+    ['listening', 'reading'].forEach(sk => {
+      const L = sk === 'listening', unit = IELTS_LR_DOSE.unit[sk], ten = L ? 'Nghe' : 'Đọc', min = IELTS_LR_DOSE.min[sk];
+      const nSec = IELTS_SKILLS[sk].sections.length;
+      const seen = ieltsDoneSections(st, sk);
+      const kho = '#/ielts/ky-nang/' + (L ? 'nghe' : 'doc') + '?tab=kho';
+      const sum = { key: [0, 0], noKey: [0, 0] };
+      ieltsPracticeTests(st, sk).forEach(x => {
+        const skip = Array.isArray(x.skipSecs) ? x.skipSecs : [];
+        const d = (seen[x.canon] || []).filter(i => !skip.includes(i)).length;
+        const s = sum[x.noKey ? 'noKey' : 'key'];
+        s[0] += nSec - skip.length;
+        // Đề chỉ có một file nghe thì làm cả đề một lần: đã làm là đủ các Part
+        s[1] += L && (x.audio || []).filter(Boolean).length === 1 && d ? nSec - skip.length : d;
+      });
+      add('sach-' + (L ? 'nghe' : 'doc'), ten + ': ' + unit + ' trong sách luyện', unit, sum.key[0], sum.key[1], min, kho, (d => {
+        const to = d.finish || dose.end;
+        return { finish: d.finish, perDay: d.left ? Math.round(10 * d.left / Math.max(1, diffDays(from, to) + 1)) / 10 : 0 };
+      })(dose.skills[sk]));
+      const own = [0, 0];
+      ((c.index && c.index.tests) || []).filter(x => x.skill === sk).forEach(x => (x.parts || []).forEach((p, i) => {
+        own[0]++;
+        if (st.ownRuns.some(r => r.set === x.id && (r.part === i || r.part === null))) own[1]++;
+      }));
+      add('tu-soan-' + (L ? 'nghe' : 'doc'), ten + ': ' + unit + ' tự soạn, có chữa từng câu', unit, own[0], own[1], min, kho);
+      add('khong-dap-an-' + (L ? 'nghe' : 'doc'), ten + ': ' + unit + ' chưa có đáp án', unit, sum.noKey[0], sum.noKey[1], min, kho, { noKey: true });
+    });
+    const W = ieltsBookWSList(st, 'writing', c.books).filter(x => x.use === 'practice');
+    [1, 2].forEach(t => add('sach-viet-' + t, 'Viết: đề ' + IELTS_W_TASKS[t].label + ' trong sách', 'bài', W.length, W.filter(x => x.done[t]).length, IELTS_W_TASKS[t].minutes + 10, '#/ielts/ky-nang/viet?tab=kho'));
+    const S = ieltsBookWSList(st, 'speaking', c.books).filter(x => x.use === 'practice');
+    add('sach-noi', 'Nói: bộ câu hỏi Part 1–3 trong sách', 'bộ', S.length, S.filter(x => x.done[1] && x.done[2] && x.done[3]).length, 20, '#/ielts/ky-nang/noi?tab=kho');
+    const ownW = new Set(st.writing.map(a => a.own).filter(Boolean)), ws = (c.ws && c.ws.writing) || [];
+    add('tu-soan-viet', 'Viết: bài có hướng dẫn', 'bài', ws.length, ws.filter(x => ownW.has(x.id)).length, 50, '#/ielts/ky-nang/viet?tab=kho');
+    const said = new Set(st.sOne.map(x => String(x.id))), ss = (c.ws && c.ws.speaking) || [];
+    add('tu-soan-noi', 'Nói: bộ luyện từng câu', 'bộ', ss.length, ss.filter(x => [1, 2, 3].every(p => said.has(x.id + ':' + p + ':0'))).length, 20, '#/ielts/ky-nang/noi?tab=kho');
+    return out;
   }
   // File nghe của đề Cambridge dùng cho Nghe chép được không. Nghe chép trước khi làm như đề là mất đề:
   // 'done' đã làm phần đó (chép thoải mái), 'test-first' đề luyện chưa làm (làm như đề trước), 'mock' để dành thi thử,
@@ -4409,7 +4471,10 @@
   // thêm bước Vá lỗi (1–2 vòng) mỗi ngày có kiểu lỗi đang lặp, tới hạn kiểm lại hay tái phát.
   // planV 9 (20/12/2026, khổ luyện Đọc/Viết/Nói): luyện đọc mỗi ngày (2 bài ngày không làm Passage sách), viết câu 6 câu,
   // viết lại và nói lại bài đã chấm theo góp ý, nói hằng ngày đủ Part 1–3; luyện đọc có cả trong hai tuần khởi động.
-  const PLAN_V = 9;
+  // planV 10 (22/12/2026, học hết kho trước mốc sẵn sàng thi): ngữ pháp tách suất bài mới khỏi suất ôn và chạy từ hôm nay; thêm bước
+  // Học bài (ielts_bai: chiến thuật Nghe/Đọc, bài Viết/Nói, phát âm, sổ lỗi). Phần mỗi ngày tính từ kho còn lại (coverShare).
+  const PLAN_V = 10;
+  const PLAN_KEEP_V = 9;   // từ bản này, soạn lại trong ngày giữ chỉ tiêu của bước đã bắt đầu, kể cả khi vừa lên bản kế hoạch mới
   const ON_TAP_CAP = 6;
   const JOB_ORDER = ['interview', 'dsa', 'project_rn', 'project_kt'];
   const DEFAULT_TRACK_STARTS = {
@@ -4431,9 +4496,42 @@
     const k = today || dayKey();
     return grammarDueList(topics, grammarMap, studyPlan, k).filter(item => !(item && item.state && item.state.last === k));
   }
-  function nextGrammarTopic(topics, grammarMap, studyPlan, today) {
-    const list = nextGrammarDueList(topics, grammarMap, studyPlan, today);
-    return list.length ? list[0].topic : null;
+  // Hàng ngữ pháp tách làm hai: chủ điểm chưa học lần nào (fresh) và chủ điểm đã học tới hạn ôn (review). Trước 22/12 hai loại chung
+  // một hàng với một suất mỗi ngày, nên càng học nhiều thì bài ôn càng chiếm hết chỗ của bài mới.
+  // fresh: chủ điểm được ưu tiên vì lỗi gần đây đứng trước, rồi theo cấp từ dễ tới khó, rồi theo thứ tự trong sách.
+  function grammarQueue(topics, grammarMap, studyPlan, today) {
+    const k = today || dayKey();
+    const list = (Array.isArray(topics) ? topics : []).filter(t => t && t.id);
+    const prio = new Map();
+    ((studyPlan && Array.isArray(studyPlan.grammarPriority)) ? studyPlan.grammarPriority : []).forEach((p, i) => { if (p && p.id && !prio.has(p.id)) prio.set(p.id, i); });
+    const st = t => grammarEntry(t, grammarMap, k);
+    const CEFR_ORDER = { A1: 1, A2: 2, B1: 3, B2: 4, C1: 5, C2: 6 };
+    const rank = t => CEFR_ORDER[t.lv && t.lv.cefr] || 4.5;   // bài chưa có nhãn cấp xếp giữa B2 và C1
+    const fresh = list.map((topic, i) => ({ topic, state: st(topic), i }))
+      .filter(x => !(Number(x.state.n) > 0))
+      .sort((a, b) => (prio.has(a.topic.id) ? prio.get(a.topic.id) : 1e6) - (prio.has(b.topic.id) ? prio.get(b.topic.id) : 1e6) || rank(a.topic) - rank(b.topic) || a.i - b.i)
+      .map(x => ({ topic: x.topic, state: x.state, priority: prio.has(x.topic.id) }));
+    const review = nextGrammarDueList(list, grammarMap, studyPlan, k).filter(x => Number(x.state.n) > 0);
+    const today0 = list.map(st).filter(x => Number(x.n) > 0 && x.last === k);
+    const newToday = today0.filter(x => x.first === k).length;
+    return { fresh, review, newToday, reviewedToday: today0.length - newToday, total: list.length };
+  }
+  // newN: số chủ điểm mới kế hoạch giao hôm nay. Chưa đủ thì ra bài mới trước, đủ rồi thì ra bài ôn, hết bài ôn thì cho học thêm bài mới.
+  // Không truyền newN thì theo hàng chung như trước.
+  function nextGrammarTopic(topics, grammarMap, studyPlan, today, newN) {
+    if (newN === undefined || newN === null) {
+      const list = nextGrammarDueList(topics, grammarMap, studyPlan, today);
+      return list.length ? list[0].topic : null;
+    }
+    const q = grammarQueue(topics, grammarMap, studyPlan, today);
+    const it = (q.newToday < Number(newN) && q.fresh[0]) || q.review[0] || q.fresh[0] || null;
+    return it ? it.topic : null;
+  }
+  // Số chủ điểm mới trong bước Ngữ pháp của kế hoạch hôm nay (chưa có kế hoạch thì 1)
+  function grammarNewToday(state, today) {
+    const d = state && state.days && state.days[today || dayKey()];
+    const q = d && Array.isArray(d.quests) ? d.quests.find(x => x && x.kind === 'grammar') : null;
+    return q && q.newN !== undefined ? Math.max(0, Number(q.newN) || 0) : 1;
   }
   // Tính route đích cho các đường dẫn "việc tiếp theo" lúc người dùng bấm.
   function resolveNextRoute(route, ctx) {
@@ -4443,7 +4541,7 @@
     const k = c.today || dayKey();
     if (r === 'ngu-phap' || r === 'grammar') {
       const topics = Array.isArray(c.grammarTopics) ? c.grammarTopics : [];
-      const next = nextGrammarTopic(topics, state.grammar || {}, state.studyPlan || c.studyPlan, k);
+      const next = nextGrammarTopic(topics, state.grammar || {}, state.studyPlan || c.studyPlan, k, grammarNewToday(state, k));
       return next && next.id ? '#/ngu-phap/' + encodeURIComponent(next.id) : '#/ngu-phap';
     }
     if (r === 'kotlin') {
@@ -4512,6 +4610,25 @@
       return 'Gợi ý: ' + IELTS_SKILLS[sk].label + ' (' + why + ') · đề Cambridge, ' + IELTS_SKILLS[sk].minutes + ' phút' + (left >= 0 ? ' · còn ' + left + ' ngày tới thi IELTS' : '');
     }
 
+    if (step.kind === 'ielts_bai') {
+      const lq = lessonMix(c.lessonQueue);
+      if (!lq.length) return Number(step.progress) > 0 || step.done ? 'Đã học hết bài trong kho' : String(step.detail || '');
+      const share = coverShare(lq.length, k, coverBy('bai', set, k), COVER_RULES.bai.max);
+      const next = lq[0];
+      return 'Tiếp theo: ' + next.title + (Number(next.min) > 0 ? ' (khoảng ' + Math.round(next.min) + ' phút)' : '') +
+        ' · còn ' + lq.length + ' bài, theo lịch này học hết khoảng ' + viDay(share.finish);
+    }
+    if ((step.kind === 'grammar' || step.id === 'grammar') && step.newN !== undefined && Array.isArray(c.grammarTopics) && c.grammarTopics.length) {
+      const q = grammarQueue(c.grammarTopics, state.grammar || {}, sp, k);
+      const parts = [];
+      const newLeft = Math.max(0, Number(step.newN) - q.newToday);
+      if (newLeft && q.fresh[0]) parts.push('Bài mới: ' + q.fresh[0].topic.title);
+      if (q.review[0] && !step.done) parts.push((newLeft ? 'rồi ôn: ' : 'Ôn: ') + q.review[0].topic.title);
+      const left = q.fresh.length;
+      if (left) parts.push('còn ' + left + ' chủ điểm chưa học, theo lịch này học hết khoảng ' + viDay(coverShare(left, k, coverBy('grammar', set, k), COVER_RULES.grammar.max).finish));
+      else parts.push('đã học hết ' + q.total + ' chủ điểm, từ giờ chỉ ôn tới hạn');
+      return parts.join(' · ');
+    }
     if (step.kind === 'grammar' || step.id === 'grammar') {
       const topics = Array.isArray(c.grammarTopics) ? c.grammarTopics : [];
       const hasTopics = topics.length > 0;
@@ -4873,6 +4990,114 @@
     return d;
   }
 
+  // ---------------- Chia lịch học hết kho (22/12/2026) ----------------
+  // Mỗi loại kiến thức có hạn xong riêng, lùi từ mốc sẵn sàng thi (30/09/2027): lý thuyết xong trước để còn thời gian dùng vào đề,
+  // tháng cuối chỉ ôn và thi thử. Phần mỗi ngày = phần còn lại ÷ số ngày còn lại, nên kho có thêm bài hay bỏ lỡ ngày nào thì
+  // phần mỗi ngày tự tăng. Chạm trần một ngày (max) thì ngày xong lùi lại và báo trễ, không lặng lẽ bỏ bớt bài.
+  const COVER_EPOCH = '2026-12-22';
+  const COVER_RULES = {
+    bai: { label: 'Bài học', unit: 'bài', back: 7, max: 3 },            // tới 28/02/2027
+    grammar: { label: 'Ngữ pháp', unit: 'chủ điểm', back: 5, max: 3 },  // tới 30/04/2027
+    vocab: { label: 'Từ vựng', unit: 'từ', back: 1, max: 60 },          // tới 31/08/2027
+    bank: { label: 'Kho đề', unit: 'phần', back: 0, max: 4 },           // tới 30/09/2027
+  };
+  const COVER_CATCH_UP = 14;   // hạn đã qua mà còn bài (kho có thêm bài về sau): rải trong 14 ngày tới
+  const GRAMMAR_NEW_MIN = 20, GRAMMAR_REV_MIN = 8, GRAMMAR_REV_CAP = 3, LESSON_MIN = 15;
+  const viDay = fmtDay;
+  function coverBy(kind, set, today) {
+    const k = today || dayKey();
+    const r = COVER_RULES[kind] || COVER_RULES.bank;
+    const ready = ieltsReadyDate(set);
+    const by = r.back ? monthEndBefore(ready, r.back) : ready;
+    if (k <= by) return by;
+    const soon = addDays(k, COVER_CATCH_UP - 1);
+    return k <= ready && soon > ready ? ready : soon;
+  }
+  // left: số bài còn lại (tính cả bài đã học hôm nay để soạn lại giữa ngày không đổi số). Trả n = số bài hôm nay.
+  // Còn bài thì mỗi ngày ít nhất một bài; phần lẻ (ví dụ 1,4 bài/ngày) rải đều thành ngày 1 bài, ngày 2 bài.
+  function coverShare(left, today, by, max) {
+    const k = today || dayKey();
+    const n = Math.max(0, Math.round(Number(left) || 0));
+    if (!n) return { n: 0, left: 0, rate: 0, perWeek: 0, finish: '', by: by || '', late: false };
+    const cap = Math.max(1, Math.round(Number(max) || 1));
+    const days = Math.max(1, isDay(by) ? diffDays(k, by) + 1 : 1);
+    const need = n / days;
+    const rate = Math.max(1, Math.min(cap, need));
+    const base = Math.floor(rate + 1e-9), frac = rate - base > 1e-9 ? rate - base : 0;
+    const i = Math.max(0, diffDays(COVER_EPOCH, k));
+    const extra = Math.floor((i + 1) * frac + 1e-9) - Math.floor(i * frac + 1e-9);
+    const finish = addDays(k, Math.ceil(n / rate - 1e-9) - 1);
+    return { n: Math.min(n, cap, base + extra), left: n, rate, perWeek: Math.min(n, Math.round(rate * 7)), finish, by: by || '', late: isDay(by) && finish > by };
+  }
+  // Xếp xen kẽ các loại bài (chiến thuật, Viết, Nói, phát âm, sổ lỗi) để không học liền một tuần toàn một loại; trong mỗi loại giữ đúng thứ tự.
+  function lessonMix(queue) {
+    const list = (Array.isArray(queue) ? queue : []).filter(x => x && x.id && x.href);
+    const by = new Map();
+    list.forEach(x => { const t = String(x.kind || ''); if (!by.has(t)) by.set(t, []); by.get(t).push(x); });
+    const rows = Array.from(by.values());
+    const out = [];
+    for (let i = 0; out.length < list.length; i++) rows.forEach(r => { if (i < r.length) out.push(r[i]); });
+    return out;
+  }
+  // Bảng "học hết kho" cho trang Tiến độ. groups: [{ kind: 'bai'|'grammar'|'vocab'|'bank', merge?, id?, label?, unit?, rate?, from?, rows }],
+  // rows: [{ id, label, unit, total, done, minPer, href, perDay?, finish?, daily?, noKey? }].
+  // merge: gộp các dòng thành một, vẫn giữ từng phần trong parts. rate: nhịp chung của cả nhóm mỗi ngày (ví dụ Viết 1 bài/ngày),
+  // from: ngày bắt đầu tính nhịp đó. Dòng tự mang perDay/finish thì giữ số của nó (finish null = không kịp mốc).
+  // daily: việc ôn của riêng hôm nay, chỉ cộng vào số phút. noKey: đề không có đáp án, để riêng, không chia vào lịch.
+  function coveragePlan(groups, today, set) {
+    const k = today || dayKey();
+    const num = v => Math.max(0, Math.round(Number(v) || 0));
+    const ready = ieltsReadyDate(set);
+    const rows = [], daily = [], extra = [];
+    (Array.isArray(groups) ? groups : []).forEach(g => {
+      const rule = g && COVER_RULES[g.kind];
+      if (!rule) return;
+      const list = ((g && g.rows) || []).filter(r => r && num(r.total) > 0).map(r => {
+        const total = num(r.total), done = Math.min(total, num(r.done));
+        return Object.assign({}, r, { kind: g.kind, total, done, left: total - done, minPer: Math.max(0, Number(r.minPer) || 0) });
+      });
+      list.filter(r => r.daily).forEach(r => daily.push(Object.assign(r, { minutes: r.left * r.minPer })));
+      list.filter(r => r.noKey && !r.daily).forEach(r => extra.push(r));
+      const main = list.filter(r => !r.daily && !r.noKey);
+      if (!main.length) return;
+      const by = coverBy(g.kind, set, k);
+      const from = isDay(g.from) && g.from > k ? g.from : k;
+      const pace = (left, own) => {
+        if (!left) return { perDay: 0, perWeek: 0, finish: '', by, late: false };
+        const s = coverShare(left, from, by, rule.max);
+        const perDay = own && Number(own.perDay) > 0 ? Number(own.perDay) : s.rate;
+        const missed = !!own && own.finish === null;
+        const finish = own && isDay(own.finish) ? own.finish : own && Number(own.perDay) > 0 ? addDays(from, Math.ceil(left / perDay - 1e-9) - 1) : s.finish;
+        return { perDay, perWeek: Math.min(left, Math.round(perDay * 7)), finish, by, late: missed || finish > by };
+      };
+      main.forEach(r => Object.assign(r, pace(r.left, r)));
+      main.forEach(r => { r.minPerDay = r.perDay * r.minPer; });
+      if (!g.merge && g.kind !== 'bai') { rows.push(...main); return; }
+      const total = main.reduce((a, r) => a + r.total, 0), done = main.reduce((a, r) => a + r.done, 0), left = total - done;
+      const open = main.filter(r => r.left > 0), mins = open.reduce((a, r) => a + r.left * r.minPer, 0);
+      const row = { kind: g.kind, id: g.id || g.kind, label: g.label || rule.label, unit: g.unit || rule.unit, total, done, left, minPer: left ? mins / left : 0, href: g.href || main[0].href, parts: main };
+      // Nhịp chung: nhóm có rate, hoặc nhóm bài học (mỗi ngày học vài bài, trộn các loại). Còn lại thì cộng nhịp từng phần.
+      if (Number(g.rate) > 0 || g.kind === 'bai') {
+        Object.assign(row, pace(left, Number(g.rate) > 0 ? { perDay: Number(g.rate) } : null));
+        row.minPerDay = row.perDay * row.minPer;
+        // từng phần trong nhóm chung nhịp thì không có ngày xong riêng
+        main.forEach(r => { r.perDay = 0; r.perWeek = 0; r.finish = ''; r.late = false; r.minPerDay = 0; });
+      } else {
+        const perDay = open.reduce((a, r) => a + r.perDay, 0);
+        Object.assign(row, { perDay, perWeek: Math.min(left, Math.round(perDay * 7)), finish: open.map(r => r.finish).sort().pop() || '', by, late: open.some(r => r.late), minPerDay: open.reduce((a, r) => a + r.minPerDay, 0) });
+      }
+      rows.push(row);
+    });
+    const open = rows.filter(r => r.left > 0);
+    return {
+      rows, daily, extra, ready,
+      minPerDay: Math.round(open.reduce((a, r) => a + r.minPerDay, 0)),
+      dailyMinutes: Math.round(daily.reduce((a, r) => a + r.minutes, 0)),
+      finish: open.map(r => r.finish).sort().pop() || '',
+      late: open.filter(r => r.late).map(r => r.id),
+    };
+  }
+
   // Tỉ lệ chưa biết của từ lấy ra từ lộ trình: đếm 45 ngày gần nhất (chưa biết = bấm Chưa biết hoặc đã học; biết = Biết rồi),
   // cộng 40 từ giả định 60% chưa biết khi số liệu còn ít. Tầng 1 (từ lõi, dễ) đo riêng với các tầng sau để không ước thiếu.
   function vocabUnkRate(vocab, today, sets) {
@@ -5019,20 +5244,31 @@
 
     const steps = [];
 
-    // 1. Ôn từ đến hạn: từ đang học dùng tối đa hết thời gian dành cho từ vựng, cộng tối đa 30 từ "đã biết" chờ kiểm.
-    const revTotal = vb.reviewTarget + vb.knownTarget;
+    // 1a. Dọn hộp 1 (22/12): từ hay quên nhất có bước riêng để ngày nào hộp 1 cũng vơi. Màn Hộp 1 đổi dạng bài liên tục, hỏi tới khi
+    // từ đạt thì lên hộp 2; mỗi từ xong ghi một sự kiện 'vocab_b1'.
+    const b1 = vb.box1Target;
+    if (b1 > 0) {
+      steps.push({
+        id: 'hop1', kind: 'vocab_b1', group: 'ielts',
+        label: 'Dọn hộp 1: ' + b1 + ' từ hay quên',
+        detail: 'Mỗi từ hỏi bằng dạng bài khác lần trước, đạt thì lên hộp 2' + (vb.box1Due > b1 ? ' · còn ' + (vb.box1Due - b1) + ' từ hộp 1 để mai' : ' · xong là hết hộp 1 đến hạn'),
+        target: b1, progress: 0, xp: clampNum(15 + Math.round(b1 / 3), 15, 50),
+        href: '#/tu-vung/hop-1', unit: 'từ', minutes: Math.max(1, Math.round(b1 * BOX1_WORD_MIN)),
+      });
+    }
+    // 1. Ôn từ đến hạn (hộp 2–5): dùng tối đa hết thời gian dành cho từ vựng, cộng tối đa 30 từ "đã biết" chờ kiểm.
+    const restTarget = Math.max(0, vb.reviewTarget - b1), restDue = Math.max(0, vb.learnDue - vb.box1Due);
+    const revTotal = restTarget + vb.knownTarget;
     if (revTotal > 0) {
       const parts = [];
-      if (vb.learnDue > vb.reviewTarget) parts.push(vb.reviewTarget + ' của ' + vb.learnDue + ' từ đang học đến hạn, phần còn lại dời sang mai');
-      else if (vb.learnDue > 0) parts.push('Ôn hết ' + vb.learnDue + ' từ đang học đến hạn');
+      if (restDue > restTarget) parts.push(restTarget + ' của ' + restDue + ' từ hộp 2–5 đến hạn, phần còn lại dời sang mai');
+      else if (restDue > 0) parts.push('Ôn hết ' + restDue + ' từ hộp 2–5 đến hạn');
       if (vb.knownTarget > 0) {
         let ks = 'kiểm lại ' + vb.knownTarget + ' từ đã biết';
         if (vb.knownDue > vb.knownTarget) ks += ' (còn ' + (vb.knownDue - vb.knownTarget) + ' từ, mỗi ngày tối đa ' + KNOWN_CHECK_CAP + ')';
         parts.push(parts.length ? ks : 'Hôm nay ' + ks);
       }
       if (techFocus) parts.push('không tính từ Phỏng vấn IT (ôn riêng ở khu Sự nghiệp)');
-      if (paused('new')) parts.push('tạm ngưng học từ mới tới ' + focusEnd + ' để tập trung ôn phỏng vấn');
-      else if (vb.newTarget === 0) parts.push('ôn đã chiếm hết ' + vb.minutes + ' phút dành cho từ vựng nên hôm nay chưa học từ mới');
       steps.push({
         id: 'review',
         kind: 'vocab',
@@ -5044,9 +5280,13 @@
         xp: clampNum(20 + Math.round((revTotal / REVIEW_CAP) * 40), 20, 60),
         href: '#/tu-vung/lat-the', // "Làm bước tiếp theo" vào thẳng bài ôn, không dừng ở trang Từ vựng
         unit: 'từ',
-        minutes: Math.max(1, Math.round(revTotal / REVIEWS_PER_MIN)),
+        minutes: Math.max(1, Math.round(vb.reviewMinutes - b1 * BOX1_WORD_MIN + vb.knownTarget / REVIEWS_PER_MIN)),
       });
     }
+    // Hôm nay không có từ mới thì nói lý do ở bước từ vựng cuối cùng
+    const noNew = paused('new') ? 'tạm ngưng học từ mới tới ' + focusEnd + ' để tập trung ôn phỏng vấn'
+      : vb.newTarget === 0 ? 'ôn đã chiếm hết ' + vb.minutes + ' phút dành cho từ vựng nên hôm nay chưa học từ mới' : '';
+    if (noNew && steps.length) steps[steps.length - 1].detail += ' · ' + noNew;
     // 1b. Đợt tập trung phỏng vấn: bước ôn từ Phỏng vấn IT đến hạn, đếm riêng (kind vocab_it) để ôn từ này không cộng vào bước trên
     const revIt = vbIt ? vbIt.reviewTarget + vbIt.knownTarget : 0;
     if (revIt > 0) {
@@ -5115,9 +5355,26 @@
       });
     }
 
-    // 3. Ngữ pháp: duy trì một chủ điểm mỗi ngày.
-    const ieWarm = ieltsInWarmup(k) && diffDays(k, ieltsExamDate(set, c)) >= 0;   // 18–31/12/2026: khởi động nhẹ, chỉ từ vựng và bài đầu vào
-    if (enabled.grammar !== false && !paused('grammar') && !ieWarm) {
+    // 3. Ngữ pháp: suất bài mới chia đều để học hết trước hạn (coverBy 'grammar'), cộng suất ôn các chủ điểm tới hạn.
+    // 22/12: chạy cả trong hai tuần khởi động, người học muốn mọi phần kiến thức được chia từ bây giờ.
+    const ieWarm = ieltsInWarmup(k) && diffDays(k, ieltsExamDate(set, c)) >= 0;   // 18–31/12/2026: chưa có bài viết và đề sách mỗi ngày
+    const gTopics = Array.isArray(c.grammarTopics) ? c.grammarTopics : [];
+    if (enabled.grammar !== false && !paused('grammar') && gTopics.length) {
+      const gq = grammarQueue(gTopics, state.grammar || {}, sp, k);
+      const newN = Math.min(ieWarm ? 1 : COVER_RULES.grammar.max, coverShare(gq.fresh.length + gq.newToday, k, coverBy('grammar', set, k), COVER_RULES.grammar.max).n);
+      const revN = Math.min(ieWarm ? 1 : GRAMMAR_REV_CAP, gq.review.length + gq.reviewedToday);
+      const target = newN + revN;
+      if (target > 0) {
+        const gStep = {
+          id: 'grammar', kind: 'grammar', group: 'ielts',
+          label: 'Ngữ pháp: ' + [newN ? 'học ' + newN + ' bài mới' : '', revN ? 'ôn ' + revN + ' chủ điểm' : ''].filter(Boolean).join(', '),
+          detail: '', target, newN, progress: 0, xp: clampNum(15 + newN * 20 + revN * 10, 25, 85),
+          href: '#/ngu-phap/tiep-theo', unit: 'chủ điểm', minutes: newN * GRAMMAR_NEW_MIN + revN * GRAMMAR_REV_MIN,
+        };
+        gStep.detail = planStepDetail(gStep, k, c);
+        steps.push(gStep);
+      }
+    } else if (enabled.grammar !== false && !paused('grammar') && !ieWarm) {   // chưa nạp được danh sách chủ điểm: giữ một chủ điểm mỗi ngày
       const target = 1;
       const gStep = {
         id: 'grammar',
@@ -5135,6 +5392,21 @@
       gStep.detail = planStepDetail(gStep, k, c);
       steps.push(gStep);
     }
+
+    // Bước "Học bài" (22/12): bài chưa học trong kho bài học, xen kẽ các loại. lessonsToday: bài đã học hôm nay, để soạn lại giữa ngày không đổi số.
+    const lessonStep = () => {
+      const lq = lessonMix(c.lessonQueue);
+      const n = coverShare(lq.length + Math.max(0, Number(c.lessonsToday) || 0), k, coverBy('bai', set, k), COVER_RULES.bai.max).n;
+      if (!lq.length || !n) return null;
+      const s = {
+        id: 'ielts_bai', kind: 'ielts_bai', group: 'ielts',
+        label: 'Học ' + n + ' bài mới trong kho bài học',
+        detail: '', target: n, progress: 0, xp: Math.min(90, 30 * n), href: lq[0].href, unit: 'bài',
+        minutes: lq.slice(0, n).reduce((t, x) => t + (Number(x.min) > 0 ? Math.round(Number(x.min)) : LESSON_MIN), 0) || LESSON_MIN,
+      };
+      s.detail = planStepDetail(s, k, c);
+      return s;
+    };
 
     // Bước "Sửa điểm yếu": việc tới hạn đầu tiên của lộ trình đang chạy. Khổ luyện 20/12: tuần nhiều việc (nhiều điểm yếu)
     // thì giao 2 việc tới hạn đầu tiên; làm việc nào của lộ trình cũng tính.
@@ -5205,6 +5477,8 @@
 
     // 4a. Hai tuần khởi động: mỗi ngày một phần bài đầu vào (Writing Task 2 → Speaking → Listening → Reading), kể cả khi đang tập trung ôn phỏng vấn.
     if (ieWarm && enabled.ielts !== false) {
+      const bai = paused('ielts') ? null : lessonStep();
+      if (bai) steps.push(bai);
       const dg = ieltsDiagnostic(state.ielts);
       if (dg.next) {
         const D = IELTS_DIAG_STEP[dg.next];
@@ -5245,6 +5519,8 @@
     const rmTask = rmNow && rmNow.next ? rmNow.next : null;
     const ieFocus = ieMain && !rmTask ? ieltsWeekFocus(state, set, k) : null;
     const focusNote = ieltsFocusNote(ieFocus);
+    // Ngày thi thử 4 kỹ năng (khoảng 3 giờ) không giao bài học, phần đó tự chia lại cho các ngày sau
+    if (ieMain && !fmToday) { const bai = lessonStep(); if (bai) steps.push(bai); }
     if (ieMain && fmToday) {
       // Thi thử thay đề Cambridge, bài Writing và bài nói của ngày; phần sàn còn lại (viết câu, nghe chép) giữ nguyên
       const fmStep = {
@@ -6115,6 +6391,33 @@
     return (Array.isArray(steps) ? steps : []).filter(s => s && planStepSpace(s) === sp);
   }
 
+  // Gom các bước của kế hoạch ngày theo loại việc để trang Hôm nay nhìn một lượt là thấy (22/12). Nhóm nào có bước đứng trước trong
+  // kế hoạch thì nhóm đó đứng trước, thứ tự bước trong nhóm giữ nguyên.
+  const PLAN_SECTION_LABEL = { 'tu-vung': 'Từ vựng', 'bai-moi': 'Kiến thức mới', 'ky-nang': 'Luyện kỹ năng', 'sua-on': 'Sửa lỗi và ôn lại', 'khoa-luan': 'Khóa luận', 'di-lam': 'Đi làm' };
+  function planSectionOf(step) {
+    const s = step || {}, kd = String(s.kind || '');
+    if (s.group === 'thesis' || kd === 'thesis') return 'khoa-luan';
+    if (['on_tap', 'ielts_yeu', 'ielts_va', 'ielts_wre', 'ielts_sre'].includes(kd)) return 'sua-on';
+    if (s.group === 'job' || kd === 'motorola') return 'di-lam';
+    if (kd === 'vocab' || kd === 'vocab_b1' || kd === 'vocab_it' || kd === 'vocab_new') return 'tu-vung';
+    if (kd === 'grammar' || kd === 'ielts_bai') return 'bai-moi';
+    return 'ky-nang';
+  }
+  function planSections(steps) {
+    const out = [], by = {};
+    (Array.isArray(steps) ? steps : []).forEach(s => {
+      if (!s) return;
+      const id = planSectionOf(s);
+      if (!by[id]) { by[id] = { id, label: PLAN_SECTION_LABEL[id], steps: [], minutes: 0, minutesLeft: 0, done: 0 }; out.push(by[id]); }
+      const g = by[id], m = Math.max(0, Number(s.minutes) || 0), t = Math.max(1, Number(s.target) || 1);
+      g.steps.push(s);
+      g.minutes += m;
+      if (s.done) g.done++;
+      else g.minutesLeft += Math.round(m * (1 - Math.min(1, Math.max(0, Number(s.progress) || 0) / t)));
+    });
+    return out;
+  }
+
   function planSummary(steps) {
     const list = Array.isArray(steps) ? steps : [];
     let doneSteps = 0;
@@ -6152,6 +6455,7 @@
   function lightStepLabel(q, newTarget) {
     const base = String(q.label || '').replace(/\s*\(bản nhẹ\)\s*$/i, '').trim();
     if (q.kind === 'vocab') return 'Ôn ' + newTarget + ' từ đến hạn (bản nhẹ)';
+    if (q.kind === 'vocab_b1') return 'Dọn hộp 1: ' + newTarget + ' từ hay quên (bản nhẹ)';
     if (q.kind === 'vocab_it') return 'Ôn ' + newTarget + ' từ IT đến hạn (bản nhẹ)';
     if (q.kind === 'vocab_new') return 'Học ' + newTarget + ' từ mới (bản nhẹ)';
     if (q.kind === 'grammar') return 'Ngữ pháp: luyện ' + newTarget + ' chủ điểm (bản nhẹ)';
@@ -6234,13 +6538,13 @@
   // Các bước có chỉ tiêu đếm theo phần CÒN LẠI (từ đến hạn, mục cần ôn, việc lộ trình chưa xong). Soạn lại giữa ngày thì phần còn lại
   // đã trừ phần vừa làm, nên bước đã bắt đầu phải giữ chỉ tiêu cũ; lấy chỉ tiêu mới thì ôn được nửa số từ đã báo xong (21/12: 174/174
   // trong khi sáng đó có 348 từ đến hạn).
-  const PLAN_LEFT_KINDS = ['vocab', 'vocab_it', 'vocab_new', 'on_tap', 'ielts_yeu', 'ielts_va'];
+  const PLAN_LEFT_KINDS = ['vocab', 'vocab_b1', 'vocab_it', 'vocab_new', 'on_tap', 'ielts_yeu', 'ielts_va', 'grammar', 'ielts_bai'];
   function keepStartedStep(prev, fq, opts) {
     if (!prev || !fq || prev.kind !== fq.kind || !PLAN_LEFT_KINDS.includes(fq.kind)) return null;
     const prog = Math.max(0, Number(prev.progress) || 0);
     if (!prev.done && prog <= 0) return null;
     const o = opts || {};
-    const words = fq.kind === 'vocab' || fq.kind === 'vocab_it';
+    const words = fq.kind === 'vocab' || fq.kind === 'vocab_b1' || fq.kind === 'vocab_it';
     if (o.vocab && fq.kind === 'vocab_new' && !prev.done) return null;   // vừa đổi số từ mới hay số phút trong Cài đặt: theo chỉ tiêu mới
     let target = Math.max(1, Number(prev.target) || 1);
     if (o.vocab && words && !prev.done) target = prog + Math.max(0, Number(fq.target) || 0);
@@ -6266,6 +6570,10 @@
   function planStepHref(step, today, ctx) {
     if (!step) return '';
     const ie = ctx && ctx.state && ctx.state.ielts;
+    if (step.kind === 'ielts_bai') {
+      const next = lessonMix(ctx && ctx.lessonQueue)[0];
+      return next ? next.href : step.href;
+    }
     if (ie && step.kind === 'ielts_va') {
       const f = ieltsFixTodo(ie, today)[0];
       return f ? '#/ielts/va-loi/' + encodeURIComponent(f.id) : step.href;
@@ -6287,7 +6595,7 @@
       return Object.assign({ rerolled: false, full: false, xp: 0 }, day || {}, { planV: PLAN_V, quests: freshList });
     }
     const isV2 = Number(day.planV) >= 2;
-    const samePlan = Number(day.planV) >= PLAN_V && !day.preplanned;   // soạn lại trong cùng một ngày, cùng bản kế hoạch
+    const samePlan = Number(day.planV) >= PLAN_KEEP_V && !day.preplanned;   // soạn lại trong cùng một ngày
     const prevById = new Map();
     const prevByKind = new Map();
     day.quests.forEach(q => {
@@ -6414,7 +6722,7 @@
   // ---------------- Làm trước việc ngày mai ----------------
   // Bước đã xong hôm nay có thể bật "làm luôn phần ngày mai": phần làm thêm cùng loại ghi vào kế hoạch ngày mai,
   // tới mai bước đó đã xong sẵn. Không áp dụng cho ôn từ đến hạn và Ôn tập (mục của ngày mai chưa tới hạn).
-  const AHEAD_SKIP_KINDS = ['vocab', 'vocab_it', 'on_tap', 'motorola', 'ielts_diag_w', 'ielts_diag_s', 'ielts_diag_l', 'ielts_diag_r'];   // bài đầu vào làm một lần, không làm trước
+  const AHEAD_SKIP_KINDS = ['vocab', 'vocab_b1', 'vocab_it', 'on_tap', 'motorola', 'ielts_diag_w', 'ielts_diag_s', 'ielts_diag_l', 'ielts_diag_r'];   // bài đầu vào làm một lần, không làm trước
   function canWorkAhead(step) {
     return !!(step && step.done && step.kind && !AHEAD_SKIP_KINDS.includes(step.kind));
   }
@@ -6882,6 +7190,7 @@
   function reviewGrammar(entry, outcome, today) {
     const k = today || dayKey();
     const n = Object.assign({ box: 1, due: k, n: 0, ok: 0, lapses: 0, priority: false }, entry || {});
+    if (!(Number(n.n) > 0)) n.first = k;   // ngày học lần đầu: đếm bài mới của hôm nay
     n.n = (n.n || 0) + 1;
     n.last = k;
     if (outcome === true || outcome === 'up') {
@@ -7075,6 +7384,52 @@
     });
     const ok = log.filter(x => x.ok).length;
     return Object.assign({ ok, blank: log.filter(x => !x.user).length, log }, { result: grammarSessionOutcome(ok, qs.length || 1) });
+  }
+
+  // ---------- Bài kỹ năng (data/ielts/bai-hoc, 22/12): cùng cách chấm và xếp hộp với bài ngữ pháp ----------
+  // Mỗi bài mỗi ngày tính điểm một lần. Từ 2/3 số câu đúng thì lên hộp, đúng hết ngay lần đầu thì vào thẳng hộp 3.
+  function skillLessonRecord(ielts, id, ok, total, today) {
+    const st = normalizeIelts(ielts), k = today || dayKey(), prev = st.baiHoc[id];
+    if (!id || (prev && prev.day === k)) return { ielts: st, entry: prev || null, prev: prev || null, counted: false };
+    const o = grammarSessionOutcome(ok, total).outcome;
+    const srs = srsRecord(prev, o === 'up' ? (ok >= total ? 5 : 4) : o === 'hold' ? 3 : 2, k);
+    const pct = Math.round((100 * ok) / Math.max(1, total));
+    const entry = Object.assign(srs, { ok, total, best: Math.max(pct, (prev && Number(prev.best)) || 0) });
+    return { ielts: Object.assign({}, st, { baiHoc: Object.assign({}, st.baiHoc, { [id]: entry }) }), entry, prev: prev || null, counted: true };
+  }
+  // 'chua' chưa học · 'den-han' tới hạn ôn · 'con-yeu' đang ở hộp 1 · 'nho' đã học, chưa tới hạn
+  function skillLessonState(entry, today) {
+    if (!entry || !entry.box) return 'chua';
+    return srsReviewReason(entry, today) || 'nho';
+  }
+  // Bài đã học cần ôn: đến hạn trước, rồi hộp thấp trước
+  function skillLessonReview(ielts, lessons, today) {
+    const map = normalizeIelts(ielts).baiHoc;
+    return (lessons || []).filter(l => l && map[l.id]).map(l => ({ lesson: l, srs: map[l.id], reason: srsReviewReason(map[l.id], today) })).filter(x => x.reason).sort(srsSort);
+  }
+  // Khối lượng bài học còn lại để chia lịch. ix: { grammar: mục lục bài ngữ pháp, skill: mục lục bài kỹ năng, strategies: [bài chiến thuật], ws: [bài Writing/Speaking],
+  // errors: [bài sổ lỗi], pron: [câu phát âm], units: [unit trong Tủ sách { key: mã sách, n: số unit }] }. Thiếu mục nào thì bỏ dòng đó. minPer là số phút cho một đơn vị.
+  function lessonWorkload(state, ix) {
+    const s = state || {}, x = ix || {}, ie = normalizeIelts(s.ielts), g = s.grammar && typeof s.grammar === 'object' ? s.grammar : {};
+    const avg = (ls, d) => { const m = ls.map(l => Number(l.min)).filter(n => n > 0); return m.length ? Math.round(m.reduce((a, b) => a + b, 0) / m.length) : d; };
+    const out = [];
+    const add = (id, label, unit, xs, isDone, minPer, href) => { if (Array.isArray(xs) && xs.length) out.push({ id, label, unit, total: xs.length, done: xs.filter(isDone).length, minPer, href }); };
+    const gl = x.grammar && Array.isArray(x.grammar.lessons) ? x.grammar.lessons : [], gt = (x.grammar && x.grammar.topics) || {};
+    // Bài gắn nhiều chủ điểm: học một lần là các chủ điểm cùng lên lịch, nên có một chủ điểm đã luyện là bài đã học
+    const seen = new Set(Object.keys(gt).filter(t => g[t] && Number(g[t].n) > 0).map(t => gt[t]));
+    add('ngu-phap', 'Bài ngữ pháp', 'bài', gl, l => seen.has(l.id), avg(gl, 12), '#/ngu-phap');
+    const sk = x.skill && Array.isArray(x.skill.lessons) ? x.skill.lessons : [];
+    [['writing', 'Bài kỹ năng Viết'], ['speaking', 'Bài kỹ năng Nói'], ['reading', 'Bài kỹ năng Đọc'], ['listening', 'Bài kỹ năng Nghe'], ['phat-am', 'Bài phát âm'], ['tu-vung', 'Bài cách dùng từ']].forEach(([k, label]) => {
+      const ls = sk.filter(l => l.skill === k);
+      add('ky-nang-' + k, label, 'bài', ls, l => !!ie.baiHoc[l.id], avg(ls, 12), '#/ielts/bai-hoc?ky-nang=' + k);
+    });
+    // Bài chiến thuật, bài Writing/Speaking theo dạng đề và unit sách là bài đọc: đã đọc thì tính xong
+    add('chien-thuat', 'Bài chiến thuật Nghe, Đọc', 'bài', x.strategies, l => !!ie.readStrategies[l.id], 10, '#/ielts/chien-thuat');
+    add('dang-de', 'Bài theo dạng đề Viết, Nói', 'bài', x.ws, l => !!ie.readStrategies[l.id], 12, '#/ielts/bai-hoc');
+    add('so-loi', 'Bài sửa lỗi hay gặp', 'bài', x.errors, l => !!ie.errPractice[l.id], 8, '#/ielts/so-loi');
+    add('phat-am-cau', 'Câu luyện phát âm', 'câu', x.pron, i => !!ie.pronReview['p:' + i.id], 1, '#/ielts/phat-am');
+    add('unit-sach', 'Unit trong Tủ sách', 'unit', x.units, u => !!ie.units[ieltsUnitId(u.key, u.n)], 30, '#/ielts/sach');
+    return out;
   }
 
   // Điểm từng câu ngữ pháp: đúng trọn 1đ, đúng cấu trúc/đúng một phần +0,5đ, sai 0đ.
@@ -14116,10 +14471,14 @@
     VT_KINDS, VT_HIST, VT_GAP, VT_MAX_WRONG, VT_LEECH, VT_CLUSTER, applyLearnCard, vtMerge, vtCardDrills, vtCleanDrills, vtAddDrills, vtDrillSid, vtSid, vtHist, vtNeedDrills, vtSameMeaning, vtCloze, vtGaps, vtConfusers, vtBuild, vtCheck, vtTexts, vtLeak, vtSession, vtCtx, vtNext, vtAnswer, vtShown, vtProgress, vtMark, vtAddMix, vtIsLeech, vtRescue, vtHoldout,
 
     // [kho-de]
+    ieltsBankWorkload,
 
     // [bai-hoc]
+    skillLessonRecord, skillLessonState, skillLessonReview, lessonWorkload,
 
     // [ke-hoach]
+    PLAN_SECTION_LABEL, planSectionOf, planSections,
+    COVER_RULES, COVER_EPOCH, coverBy, coverShare, coveragePlan, lessonMix, grammarQueue, grammarNewToday, viDay,
 
   };
   root.Core = Core;

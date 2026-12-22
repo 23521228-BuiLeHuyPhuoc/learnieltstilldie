@@ -2,7 +2,7 @@
   "note": "Chiến thuật làm 6 dạng câu Listening và 11 dạng câu Reading IELTS Academic (cộng 2 bài tổng quan) do Trạm học soạn (16/12/2026). Mọi ví dụ minh họa đều tự viết, không chép đề sách Cambridge.",
   "strategies": [
     {
-      "id": "l-tong-quan",
+      "id": "l-tong-quan", "noLevel": "Dạng câu này có trong mọi đề, thí sinh band nào cũng gặp. ielts.org không xếp độ khó riêng cho từng dạng.",
       "skill": "listening",
       "type": "",
       "title": "Listening tổng quan: 4 Part, paraphrase và bẫy đổi ý",
@@ -50,7 +50,7 @@
       ]
     },
     {
-      "id": "l-form",
+      "id": "l-form", "noLevel": "Dạng câu này có trong mọi đề, thí sinh band nào cũng gặp. ielts.org không xếp độ khó riêng cho từng dạng.",
       "skill": "listening",
       "type": "form",
       "title": "Listening · Form / Note / Table / Flow-chart / Summary completion",
@@ -94,7 +94,7 @@
       ]
     },
     {
-      "id": "l-mcq",
+      "id": "l-mcq", "noLevel": "Dạng câu này có trong mọi đề, thí sinh band nào cũng gặp. ielts.org không xếp độ khó riêng cho từng dạng.",
       "skill": "listening",
       "type": "mcq",
       "title": "Listening · Multiple choice (trắc nghiệm 1 hoặc nhiều đáp án)",
@@ -134,7 +134,7 @@
       ]
     },
     {
-      "id": "l-matching",
+      "id": "l-matching", "noLevel": "Dạng câu này có trong mọi đề, thí sinh band nào cũng gặp. ielts.org không xếp độ khó riêng cho từng dạng.",
       "skill": "listening",
       "type": "matching",
       "title": "Listening · Matching (nối danh sách với nhận xét / hạng mục)",
@@ -174,7 +174,7 @@
       ]
     },
     {
-      "id": "l-map",
+      "id": "l-map", "noLevel": "Dạng câu này có trong mọi đề, thí sinh band nào cũng gặp. ielts.org không xếp độ khó riêng cho từng dạng.",
       "skill": "listening",
       "type": "map",
       "title": "Listening · Plan / Map / Diagram labelling",
@@ -214,7 +214,7 @@
       ]
     },
     {
-      "id": "l-sentence",
+      "id": "l-sentence", "noLevel": "Dạng câu này có trong mọi đề, thí sinh band nào cũng gặp. ielts.org không xếp độ khó riêng cho từng dạng.",
       "skill": "listening",
       "type": "sentence",
       "title": "Listening · Sentence completion",
@@ -253,7 +253,7 @@
       ]
     },
     {
-      "id": "l-short",
+      "id": "l-short", "noLevel": "Dạng câu này có trong mọi đề, thí sinh band nào cũng gặp. ielts.org không xếp độ khó riêng cho từng dạng.",
       "skill": "listening",
       "type": "short",
       "title": "Listening · Short-answer questions",
@@ -290,7 +290,7 @@
       ]
     },
     {
-      "id": "r-tong-quan",
+      "id": "r-tong-quan", "noLevel": "Dạng câu này có trong mọi đề, thí sinh band nào cũng gặp. ielts.org không xếp độ khó riêng cho từng dạng.",
       "skill": "reading",
       "type": "",
       "title": "Reading Academic tổng quan: Skim, Scan và phân bổ 60 phút",
@@ -338,7 +338,7 @@
       ]
     },
     {
-      "id": "r-tfng",
+      "id": "r-tfng", "noLevel": "Dạng câu này có trong mọi đề, thí sinh band nào cũng gặp. ielts.org không xếp độ khó riêng cho từng dạng.",
       "skill": "reading",
       "type": "tfng",
       "title": "Reading · True / False / Not Given",
@@ -382,7 +382,7 @@
       ]
     },
     {
-      "id": "r-ynng",
+      "id": "r-ynng", "noLevel": "Dạng câu này có trong mọi đề, thí sinh band nào cũng gặp. ielts.org không xếp độ khó riêng cho từng dạng.",
       "skill": "reading",
       "type": "ynng",
       "title": "Reading · Yes / No / Not Given",
@@ -426,7 +426,7 @@
       ]
     },
     {
-      "id": "r-headings",
+      "id": "r-headings", "noLevel": "Dạng câu này có trong mọi đề, thí sinh band nào cũng gặp. ielts.org không xếp độ khó riêng cho từng dạng.",
       "skill": "reading",
       "type": "headings",
       "title": "Reading · Matching headings (chọn tiêu đề cho từng đoạn)",
@@ -473,7 +473,7 @@
       ]
     },
     {
-      "id": "r-match-info",
+      "id": "r-match-info", "noLevel": "Dạng câu này có trong mọi đề, thí sinh band nào cũng gặp. ielts.org không xếp độ khó riêng cho từng dạng.",
       "skill": "reading",
       "type": "match-info",
       "title": "Reading · Matching information (tìm đoạn chứa thông tin cụ thể)",
@@ -516,7 +516,7 @@
       ]
     },
     {
-      "id": "r-match-features",
+      "id": "r-match-features", "noLevel": "Dạng câu này có trong mọi đề, thí sinh band nào cũng gặp. ielts.org không xếp độ khó riêng cho từng dạng.",
       "skill": "reading",
       "type": "match-features",
       "title": "Reading · Matching features (nối phát biểu với tên người / thời kỳ / địa điểm)",
@@ -562,7 +562,7 @@
       ]
     },
     {
-      "id": "r-endings",
+      "id": "r-endings", "noLevel": "Dạng câu này có trong mọi đề, thí sinh band nào cũng gặp. ielts.org không xếp độ khó riêng cho từng dạng.",
       "skill": "reading",
       "type": "endings",
       "title": "Reading · Matching sentence endings (nối nửa đầu và nửa cuối câu)",
@@ -603,7 +603,7 @@
       ]
     },
     {
-      "id": "r-mcq",
+      "id": "r-mcq", "noLevel": "Dạng câu này có trong mọi đề, thí sinh band nào cũng gặp. ielts.org không xếp độ khó riêng cho từng dạng.",
       "skill": "reading",
       "type": "mcq",
       "title": "Reading · Multiple choice (trắc nghiệm 4 phương án A–D)",
@@ -646,7 +646,7 @@
       ]
     },
     {
-      "id": "r-sentence",
+      "id": "r-sentence", "noLevel": "Dạng câu này có trong mọi đề, thí sinh band nào cũng gặp. ielts.org không xếp độ khó riêng cho từng dạng.",
       "skill": "reading",
       "type": "sentence",
       "title": "Reading · Sentence completion",
@@ -688,7 +688,7 @@
       ]
     },
     {
-      "id": "r-summary",
+      "id": "r-summary", "noLevel": "Dạng câu này có trong mọi đề, thí sinh band nào cũng gặp. ielts.org không xếp độ khó riêng cho từng dạng.",
       "skill": "reading",
       "type": "summary",
       "title": "Reading · Summary / Note / Table / Flow-chart completion",
@@ -730,7 +730,7 @@
       ]
     },
     {
-      "id": "r-diagram",
+      "id": "r-diagram", "noLevel": "Dạng câu này có trong mọi đề, thí sinh band nào cũng gặp. ielts.org không xếp độ khó riêng cho từng dạng.",
       "skill": "reading",
       "type": "diagram",
       "title": "Reading · Diagram label completion (điền nhãn sơ đồ kỹ thuật)",
@@ -771,7 +771,7 @@
       ]
     },
     {
-      "id": "r-short",
+      "id": "r-short", "noLevel": "Dạng câu này có trong mọi đề, thí sinh band nào cũng gặp. ielts.org không xếp độ khó riêng cho từng dạng.",
       "skill": "reading",
       "type": "short",
       "title": "Reading · Short-answer questions",
