@@ -362,7 +362,10 @@ t('Nộp đúng bài Writing của việc lộ trình thì tính là xong: viế
   assert.strictEqual(C.ieltsRoadmapWritingMatch(essay, { task: 2, type: 'opinion' }), true);
   assert.strictEqual(C.ieltsRoadmapWritingMatch(essay, { task: 2, type: 'discussion' }), false);
   assert.strictEqual(C.ieltsRoadmapWritingMatch(essay, { task: 1, type: 'opinion' }), false);
-  assert.strictEqual(C.ieltsRoadmapWritingMatch({ replacesW: true, href: '#/ielts/writing/lam?task=1&nguon=ai' }, { task: 1, type: 'bar' }), true);
+  const chart = { replacesW: true, href: C.ieltsWSPlanHref('writing', 1, { type: 'map' }) };
+  assert.strictEqual(C.ieltsRoadmapWritingMatch(chart, { task: 1, type: 'map', bookRef: 'cam13-t2' }), true, 'Task 1 mở đề trong sách');
+  assert.strictEqual(C.ieltsRoadmapWritingMatch(chart, { task: 1, type: 'bar' }), false);
+  assert.strictEqual(C.ieltsRoadmapWritingMatch({ replacesW: true, href: '#/ielts/writing/lam?task=1&nguon=ai' }, { task: 1, type: 'bar' }), true, 'lộ trình lưu từ trước còn link cũ');
   assert.strictEqual(C.ieltsRoadmapWritingMatch({ href: '#/ielts/writing/lam?task=2' }, { task: 2 }), false, 'việc không thay bài Writing');
 });
 

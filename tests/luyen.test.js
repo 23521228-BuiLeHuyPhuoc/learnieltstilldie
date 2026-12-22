@@ -16,6 +16,7 @@ const baiVa = require('../data/ielts/bai-va.json');
 const khoaHoc = require('../data/ielts/khoa-hoc.json');
 const lessons = require('../data/ielts/lessons.json');
 const lrStrat = require('../data/ielts/lr-strategies.json');
+const hinhSach = require('../data/ielts/hinh-sach.json');
 
 const keyAnswers = test => { const a = {}; C.ieltsOwnQs(test, null).forEach(q => { a[q.n] = String(q.a).split('/')[0]; }); return a; };
 const D = o => C.ieltsDiagnose(o);
@@ -42,7 +43,7 @@ t('bản đồ có nhóm riêng', () => assert.strictEqual(D({ type: 'map', give
 t('mọi mẫu lỗi đều có định nghĩa', () => C.IELTS_FIX_IDS.forEach(id => assert.ok(C.ieltsFixDef(id) && C.ieltsFixDef(id).tip, id)));
 
 // ---------- Đề tự soạn ----------
-t('sáu đề tự soạn hợp lệ', () => [nghe1, nghe2, nghe3, doc1, doc2, doc3].forEach(x => assert.deepStrictEqual(C.validateOwnTest(x, {}), [], x.id)));
+t('sáu đề tự soạn hợp lệ', () => [nghe1, nghe2, nghe3, doc1, doc2, doc3].forEach(x => assert.deepStrictEqual(C.validateOwnTest(x, { figs: hinhSach }), [], x.id + ': ' + C.validateOwnTest(x, { figs: hinhSach }).join(' | '))));
 t('mục lục liệt kê đủ sáu đề', () => assert.deepStrictEqual(index.tests.map(x => x.id).sort(), ['ts-doc-1', 'ts-doc-2', 'ts-doc-3', 'ts-nghe-1', 'ts-nghe-2', 'ts-nghe-3']));
 t('trả đúng đáp án được 40/40', () => [nghe1, nghe2, nghe3, doc1, doc2, doc3].forEach(x => {
   const g = C.ieltsOwnGrade(x, keyAnswers(x), null);
@@ -50,12 +51,10 @@ t('trả đúng đáp án được 40/40', () => [nghe1, nghe2, nghe3, doc1, doc
   assert.strictEqual(g.total, 40, x.id);
   assert.strictEqual(g.band, 8, x.id);   // mốc cao nhất ielts.org công bố
 }));
-t('điền sơ đồ: số trên hình phải khớp câu hỏi, chú thích phải có chỗ trống', () => {
-  const hong = f => { const x = JSON.parse(JSON.stringify(doc3)); f(x.parts[0].groups[0]); return C.validateOwnTest(x, {}).join(' | '); };
-  assert.strictEqual(hong(() => {}), '');
-  assert.ok(/sơ đồ chưa đánh số đúng/.test(hong(g => { g.dia.marks.pop(); })));
-  assert.ok(/sơ đồ chưa đánh số đúng/.test(hong(g => { delete g.dia; })));
-  assert.ok(/chú thích sơ đồ thiếu chỗ trống/.test(hong(g => { g.qs[2].q = 'a narrow tunnel'; })));
+t('ghi chú: chỗ trống trong bài phải khớp số câu', () => {   // nhóm câu có hình kiểm ở tests/hinh-trong-de.test.js
+  const x = JSON.parse(JSON.stringify(doc3)), g = x.parts[0].groups[0];
+  g.body = g.body.map(b => b.replace('{3}', 'surface conduit'));
+  assert.ok(C.validateOwnTest(x, {}).some(m => /chỗ trống trong bài tóm tắt không khớp câu 1–5/.test(m)));
 });
 t('đáp án bẫy của hai đề mới: nhập vào thì sai và được giải thích', () => [nghe3, doc3].forEach(x => C.ieltsOwnQs(x, null).forEach(q => Object.keys(q.trap || {}).forEach(k => {
   assert.ok(!C.ieltsAnswerOk(k, q.a), x.id + ' câu ' + q.n + ': ' + k);
@@ -303,12 +302,12 @@ t('khóa học: bài giảng có thật, mọi dạng câu có module dạy', ()
   assert.ok(C.validateCourse(khoaHoc, new Set()).some(m => /không có thật/.test(m)));
 });
 t('đề Viết/Nói tự soạn hợp lệ', () => {
-  assert.deepStrictEqual(C.validateOwnWS(vietNoi), []);
+  assert.deepStrictEqual(C.validateOwnWS(vietNoi, hinhSach), []);
   const bad = JSON.parse(JSON.stringify(vietNoi));
-  bad.writing.find(x => x.task === 1 && x.charts[0].kind === 'pie').charts[0].series[0].values[0] += 10;
+  bad.writing.find(x => x.task === 2).ideas.length = 2;
   bad.speaking[0].part3.pop();
   const errs = C.validateOwnWS(bad);
-  assert.ok(errs.some(m => /100%/.test(m)));
+  assert.ok(errs.some(m => /thiếu gợi ý ý tưởng/.test(m)));
   assert.ok(errs.some(m => /Part 3 cần 4 câu/.test(m)));
 });
 t('mỗi dạng Task 2 có khung đoạn', () => vietNoi.writing.filter(x => x.task === 2).forEach(x => assert.ok(Array.isArray(vietNoi.frames[x.type]), x.type)));

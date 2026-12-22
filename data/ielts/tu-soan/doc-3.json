@@ -2,7 +2,7 @@
  "id": "ts-doc-3",
  "skill": "reading",
  "name": "Đề đọc tự soạn 3",
- "note": "Đề do Trạm học soạn mới, theo khuôn Academic Reading của ielts.org. Không lấy từ sách hay đề thi. Dồn vào các dạng còn ít đề: điền sơ đồ, trả lời ngắn, hoàn thành câu, tiêu đề, nối đuôi câu.",
+ "note": "Đề do Trạm học soạn mới, theo khuôn Academic Reading của ielts.org. Không lấy từ sách hay đề thi. Dồn vào các dạng còn ít đề: điền ghi chú, trả lời ngắn, hoàn thành câu, tiêu đề, nối đuôi câu.",
  "parts": [
   {
    "id": "ts-d3-p1",
@@ -99,112 +99,24 @@
    ],
    "groups": [
     {
-     "type": "diagram",
+     "type": "summary",
      "from": 1,
      "to": 5,
-     "title": "Inside a mound, seen from the side",
+     "title": "How the mound is built",
      "words": 2,
-     "ins": "Label the diagram. Choose NO MORE THAN TWO WORDS from the passage for each answer.",
-     "dia": {
-      "alt": "Mặt cắt một gò mối: tổ nằm dưới đất, một ống rộng ở giữa, hai đường ống hẹp chạy sát mép ngoài",
-      "viewBox": "0 0 600 430",
-      "shapes": [
-       [
-        "dat",
-        "M0 300 H600 V430 H0 Z"
-       ],
-       [
-        "than",
-        "M138 300 C150 250 176 214 196 170 C214 128 246 52 300 44 C354 52 386 128 404 170 C424 214 450 250 462 300 Z"
-       ],
-       [
-        "rong",
-        "M168 366 C168 324 214 314 300 314 C386 314 432 324 432 366 C432 404 382 414 300 414 C218 414 168 404 168 366 Z"
-       ],
-       [
-        "rong",
-        "M282 318 V96 H318 V318 Z"
-       ],
-       [
-        "rong",
-        "M282 96 C240 108 212 176 192 224 C180 252 172 280 176 338 L188 332 C186 284 192 260 204 230 C222 186 248 126 282 112 Z"
-       ],
-       [
-        "rong",
-        "M318 96 C360 108 388 176 408 224 C420 252 428 280 424 338 L412 332 C414 284 408 260 396 230 C378 186 352 126 318 112 Z"
-       ],
-       [
-        "chu",
-        "M222 366 a16 12 0 1 0 32 0 a16 12 0 1 0 -32 0 Z M262 384 a16 12 0 1 0 32 0 a16 12 0 1 0 -32 0 Z M306 362 a16 12 0 1 0 32 0 a16 12 0 1 0 -32 0 Z M346 382 a16 12 0 1 0 32 0 a16 12 0 1 0 -32 0 Z"
-       ],
-       [
-        "net",
-        "M0 300 H138 M462 300 H600"
-       ],
-       [
-        "mui",
-        "M300 150 V262 M291 250 L300 264 L309 250"
-       ]
-      ],
-      "labels": [
-       [
-        64,
-        290,
-        "Ground level"
-       ],
-       [
-        300,
-        344,
-        "Nest"
-       ],
-       [
-        84,
-        60,
-        "Daytime"
-       ]
-      ],
-      "marks": [
-       [
-        1,
-        440,
-        60,
-        311,
-        130
-       ],
-       [
-        2,
-        100,
-        190,
-        176,
-        214
-       ],
-       [
-        3,
-        520,
-        170,
-        401,
-        226
-       ],
-       [
-        4,
-        520,
-        250,
-        436,
-        246
-       ],
-       [
-        5,
-        520,
-        390,
-        366,
-        384
-       ]
-      ]
-     },
+     "ins": "Complete the notes. Choose NO MORE THAN TWO WORDS from the passage for each answer.",
+     "body": [
+      "## Above ground",
+      "a wide shaft, the {1}, in the middle",
+      "thin ridges, or {2}, round the outside",
+      "a narrow tunnel, or {3}, inside each ridge",
+      "a wall that lets gases escape through very small {4}",
+      "## In the nest",
+      "chambers in which the termites grow {5}"
+     ],
      "qs": [
       {
        "n": 1,
-       "q": "{1}: the wide shaft in the middle",
        "a": "central chimney/chimney",
        "ev": [
         "C",
@@ -218,7 +130,6 @@
       },
       {
        "n": 2,
-       "q": "{2}: thin ridges round the outside",
        "a": "flutes/flute",
        "ev": [
         "C",
@@ -235,7 +146,6 @@
       },
       {
        "n": 3,
-       "q": "{3}: a narrow tunnel inside each ridge",
        "a": "surface conduit/conduit/surface conduits/conduits",
        "ev": [
         "C",
@@ -252,7 +162,6 @@
       },
       {
        "n": 4,
-       "q": "Wall: gases escape through very small {4}",
        "a": "pores",
        "ev": [
         "C",
@@ -270,7 +179,6 @@
       },
       {
        "n": 5,
-       "q": "Chambers in which the termites grow {5}",
        "a": "fungus/a fungus",
        "ev": [
         "B",
