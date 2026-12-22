@@ -5,7 +5,10 @@
    "skill": "listening",
    "title": "Nghe số, giờ, tên đánh vần",
    "lead": "Phần 1 hay hỏi số điện thoại, giá, ngày và tên riêng. Sai một chữ cái là mất điểm câu đó.",
-   "noLevel": "Chưa tìm được bảng của ielts.org hay Cambridge xếp band cho riêng việc nghe số và đánh vần.",
+   "level": {
+    "cefr": "A2",
+    "why": "British Council LearnEnglish: bài nghe số điện thoại và email đánh vần xếp ở A1 và A2"
+   },
    "sections": [
     {
      "h": "Số dễ nhầm",
@@ -553,7 +556,10 @@
    "skill": "listening",
    "title": "Nghe chỉ đường và tả vị trí",
    "lead": "Dạng bản đồ hỏi vị trí theo một điểm mốc. Tìm chỗ bắt đầu trước, rồi lần theo từng cụm chỉ hướng.",
-   "noLevel": "Chưa có tài liệu ielts.org hay Cambridge trong máy xếp band riêng cho kỹ năng nghe chỉ đường.",
+   "level": {
+    "cefr": "A2",
+    "why": "British Council LearnEnglish: bài nghe tin nhắn chỉ đường xếp ở A2"
+   },
    "sections": [
     {
      "h": "Trước khi nghe",
