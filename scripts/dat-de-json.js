@@ -39,7 +39,7 @@ function plan(userDir) {
     if (!book) it.errors.push('Chưa có thư mục sách ' + path.join(books, name));
     if (man && book) {
       // Kiểm như web sẽ đọc: file PDF, audio phải có thật, trang và đoạn nghe phải hợp lệ
-      const one = [Object.assign({}, book, { manifest: man, manifestError: undefined })];
+      const one = scan.books.map(b => Object.assign({}, b, { manifest: b === book ? man : undefined, manifestError: undefined }));   // audio có thể nằm ở thư mục khác
       const mt = Core.ieltsManifestTests(one);
       it.errors.push(...(mt.errors || []).map(String));
       if (mt.tests.length !== (man.tests || []).length) it.errors.push('Chỉ nhận được ' + mt.tests.length + '/' + (man.tests || []).length + ' đề');

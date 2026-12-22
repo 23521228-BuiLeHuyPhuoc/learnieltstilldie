@@ -76,6 +76,12 @@ t('một thư mục khai đề ở nhiều file: chép từng file de-*.json, fi
   write({ items: it });
   assert.deepStrictEqual(fs.readdirSync(path.join(dir, 'ielts/Bo D')).filter(f => /json$/.test(f)), ['de-nghe.json']);
 });
+t('đề dùng audio nằm ở thư mục sách khác thì vẫn nhận', () => {
+  fs.rmSync(path.join(dir, 'ielts-de-nhap'), { recursive: true, force: true });
+  put('ielts/Bo E/e.pdf', 'x');
+  put('ielts-de-nhap/Bo E/de.json', JSON.stringify({ tests: [{ skill: 'listening', name: 'Bộ E Test 1', pdf: 'Bo E/e.pdf', secPages: [1, 2, 3, 4], audio: ['Bo A/1.mp3', 'Bo A/2.mp3', 'Bo A/3.mp3', 'Bo A/4.mp3'], key }] }));
+  assert.deepStrictEqual(plan(dir).items.map(x => [x.name, x.status, x.errors]), [['Bo E', 'moi', []]]);
+});
 t('thư mục sách theo Cài đặt', () => {
   const other = path.join(dir, 'sach-khac');
   fs.cpSync(path.join(dir, 'ielts'), other, { recursive: true });
