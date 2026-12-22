@@ -15,11 +15,11 @@
         { "wrong": "The pollution is a serious problem in big cities.", "right": "Pollution is a serious problem in big cities." }
       ],
       "practice": [
-        { "wrong": "Government should invest more in public transport.", "right": ["The government should invest more in public transport.", "Governments should invest more in public transport."], "hint_vi": "\"government\" là danh từ đếm được số ít." },
-        { "wrong": "The education is the key to a better life.", "right": ["Education is the key to a better life."], "hint_vi": "Câu nói về giáo dục nói chung." },
-        { "wrong": "Number of tourists visiting Hanoi rose sharply in 2019.", "right": ["The number of tourists visiting Hanoi rose sharply in 2019."], "hint_vi": "Cụm số liệu trong Task 1." },
-        { "wrong": "Many people believe that internet has changed the way we work.", "right": ["Many people believe that the internet has changed the way we work."], "hint_vi": "Chỉ có một mạng internet." },
-        { "wrong": "She is engineer at a large software company.", "right": ["She is an engineer at a large software company."], "hint_vi": "Nghề nghiệp là danh từ đếm được số ít." }
+        { "wrong": "Government should invest more in public transport.", "right": ["The government should invest more in public transport.", "Governments should invest more in public transport."], "hint_vi": "\"government\" là danh từ đếm được số ít.", "why_vi": "\"government\" là danh từ đếm được số ít nên phải có từ đứng trước. Mỗi nước chỉ có một chính phủ nên dùng \"the\", hoặc nói chung thì đổi sang số nhiều \"Governments\"." },
+        { "wrong": "The education is the key to a better life.", "right": ["Education is the key to a better life."], "hint_vi": "Câu nói về giáo dục nói chung.", "why_vi": "Câu nói về giáo dục nói chung, \"education\" không đếm được, nên không dùng \"the\". Chỉ thêm \"the\" khi có cụm chỉ rõ cái nào, như \"the education he received\"." },
+        { "wrong": "Number of tourists visiting Hanoi rose sharply in 2019.", "right": ["The number of tourists visiting Hanoi rose sharply in 2019."], "hint_vi": "Cụm số liệu trong Task 1.", "why_vi": "\"the number of\" (số lượng) luôn có \"the\". Bỏ \"the\" thì \"number\" là danh từ đếm được số ít đứng trơn. Còn \"a number of\" lại nghĩa là \"một số\"." },
+        { "wrong": "Many people believe that internet has changed the way we work.", "right": ["Many people believe that the internet has changed the way we work."], "hint_vi": "Chỉ có một mạng internet.", "why_vi": "Chỉ có một mạng internet, người đọc biết ngay là cái nào, nên viết \"the internet\"." },
+        { "wrong": "She is engineer at a large software company.", "right": ["She is an engineer at a large software company."], "hint_vi": "Nghề nghiệp là danh từ đếm được số ít.", "why_vi": "\"engineer\" là danh từ đếm được số ít nên cần \"a\" hoặc \"an\". Từ này bắt đầu bằng nguyên âm nên dùng \"an\"." }
       ]
     },
     {
@@ -35,11 +35,11 @@
         { "wrong": "Teachers give students a lot of homeworks.", "right": "Teachers give students a lot of homework." }
       ],
       "practice": [
-        { "wrong": "One of the biggest problem in big cities is traffic congestion.", "right": ["One of the biggest problems in big cities is traffic congestion."], "hint_vi": "Sau \"one of the\"." },
-        { "wrong": "The internet gives students useful informations.", "right": ["The internet gives students useful information."], "hint_vi": "\"information\" không đếm được." },
-        { "wrong": "A large number of student now study online.", "right": ["A large number of students now study online."], "hint_vi": "Sau \"a large number of\"." },
-        { "wrong": "Doctors gave him several advices about his diet.", "right": ["Doctors gave him several pieces of advice about his diet."], "hint_vi": "\"advice\" không đếm được, đếm bằng \"pieces of\"." },
-        { "wrong": "The journey takes about three hour by train.", "right": ["The journey takes about three hours by train."], "hint_vi": "Sau số lớn hơn 1." }
+        { "wrong": "One of the biggest problem in big cities is traffic congestion.", "right": ["One of the biggest problems in big cities is traffic congestion."], "hint_vi": "Sau \"one of the\".", "why_vi": "\"one of the\" nghĩa là \"một trong những\", phải có từ hai cái trở lên, nên danh từ theo sau là số nhiều: \"problems\"." },
+        { "wrong": "The internet gives students useful informations.", "right": ["The internet gives students useful information."], "hint_vi": "\"information\" không đếm được.", "why_vi": "\"information\" không đếm được nên không thêm -s." },
+        { "wrong": "A large number of student now study online.", "right": ["A large number of students now study online."], "hint_vi": "Sau \"a large number of\".", "why_vi": "\"a large number of\" nghĩa là \"nhiều\", đi với danh từ đếm được số nhiều: \"students\". Động từ \"study\" cũng đang ở số nhiều." },
+        { "wrong": "Doctors gave him several advices about his diet.", "right": ["Doctors gave him several pieces of advice about his diet."], "hint_vi": "\"advice\" không đếm được, đếm bằng \"pieces of\".", "why_vi": "\"advice\" không đếm được nên không có dạng \"advices\". Muốn nói nhiều lời khuyên thì đếm bằng \"pieces of advice\"." },
+        { "wrong": "The journey takes about three hour by train.", "right": ["The journey takes about three hours by train."], "hint_vi": "Sau số lớn hơn 1.", "why_vi": "Sau số lớn hơn 1, danh từ đếm được thêm -s: \"three hours\". Chỉ bỏ -s khi cụm số đứng trước danh từ, như \"a three-hour journey\"." }
       ]
     },
     {
@@ -56,11 +56,11 @@
         { "wrong": "Many people avoid to use public transport.", "right": "Many people avoid using public transport." }
       ],
       "practice": [
-        { "wrong": "The number of cars in the city increase every year.", "right": ["The number of cars in the city increases every year."], "hint_vi": "Danh từ chính là \"the number\"." },
-        { "wrong": "Many students choose study abroad after high school.", "right": ["Many students choose to study abroad after high school."], "hint_vi": "Sau \"choose\"." },
-        { "wrong": "People who lives in big cities often suffer from stress.", "right": ["People who live in big cities often suffer from stress."], "hint_vi": "\"who\" thay cho \"people\" (số nhiều)." },
-        { "wrong": "In 2010, the price of rice rise to its highest point.", "right": ["In 2010, the price of rice rose to its highest point."], "hint_vi": "Năm 2010 đã qua." },
-        { "wrong": "She is interested in learn new languages.", "right": ["She is interested in learning new languages."], "hint_vi": "Sau giới từ \"in\"." }
+        { "wrong": "The number of cars in the city increase every year.", "right": ["The number of cars in the city increases every year."], "hint_vi": "Danh từ chính là \"the number\".", "why_vi": "Chủ ngữ là \"The number\", số ít, còn \"of cars in the city\" chỉ bổ nghĩa cho nó. Thì hiện tại đơn nên động từ thêm -s: \"increases\"." },
+        { "wrong": "Many students choose study abroad after high school.", "right": ["Many students choose to study abroad after high school."], "hint_vi": "Sau \"choose\".", "why_vi": "Sau \"choose\" dùng \"to + động từ\": \"choose to study\"." },
+        { "wrong": "People who lives in big cities often suffer from stress.", "right": ["People who live in big cities often suffer from stress."], "hint_vi": "\"who\" thay cho \"people\" (số nhiều).", "why_vi": "\"who\" thay cho \"people\", là số nhiều, nên động từ không thêm -s: \"people who live\"." },
+        { "wrong": "In 2010, the price of rice rise to its highest point.", "right": ["In 2010, the price of rice rose to its highest point."], "hint_vi": "Năm 2010 đã qua.", "why_vi": "Năm 2010 đã qua nên dùng quá khứ đơn. \"rise\" là động từ bất quy tắc, quá khứ là \"rose\"." },
+        { "wrong": "She is interested in learn new languages.", "right": ["She is interested in learning new languages."], "hint_vi": "Sau giới từ \"in\".", "why_vi": "Sau giới từ \"in\", động từ phải ở dạng V-ing: \"interested in learning\"." }
       ]
     },
     {
@@ -76,11 +76,11 @@
         { "wrong": "Living in the countryside is very peace.", "right": "Living in the countryside is very peaceful." }
       ],
       "practice": [
-        { "wrong": "The number of visitors increased significant between 2000 and 2010.", "right": ["The number of visitors increased significantly between 2000 and 2010."], "hint_vi": "Bổ nghĩa cho động từ \"increased\"." },
-        { "wrong": "Regular exercise is very benefit for older people.", "right": ["Regular exercise is very beneficial for older people.", "Regular exercise is very beneficial to older people."], "hint_vi": "Sau \"very\" cần tính từ." },
-        { "wrong": "Many young people want to be success in their careers.", "right": ["Many young people want to be successful in their careers."], "hint_vi": "Sau \"be\" cần tính từ." },
-        { "wrong": "The government should consider the important of public parks.", "right": ["The government should consider the importance of public parks."], "hint_vi": "Sau \"the\" và trước \"of\" cần danh từ." },
-        { "wrong": "Tourism plays a key role in the economy growth of many countries.", "right": ["Tourism plays a key role in the economic growth of many countries."], "hint_vi": "Trước danh từ \"growth\" cần tính từ." }
+        { "wrong": "The number of visitors increased significant between 2000 and 2010.", "right": ["The number of visitors increased significantly between 2000 and 2010."], "hint_vi": "Bổ nghĩa cho động từ \"increased\".", "why_vi": "\"significant\" là tính từ. Muốn nói tăng như thế nào thì cần trạng từ bổ nghĩa cho động từ \"increased\": \"significantly\"." },
+        { "wrong": "Regular exercise is very benefit for older people.", "right": ["Regular exercise is very beneficial for older people.", "Regular exercise is very beneficial to older people."], "hint_vi": "Sau \"very\" cần tính từ.", "why_vi": "\"benefit\" là danh từ hoặc động từ. Sau \"is very\" cần tính từ: \"beneficial\"." },
+        { "wrong": "Many young people want to be success in their careers.", "right": ["Many young people want to be successful in their careers."], "hint_vi": "Sau \"be\" cần tính từ.", "why_vi": "\"success\" là danh từ. Sau \"be\", để nói một người thành công thì dùng tính từ \"successful\"." },
+        { "wrong": "The government should consider the important of public parks.", "right": ["The government should consider the importance of public parks."], "hint_vi": "Sau \"the\" và trước \"of\" cần danh từ.", "why_vi": "Giữa \"the\" và \"of\" là chỗ của danh từ. \"important\" là tính từ, danh từ của nó là \"importance\"." },
+        { "wrong": "Tourism plays a key role in the economy growth of many countries.", "right": ["Tourism plays a key role in the economic growth of many countries."], "hint_vi": "Trước danh từ \"growth\" cần tính từ.", "why_vi": "Trước danh từ \"growth\" cần tính từ. \"economy\" là danh từ, tính từ nghĩa \"thuộc kinh tế\" là \"economic\"." }
       ]
     },
     {
@@ -96,11 +96,11 @@
         { "wrong": "Cars are convenient, however, they cause pollution.", "right": "Cars are convenient; however, they cause pollution." }
       ],
       "practice": [
-        { "wrong": "Many people work from home now, this saves them a lot of time.", "right": ["Many people work from home now. This saves them a lot of time.", "Many people work from home now, which saves them a lot of time.", "Many people work from home now; this saves them a lot of time.", "Many people work from home now, and this saves them a lot of time."], "hint_vi": "Hai mệnh đề: \"Many people work…\" và \"this saves…\"." },
-        { "wrong": "Public transport is cheap, however, it is often crowded.", "right": ["Public transport is cheap; however, it is often crowded.", "Public transport is cheap. However, it is often crowded.", "Public transport is cheap, but it is often crowded."], "hint_vi": "\"however\" không nối được hai mệnh đề." },
-        { "wrong": "The chart shows three countries, Japan had the highest figure.", "right": ["The chart shows three countries. Japan had the highest figure.", "The chart shows three countries, and Japan had the highest figure.", "The chart shows three countries; Japan had the highest figure."], "hint_vi": "Hai mệnh đề độc lập." },
-        { "wrong": "Online courses are flexible, students can study at any time.", "right": ["Online courses are flexible, so students can study at any time.", "Online courses are flexible. Students can study at any time.", "Online courses are flexible; students can study at any time.", "Because online courses are flexible, students can study at any time."], "hint_vi": "Vế sau là kết quả của vế trước." },
-        { "wrong": "Fast food is convenient, it is not healthy.", "right": ["Fast food is convenient, but it is not healthy.", "Although fast food is convenient, it is not healthy.", "Fast food is convenient. However, it is not healthy.", "Fast food is convenient; however, it is not healthy."], "hint_vi": "Hai vế đối lập nhau." }
+        { "wrong": "Many people work from home now, this saves them a lot of time.", "right": ["Many people work from home now. This saves them a lot of time.", "Many people work from home now, which saves them a lot of time.", "Many people work from home now; this saves them a lot of time.", "Many people work from home now, and this saves them a lot of time."], "hint_vi": "Hai mệnh đề: \"Many people work…\" và \"this saves…\".", "why_vi": "Hai vế đều có chủ ngữ và động từ riêng (\"Many people work\", \"this saves\") nên dấu phẩy một mình không nối được. Tách câu, dùng dấu chấm phẩy, thêm \"and\", hoặc đổi \"this\" thành \"which\"." },
+        { "wrong": "Public transport is cheap, however, it is often crowded.", "right": ["Public transport is cheap; however, it is often crowded.", "Public transport is cheap. However, it is often crowded.", "Public transport is cheap, but it is often crowded."], "hint_vi": "\"however\" không nối được hai mệnh đề.", "why_vi": "\"however\" là trạng từ, không phải liên từ, nên không nối được hai mệnh đề. Trước nó cần dấu chấm hoặc dấu chấm phẩy; muốn giữ dấu phẩy thì dùng \"but\"." },
+        { "wrong": "The chart shows three countries, Japan had the highest figure.", "right": ["The chart shows three countries. Japan had the highest figure.", "The chart shows three countries, and Japan had the highest figure.", "The chart shows three countries; Japan had the highest figure."], "hint_vi": "Hai mệnh đề độc lập.", "why_vi": "Hai vế đều đứng riêng thành câu được (\"The chart shows…\", \"Japan had…\") nên dấu phẩy một mình không nối được." },
+        { "wrong": "Online courses are flexible, students can study at any time.", "right": ["Online courses are flexible, so students can study at any time.", "Online courses are flexible. Students can study at any time.", "Online courses are flexible; students can study at any time.", "Because online courses are flexible, students can study at any time."], "hint_vi": "Vế sau là kết quả của vế trước.", "why_vi": "Hai vế đều đứng riêng thành câu được. Vế sau là kết quả của vế trước nên hợp nhất là thêm \"so\", hoặc bắt đầu bằng \"Because\"." },
+        { "wrong": "Fast food is convenient, it is not healthy.", "right": ["Fast food is convenient, but it is not healthy.", "Although fast food is convenient, it is not healthy.", "Fast food is convenient. However, it is not healthy.", "Fast food is convenient; however, it is not healthy."], "hint_vi": "Hai vế đối lập nhau.", "why_vi": "Hai vế đều đứng riêng thành câu được. Ý hai vế trái nhau nên nối bằng \"but\", \"although\", hoặc dùng \"However\" sau dấu chấm." }
       ]
     },
     {
@@ -116,11 +116,11 @@
         { "wrong": "Technology has a big impact to our daily lives.", "right": "Technology has a big impact on our daily lives." }
       ],
       "practice": [
-        { "wrong": "The percentage of households with a car rose from 40% in 2000 to 65% on 2020.", "right": ["The percentage of households with a car rose from 40% in 2000 to 65% in 2020."], "hint_vi": "Giới từ đi với năm." },
-        { "wrong": "Social media has a negative effect to young people.", "right": ["Social media has a negative effect on young people."], "hint_vi": "\"have an effect …\"." },
-        { "wrong": "This essay will discuss about the advantages of online learning.", "right": ["This essay will discuss the advantages of online learning."], "hint_vi": "\"discuss\" không cần giới từ." },
-        { "wrong": "The success of a business depends in its employees.", "right": ["The success of a business depends on its employees."], "hint_vi": "\"depend …\"." },
-        { "wrong": "Sales increased with 15% in the second quarter.", "right": ["Sales increased by 15% in the second quarter."], "hint_vi": "Mức tăng thêm." }
+        { "wrong": "The percentage of households with a car rose from 40% in 2000 to 65% on 2020.", "right": ["The percentage of households with a car rose from 40% in 2000 to 65% in 2020."], "hint_vi": "Giới từ đi với năm.", "why_vi": "Trước năm dùng \"in\": \"in 2020\"." },
+        { "wrong": "Social media has a negative effect to young people.", "right": ["Social media has a negative effect on young people."], "hint_vi": "\"have an effect …\".", "why_vi": "Cụm cố định là \"have an effect on\" ai hoặc cái gì, không dùng \"to\"." },
+        { "wrong": "This essay will discuss about the advantages of online learning.", "right": ["This essay will discuss the advantages of online learning."], "hint_vi": "\"discuss\" không cần giới từ.", "why_vi": "\"discuss\" nhận tân ngữ ngay sau nó, nên không thêm \"about\"." },
+        { "wrong": "The success of a business depends in its employees.", "right": ["The success of a business depends on its employees."], "hint_vi": "\"depend …\".", "why_vi": "Cụm cố định là \"depend on\", không dùng \"in\"." },
+        { "wrong": "Sales increased with 15% in the second quarter.", "right": ["Sales increased by 15% in the second quarter."], "hint_vi": "Mức tăng thêm.", "why_vi": "15% là mức tăng thêm nên dùng \"by\". Dùng \"to\" khi nói con số đạt tới, như \"increased to 50%\"." }
       ]
     },
     {
@@ -138,11 +138,11 @@
         { "wrong": "Every room have a window.", "right": "Every room has a window." }
       ],
       "practice": [
-        { "wrong": "The quality of the roads are poor in rural areas.", "right": ["The quality of the roads is poor in rural areas."], "hint_vi": "Danh từ chính là \"quality\"." },
-        { "wrong": "One of the biggest problems are the lack of clean water.", "right": ["One of the biggest problems is the lack of clean water."], "hint_vi": "\"One of\" đi với động từ số ít." },
-        { "wrong": "The number of tourists have doubled since 2010.", "right": ["The number of tourists has doubled since 2010."], "hint_vi": "\"The number of\" khác \"a number of\"." },
-        { "wrong": "Each student have to write a short report.", "right": ["Each student has to write a short report."], "hint_vi": "Sau \"each\" động từ chia số ít." },
-        { "wrong": "The police is looking for the driver of the car.", "right": ["The police are looking for the driver of the car."], "hint_vi": "\"Police\" luôn là số nhiều." }
+        { "wrong": "The quality of the roads are poor in rural areas.", "right": ["The quality of the roads is poor in rural areas."], "hint_vi": "Danh từ chính là \"quality\".", "why_vi": "Chủ ngữ là \"The quality\", số ít. \"the roads\" chỉ nằm trong cụm bổ nghĩa, không quyết định động từ. Vì vậy dùng \"is\"." },
+        { "wrong": "One of the biggest problems are the lack of clean water.", "right": ["One of the biggest problems is the lack of clean water."], "hint_vi": "\"One of\" đi với động từ số ít.", "why_vi": "Chủ ngữ là \"One\" (một vấn đề) nên động từ số ít: \"is\", dù \"problems\" đứng sát động từ." },
+        { "wrong": "The number of tourists have doubled since 2010.", "right": ["The number of tourists has doubled since 2010."], "hint_vi": "\"The number of\" khác \"a number of\".", "why_vi": "\"The number of tourists\" nói về một con số nên động từ số ít: \"has doubled\". \"A number of tourists\" (một số khách) mới dùng \"have\"." },
+        { "wrong": "Each student have to write a short report.", "right": ["Each student has to write a short report."], "hint_vi": "Sau \"each\" động từ chia số ít.", "why_vi": "\"Each\" nói về từng người một nên động từ số ít: \"has to\"." },
+        { "wrong": "The police is looking for the driver of the car.", "right": ["The police are looking for the driver of the car."], "hint_vi": "\"Police\" luôn là số nhiều.", "why_vi": "\"police\" không có -s nhưng luôn là số nhiều: \"The police are…\"." }
       ]
     },
     {
@@ -158,11 +158,11 @@
         { "wrong": "The country has a strong rain in July.", "right": "The country has heavy rain in July." }
       ],
       "practice": [
-        { "wrong": "The new road did a big effect on small shops.", "right": ["The new road had a big effect on small shops."], "hint_vi": "Động từ nào đi với \"an effect\"?" },
-        { "wrong": "The city must do measures to reduce noise.", "right": ["The city must take measures to reduce noise.", "The city must introduce measures to reduce noise.", "The city must adopt measures to reduce noise."], "hint_vi": "Động từ nào đi với \"measures\"?" },
-        { "wrong": "The students have done a lot of progress this year.", "right": ["The students have made a lot of progress this year."], "hint_vi": "Động từ nào đi với \"progress\"?" },
-        { "wrong": "Many drivers do not put attention to road signs.", "right": ["Many drivers do not pay attention to road signs.", "Many drivers don't pay attention to road signs."], "hint_vi": "Động từ nào đi với \"attention\"?" },
-        { "wrong": "The match was cancelled because of strong rain.", "right": ["The match was cancelled because of heavy rain."], "hint_vi": "Mưa to trong tiếng Anh là mưa \"nặng\"." }
+        { "wrong": "The new road did a big effect on small shops.", "right": ["The new road had a big effect on small shops."], "hint_vi": "Động từ nào đi với \"an effect\"?", "why_vi": "\"effect\" đi với \"have\", quá khứ là \"had\": \"had a big effect on\". \"do an effect\" không phải cách nói của tiếng Anh." },
+        { "wrong": "The city must do measures to reduce noise.", "right": ["The city must take measures to reduce noise.", "The city must introduce measures to reduce noise.", "The city must adopt measures to reduce noise."], "hint_vi": "Động từ nào đi với \"measures\"?", "why_vi": "\"measures\" (biện pháp) đi với \"take\", cũng có thể dùng \"introduce\" hoặc \"adopt\", không đi với \"do\"." },
+        { "wrong": "The students have done a lot of progress this year.", "right": ["The students have made a lot of progress this year."], "hint_vi": "Động từ nào đi với \"progress\"?", "why_vi": "\"progress\" đi với \"make\": \"make progress\", ở đây là \"have made\"." },
+        { "wrong": "Many drivers do not put attention to road signs.", "right": ["Many drivers do not pay attention to road signs.", "Many drivers don't pay attention to road signs."], "hint_vi": "Động từ nào đi với \"attention\"?", "why_vi": "Cụm cố định là \"pay attention to\", không dùng \"put\"." },
+        { "wrong": "The match was cancelled because of strong rain.", "right": ["The match was cancelled because of heavy rain."], "hint_vi": "Mưa to trong tiếng Anh là mưa \"nặng\".", "why_vi": "Mưa to là \"heavy rain\". \"strong\" đi với gió: \"strong winds\"." }
       ]
     },
     {
@@ -179,11 +179,11 @@
         { "wrong": "Many familys moved to the city.", "right": "Many families moved to the city." }
       ],
       "practice": [
-        { "wrong": "The biggest change occured in 2015.", "right": ["The biggest change occurred in 2015."], "hint_vi": "\"Occur\" có trọng âm ở âm tiết cuối." },
-        { "wrong": "Smoking is definitly bad for your health.", "right": ["Smoking is definitely bad for your health."], "hint_vi": "\"Definite\" + -ly thì giữ chữ e." },
-        { "wrong": "Students recieve help from their teachers every week.", "right": ["Students receive help from their teachers every week."], "hint_vi": "Sau chữ c viết ie hay ei?" },
-        { "wrong": "More people are useing public transport than before.", "right": ["More people are using public transport than before."], "hint_vi": "Thêm -ing vào \"use\" thì bỏ chữ nào?" },
-        { "wrong": "Several citys have closed their old factories.", "right": ["Several cities have closed their old factories."], "hint_vi": "Số nhiều của từ có phụ âm + y." }
+        { "wrong": "The biggest change occured in 2015.", "right": ["The biggest change occurred in 2015."], "hint_vi": "\"Occur\" có trọng âm ở âm tiết cuối.", "why_vi": "\"occur\" nhấn ở âm tiết cuối và kết thúc bằng một nguyên âm + r, nên gấp đôi r trước -ed: \"occurred\"." },
+        { "wrong": "Smoking is definitly bad for your health.", "right": ["Smoking is definitely bad for your health."], "hint_vi": "\"Definite\" + -ly thì giữ chữ e.", "why_vi": "\"definite\" giữ nguyên chữ e rồi mới thêm -ly: \"definitely\"." },
+        { "wrong": "Students recieve help from their teachers every week.", "right": ["Students receive help from their teachers every week."], "hint_vi": "Sau chữ c viết ie hay ei?", "why_vi": "Sau chữ c, âm /iː/ viết là \"ei\": \"receive\"." },
+        { "wrong": "More people are useing public transport than before.", "right": ["More people are using public transport than before."], "hint_vi": "Thêm -ing vào \"use\" thì bỏ chữ nào?", "why_vi": "\"use\" bỏ chữ e trước đuôi -ing vì đuôi này bắt đầu bằng nguyên âm: \"using\"." },
+        { "wrong": "Several citys have closed their old factories.", "right": ["Several cities have closed their old factories."], "hint_vi": "Số nhiều của từ có phụ âm + y.", "why_vi": "\"city\" tận cùng là phụ âm t + y nên đổi y thành i rồi thêm -es: \"cities\"." }
       ]
     },
     {
@@ -200,11 +200,11 @@
         { "wrong": "The company changed it's name.", "right": "The company changed its name." }
       ],
       "practice": [
-        { "wrong": "When the weather is bad many people stay at home.", "right": ["When the weather is bad, many people stay at home.", "Many people stay at home when the weather is bad."], "hint_vi": "Mệnh đề \"when\" đang đứng đầu câu." },
-        { "wrong": "The city has lost much of it's green space.", "right": ["The city has lost much of its green space."], "hint_vi": "\"Của nó\" viết thế nào?" },
-        { "wrong": "Car's cause most of the pollution in the city.", "right": ["Cars cause most of the pollution in the city."], "hint_vi": "Đây chỉ là số nhiều." },
-        { "wrong": "However many experts disagree with this view.", "right": ["However, many experts disagree with this view.", "Many experts, however, disagree with this view.", "Many experts disagree with this view, however."], "hint_vi": "Từ nối đứng đầu câu." },
-        { "wrong": "People, who exercise every day, usually sleep better.", "right": ["People who exercise every day usually sleep better."], "hint_vi": "Mệnh đề \"who\" cho biết đang nói tới nhóm người nào." }
+        { "wrong": "When the weather is bad many people stay at home.", "right": ["When the weather is bad, many people stay at home.", "Many people stay at home when the weather is bad."], "hint_vi": "Mệnh đề \"when\" đang đứng đầu câu.", "why_vi": "Mệnh đề \"When…\" đứng đầu câu nên cần dấu phẩy ngăn với mệnh đề chính. Đặt \"when…\" ở cuối câu thì không cần." },
+        { "wrong": "The city has lost much of it's green space.", "right": ["The city has lost much of its green space."], "hint_vi": "\"Của nó\" viết thế nào?", "why_vi": "\"it's\" là viết tắt của \"it is\" hoặc \"it has\". Nghĩa \"của nó\" viết là \"its\", không có dấu phẩy trên." },
+        { "wrong": "Car's cause most of the pollution in the city.", "right": ["Cars cause most of the pollution in the city."], "hint_vi": "Đây chỉ là số nhiều.", "why_vi": "Đây chỉ là số nhiều nên viết \"Cars\". Dấu 's dùng cho sở hữu, như \"the car's engine\"." },
+        { "wrong": "However many experts disagree with this view.", "right": ["However, many experts disagree with this view.", "Many experts, however, disagree with this view.", "Many experts disagree with this view, however."], "hint_vi": "Từ nối đứng đầu câu.", "why_vi": "\"However\" đứng đầu câu nối ý với câu trước nên cần dấu phẩy sau nó. Thiếu dấu phẩy dễ đọc nhầm thành \"dù bao nhiêu chuyên gia\"." },
+        { "wrong": "People, who exercise every day, usually sleep better.", "right": ["People who exercise every day usually sleep better."], "hint_vi": "Mệnh đề \"who\" cho biết đang nói tới nhóm người nào.", "why_vi": "Mệnh đề \"who exercise every day\" cho biết đang nói tới nhóm người nào nên không có dấu phẩy. Thêm dấu phẩy thì câu thành \"mọi người đều tập mỗi ngày\"." }
       ]
     }
   ]

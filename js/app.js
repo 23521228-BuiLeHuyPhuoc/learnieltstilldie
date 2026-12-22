@@ -2413,7 +2413,7 @@
             <div class="answer-box">${p.transcript ? esc(p.transcript) : '<i class="muted">(không có chữ)</i>'}</div>
             ${p.speech ? `<div class="small muted">${esc(speechSummary(p.speech))}</div>` : ''}
             ${pr ? `${pr.comment_vi ? `<p style="margin:8px 0 4px">${esc(pr.comment_vi)}</p>` : ''}${pr.extend_vi ? `<p class="small muted" style="margin:0 0 6px">${I('arrow-up-right')} ${esc(pr.extend_vi)}</p>` : ''}
-              ${(pr.delivery || []).map(x => `<div class="deliv-row">${typeof x.t === 'number' ? `<span class="ts">${Math.floor(x.t / 60)}:${String(Math.floor(x.t % 60)).padStart(2, '0')}</span>` : ''}<span class="badge soft">${esc({ pronunciation: 'Phát âm', intonation: 'Ngữ điệu', stress: 'Trọng âm', fluency: 'Trôi chảy' }[x.type] || x.type)}</span><span>${esc(x.note_vi)}</span></div>`).join('')}
+              ${(pr.delivery || []).map(x => `<div class="deliv-row">${typeof x.t === 'number' ? spSelfAtBtn(a, i, x.t) : ''}<span class="badge soft">${esc({ pronunciation: 'Phát âm', intonation: 'Ngữ điệu', stress: 'Trọng âm', fluency: 'Trôi chảy' }[x.type] || x.type)}</span><span>${esc(x.note_vi)}</span></div>`).join('')}
               ${pr.better_answer ? `<div class="ie-better"><div class="row"><b>Câu trả lời ${esc(ieAimText(r))} từ ý của bạn</b><button class="btn sm ghost" data-say="${esc(pr.better_answer)}">${I('volume-2')}Nghe</button></div><div>${nl2br(pr.better_answer)}</div></div>` : ''}` : ''}
           </div>`;
         }).join('')}</div>`;
@@ -2434,7 +2434,7 @@
       else {
       res += sec('Từng tiêu chí', crit.map(c => `<div class="ie-crit"><div class="row"><b>${esc(c.label)}</b><span class="score-chip">${esc(r.bands?.[c.key] ?? '—')}<small>/9</small></span></div><p>${esc((r.criteria_vi || {})[c.key] || '')}</p></div>`).join(''));
       if ((r.structure || []).length) res += sec('Bố cục', r.structure.map(x => `<div class="check-row ${x.ok ? 'ok' : 'bad'}">${I(x.ok ? 'circle-check-big' : 'circle-x')}<div><b>${esc(x.part)}</b><span>${esc(x.note_vi)}</span></div></div>`).join(''));
-      if ((r.issues || []).length) res += sec('Lỗi cần sửa', r.issues.map(x => `<div class="issue"><div><s>${esc(x.quote)}</s> → <b>${esc(x.fix)}</b>${x.type ? ` <span class="badge soft">${esc(x.type)}</span>` : ''}${x.grammar_topic ? ` <span class="badge soft" title="Chủ điểm ngữ pháp">${esc(x.grammar_topic)}</span>` : ''}</div><span>${esc(x.why_vi)}</span></div>`).join(''));
+      if ((r.issues || []).length) res += sec('Lỗi cần sửa', r.issues.map(x => `<div class="issue"><div><s>${esc(x.quote)}</s> → <b>${esc(x.fix)}</b>${x.type ? ` <span class="badge soft">${esc(x.type)}</span>` : ''}${x.grammar_topic ? ` <span class="badge soft" title="Chủ điểm ngữ pháp">${esc(x.grammar_topic)}</span>` : ''}</div><span>${esc(x.why_vi)}</span>${skill === 'speaking' ? spPairBtns(a, x) : ''}</div>`).join(''));
       if ((r.upgrades || []).length) res += sec('Nâng cấp cách diễn đạt', r.upgrades.map(u => `<div class="issue"><div>${esc(u.from)} → <b>${esc(u.to)}</b></div>${u.why_vi ? `<span>${esc(u.why_vi)}</span>` : ''}</div>`).join(''));
       const words = skill === 'speaking' ? (r.vocab || []) : (r.collocations || []);
       if (words.length) res += sec(skill === 'speaking' ? 'Từ vựng nên dùng cho câu hỏi này' : 'Collocation và cụm học thuật cho đề này', words.map((w, i) => `<div class="issue"><div><b>${esc(w.phrase)}</b>${w.meaning_vi ? ' · ' + esc(w.meaning_vi) : ''} <button class="btn sm ghost" data-addw="${i}">${I('plus')}Thêm vào sổ từ</button></div>${w.example ? `<span>${esc(w.example)}</span>` : ''}</div>`).join(''));
@@ -2460,6 +2460,7 @@
       every(1000, () => { const el = $('#ieEl'); if (el) el.textContent = Math.round((Date.now() - job.startedAt) / 1000); });
     }
     view.onclick = async e => {
+      if (spSelfClick(e)) return;
       const s = e.target.closest('[data-say]');
       if (s) return speak(s.dataset.say);
       const aw = e.target.closest('[data-addw]');
@@ -2494,14 +2495,107 @@
   }
   const errLabel = cat => C.IELTS_ERR_CATS[C.ieltsErrCat(cat)];
   const errChips = mf => mf.map((m, n) => `<span class="err-chip"><b>${n + 1}</b>${esc(errLabel(m.cat))}</span>`).join('');
+  // ----- 23/12: nghe lại đúng câu mình đã nói trong bài Speaking -----
+  // Bản chữ lúc chấm do Gemini chép nên không có mốc giờ. Lần đầu bấm nghe, Whisper trên máy nghe lại câu trả lời đó để lấy mốc từng từ,
+  // web dò mọi câu trang này cần rồi nhớ vào bài (selfClips); lần sau phát ngay. Dò không ra thì phát cả câu trả lời.
+  const SELF = { gen: 0, rec: new Map(), segs: new Map(), urls: [], on: false, off: null };   // off: trả nút đang bật về như cũ
+  const spSelfTag = (a, i, more) => `type="button" data-self="${esc(a.id)}" data-self-i="${i}" ${more}`;
+  // Nút "Nghe bạn nói" cho một đoạn trích; '' khi bài không có bản ghi hoặc đoạn trích không nằm trong bản chữ
+  function spSelfBtn(a, quote, i) {
+    const at = a ? C.ieltsSpokenWhere(a, quote, i) : null;
+    return at && a.rec && a.rec[at.i] ? `<button class="btn sm ghost cnv-self" ${spSelfTag(a, at.i, 'data-self-q="' + esc(quote) + '"')}>${I('mic')}<span>Nghe bạn nói</span></button>` : '';
+  }
+  // Mốc giây AI ghi cạnh nhận xét giọng: bấm là phát từ ngay trước chỗ đó
+  function spSelfAtBtn(a, i, t) {
+    const txt = Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+    return a.rec && a.rec[i] ? `<button class="ts cnv-self" title="Nghe bạn nói ở giây này" ${spSelfTag(a, i, 'data-self-t="' + t + '"')}>${I('play')}<span>${txt}</span></button>` : `<span class="ts">${txt}</span>`;
+  }
+  // Cặp nút cho một lỗi trong bài nói: câu mình nói và câu đã sửa. Chỉ dùng ở chỗ đáp án đã hiện.
+  function spPairBtns(a, x, label) {
+    const at = a ? C.ieltsSpokenWhere(a, x.quote, x.i) : null;
+    const right = (at ? C.ieltsApplyFix(at.sentence, x.quote, x.fix) : String(x.fix || '')).replace(/…/g, '').trim();
+    return `<div class="row cnv-pair">${spSelfBtn(a, x.quote, x.i)}${right ? `<button class="btn sm ghost" type="button" data-say="${esc(right)}">${I('volume-2')}${label || 'Nghe câu đúng'}</button>` : ''}</div>`;
+  }
+  function selfOnce(map, key, make) {
+    if (!map.has(key)) map.set(key, make().catch(e => { map.delete(key); throw e; }));
+    return map.get(key);
+  }
+  const spSelfRec = (id, i) => selfOnce(SELF.rec, id + '|' + i, async () => {
+    const r = await fetch('/api/recording?attemptId=' + encodeURIComponent(id) + '&i=' + i, { cache: 'no-store' });
+    if (!r.ok) throw new Error('không còn file ghi âm của câu này');
+    const dec = await new OfflineAudioContext(1, NGHE_SR, NGHE_SR).decodeAudioData(await r.arrayBuffer());
+    const data = new Float32Array(dec.length);
+    for (let c = 0; c < dec.numberOfChannels; c++) { const ch = dec.getChannelData(c); for (let k = 0; k < data.length; k++) data[k] += ch[k] / dec.numberOfChannels; }
+    return { sr: dec.sampleRate, data, duration: dec.length / dec.sampleRate };
+  });
+  function spSelfClick(e) {
+    const b = e.target.closest('[data-self]');
+    if (b) spSelfPlay(b);
+    else if (e.target.closest('[data-say]')) { SELF.gen++; ngheStop(); if (SELF.off) SELF.off(); }   // bấm giọng mẫu thì ngừng bản ghi
+    return Boolean(b);
+  }
+  async function spSelfPlay(b) {
+    const gen = ++SELF.gen, busy = b.classList.contains('is-on');
+    ngheStop();
+    if (SELF.off) SELF.off();
+    if (busy) return;   // đang dò hoặc đang phát: bấm lần nữa là dừng
+    stopSpeak();
+    if (!SELF.on) { SELF.on = true; onCleanup(() => { SELF.on = false; SELF.gen++; ngheStop(); if (SELF.off) SELF.off(); SELF.rec.clear(); SELF.segs.clear(); SELF.urls.splice(0).forEach(u => URL.revokeObjectURL(u)); }); }
+    const id = b.dataset.self, i = Number(b.dataset.selfI), quote = b.dataset.selfQ || '', lab = b.querySelector('span'), old = lab.textContent;
+    const dead = () => gen !== SELF.gen;
+    let tick = null, done = false;
+    const off = SELF.off = () => { if (done) return; done = true; clearInterval(tick); b.classList.remove('is-on'); lab.textContent = old; if (SELF.off === off) SELF.off = null; };
+    b.classList.add('is-on');
+    try {
+      const a = C.ieltsWSFind(ieltsState(), 'speaking', id);
+      if (!a) return;
+      let at = null;
+      if (b.dataset.selfT) { const t = Number(b.dataset.selfT); at = [Math.max(0, t - 1), t + 5]; }
+      else {
+        const key = C.ieltsSpokenKey(i, quote);
+        let clip = (a.selfClips || {})[key];
+        if (clip === undefined) {
+          const t0 = Date.now();
+          lab.textContent = 'Đang dò câu này…';
+          tick = setInterval(() => { lab.textContent = 'Đang dò câu này… ' + Math.round((Date.now() - t0) / 1000) + ' giây'; }, 1000);
+          try {
+            const buf = await spSelfRec(id, i);
+            const segs = await selfOnce(SELF.segs, id + '|' + i, async () => C.ieltsSpokenSegs((await ngheWhisper(ngheWav(buf, 0, buf.duration))).words));
+            const w = C.ieltsSpokenWhere(a, quote, i), clips = C.ieltsSpokenClips(a, i, segs);
+            clip = clips[key] !== undefined ? clips[key] : (w && C.ieltsSpokenClip(segs, a.parts[i].transcript, w.sentence, quote)) || 0;
+            S.ielts = C.ieltsSpokenSave(S.ielts, id, Object.assign(clips, { [key]: clip }));
+            save();
+          } catch (e) { clip = 0; }   // máy chưa có Whisper: không nhớ, vẫn phát cả bản ghi
+          clearInterval(tick);
+        }
+        at = clip || null;
+      }
+      if (dead()) return;
+      const buf = await spSelfRec(id, i);
+      if (dead()) return;
+      if (!at || at[0] >= buf.duration) { at = [0, buf.duration]; toast('Không dò ra đúng chỗ nên phát cả câu trả lời', 'quest'); }
+      lab.textContent = 'Dừng';
+      const url = URL.createObjectURL(new Blob([ngheWav(buf, at[0], Math.min(buf.duration, at[1]))], { type: 'audio/wav' }));
+      SELF.urls.push(url);
+      await nghePlayUrl(url, 1);
+    } catch (e) { if (!dead()) toast('Chưa nghe lại được: ' + e.message, 'bad'); }
+    finally { off(); }
+  }
+  // Hai dòng so câu mình viết với câu đúng, tô chữ khác nhau
+  function fixDiffHtml(mine, rights, label, tail) {
+    const d = C.ieltsFixDiff(mine, rights);
+    if (!d) return '';
+    const line = (ws, tag, cls) => ws.map(x => (x.x ? `<${tag} class="${cls}">${esc(x.w)}</${tag}>` : esc(x.w))).join(' ');
+    return `<p class="mf-line"><span class="muted">${label || 'Bạn viết:'}</span> ${mine ? line(d.mine, 's', 'cnv-x') : '(bỏ trống)'}${tail || ''}</p><p class="mf-line"><span class="muted">Câu đúng:</span> ${line(d.fix, 'b', 'cnv-v')}</p>`;
+  }
   // Phần "Phải sửa" dùng chung cho Writing và Speaking: chưa viết lại thì chỉ gạch chân + tên lỗi, viết lại rồi mới hiện đáp án
-  function ieMustFixSecHtml(skill, mf, rw, sec) {
+  function ieMustFixSecHtml(skill, mf, rw, sec, a) {
     const spoken = skill === 'speaking';
     const verb = spoken ? 'sửa lại' : 'viết lại';
     if (!mf.length) return sec('Phải sửa', '<p class="muted" style="margin:0">' + (spoken ? 'Bài nói này không có lỗi buộc phải sửa.' : 'Bài này không có lỗi buộc phải sửa.') + '</p>');
     if (!rw) {
-      return sec('Phải sửa (' + mf.length + ')', `<p class="small muted" style="margin-top:0">${spoken ? 'Đây là câu bạn đã nói (theo bản chép của máy). Gõ lại cho đúng, đọc to câu đã sửa vài lần. ' : 'Viết lại từng câu cho đúng. '}Web chỉ gạch chân và ghi tên lỗi; đáp án hiện sau khi bạn nộp, rồi AI chấm lại riêng những câu này.</p>
-        ${mf.map((m, i) => `<div class="mf-item"><div class="mf-sent">${ieMark(m.sentence, [m.quote])}</div><div class="row">${errChips([m])}</div>
+      return sec('Phải sửa (' + mf.length + ')', `<p class="small muted" style="margin-top:0">${spoken ? 'Đây là câu bạn đã nói (theo bản chép của máy). ' + ((a.rec || []).some(Boolean) ? 'Bấm Nghe bạn nói để nghe lại đúng câu đó. ' : '') + 'Gõ lại cho đúng, đọc to câu đã sửa vài lần. ' : 'Viết lại từng câu cho đúng. '}Web chỉ gạch chân và ghi tên lỗi; đáp án hiện sau khi bạn nộp, rồi AI chấm lại riêng những câu này.</p>
+        ${mf.map((m, i) => `<div class="mf-item"><div class="mf-sent">${ieMark(m.sentence, [m.quote])}</div><div class="row">${errChips([m])}${spoken ? spSelfBtn(a, m.quote, m.i) : ''}</div>
           <textarea class="input" rows="2" data-rw="${i}" spellcheck="false">${esc(m.sentence)}</textarea></div>`).join('')}
         <div class="row" style="margin-top:12px"><button class="btn primary" data-act="rewrite">${I('send')}Nộp ${mf.length} câu ${verb}</button></div>`);
     }
@@ -2513,7 +2607,7 @@
         ${x.note_vi ? `<p class="mf-line small">${esc(x.note_vi)}</p>` : ''}
         ${!x.ok && x.better ? `<p class="mf-line"><span class="muted">Sửa từ câu của bạn:</span> ${esc(x.better)}</p>` : ''}
         <p class="mf-line small"><s>${esc(x.quote)}</s> → <b>${esc(x.fix)}</b>${x.why_vi ? ' · ' + esc(x.why_vi) : ''}</p>
-        ${spoken ? `<div class="row"><button class="btn sm ghost" data-say="${esc(x.ok ? x.rewrite : (x.better || C.ieltsApplyFix(x.sentence, x.quote, x.fix)))}">${I('volume-2')}Nghe câu đúng</button></div>` : ''}
+        ${spoken ? `<div class="row cnv-pair">${spSelfBtn(a, x.quote, x.i)}<button class="btn sm ghost" data-say="${esc((x.ok ? x.rewrite : (x.better || C.ieltsApplyFix(x.sentence, x.quote, x.fix))).replace(/…/g, '').trim())}">${I('volume-2')}Nghe câu đúng</button></div>` : ''}
       </div>`).join('') + '<p class="small muted" style="margin-bottom:0">Các câu này đã vào hộp ôn câu viết lại.</p>');
   }
   // ----- Đợt 4a: chấm Speaking theo tầng -----
@@ -2537,20 +2631,20 @@
     let html = '';
     const met = ieSpeechMetricsHtml(a.parts, a.t);
     if (met || (r.fluency_vi || []).length) html += sec('Tốc độ, ngập ngừng, từ đệm', met + ((r.fluency_vi || []).length ? '<ul style="margin-bottom:0">' + r.fluency_vi.map(t => `<li>${esc(t)}</li>`).join('') + '</ul>' : '') + '<p class="small muted" style="margin-bottom:0">Đo từ bản chép của máy nên chỉ để so với chính bạn qua các buổi.</p>');
-    html += ieMustFixSecHtml('speaking', mf, rw, sec);
+    html += ieMustFixSecHtml('speaking', mf, rw, sec, a);
     if (up) {
-      html += sec('Câu nâng cấp', `${ieAimNote(r)}<div class="up-pair"><div class="small muted">Bạn nói${up.i !== null && a.part !== 2 ? ' (câu ' + (up.i + 1) + ')' : ''}</div><div>${esc(up.from)}</div>
+      html += sec('Câu nâng cấp', `${ieAimNote(r)}<div class="up-pair"><div class="small muted">Bạn nói${up.i !== null && a.part !== 2 ? ' (câu ' + (up.i + 1) + ')' : ''}</div><div class="row"><span>${esc(up.from)}</span>${spSelfBtn(a, up.from, up.i)}</div>
         <div class="small muted" style="margin-top:8px">Người nói ${esc(ieAimText(r))} sẽ nói</div><div class="row"><b>${esc(up.to)}</b><button class="btn sm ghost" data-say="${esc(up.to)}">${I('volume-2')}Nghe</button></div>
         ${up.why_vi ? `<p class="small" style="margin:6px 0 0">${esc(up.why_vi)}</p>` : ''}</div><p class="small muted" style="margin-bottom:0">Nghe rồi nhại lại câu này 3 lần cho quen miệng.</p>`);
     }
     html += `<details class="card card-pad res-sec"><summary><b>Nhận xét từng tiêu chí</b></summary>${crit.map(c => `<div class="ie-crit"><div class="row"><b>${esc(c.label)}</b><span class="score-chip">${esc(r.bands?.[c.key] ?? '—')}<small>/9</small></span></div><p>${esc((r.criteria_vi || {})[c.key] || '')}</p></div>`).join('')}</details>`;
     const lowQ = mf.map(m => m.quote.toLowerCase()).filter(Boolean);
     const rest = (r.issues || []).filter(x => { const q = String(x.quote || '').toLowerCase(); return q && !lowQ.some(m => m.includes(q) || q.includes(m)); });
-    if (rest.length) html += `<details class="card card-pad res-sec"><summary><b>Các lỗi khác (${rest.length})</b> <span class="small muted">· chưa cần sửa ngay, bấm để xem</span></summary>${rest.map(x => `<div class="issue"><div><s>${esc(x.quote)}</s> → <b>${esc(x.fix)}</b>${x.type ? ` <span class="badge soft">${esc(x.type)}</span>` : ''}</div><span>${esc(x.why_vi)}</span></div>`).join('')}</details>`;
+    if (rest.length) html += `<details class="card card-pad res-sec"><summary><b>Các lỗi khác (${rest.length})</b> <span class="small muted">· chưa cần sửa ngay, bấm để xem</span></summary>${rest.map(x => `<div class="issue"><div><s>${esc(x.quote)}</s> → <b>${esc(x.fix)}</b>${x.type ? ` <span class="badge soft">${esc(x.type)}</span>` : ''}</div><span>${esc(x.why_vi)}</span>${spPairBtns(a, x)}</div>`).join('')}</details>`;
     const ups = (r.upgrades || []).filter(u => !up || u.from !== up.from);
     if (ups.length || (r.vocab || []).length) {
       html += `<details class="card card-pad res-sec"><summary><b>Từ và cụm nên dùng</b> <span class="small muted">· ${ups.length + (r.vocab || []).length} gợi ý</span></summary>
-        ${ups.map(u => `<div class="issue"><div>${esc(u.from)} → <b>${esc(u.to)}</b></div></div>`).join('')}
+        ${ups.map(u => `<div class="issue"><div>${esc(u.from)} → <b>${esc(u.to)}</b></div>${u.why_vi ? `<span>${esc(u.why_vi)}</span>` : ''}${spPairBtns(a, { quote: u.from, fix: u.to }, 'Nghe câu gợi ý')}</div>`).join('')}
         ${(r.vocab || []).map((w, i) => `<div class="issue"><div><b>${esc(w.phrase)}</b>${w.meaning_vi ? ' · ' + esc(w.meaning_vi) : ''} <button class="btn sm ghost" data-addw="${i}">${I('plus')}Thêm vào sổ từ</button></div>${w.example ? `<span>${esc(w.example)}</span>` : ''}</div>`).join('')}
       </details>`;
     }
@@ -2560,7 +2654,7 @@
   function ieWritingTieredHtml(a, r, sec, crit) {
     const mf = C.ieltsMustFix(r, a.answer, C.ieltsErrorLog(S.ielts));
     const rw = a.rewrite && Array.isArray(a.rewrite.items) ? a.rewrite : null;
-    let html = ieMustFixSecHtml('writing', mf, rw, sec);
+    let html = ieMustFixSecHtml('writing', mf, rw, sec, a);
     const nb = r.next_band || {};
     if (crit.some(c => nb[c.key])) {
       html += sec('Để lên band kế', ieAimNote(r) + crit.filter(c => nb[c.key]).map(c => `<div class="nb-row"><span class="score-chip">${esc(r.bands?.[c.key] ?? '—')}<small>/9</small></span><div><b>${esc(c.label)}</b><span>${esc(nb[c.key])}</span></div></div>`).join(''));
@@ -3204,17 +3298,22 @@
       ? C.ieltsPronReviewList(ieltsState(), pd.items, k).map(x => x.item).slice(0, 20)
       : C.ieltsPronPick(ieltsState(), pd.items, k, 12, group);
     if (!items.length) { toast(review ? 'Chưa có câu nào tới hạn ôn' : 'Đã luyện hết nhóm này, chờ tới hạn ôn nhé', 'ok'); location.replace('#/ielts/phat-am'); return; }
-    let n = 0, answer = null, target = null, rec = null, said = '', saying = false, dead = false;
-    const res = [];
-    onCleanup(() => { dead = true; if (rec) { try { rec.close(); } catch (e) { /* bỏ qua */ } rec = null; } });
+    let n = 0, answer = null, target = null, rec = null, said = '', saying = false, dead = false, mineUrl = '';
+    const res = [], wrong = [];
+    const dropMine = () => { if (mineUrl) { ngheStop(); URL.revokeObjectURL(mineUrl); mineUrl = ''; } };
+    onCleanup(() => { dead = true; dropMine(); if (rec) { try { rec.close(); } catch (e) { /* bỏ qua */ } rec = null; } });
     const groupOf = it => pd.groups.find(g => g.id === it.group) || {};
     function prepare() {
       const it = items[n];
-      answer = null; said = ''; saying = false;
+      answer = null; said = ''; saying = false; dropMine();
       target = it.kind === 'pair' ? (Math.random() < 0.5 ? it.a : it.b) : null;
       render();
       if (it.kind === 'pair') speak(target.w);
     }
+    // Chữ đã chọn và chữ đúng của một câu, để hiện cạnh nhau khi chọn sai
+    const showPick = (it, v) => (it.kind === 'pair' ? v.w + ' ' + v.ipa : it.kind === 'stress' ? it.syl.map((s, i) => (i === v ? s.toUpperCase() : s)).join('·') : 'đuôi ' + C.IELTS_PRON_ENDINGS[it.kind].find(x => x[0] === v)[1]);
+    const youPicked = it => (answer === (it.kind === 'pair' ? target : it.kind === 'stress' ? it.st : it.ans) ? '' : `<p class="small">Bạn chọn: <s class="cnv-x">${esc(showPick(it, answer))}</s></p>`);
+    const sayBtn = (w, lab) => `<button class="btn sm" type="button" data-say="${esc(w)}">${I('volume-2')}${esc(lab || w)}</button>`;
     function render() {
       const it = items[n];
       const g = groupOf(it);
@@ -3222,21 +3321,21 @@
       if (it.kind === 'pair') {
         q = `<p class="small muted" style="margin:0">Máy đọc một trong hai từ. Bạn nghe ra từ nào?</p>`;
         opts = [it.a, it.b].map((x, i) => `<button class="btn pron-opt ${answer !== null ? (x === target ? 'ok' : x === answer ? 'bad' : '') : ''}" data-pick="${i}" ${answer !== null ? 'disabled' : ''}><b>${esc(x.w)}</b><small>${esc(x.ipa)}</small></button>`).join('');
-        if (answer !== null) after = `<p>${answer === target ? I('circle-check-big') + ' Đúng: ' : I('circle-x') + ' Máy đọc: '}<b>${esc(target.w)}</b> ${esc(target.ipa)}</p><p class="small">${esc(it.note_vi)}</p>
-          <div class="row"><button class="btn sm" data-say="${esc(it.a.w)}">${I('volume-2')}${esc(it.a.w)}</button><button class="btn sm" data-say="${esc(it.b.w)}">${I('volume-2')}${esc(it.b.w)}</button></div>`;
+        if (answer !== null) after = `<p>${answer === target ? I('circle-check-big') + ' Đúng: ' : I('circle-x') + ' Máy đọc: '}<b>${esc(target.w)}</b> ${esc(target.ipa)}</p>${youPicked(it)}<p class="small">${esc(C.ieltsPronWhy(it))}</p>
+          <div class="row">${sayBtn(it.a.w)}${sayBtn(it.b.w)}</div>`;
       } else if (it.kind === 's' || it.kind === 'ed') {
         q = `<div class="pron-word">${esc(it.w)}</div><p class="small muted" style="margin:0">Đuôi ${it.kind === 's' ? '-s/-es' : '-ed'} của từ này đọc là?</p>`;
         opts = C.IELTS_PRON_ENDINGS[it.kind].map(([v, l], i) => `<button class="btn pron-opt ${answer !== null ? (v === it.ans ? 'ok' : v === answer ? 'bad' : '') : ''}" data-pick="${i}" ${answer !== null ? 'disabled' : ''}><b>${esc(l)}</b></button>`).join('');
-        if (answer !== null) after = `<p>${answer === it.ans ? I('circle-check-big') + ' Đúng' : I('circle-x') + ' Đọc là ' + esc(C.IELTS_PRON_ENDINGS[it.kind].find(x => x[0] === it.ans)[1])}: <b>${esc(it.w)}</b> ${esc(it.ipa)}</p>
-          <p class="small">Âm cuối của từ gốc là /${esc(it.last)}/ nên đuôi đọc ${esc(C.IELTS_PRON_ENDINGS[it.kind].find(x => x[0] === it.ans)[1])}. ${esc(g.desc_vi || '')}</p>`;
+        if (answer !== null) after = `<p>${answer === it.ans ? I('circle-check-big') + ' Đúng' : I('circle-x') + ' Đọc là ' + esc(C.IELTS_PRON_ENDINGS[it.kind].find(x => x[0] === it.ans)[1])}: <b>${esc(it.w)}</b> ${esc(it.ipa)}</p>${youPicked(it)}
+          <p class="small">${esc(C.ieltsPronWhy(it))} ${esc(g.desc_vi || '')}</p><div class="row">${sayBtn(it.w, 'Nghe lại từ này')}</div>`;
       } else {
         q = `<p class="small muted" style="margin:0">Nhấn vào âm tiết được nhấn mạnh${it.pos ? ' (' + esc(it.pos) + ')' : ''}:</p>`;
         opts = it.syl.map((s, i) => `<button class="btn pron-opt syl ${answer !== null ? (i === it.st ? 'ok' : i === answer ? 'bad' : '') : ''}" data-pick="${i}" ${answer !== null ? 'disabled' : ''}><b>${esc(answer !== null && i === it.st ? s.toUpperCase() : s)}</b></button>`).join('<span class="pron-dot">·</span>');
-        if (answer !== null) after = `<p>${answer === it.st ? I('circle-check-big') + ' Đúng' : I('circle-x') + ' Nhấn vào âm tiết ' + (it.st + 1)}: <b>${esc(it.syl.map((s, i) => (i === it.st ? s.toUpperCase() : s)).join('·'))}</b> ${esc(it.ipa)}</p>
-          <p class="small">${esc(it.ex)} <button class="btn sm ghost" data-say="${esc(it.ex)}">${I('volume-2')}Nghe câu</button></p>`;
+        if (answer !== null) after = `<p>${answer === it.st ? I('circle-check-big') + ' Đúng' : I('circle-x') + ' Nhấn vào âm tiết ' + (it.st + 1)}: <b>${esc(it.syl.map((s, i) => (i === it.st ? s.toUpperCase() : s)).join('·'))}</b> ${esc(it.ipa)}</p>${youPicked(it)}<p class="small">${esc(C.ieltsPronWhy(it, pd.items))}</p>
+          <p class="small">${esc(it.ex)}</p><div class="row">${sayBtn(it.w, 'Nghe lại từ này')}${sayBtn(it.ex, 'Nghe câu')}</div>`;
       }
       const sayTarget = it.kind === 'pair' ? target.w : it.w;
-      const tryBox = answer === null ? '' : `<div class="pron-try"><div class="row"><button class="btn sm ${saying ? 'primary' : ''}" data-act="${saying ? 'stop' : 'rec'}">${I(saying ? 'square' : 'mic')}${saying ? 'Xong' : 'Nói thử "' + esc(sayTarget) + '"'}</button>${said ? `<span class="small">${said}</span>` : '<span class="small muted">Máy chép lời bạn để gợi ý, không phải chấm điểm.</span>'}</div></div>`;
+      const tryBox = answer === null ? '' : `<div class="pron-try"><div class="row"><button class="btn sm ${saying ? 'primary' : ''}" data-act="${saying ? 'stop' : 'rec'}">${I(saying ? 'square' : 'mic')}${saying ? 'Xong' : 'Nói thử "' + esc(sayTarget) + '"'}</button>${said ? `<span class="small">${said}</span>` : '<span class="small muted">Máy chép lời bạn để gợi ý, không phải chấm điểm.</span>'}</div>${mineUrl ? `<div class="row cnv-pair"><button class="btn sm ghost" type="button" data-act="mine">${I('mic')}Nghe bạn nói</button><button class="btn sm ghost" type="button" data-say="${esc(sayTarget)}">${I('volume-2')}Nghe máy đọc</button></div>` : ''}</div>`;
       view.innerHTML = page(`${head(review ? 'Ôn phát âm' : 'Luyện phát âm' + (group ? ' · ' + esc(groupOf({ group }).title || '') : ''), '', 'IELTS Speaking')}
         <div class="card card-pad">
           <div class="row" style="justify-content:space-between"><span class="badge soft">Câu ${n + 1}/${items.length} · ${esc(g.title || '')}</span>${it.kind === 'pair' ? `<button class="btn sm ghost" data-act="replay">${I('volume-2')}Nghe lại (R)</button>` : ''}</div>
@@ -3254,6 +3353,7 @@
       else { if (i < 0 || i >= it.syl.length) return; answer = i; ok = i === it.st; }
       S.ielts = C.ieltsPronRecord(S.ielts, it.id, ok, today());
       res.push(ok);
+      if (!ok) wrong.push({ it, right: it.kind === 'pair' ? showPick(it, target) : it.kind === 'stress' ? showPick(it, it.st) + ' ' + it.ipa : it.w + ' ' + it.ipa + ', ' + showPick(it, it.ans), you: showPick(it, answer), say: it.kind === 'pair' ? target.w : it.w });
       if (review) progress('on_tap_ie', 1);
       save();
       render();
@@ -3266,13 +3366,15 @@
         if (!rec) rec = await makeRecorder();
         if (dead) return;
         if (!rec) return toast('Không ghi âm được: kiểm tra micro', 'bad');
-        stopSpeak();
+        stopSpeak(); dropMine();
         rec.start(); saying = true; said = ''; render();
         return;
       }
       saying = false;
       const out = await rec.stop();
-      if (dead) return;
+      if (dead || items[n] !== it) { if (out && out.url) URL.revokeObjectURL(out.url); return; }
+      dropMine();
+      mineUrl = (out && out.url) || '';
       said = '<span class="spinner sm"></span> Whisper đang nghe…'; render();
       try {
         const r = await ngheWhisper(await blobToWav16(out.blob));
@@ -3283,30 +3385,32 @@
         said = toks.includes(tgt) ? I('circle-check-big') + ' Máy nghe ra đúng "' + esc(tgt) + '".'
           : other && toks.includes(other) ? I('circle-alert') + ' Máy nghe thành "' + esc(other) + '": thử nói rõ hơn chỗ khác nhau của hai từ.'
           : I('circle-alert') + ' Máy nghe ra "' + esc(r.text || '(không rõ)') + '". Thử nói chậm và rõ âm cuối hơn.';
-      } catch (e) { said = esc('Whisper lỗi: ' + e.message); }
-      if (out && out.url) URL.revokeObjectURL(out.url);
+      } catch (e) { if (dead || items[n] !== it) return; said = esc('Whisper lỗi: ' + e.message); }
       render();
     }
     function next() {
       n++;
       if (n < items.length) return prepare();
+      dropMine();
       if (rec) { rec.close(); rec = null; }
       const okN = res.filter(Boolean).length;
       gain(2 * res.length, review ? 'ôn phát âm' : 'luyện phát âm');
       renderSidebar();
       view.innerHTML = page(`${head('Xong ' + res.length + ' câu', '', 'IELTS Speaking')}<div class="card card-pad"><p>Đúng <b>${okN}/${res.length}</b>. Câu sai đã về hộp 1, tới hạn web hỏi lại.</p>
-        <div class="row"><a class="btn primary" href="#/ielts/phat-am/luyen${group ? '?nhom=' + encodeURIComponent(group) : ''}">${I('play')}Luyện tiếp</a><a class="btn ghost" href="#/ielts/phat-am">${I('chevron-left')}Về Phát âm</a></div></div>`);
-      view.onclick = null;
+        <div class="row"><a class="btn primary" href="#/ielts/phat-am/luyen${group ? '?nhom=' + encodeURIComponent(group) : ''}">${I('play')}Luyện tiếp</a><a class="btn ghost" href="#/ielts/phat-am">${I('chevron-left')}Về Phát âm</a></div></div>
+        ${wrong.length ? `<div class="card card-pad res-sec"><div class="res-title">Xem lại ${wrong.length} câu sai</div>${wrong.map(x => `<div class="issue"><div><s>${esc(x.you)}</s> → <b>${esc(x.right)}</b> <button class="btn sm ghost" type="button" data-say="${esc(x.say)}">${I('volume-2')}Nghe</button></div><span>${esc(C.ieltsPronWhy(x.it, pd.items))}</span></div>`).join('')}</div>` : ''}`);
+      view.onclick = e => { const s = e.target.closest('[data-say]'); if (s) speak(s.dataset.say); };
       document.onkeydown = null;
     }
     view.onclick = e => {
       const s = e.target.closest('[data-say]');
-      if (s) return speak(s.dataset.say);
+      if (s) { ngheStop(); return speak(s.dataset.say); }
       const p = e.target.closest('[data-pick]');
       if (p) return pick(Number(p.dataset.pick));
       const b = e.target.closest('[data-act]');
       if (!b) return;
       if (b.dataset.act === 'replay' && target) speak(target.w);
+      if (b.dataset.act === 'mine' && mineUrl) nghePlayUrl(mineUrl, 1);
       if (b.dataset.act === 'next') next();
       if (b.dataset.act === 'rec') tryRec(false);
       if (b.dataset.act === 'stop') tryRec(true);
@@ -3472,8 +3576,8 @@
         const up = x.upgrade || { sentence: '', changes: [] };
         return `<div class="card card-pad sl-card">${head1}
           ${mf.length ? `<div class="mf-list">${mf.map((m, n) => `<p class="mf-line"><span class="err-chip"><b>${n + 1}</b>${esc(errLabel(m.cat))}</span> <s>${esc(m.quote)}</s> → <b>${esc(m.fix || '(bỏ)')}</b>${m.why_vi ? ' · ' + esc(m.why_vi) : ''}</p>`).join('')}</div>
-            <p class="mf-line"><span class="muted">Bạn tự sửa:</span> ${esc(mine)} <span class="badge ${chk.allFixed ? 'ok' : 'warn'}">${chk.allFixed ? 'Sửa đúng' : 'Sửa được ' + chk.fixed.filter(Boolean).length + '/' + mf.length}</span></p>
-            <p class="mf-line"><span class="muted">Câu đúng:</span> ${esc(x.corrected)}</p>` : '<p class="sl-note ok small">Câu đúng, không có lỗi buộc phải sửa.</p>'}
+            ${chk.allFixed ? `<p class="mf-line"><span class="muted">Bạn tự sửa:</span> ${esc(mine)} <span class="badge ok">Sửa đúng</span></p><p class="mf-line"><span class="muted">Câu đúng:</span> ${esc(x.corrected)}</p>`
+              : fixDiffHtml(mine, x.corrected, 'Bạn tự sửa:', ` <span class="badge warn">Sửa được ${chk.fixed.filter(Boolean).length}/${mf.length}</span>`)}` : '<p class="sl-note ok small">Câu đúng, không có lỗi buộc phải sửa.</p>'}
           ${phraseNote}
           ${up.sentence && up.changes.length ? `<div class="sl-up"><b>Nâng lên band 7–8</b><p class="ie-better">${ieMark(up.sentence, up.changes.map(c => c.to), 'up-mark')}</p>${up.changes.map(c => `<p class="mf-line small">${c.from ? esc(c.from) + ' → ' : ''}<b>${esc(c.to)}</b>${c.why_vi ? ' · ' + esc(c.why_vi) : ''}</p>`).join('')}</div>` : ''}
           ${(x.minor || []).length ? `<details class="sl-minor"><summary class="small muted">Bỏ qua ${x.minor.length} điểm nhỏ chưa cần sửa. Bấm để xem.</summary>${x.minor.map(m => `<p class="mf-line small">${esc(m.quote)}${m.fix ? ' → ' + esc(m.fix) : ''}${m.why_vi ? ' · ' + esc(m.why_vi) : ''}</p>`).join('')}</details>` : ''}
@@ -3513,11 +3617,12 @@
     const k = today();
     const srs = ie.sentReview[rid];
     const doneToday = !!(srs && srs.day === k);
+    const spoken = item.src === 'speaking' ? C.ieltsWSFind(ie, 'speaking', item.attemptId) : null;
     view.innerHTML = page(`${head('Ôn câu viết lại', 'Viết lại câu cho đúng. Lỗi được gạch chân và ghi tên; câu đúng hiện sau khi bạn kiểm tra.', 'IELTS · Ôn tập')}
       ${doneToday ? '<div class="banner">Hôm nay câu này đã được ghi vào hộp ôn. Làm lại chỉ để luyện thêm, không tính vào hộp.</div>' : ''}
       <div class="card card-pad sl-card">
         <div class="sl-sent"><span>${ieMark(item.original, item.mustFix.map(m => m.quote))}</span></div>
-        <div class="row">${errChips(item.mustFix)}${srs ? `<span class="badge soft">Hộp ${srs.box}/5</span>` : ''}</div>
+        <div class="row">${errChips(item.mustFix)}${srs ? `<span class="badge soft">Hộp ${srs.box}/5</span>` : ''}${spSelfBtn(spoken, item.mustFix[0].quote)}</div>
         <textarea class="input" rows="2" data-f="rv" spellcheck="false">${esc(item.original)}</textarea>
         <div class="row" style="margin-top:10px"><button class="btn primary" data-act="check">${I('check')}Kiểm tra</button></div>
         <div id="rvOut"></div>
@@ -3533,6 +3638,9 @@
       $('#rvOut').insertAdjacentHTML('beforeend', `<div class="row" style="margin-top:10px">${next ? `<a class="btn primary" href="${next.href}">${I('chevron-right')}Câu tiếp</a>` : `<a class="btn primary" href="${resolveReviewNext()}">${I('chevron-right')}Mục ôn tiếp</a>`}</div>`);
     };
     view.onclick = e => {
+      if (spSelfClick(e)) return;
+      const say = e.target.closest('[data-say]');
+      if (say) return speak(say.dataset.say);
       const q = e.target.closest('[data-q]');
       if (q) {
         q.parentElement.querySelectorAll('button').forEach(x => { x.disabled = true; });
@@ -3545,7 +3653,7 @@
         if (!text) return;
         b.disabled = true;
         const chk = C.ieltsSentCheckFix(text, item.mustFix, item.corrected);
-        const answer = `<p class="mf-line"><span class="muted">Câu đúng:</span> <b>${esc(item.corrected)}</b></p>${item.mustFix.map(m => `<p class="mf-line small"><s>${esc(m.quote)}</s> → <b>${esc(m.fix || '(bỏ)')}</b>${m.why_vi ? ' · ' + esc(m.why_vi) : ''}</p>`).join('')}`;
+        const answer = `${chk.allFixed ? `<p class="mf-line"><span class="muted">Câu đúng:</span> <b>${esc(item.corrected)}</b></p>` : fixDiffHtml(text, item.corrected)}${spoken ? `<div class="row cnv-pair"><button class="btn sm ghost" type="button" data-say="${esc(item.corrected.replace(/…/g, '').trim())}">${I('volume-2')}Nghe câu đúng</button></div>` : ''}${item.mustFix.map(m => `<p class="mf-line small"><s>${esc(m.quote)}</s> → <b>${esc(m.fix || '(bỏ)')}</b>${m.why_vi ? ' · ' + esc(m.why_vi) : ''}</p>`).join('')}`;
         if (chk.allFixed) {
           $('#rvOut').innerHTML = `<p class="sl-note ok">Đúng rồi.</p>${answer}`;
           return finish(chk.exact ? 5 : 4);
@@ -3560,6 +3668,13 @@
   // ================= IELTS Đợt 2: Sổ lỗi (#/ielts/so-loi) =================
   const ERR_STATUS = { lap: ['bad', 'Đang lặp'], 'theo-doi': ['warn', 'Theo dõi'], 'het-lap': ['ok', 'Hết lặp'] };
   const errSrcLabel = src => ({ writing: 'Writing', speaking: 'Speaking', sentence: 'Viết câu' }[src] || src);
+  // Một lỗi thật của người học: mình viết/nói gì, sửa thành gì, vì sao; lỗi nói thì nghe lại được, bài nào cũng mở lại được
+  function errExampleHtml(x) {
+    const spoken = x.src === 'speaking' ? C.ieltsWSFind(ieltsState(), 'speaking', x.id) : null;
+    const href = x.src === 'sentence' ? '#/ielts/viet-cau/bo/' : '#/ielts/' + x.src + '/bai/';
+    return `<div class="cnv-ex"><p class="mf-line small"><a class="badge soft" href="${href}${encodeURIComponent(x.id)}" title="Mở lại bài có lỗi này">${esc(errSrcLabel(x.src))}</a> <s>${esc(x.quote)}</s>${x.fix ? ' → <b>' + esc(x.fix) + '</b>' : ''}${x.why_vi ? ' · ' + esc(x.why_vi) : ''}</p>${spoken ? spPairBtns(spoken, x) : ''}</div>`;
+  }
+  const errAudioClick = e => { if (spSelfClick(e)) return true; const s = e.target.closest('[data-say]'); if (s) speak(s.dataset.say); return Boolean(s); };
   async function viewIeltsErrLog() {
     const currentHash = location.hash;
     const lessons = await ieltsErrLessons();
@@ -3574,7 +3689,7 @@
       return `<div class="err-row">
         <div class="row" style="justify-content:space-between"><b>${esc(e.label)}</b><span class="badge ${st[0]}">${st[1]}</span></div>
         <div class="small muted">${e.n} bài có lỗi này · ${e.recent}/${C.IELTS_ERR_WINDOW} bài gần nhất${practiced(e.cat)}</div>
-        ${e.examples.slice(0, 2).map(x => `<p class="mf-line small"><span class="badge soft">${esc(errSrcLabel(x.src))}</span> <s>${esc(x.quote)}</s>${x.fix ? ' → <b>' + esc(x.fix) + '</b>' : ''}</p>`).join('')}
+        ${e.examples.slice(0, 2).map(errExampleHtml).join('')}
         ${l ? `<a class="btn sm" href="#/ielts/so-loi/${e.cat}">${I('book-open')}Bài học và 5 câu luyện</a>` : ''}
       </div>`;
     }).join('');
@@ -3582,6 +3697,7 @@
     view.innerHTML = page(`${head('Sổ lỗi', 'Lỗi lấy từ bài Writing, Speaking và câu viết với cụm mới đã chấm. Một nhóm lỗi tính một lần mỗi bài. Đang lặp: gặp từ 2 lần trong 5 bài gần nhất. Hết lặp: 5 bài gần nhất không còn lỗi đó.', 'IELTS Writing · Speaking')}
       <div class="card">${rows || '<div class="empty small">Chưa có lỗi nào được ghi. Sổ lỗi tự lấy lỗi sau khi AI chấm bài Writing, Speaking hoặc câu bạn viết.</div>'}</div>
       ${spare.length ? `<div class="section-title">${I('book-open')}Bài học có sẵn</div><div class="card">${spare.map(l => `<a class="list-row" href="#/ielts/so-loi/${l.id}"><div class="title"><b>${esc(l.label)}</b><span>${l.rules_vi.length} quy tắc · 5 câu luyện${practiced(l.id)}</span></div>${lvHtml(l.level)}<span class="chev">${I('chevron-right')}</span></a>`).join('')}</div>` : ''}`);
+    view.onclick = errAudioClick;
   }
   async function viewIeltsErrLesson(cat) {
     const currentHash = location.hash;
@@ -3595,7 +3711,7 @@
       <div class="card card-pad"><b>Quy tắc</b><ul>${l.rules_vi.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
         ${(l.examples || []).map(x => `<p class="mf-line"><s>${esc(x.wrong)}</s><br><b>${esc(x.right)}</b></p>`).join('')}
         ${(l.sources || []).length ? `<p class="small muted" style="margin:8px 0 0">Quy tắc đối chiếu: ${l.sources.filter(x => /^https:\/\//.test(String(x.url || ''))).map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.label)}</a>`).join(' · ')}</p>` : ''}</div>
-      ${e && e.examples.length ? `<div class="card card-pad"><b>Lỗi của bạn</b>${e.examples.map(x => `<p class="mf-line small"><span class="badge soft">${esc(errSrcLabel(x.src))}</span> <s>${esc(x.quote)}</s>${x.fix ? ' → <b>' + esc(x.fix) + '</b>' : ''}${x.why_vi ? ' · ' + esc(x.why_vi) : ''}</p>`).join('')}</div>` : ''}
+      ${e && e.examples.length ? `<div class="card card-pad"><b>Lỗi của bạn</b>${e.examples.map(errExampleHtml).join('')}</div>` : ''}
       <div class="section-title">${I('pen-line')}5 câu luyện: sửa câu sai</div>
       ${l.practice.map((p, j) => `<div class="card card-pad sl-card" data-pi="${j}">
         <div class="sl-sent"><span class="sl-num">${j + 1}</span><span>${esc(p.wrong)}</span></div>
@@ -3622,6 +3738,7 @@
       }
     };
     view.onclick = ev => {
+      if (errAudioClick(ev)) return;
       const c = ev.target.closest('[data-chk]');
       const q = ev.target.closest('[data-pq]');
       if (c) {
@@ -3631,7 +3748,9 @@
         const p = l.practice[j];
         const ok = p.right.some(x => C.ieltsNormSent(x) === C.ieltsNormSent(text));
         c.disabled = true;
-        const ans = `<p class="mf-line">${p.right.length > 1 ? 'Các cách sửa đúng:' : 'Câu đúng:'} ${p.right.map(x => '<b>' + esc(x) + '</b>').join(' · ')}</p>`;
+        const more = ok ? [] : p.right.filter(x => x !== C.ieltsFixDiff(text, p.right).right);
+        const ans = (ok ? `<p class="mf-line">${p.right.length > 1 ? 'Các cách sửa đúng:' : 'Câu đúng:'} ${p.right.map(x => '<b>' + esc(x) + '</b>').join(' · ')}</p>` : fixDiffHtml(text, p.right) + (more.length ? `<p class="mf-line small"><span class="muted">Cách khác cũng đúng:</span> ${more.map(esc).join(' · ')}</p>` : ''))
+          + (p.why_vi ? `<p class="mf-line small"><span class="muted">Vì sao:</span> ${esc(p.why_vi)}</p>` : '');
         if (ok) { box.querySelector('.pr-out').innerHTML = '<p class="sl-note ok">Đúng rồi.</p>' + ans; settle(j, true); }
         else box.querySelector('.pr-out').innerHTML = `<p class="sl-note warn">Chưa khớp đáp án. So lại rồi tự chấm.</p>${ans}<div class="row"><button class="btn sm" data-pq="${j}:1">Mình sửa đúng ý</button><button class="btn sm" data-pq="${j}:0">Chưa đúng</button></div>`;
         return;
