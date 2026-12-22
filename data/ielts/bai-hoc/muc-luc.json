@@ -901,7 +901,7 @@
    "file": "tu-vung.json",
    "skill": "tu-vung",
    "title": "Join, attend, provide và các từ chỉ thời gian",
-   "n": 10,
+   "n": 11,
    "min": 9
   },
   {
@@ -941,8 +941,8 @@
    "file": "tu-vung.json",
    "skill": "tu-vung",
    "title": "Phép lịch sự và cử chỉ",
-   "n": 8,
-   "min": 6,
+   "n": 9,
+   "min": 7,
    "level": {
     "cefr": "B2",
     "band": [
@@ -957,8 +957,8 @@
    "file": "tu-vung.json",
    "skill": "tu-vung",
    "title": "Từ trang trọng trong thông báo và bài đọc",
-   "n": 9,
-   "min": 7,
+   "n": 10,
+   "min": 8,
    "level": {
     "cefr": "C1",
     "band": [
