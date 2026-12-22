@@ -131,6 +131,9 @@ t('bài kỹ năng: bắt thiếu nhãn, sai kỹ năng, khối nghe có dấu *
   bad({ skill: 'x' }, /skill phải là/);
   bad({ sections: [{ h: 'H', blocks: [{ say: [{ en: '**a**' }] }] }] }, /say phải có en/);
   bad({ go: { label: 'x', href: 'http://a' } }, /go phải là/);
+  bad({ go: { label: 'x', href: '#/ielts/speaking/lam?part=1' } }, /nguon=sach/);
+  bad({ go: { label: 'x', href: '#/ielts/writing/lam?task=2' } }, /nguon=sach/);
+  assert.deepStrictEqual(GL.skillLessonProblems(Object.assign(skillOk(), { go: { label: 'x', href: '#/ielts/speaking/lam?part=1&nguon=sach&de=tiep' } })), []);
   const same = skillOk();
   same.practice = same.practice.map((q, i) => Object.assign({}, q, { q: 'Ý chính là ___', text: 'Đoạn ' + i }));
   assert.deepStrictEqual(GL.skillLessonProblems(same), []);

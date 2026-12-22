@@ -860,6 +860,16 @@
     });
     return out.some(Boolean) ? out : null;
   }
+  // Số phút cho một lượt làm. Part nghe trong file dài có khi hơn 8 phút (và cả đề hơn 30 phút) vì tính cả quãng nghỉ in trong băng:
+  // lấy theo độ dài đoạn nghe cộng nửa phút, để đồng hồ không hết trước khi băng hết.
+  function ieltsLimitMin(skill, section, audioAt) {
+    const spec = ieltsSectionSpec(skill, section);
+    const at = skill === 'listening' ? ieltsAudioAt(audioAt) : null;
+    if (!at) return spec.minutes;
+    const segs = spec.isPart ? [at[spec.section]] : at;
+    if (segs.some(x => !x)) return spec.minutes;
+    return Math.max(spec.minutes, Math.ceil(segs.reduce((s, x) => s + x[1] - x[0], 30) / 30) / 2);
+  }
   // Vị trí trong đoạn của Part: { pos, len, over } tính bằng giây; over khi đã nghe quá cuối đoạn, before khi đang ở trước đoạn
   function ieltsSegPos(seg, t) {
     if (!seg) return null;
@@ -1434,7 +1444,38 @@
   // finish (ngày dự kiến hết kho nếu làm đủ hạn mức, null là không kịp trước mốc) và capped (hạn mức đang bị trần chặn).
   // Đề không có đáp án (noKey) không tính vào hạn mức: làm xong không chấm được nên không biết sai chỗ nào.
   const IELTS_LR_DOSE = { q3Weight: 0.5, max: 14, min: { listening: 20, reading: 30 }, unit: { listening: 'Part', reading: 'Passage' } };
-  function ieltsLRDose(ielts, set, today, focusSkill) {
+  // Đề nghe, đọc tự soạn (data/ielts/tu-soan/muc-luc.json) cũng nằm trong hạn mức và đi trước đề sách, vì câu nào cũng có chữa.
+  // Web nạp mục lục một lần lúc mở (ieltsSetOwnIndex); chưa nạp thì coi như không có đề tự soạn.
+  let IELTS_OWN_INDEX = null;
+  function ieltsSetOwnIndex(index) { IELTS_OWN_INDEX = index && Array.isArray(index.tests) ? index : null; }
+  // Các Part, Passage tự soạn của một kỹ năng theo thứ tự làm: [{ src, set, part, name, label, title, href, day }], day là ngày làm lần đầu ('' = chưa)
+  function ieltsOwnParts(ielts, skill, index) {
+    const st = normalizeIelts(ielts);
+    const sk = skill === 'reading' ? 'reading' : 'listening';
+    const ix = index === undefined ? IELTS_OWN_INDEX : index;
+    const out = [];
+    ((ix && ix.tests) || []).filter(x => x && x.skill === sk).forEach(x => (x.parts || []).forEach((p, i) => {
+      const days = st.ownRuns.filter(r => r.set === x.id && (r.part === i || r.part === null) && isDay(r.day)).map(r => r.day).sort();
+      out.push({ src: 'tu-soan', set: x.id, part: i, name: x.name, title: p.title || '', label: x.name + ' · ' + IELTS_SKILLS[sk].sections[i][0], href: '#/ielts/de/lam/' + encodeURIComponent(x.id) + '?part=' + i, day: days[0] || '' });
+    }));
+    return out;
+  }
+  // Phần kế tiếp của hạn mức tuần: bài tự soạn chưa làm, hết thì Part/Passage đầu hàng luyện trong sách. null = hết kho.
+  function ieltsLRNext(ielts, skill) {
+    const sk = skill === 'reading' ? 'reading' : 'listening';
+    return ieltsOwnParts(ielts, sk).find(x => !x.day) || ieltsPracticeQueue(ielts, sk)[0] || null;
+  }
+  // Nút "Làm" của bước IELTS: bài đang dở trước (sách rồi tự soạn), không có thì phần kế tiếp của kỹ năng
+  function ieltsLRNextHref(ielts, skill) {
+    const st = normalizeIelts(ielts);
+    if (st.active && IELTS_SKILLS[st.active.skill]) return '#/ielts/lam/' + st.active.skill;
+    const d = st.ownDraft;
+    if (d) return '#/ielts/de/lam/' + encodeURIComponent(d.set) + (d.part === null || d.part === undefined ? '' : '?part=' + d.part);
+    const sk = skill === 'reading' ? 'reading' : 'listening';
+    const x = ieltsLRNext(st, sk);
+    return x && x.src === 'tu-soan' ? x.href : '#/ielts/lam/' + sk;
+  }
+  function ieltsLRDose(ielts, set, today, focusSkill, ownIndex) {
     const st = normalizeIelts(ielts);
     const k = toDayKey(today === undefined ? dayKey() : today);
     const ws = weekKey(k);
@@ -1460,7 +1501,8 @@
         const keys = units[canon + '#all'] !== undefined ? [canon + '#all'] : ieltsAttemptSections(a).map(i => canon + '#' + i);
         keys.forEach(u => { if (units[u] === '' || (units[u] && a.day < units[u])) units[u] = a.day; });
       });
-      const days = Object.values(units);
+      const own = ieltsOwnParts(st, sk, ownIndex), ownLeft = own.filter(x => !x.day).length;
+      const days = own.map(x => x.day).concat(Object.values(units));
       const left = days.filter(d => !d).length;
       const weekDone = days.filter(d => d && d >= ws).length;
       const before = days.filter(d => d && d >= ws && d < k).length;
@@ -1469,15 +1511,17 @@
       let quota = need;
       if (quota && focusSkill === sk) quota += 1;
       quota = Math.min(quota, IELTS_LR_DOSE.max, left0);
-      if (tests.length) out.none = false;
+      if (days.length) out.none = false;
       // Ngày dự kiến hết kho: tuần này làm nốt hạn mức, các tuần sau chia lại theo đúng cách trên
-      let rem = left0 - Math.max(quota, weekDone), finish = left ? null : k;
+      let rem = left0 - Math.max(quota, weekDone), finish = left ? null : k, ownFinish = ownLeft ? null : k;
       for (let w = ws, sw = sumW; finish === null && w <= end; w = addDays(w, 7)) {
         if (w > ws) rem -= Math.min(IELTS_LR_DOSE.max, sw > 0 ? Math.max(1, Math.ceil(rem * wOf(w) / sw)) : 0);
-        if (rem <= 0) finish = addDays(w, 6) < end ? addDays(w, 6) : end;
+        const till = addDays(w, 6) < end ? addDays(w, 6) : end;
+        if (ownFinish === null && left - Math.max(0, rem) >= ownLeft) ownFinish = till;
+        if (rem <= 0) finish = till;
         sw -= wOf(w);
       }
-      out.skills[sk] = { total: days.length, left, left0, quota, before, doneToday: days.filter(d => d === k).length, rest: Math.max(0, quota - before), finish, capped: need > IELTS_LR_DOSE.max };
+      out.skills[sk] = { total: days.length, own: { total: own.length, left: ownLeft, finish: ownFinish }, left, left0, quota, before, doneToday: days.filter(d => d === k).length, rest: Math.max(0, quota - before), finish, capped: need > IELTS_LR_DOSE.max };
     });
     const daysLeft = diffDays(k < start ? start : k, addDays(ws, 6)) + 1;
     const L = out.skills.listening, R = out.skills.reading;
@@ -1490,9 +1534,17 @@
         : (focusSkill === 'listening' || focusSkill === 'reading' ? focusSkill : (L.left >= R.left ? 'listening' : 'reading'));
       // Chia đều phần còn lại cho các ngày còn lại của tuần, làm tròn: bỏ lỡ một ngày thì phần dư dồn về cuối tuần
       const n = Math.min(out.skills[pick].rest, Math.max(1, daysLeft <= 1 ? all : Math.round(all / daysLeft)));
-      out.today = { skill: pick, n, unit: IELTS_LR_DOSE.unit[pick], minutes: n * IELTS_LR_DOSE.min[pick] };
+      // nOwn: trong n phần hôm nay có mấy phần là bài tự soạn (đi trước), còn lại lấy trong sách
+      out.today = { skill: pick, n, nOwn: Math.min(n, out.skills[pick].own.left), unit: IELTS_LR_DOSE.unit[pick], minutes: n * IELTS_LR_DOSE.min[pick] };
     }
     return out;
+  }
+  // Tên việc của bước IELTS trong ngày: "làm 1 Part tự soạn", "làm 2 Passage trong sách", "làm 2 Part (1 tự soạn, 1 trong sách)"
+  function ieltsLRStepLabel(dose) {
+    const t = dose && dose.today;
+    if (!t) return '';
+    const src = t.nOwn >= t.n ? ' tự soạn' : t.nOwn > 0 ? ' (' + t.nOwn + ' tự soạn, ' + (t.n - t.nOwn) + ' trong sách)' : ' trong sách';
+    return 'IELTS ' + IELTS_SKILLS[t.skill].label + ': làm ' + t.n + ' ' + t.unit + src;
   }
   function ieltsLRDoseText(dose) {
     if (!dose || dose.none) return '';
@@ -1506,8 +1558,9 @@
   }
   // Khối lượng kho đề để chia lịch và đo tiến độ (docs/chia-viec-22-12.md): mảng { id, label, unit, total, done, minPer, href }.
   // Chỉ tính phần để luyện: Cambridge 15 trở lên giữ cho thi thử và Cambridge 1–9 không nằm trong đây. Hàng có noKey là đề
-  // sách không kèm đáp án, web không giao vào hạn mức. Hàng sách Listening, Reading có finish (ngày dự kiến hết kho theo hạn mức
-  // tuần) và perDay (số phần trung bình mỗi ngày từ nay, hoặc từ 01/01/2027, tới ngày đó).
+  // sách không kèm đáp án, web không giao vào hạn mức. Hàng Listening, Reading của sách và tự soạn chung một hạn mức tuần, bài tự
+  // soạn làm trước: finish là ngày dự kiến hết riêng hàng đó, perDay là phần của hàng trong nhịp chung mỗi ngày (cộng hai hàng ra
+  // đúng nhịp chung, tính từ nay hoặc từ 01/01/2027).
   // ctx: { today, settings, index: tu-soan/muc-luc.json, ws: tu-soan/viet-noi.json, books: lần quét thư mục sách }, thiếu mục nào
   // thì bỏ hàng của mục đó. Phút: Part, Passage theo hạn mức tuần; Writing gồm 10 phút xem lại như kế hoạch ngày.
   function ieltsBankWorkload(ielts, ctx) {
@@ -1515,7 +1568,7 @@
     const c = ctx || {};
     const out = [];
     const add = (id, label, unit, total, done, minPer, href, more) => { if (total > 0) out.push(Object.assign({ id, label, unit, total, done: Math.min(done, total), minPer, href }, more || {})); };
-    const dose = ieltsLRDose(st, c.settings || {}, c.today);
+    const dose = ieltsLRDose(st, c.settings || {}, c.today, '', c.index || undefined);
     const k = toDayKey(c.today === undefined ? dayKey() : c.today);
     const from = k > IELTS_WARMUP.end ? k : addDays(IELTS_WARMUP.end, 1);
     ['listening', 'reading'].forEach(sk => {
@@ -1532,16 +1585,10 @@
         // Đề chỉ có một file nghe thì làm cả đề một lần: đã làm là đủ các Part
         s[1] += L && (x.audio || []).filter(Boolean).length === 1 && d ? nSec - skip.length : d;
       });
-      add('sach-' + (L ? 'nghe' : 'doc'), ten + ': ' + unit + ' trong sách luyện', unit, sum.key[0], sum.key[1], min, kho, (d => {
-        const to = d.finish || dose.end;
-        return { finish: d.finish, perDay: d.left ? Math.round(10 * d.left / Math.max(1, diffDays(from, to) + 1)) / 10 : 0 };
-      })(dose.skills[sk]));
-      const own = [0, 0];
-      ((c.index && c.index.tests) || []).filter(x => x.skill === sk).forEach(x => (x.parts || []).forEach((p, i) => {
-        own[0]++;
-        if (st.ownRuns.some(r => r.set === x.id && (r.part === i || r.part === null))) own[1]++;
-      }));
-      add('tu-soan-' + (L ? 'nghe' : 'doc'), ten + ': ' + unit + ' tự soạn, có chữa từng câu', unit, own[0], own[1], min, kho);
+      const d = dose.skills[sk], span = Math.max(1, diffDays(from, d.finish || dose.end) + 1);
+      const share = n => Math.round(1000 * Math.max(0, n) / span) / 1000;
+      add('sach-' + (L ? 'nghe' : 'doc'), ten + ': ' + unit + ' trong sách luyện', unit, sum.key[0], sum.key[1], min, kho, { finish: d.finish, perDay: share(d.left - d.own.left) });
+      add('tu-soan-' + (L ? 'nghe' : 'doc'), ten + ': ' + unit + ' tự soạn, có chữa từng câu', unit, d.own.total, d.own.total - d.own.left, min, kho, { finish: d.own.finish, perDay: share(d.own.left) });
       add('khong-dap-an-' + (L ? 'nghe' : 'doc'), ten + ': ' + unit + ' chưa có đáp án', unit, sum.noKey[0], sum.noKey[1], min, kho, { noKey: true });
     });
     const W = ieltsBookWSList(st, 'writing', c.books).filter(x => x.use === 'practice');
@@ -3180,8 +3227,25 @@
     headings: { label: 'Matching headings', min: 4 },
     summary: { label: 'Summary completion', min: 4 },
     mcq: { label: 'Multiple choice', min: 3 },
+    // 22/12/2026: sáu dạng còn lại của đề Reading Academic (ielts.org, mục Types of question)
+    ynng: { label: 'Yes/No/Not Given', min: 4 },
+    'match-features': { label: 'Matching features', min: 4 },
+    endings: { label: 'Matching sentence endings', min: 4 },
+    sentence: { label: 'Sentence completion', min: 4 },
+    diagram: { label: 'Diagram label completion', min: 4 },
+    short: { label: 'Short-answer questions', min: 4 },
   };
-  const IELTS_R_HUNT_LABEL = { tfng: 'True/False/Not Given', match: 'Đoạn nào chứa thông tin', heading: 'Matching headings', summary: 'Summary completion', mcq: 'Multiple choice' };
+  const IELTS_R_HUNT_LABEL = {
+    tfng: 'True/False/Not Given', match: 'Đoạn nào chứa thông tin', heading: 'Matching headings', summary: 'Summary completion', mcq: 'Multiple choice',
+    ynng: 'Yes/No/Not Given', feature: 'Matching features', ending: 'Matching sentence endings', sentence: 'Sentence completion', diagram: 'Diagram label completion', short: 'Short-answer questions',
+  };
+  const IELTS_R_YNNG = { yes: 'Y', y: 'Y', no: 'N', n: 'N', 'not given': 'NG', ng: 'NG', notgiven: 'NG' };
+  const IELTS_R_YNNG_LABEL = { Y: 'Yes', N: 'No', NG: 'Not Given' };
+  // Các dạng gõ từ lấy trong bài
+  const IELTS_R_GAP_TYPES = ['summary', 'sentence', 'diagram', 'short'];
+  function ieltsRIsGap(h) { return !!h && IELTS_R_GAP_TYPES.includes(h.type); }
+  // Độ dài một bài: ielts.org ghi ba bài dài tổng cộng 2.150–2.750 từ, tức khoảng 717–917 từ một bài. Bài AI soạn hụt quá 10% thì bỏ.
+  const IELTS_R_WORDS = { lo: 750, hi: 900, min: 645 };
   const IELTS_R_ROMAN = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 'xi', 'xii'];
   function ieltsRFocusOk(f) { return Object.prototype.hasOwnProperty.call(IELTS_R_FOCUS, f) ? f : ''; }
   // Khóa lọc trùng cho kho đề IELTS do AI soạn (18/12/2026): theo nội dung đã chuẩn hóa, không theo nhãn topic.
@@ -3216,13 +3280,27 @@
     const h = x => { let v = 2166136261; const t = String(key(x)); for (let i = 0; i < t.length; i++) { v ^= t.charCodeAt(i); v = Math.imul(v, 16777619) >>> 0; } return v; };
     return list.map(x => [h(x), x]).sort((a, b) => a[0] - b[0]).map(p => p[1]);
   }
-  // Điền từ: đúng khi khớp đáp án (hoặc đáp án khác AI ghi, cũng lấy trong bài) sau khi bỏ hoa/thường, dấu câu; quá số từ là sai như phòng thi
-  function ieltsRGapOk(given, h) {
-    const g = rNorm(given);
-    if (!g || !h) return false;
-    if (g.split(' ').length > (Number(h.limit) || 2)) return false;
-    return [h.ans].concat(h.alts || []).some(a => rNorm(a) === g);
+  // Đếm từ như đề thi: từ có gạch nối tính là một từ; num (đề ghi AND/OR A NUMBER) thì con số không tính vào số từ
+  function ieltsRWordCount(text, num) {
+    const list = String(text || '').trim().split(/\s+/).filter(w => /[a-z0-9]/i.test(w));
+    return num ? list.filter(w => !/^\D?\d[\d.,]*(%|s)?$/.test(w) && !w.toLowerCase().split('-').every(x => NGHE_NUM[x])).length : list.length;
   }
+  // So đáp án: bỏ hoa/thường, dấu câu, gạch nối; số viết bằng chữ hay bằng số như nhau; chính tả Anh hay Mỹ đều được
+  const rGapKey = x => ieltsDictTokens(String(x || '').replace(/\bper cent\b/gi, 'percent')).map(ieltsSpellKey).join(' ');
+  // Điền từ: đúng khi khớp đáp án (hoặc đáp án khác AI ghi, cũng lấy trong bài); quá số từ là sai như phòng thi. Thêm a, an, the ở
+  // đầu vẫn được nếu còn trong số từ và trước chỗ trống chưa có từ hạn định.
+  function ieltsRGapOk(given, h) {
+    const g = rGapKey(given);
+    if (!g || !h || ieltsROverLimit(given, h)) return false;
+    const keys = [h.ans].concat(h.alts || []).map(rGapKey);
+    if (keys.includes(g)) return true;
+    const lead = String(h.q || '').split(/_{3,}/)[0];
+    const before = ((lead.match(/([A-Za-z]+)\s*$/) || [])[1] || '').toLowerCase();
+    if (/['’]s?\s*$/.test(lead)) return false;
+    if (/_{3,}/.test(String(h.q || '')) && ['a', 'an', 'the', 'this', 'that', 'these', 'those', 'its', 'their', 'his', 'her', 'our', 'my', 'your', 'some', 'any', 'no', 'each', 'every', 'many', 'several', 'few', 'two', 'three'].includes(before)) return false;
+    return /^(a|an|the) /.test(g) && keys.includes(g.replace(/^(a|an|the) /, ''));
+  }
+  function ieltsROverLimit(given, h) { return ieltsRWordCount(given, !!(h && h.num)) > (Number(h && h.limit) || 2); }
   // Kiểm và đổi bài AI soạn sang dạng lưu; câu nào không tìm được chứng cứ đúng trong bài thì bỏ (không đoán).
   // focus (Đợt 6c): '' là bài thường (T/F/NG + đoạn nào); headings/summary/mcq là bài luyện riêng dạng đó.
   function ieltsRFromAI(raw, focus) {
@@ -3327,9 +3405,129 @@
       if (gist.length < 3 || hunt.length < IELTS_R_FOCUS.mcq.min) return null;
       return Object.assign(base, { focus: fx, hunt });
     }
+    if (fx) return ieltsRExtraFocus(fx, r, { str, paras, sents, paraOf, base, gist, pairsOf });
     if (gist.length < 3 || hunt.filter(h => h.type === 'tfng').length < 3 || hunt.length < 5) return null;
     return Object.assign(base, { hunt });
   }
+  // 22/12/2026: sáu dạng thêm. Câu hỏng thì bỏ: không có câu chứng cứ trong bài, đáp án không nằm trong câu chứng cứ, hoặc còn đáp án
+  // khác cũng đúng (AI tự ghi ở "also", hoặc web thấy hai đáp án như nhau). Còn ít câu quá thì bỏ cả bài để soạn lại.
+  function ieltsRExtraFocus(fx, r, o) {
+    const { str, paras, sents, paraOf, base, gist, pairsOf } = o;
+    const arrOf = x => (Array.isArray(x) ? x : []);
+    const solo = x => !!x && typeof x === 'object' && !arrOf(x.also).concat(typeof x.also === 'string' ? [x.also] : []).map(str).some(Boolean);
+    const has = (text, part) => (' ' + rNorm(text) + ' ').includes(' ' + rNorm(part) + ' ');
+    // Cùng một câu hỏi: đáp án khác nhau thì bỏ hết, giống nhau thì giữ một
+    const uniq = list => list.filter(x => { const same = list.filter(y => rNorm(y.q) === rNorm(x.q)); return same.every(y => String(y.ans) === String(x.ans)) && same[0] === x; });
+    const byText = list => list.sort((a, b) => a.ev[0] - b.ev[0]);
+    const out = (list, id, extra) => {
+      if (gist.length < 3 || list.length < IELTS_R_FOCUS[fx].min) return null;
+      return Object.assign(base, { focus: fx }, extra || {}, { hunt: list.map((h, i) => Object.assign({ id: id + (h.n || i + 1) }, h)) });
+    };
+    if (fx === 'ynng') {
+      const list = byText(uniq(arrOf(r.ynng).map(x => {
+        const q = str(x && (x.statement || x.q));
+        const ans = IELTS_R_YNNG[rNorm(x && x.answer)];
+        const ev = ieltsRFindSents(sents, x && x.evidence);
+        return q && ans && ev.length && solo(x) ? { type: 'ynng', q, ans, ev, pairs: pairsOf(x.pairs, q, ev), why: str(x.why_vi) } : null;
+      }).filter(Boolean)));
+      if (['Y', 'N', 'NG'].some(a => !list.some(h => h.ans === a))) return null;
+      return out(list, 'y');
+    }
+    if (fx === 'match-features') {
+      // Danh sách đặc điểm (thường là tên người) xếp theo chữ cái; câu chứng cứ phải nói về đúng một mục trong danh sách
+      const f = r.features && typeof r.features === 'object' && !Array.isArray(r.features) ? r.features : {};
+      const names = arrOf(f.options).map(x => str(x && typeof x === 'object' ? x.text || x.name : x).replace(/^[A-H][).:]\s+/, '')).filter(Boolean);
+      if (names.length < 3 || names.length > 8 || new Set(names.map(rNorm)).size !== names.length) return null;
+      const last = names.map(x => rNorm(x).split(' ').pop());
+      const opts = names.map((text, i) => ({ text, keys: [text].concat(last[i].length >= 4 && last.filter(y => y === last[i]).length === 1 ? [last[i]] : []) }));
+      const named = i => opts.filter(x => x.keys.some(k => has(sents[i].replace(/['’]s\b/g, ''), k)));
+      if (opts.some(x => !sents.some((_, i) => named(i).includes(x)))) return null;   // mục không hề có trong bài
+      opts.sort((a, b) => (a.text < b.text ? -1 : 1)).forEach((x, i) => { x.id = String.fromCharCode(65 + i); });
+      const owner = i => { for (let j = i; j >= 0 && paraOf[j] === paraOf[i]; j--) { const n = named(j); if (n.length) return n.length === 1 ? n[0] : null; } return null; };
+      const list = uniq(arrOf(f.items).map(x => {
+        const q = str(x && (x.statement || x.q));
+        const want = rNorm(x && x.feature);
+        const a = opts.find(y => rNorm(y.text) === want) || opts.find(y => y.keys.some(k => rNorm(k) === want));
+        const ev = ieltsRFindSents(sents, x && x.evidence);
+        if (!q || !a || !ev.length || !solo(x) || !ev.every(i => owner(i) === a) || a.keys.some(k => has(q, k))) return null;
+        return { type: 'feature', q, ans: a.id, ev, pairs: pairsOf(x.pairs, q, ev), why: str(x.why_vi) };
+      }).filter(Boolean));
+      if (new Set(list.map(h => h.ans)).size < 2) return null;
+      return out(list, 'f', { features: { title: str(f.title), options: opts.map(x => ({ id: x.id, text: x.text })) } });
+    }
+    if (fx === 'endings') {
+      const e = r.endings && typeof r.endings === 'object' && !Array.isArray(r.endings) ? r.endings : {};
+      const tidy = x => str(x).replace(/^(\.{2,}|…)\s*/, '').replace(/[.…]+$/, '').trim();
+      const near = (a, b) => { const x = new Set(rNorm(a).split(' ')), y = new Set(rNorm(b).split(' ')); const both = Array.from(x).filter(w => y.has(w)).length; return both / (x.size + y.size - both) >= 0.75; };
+      const good = t => { const n = t.split(/\s+/).filter(Boolean).length; return n >= 3 && n <= 22; };
+      const rows = arrOf(e.items).map(x => ({ x, q: tidy(x && (x.start || x.q)), end: tidy(x && x.ending) })).filter(y => y.q && good(y.end));
+      const extra = arrOf(e.extra).map(tidy).filter(good);
+      const all = rows.map(y => y.end).concat(extra);
+      const twin = t => all.filter(z => near(z, t)).length > 1;   // hai vế gần như một thì cả hai cùng đúng
+      const pool = Array.from(new Set(all.filter(t => !twin(t))));
+      const list = byText(uniq(rows.map(y => {
+        const ev = ieltsRFindSents(sents, y.x.evidence);
+        if (!ev.length || !solo(y.x) || !pool.includes(y.end)) return null;
+        return { type: 'ending', q: y.q + ' …', ans: y.end, ev, pairs: pairsOf(y.x.pairs, y.q + ' ' + y.end, ev), why: str(y.x.why_vi) };
+      }).filter(Boolean)));
+      if (pool.length < list.length + 2 || pool.length > 10) return null;
+      const ends = rHashSort(pool, t => t).map((text, i) => ({ id: String.fromCharCode(65 + i), text }));
+      list.forEach(h => { h.ans = ends.find(z => z.text === h.ans).id; });
+      return out(list, 'e', { endings: ends });
+    }
+    // Ba dạng gõ từ lấy trong bài. Trả null khi câu hỏng.
+    const gap = (x, q, limit) => {
+      const ans = str(x && x.answer).replace(/[.;:,]+$/, '');
+      const ev = ieltsRFindSents(sents, x && x.evidence);
+      if (!ans || !ev.length || !solo(x) || ieltsRWordCount(ans, true) > limit || /[a-z]['’](t|re|ve|ll|d|m)\b/i.test(ans)) return null;
+      const inEv = a => ev.some(i => has(sents[i], a));
+      if (!inEv(ans) || has(q, ans)) return null;
+      // "clay and straw": điền clay hay straw đều được, trừ khi câu hỏi đã nhắc từ kia
+      const esc = rNorm(ans).replace(/[^a-z0-9%' ]/g, '');
+      const pair = ev.map(i => rNorm(sents[i])).some(t => [new RegExp('(?:^| )' + esc + ' (?:and|or) ([a-z0-9%\']+)'), new RegExp('(?:^| )([a-z0-9%\']+) (?:and|or) ' + esc + '(?: |$)')]
+        .some(re => { const m = t.match(re); return m && !has(q, m[1]) && !IELTS_R_STOP.has(m[1]); }));
+      if (pair) return null;
+      const alts = arrOf(x.alts).map(str).filter(a => a && ieltsRWordCount(a, true) <= limit && rNorm(a) !== rNorm(ans) && inEv(a)).slice(0, 3);
+      return { q, ans, alts, limit, num: true, ev, pairs: pairsOf(x.pairs, q, ev), why: str(x.why_vi) };
+    };
+    const limitOf = (v, d) => ([1, 2, 3].includes(Number(v)) ? Number(v) : d);
+    if (fx === 'sentence' || fx === 'short') {
+      const limit = limitOf(r.limit, fx === 'short' ? 3 : 2);
+      const src = arrOf(fx === 'short' ? r.short : r.sentences);
+      const list = byText(uniq(src.map(x => {
+        const q = str(x && (x.q || x.question || x.text)).replace(/_{2,}|\[\d+\]/g, '____');
+        const holes = q.split('____').length - 1;
+        if (!q || (fx === 'short' ? holes !== 0 || !/\?$/.test(q) : holes !== 1)) return null;
+        const g = gap(x, q, limit);
+        // Câu chép nguyên văn bài đọc thì chỉ cần dò chữ, không còn là câu hỏi đọc hiểu
+        if (!g || (fx === 'sentence' && g.ev.some(i => has(sents[i], q.replace('____', g.ans))))) return null;
+        return Object.assign({ type: fx }, g);
+      }).filter(Boolean)));
+      return out(list, fx === 'short' ? 'q' : 'n', { limit });
+    }
+    if (fx === 'diagram') {
+      // Hình vẽ từ danh sách bộ phận: layers = mặt cắt từ trên xuống, system = các bộ phận nối nhau theo chiều đi
+      const d = r.diagram && typeof r.diagram === 'object' ? r.diagram : {};
+      const limit = limitOf(d.limit, 2);
+      const parts = arrOf(d.parts).map(x => str(x && typeof x === 'object' ? x.label || x.text : x)).filter(Boolean);
+      const whole = parts.join('\n');
+      const list = [];
+      if (parts.length < 4 || parts.length > 9 || parts.some(t => (t.match(/\[\d+\]/g) || []).length > 1)) return null;
+      arrOf(d.gaps).forEach(x => {
+        const n = Number(x && x.n), mark = '[' + n + ']';
+        if (!Number.isInteger(n) || n < 1 || whole.split(mark).length !== 2) return;
+        const g = gap(x, parts.find(t => t.includes(mark)).replace(mark, '____'), limit);
+        if (g && !list.some(h => rNorm(h.ans) === rNorm(g.ans))) list.push(Object.assign({ type: 'diagram', n }, g));
+      });
+      // Chỗ trống bị loại thì hiện đáp án luôn trên hình, nhưng chỉ khi câu chứng cứ có đúng chữ đó. Không thì hình ghi sai nên bỏ cả bài.
+      const proven = x => { const a = str(x && x.answer).replace(/[.;:,]+$/, ''); return a && ieltsRFindSents(sents, x.evidence).some(i => has(sents[i], a)) ? a : ''; };
+      const shown = parts.map(t => t.replace(/\[(\d+)\]/, (m, k) => { if (list.some(h => h.n === Number(k))) return m; const x = arrOf(d.gaps).find(y => Number(y && y.n) === Number(k)); return proven(x) || '[?]'; }));
+      if (shown.some(t => t.includes('[?]'))) return null;
+      return out(list.sort((a, b) => a.n - b.n), 'd', { diagram: { kind: d.kind === 'system' ? 'system' : 'layers', title: str(d.title), parts: shown, limit } });
+    }
+    return null;
+  }
+  const IELTS_R_STOP = new Set(['the', 'a', 'an', 'then', 'so', 'is', 'are', 'was', 'were', 'has', 'have', 'had', 'can', 'could', 'will', 'would', 'may', 'might', 'it', 'they', 'he', 'she', 'its', 'their', 'to', 'in', 'on', 'at', 'by', 'for', 'from', 'with', 'not', 'even', 'also', 'only', 'more', 'less', 'later', 'this', 'that', 'which']);
   function ieltsRSents(set) {
     const out = [];
     ((set && set.paras) || []).forEach((p, pi) => (p.s || []).forEach(x => out.push({ text: x, para: pi, l: p.l })));
@@ -3343,7 +3541,7 @@
     const si = pick === null || pick === undefined || pick === '' ? -1 : Number(pick);
     const sents = ieltsRSents(set);
     const loc = Number.isInteger(si) && h.ev.includes(si);
-    if (h.type === 'summary') { const g = String(given || '').replace(/\s+/g, ' ').trim(); return { loc, ok: ieltsRGapOk(g, h), given: g }; }
+    if (ieltsRIsGap(h)) { const g = String(given || '').replace(/\s+/g, ' ').trim(); return { loc, ok: ieltsRGapOk(g, h), given: g }; }
     if (h.type === 'heading') { const g = String(given || '').toLowerCase().trim(); return { loc, ok: g === h.ans, given: g }; }
     const g = h.type === 'match' ? (sents[si] ? sents[si].l : String(given || '').toUpperCase()) : String(given || '').toUpperCase();
     return { loc, ok: g === h.ans, given: g };
@@ -3438,13 +3636,14 @@
     const avg = xs => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : null);
     const pct = (a, b) => (b ? Math.round((a * 100) / b) : null);
     const sum = f => last.reduce((a, r) => a + f(r), 0);
-    const byType = { tfng: { n: 0, ok: 0, loc: 0 }, match: { n: 0, ok: 0, loc: 0 }, heading: { n: 0, ok: 0, loc: 0 }, summary: { n: 0, ok: 0, loc: 0 }, mcq: { n: 0, ok: 0, loc: 0 } };
+    const byType = {};
+    Object.keys(IELTS_R_HUNT_LABEL).forEach(t => { byType[t] = { n: 0, ok: 0, loc: 0 }; });
     const ng = { n: 0, wrong: 0, asF: 0, asT: 0 };
     st.rRuns.slice(-10).forEach(r => (r.items || []).forEach(x => {
       if (x.kind !== 'h' || !byType[x.type]) return;
       const b = byType[x.type];
       b.n++; if (x.ok) b.ok++; if (x.loc) b.loc++;
-      if (x.ans === 'NG') { ng.n++; if (!x.ok) { ng.wrong++; if (x.given === 'F') ng.asF++; if (x.given === 'T') ng.asT++; } }
+      if (x.ans === 'NG') { ng.n++; if (!x.ok) { ng.wrong++; if (x.given === 'F' || x.given === 'N') ng.asF++; if (x.given === 'T' || x.given === 'Y') ng.asT++; } }
     }));
     return {
       runs: st.rRuns.length, today: st.rRuns.filter(r => r.day === k).length,
@@ -4701,8 +4900,8 @@
     }
     if ((step.kind === 'ielts' || step.id === 'ielts') && (step.unit === 'Part' || step.unit === 'Passage')) {
       const sk = IELTS_SKILLS[step.suggestedKind] ? step.suggestedKind : 'listening';
-      const q = ieltsPracticeQueue(state.ielts, sk)[0];
-      return (q ? 'Tiếp theo: ' + q.label + ', ' + (sk === 'reading' ? '20 phút làm, 10 phút soát câu sai trong bài' : 'nghe một lần như thi thật, rồi 10 phút nghe lại chỗ sai, dò audioscript cuối sách') + ' · ' : '') +
+      const q = ieltsLRNext(state.ielts, sk);
+      return (q ? 'Tiếp theo: ' + q.label + ', ' + (q.src === 'tu-soan' ? 'làm xong có chữa từng câu' : sk === 'reading' ? '20 phút làm, 10 phút soát câu sai trong bài' : 'nghe một lần như thi thật, rồi 10 phút nghe lại chỗ sai, dò audioscript cuối sách') + ' · ' : '') +
         ieltsLRDoseText(ieltsLRDose(state.ielts, set, k));
     }
     if (step.kind === 'ielts' || step.id === 'ielts') {
@@ -5665,7 +5864,7 @@
           minutes: IELTS_SKILLS[ieSkill].minutes + 10,
         } : {
           id: 'ielts', kind: 'ielts', group: 'ielts',
-          label: 'IELTS ' + IELTS_SKILLS[ieSkill].label + ': làm ' + n + ' ' + dose.today.unit + ' trong sách',
+          label: ieltsLRStepLabel(dose),
           detail: '', target: n, progress: 0, xp: Math.min(80, n * (ieSkill === 'reading' ? 40 : 30)), href: '#/ielts/tiep-theo',
           suggestedKind: ieSkill, unit: dose.today.unit, minutes: dose.today.minutes,
         };
@@ -14626,7 +14825,9 @@
     VT_KINDS, VT_HIST, VT_GAP, VT_MAX_WRONG, VT_LEECH, VT_CLUSTER, applyLearnCard, vtMerge, vtCardDrills, vtCleanDrills, vtAddDrills, vtDrillSid, vtSid, vtHist, vtNeedDrills, vtSameMeaning, vtCloze, vtGaps, vtConfusers, vtBuild, vtCheck, vtTexts, vtLeak, vtSession, vtCtx, vtNext, vtAnswer, vtShown, vtProgress, vtMark, vtAddMix, vtIsLeech, vtRescue, vtHoldout,
 
     // [kho-de]
-    ieltsBankWorkload, ieltsSecQ, ieltsSecs, ieltsSecQOf, ieltsAudioAt, ieltsSegPos, ieltsManifestReads, ieltsScoreText,
+    IELTS_R_YNNG_LABEL, IELTS_R_WORDS, ieltsRIsGap, ieltsRWordCount, ieltsROverLimit,
+    ieltsSetOwnIndex, ieltsOwnParts, ieltsLRNext, ieltsLRNextHref, ieltsLRStepLabel,
+    ieltsBankWorkload, ieltsSecQ, ieltsSecs, ieltsSecQOf, ieltsAudioAt, ieltsSegPos, ieltsLimitMin, ieltsManifestReads, ieltsScoreText,
 
     // [bai-hoc]
     skillLessonRecord, skillLessonState, skillLessonReview, skillLessonDue, lessonWorkload, lessonQueue,

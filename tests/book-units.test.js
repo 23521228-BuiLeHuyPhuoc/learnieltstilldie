@@ -18,7 +18,9 @@ const ids = file => { const j = JSON.parse(fs.readFileSync(path.join(ROOT, file)
 t('bảng unit: mọi chỗ học (sid) đều có thật trong web, số trang tăng dần', () => {
   const ok = new Set(['v-pv'].concat(
     JSON.parse(fs.readFileSync(path.join(ROOT, 'data/grammar/topics.json'), 'utf8')).topics.map(x => 'g-' + x.id),
-    ids('data/wordlists/ielts-topics.json').map(x => 'v-' + x), ids('data/ielts/lessons.json'), ids('data/ielts/lr-strategies.json')));
+    ids('data/wordlists/ielts-topics.json').map(x => 'v-' + x), ids('data/ielts/lessons.json'), ids('data/ielts/lr-strategies.json'),
+    JSON.parse(fs.readFileSync(path.join(ROOT, 'data/ielts/bai-hoc/muc-luc.json'), 'utf8')).lessons.map(x => 'bh-' + x.id),
+    JSON.parse(fs.readFileSync(path.join(ROOT, 'data/ielts/pron-drills.json'), 'utf8')).groups.map(x => 'p-' + x.id)));
   const keys = new Set();
   BU.BOOKS.forEach(def => {
     assert.ok(/^[a-zA-Z]+$/.test(def.key) && !keys.has(def.key), 'mã sách ' + def.key); keys.add(def.key);

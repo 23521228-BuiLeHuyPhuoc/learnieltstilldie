@@ -45,10 +45,117 @@
    }
   },
   {
+   "id": "used-to-would-will",
+   "file": "bo-sung.json",
+   "title": "Used to, would, will: kể chuyện quen làm",
+   "n": 8,
+   "min": 7,
+   "level": {
+    "cefr": "B2",
+    "why": "English Grammar Profile: would chỉ thói quen quá khứ ở B2, will chỉ thói quen ở C1"
+   }
+  },
+  {
+   "id": "kha-nang-must-may-could",
+   "file": "bo-sung.json",
+   "title": "Must, should, may, could, can’t: đoán chắc tới đâu",
+   "n": 8,
+   "min": 7,
+   "level": {
+    "cefr": "C1",
+    "why": "British Council xếp chủ điểm này vào phần ngữ pháp C1"
+   }
+  },
+  {
+   "id": "cau-hoi-wh-phu-dinh",
+   "file": "bo-sung.json",
+   "title": "Who called? hay Who did you call?",
+   "n": 8,
+   "min": 7,
+   "level": {
+    "cefr": "B2",
+    "why": "English Grammar Profile: câu hỏi phủ định với động từ thường ở B2"
+   }
+  },
+  {
+   "id": "danh-tu-tuong-thuat",
+   "file": "bo-sung.json",
+   "title": "The idea that…, the fact that…",
+   "n": 8,
+   "min": 7,
+   "level": {
+    "cefr": "C1",
+    "why": "English Grammar Profile: danh từ hóa trong văn trang trọng ở C1"
+   }
+  },
+  {
+   "id": "all-whole-every-each",
+   "file": "bo-sung.json",
+   "title": "All, whole, every, each",
+   "n": 8,
+   "min": 7,
+   "level": {
+    "cefr": "B1",
+    "why": "English Grammar Profile: all, every, each với danh từ nằm trong A2–B1"
+   }
+  },
+  {
+   "id": "dai-tu-phan-than",
+   "file": "bo-sung.json",
+   "title": "Myself, themselves, each other",
+   "n": 8,
+   "min": 6,
+   "level": {
+    "cefr": "B2",
+    "why": "English Grammar Profile: phản thân số nhiều, itself để nhấn, by itself ở B2"
+   }
+  },
+  {
+   "id": "tinh-tu-phan-cap",
+   "file": "bo-sung.json",
+   "title": "Very tired, absolutely exhausted",
+   "n": 8,
+   "min": 6,
+   "level": {
+    "cefr": "B2",
+    "why": "British Council xếp tính từ phân cấp vào phần ngữ pháp B1–B2"
+   }
+  },
+  {
+   "id": "tinh-tu-to-v-that",
+   "file": "bo-sung.json",
+   "title": "It is important to…, it is likely that…",
+   "n": 8,
+   "min": 7,
+   "level": {
+    "cefr": "B2",
+    "why": "English Grammar Profile: it + động từ nối + tính từ + mệnh đề ở B2"
+   }
+  },
+  {
+   "id": "trang-tu-only-even",
+   "file": "bo-sung.json",
+   "title": "Only và even đứng đâu",
+   "n": 8,
+   "min": 6,
+   "level": {
+    "cefr": "B1",
+    "why": "English Grammar Profile: trạng từ nhấn (focus) ở A2–B1"
+   }
+  },
+  {
+   "id": "ngoai-le-except",
+   "file": "bo-sung.json",
+   "title": "Except, except for, apart from",
+   "n": 8,
+   "min": 6
+  },
+  {
    "id": "tranh-lap-tu",
    "file": "c1.json",
    "title": "Tránh lặp từ: one, that of, such, do so",
    "n": 10,
+   "min": 9,
    "level": {
     "cefr": "C1",
     "why": "English Grammar Profile: that of, those of ở C1; those who ở B2; one, ones ở B1"
@@ -59,6 +166,7 @@
    "file": "c1.json",
    "title": "Tỉnh lược: bỏ phần người nghe đã biết",
    "n": 9,
+   "min": 8,
    "level": {
     "cefr": "C1",
     "why": "British Council xếp bài tỉnh lược ở C1; English Grammar Profile: bỏ động từ sau should, used to ở B2"
@@ -69,6 +177,7 @@
    "file": "c1.json",
    "title": "Bổ nghĩa danh từ: 's, of, hay danh từ đứng trước",
    "n": 9,
+   "min": 8,
    "level": {
     "cefr": "C1",
     "why": "British Council xếp bài sở hữu và danh từ bổ nghĩa ở C1; English Grammar Profile: danh từ + cụm giới từ ở B1"
@@ -79,6 +188,7 @@
    "file": "c1.json",
    "title": "Whereas, while, much as: đặt hai ý trái nhau trong một câu",
    "n": 9,
+   "min": 8,
    "level": {
     "cefr": "C1",
     "why": "British Council xếp bài whereas, while, much as ở C1; English Grammar Profile: whereas ở B2"
@@ -89,6 +199,7 @@
    "file": "c1.json",
    "title": "Phrasal verb: khi nào chen tân ngữ vào giữa",
    "n": 10,
+   "min": 8,
    "level": {
     "cefr": "C1",
     "why": "English Grammar Profile: chen đại từ vào giữa với nhiều phrasal verb khác nhau ở C1; động từ + tiểu từ + tân ngữ ở B2"
@@ -1347,6 +1458,16 @@
   "cau-bi-dong-voi-hai-tan-ngu": "bi-dong-hai-tan-ngu",
   "bi-dong-tuong-thuat-khach-quan": "bi-dong-tuong-thuat",
   "bi-dong-voi-get-get-passive": "bi-dong-get",
+  "bo-sung-used-to-will-would-thoi-quen": "used-to-would-will",
+  "bo-sung-kha-nang-must-may-could": "kha-nang-must-may-could",
+  "bo-sung-cau-hoi-wh-phu-dinh": "cau-hoi-wh-phu-dinh",
+  "bo-sung-danh-tu-tuong-thuat": "danh-tu-tuong-thuat",
+  "bo-sung-all-whole-every-each": "all-whole-every-each",
+  "bo-sung-dai-tu-phan-than": "dai-tu-phan-than",
+  "bo-sung-tinh-tu-phan-cap": "tinh-tu-phan-cap",
+  "bo-sung-tinh-tu-to-v-that": "tinh-tu-to-v-that",
+  "bo-sung-trang-tu-nhan-only-even": "trang-tu-only-even",
+  "bo-sung-ngoai-le-except": "ngoai-le-except",
   "bo-sung-thay-the-tranh-lap-tu": "tranh-lap-tu",
   "bo-sung-tinh-luoc": "tinh-luoc",
   "bo-sung-bo-nghia-danh-tu": "bo-nghia-danh-tu",

@@ -495,7 +495,7 @@ t('ieltsLRDose: chia đều kho luyện theo tuần tới mốc, tuần Q3 nửa
   assert.strictEqual(d.none, false);
   // 39 tuần tới 30/09/2027, 13 tuần Q3 tính nửa: 26 + 6.5 = 32.5 → 48/32.5 và 36/32.5 làm tròn lên
   assert.deepStrictEqual([d.skills.listening.quota, d.skills.reading.quota], [2, 2]);
-  assert.deepStrictEqual(d.today, { skill: 'listening', n: 1, unit: 'Part', minutes: 20 });
+  assert.deepStrictEqual(d.today, { skill: 'listening', n: 1, nOwn: 0, unit: 'Part', minutes: 20 });
   assert.strictEqual(C.ieltsLRDose(ie, {}, '2027-01-04', 'reading').skills.reading.quota, 3, 'kỹ năng tập trung thêm 1 phần');
   const fri = C.ieltsLRDose(ie, {}, '2027-01-01');   // kế hoạch nghiêm bắt đầu thứ Sáu: tuần đầu chỉ tính 3/7
   assert.deepStrictEqual([fri.skills.listening.quota, fri.skills.reading.quota, fri.today.n], [1, 1, 1]);
@@ -597,6 +597,47 @@ t('ieltsBankWorkload: khối lượng bốn kỹ năng, đếm phần đã làm,
   assert.deepStrictEqual(C.ieltsBankWorkload({}, {}), []);
 });
 
+t('Đề tự soạn: nằm trong hạn mức tuần, đi trước đề sách, hết mới tới sách', () => {
+  const own = { tests: [{ id: 'ts-nghe-9', skill: 'listening', name: 'Đề nghe 9', parts: [{ title: 'A', from: 1, to: 10 }, { title: 'B', from: 11, to: 20 }] }] };
+  const ie = lib0(), k = '2027-01-04', bare = C.ieltsLRDose(ie, {}, k).skills.listening;
+  assert.deepStrictEqual(bare.own, { total: 0, left: 0, finish: k });
+  const run = (st, part, day) => C.normalizeIelts(Object.assign({}, st, { ownRuns: (st.ownRuns || []).concat([{ id: 'r' + part + day, t: Date.parse(day), day, set: 'ts-nghe-9', skill: 'listening', name: 'Đề nghe 9', part, wrong: [], total: 10, raw: 10 }]) }));
+  const D = (st, day) => C.ieltsLRDose(st, {}, day || k, '', own);
+  const d = D(ie);
+  assert.deepStrictEqual([d.skills.listening.total, d.skills.listening.left, d.skills.listening.own.left], [bare.total + 2, bare.left + 2, 2]);
+  assert.ok(d.skills.listening.own.finish <= '2027-01-17' && d.skills.listening.own.finish <= d.skills.listening.finish, 'xong trước đề sách: ' + d.skills.listening.own.finish);
+  assert.strictEqual(d.skills.reading.total, C.ieltsLRDose(ie, {}, k).skills.reading.total, 'đề nghe không lẫn sang Đọc');
+  assert.deepStrictEqual([d.today.skill, d.today.nOwn], ['listening', 1]);
+  assert.strictEqual(C.ieltsLRStepLabel(d), 'IELTS Listening: làm 1 Part tự soạn');
+  assert.strictEqual(C.ieltsLRStepLabel({ today: { skill: 'reading', n: 2, nOwn: 1, unit: 'Passage' } }), 'IELTS Reading: làm 2 Passage (1 tự soạn, 1 trong sách)');
+  assert.strictEqual(C.ieltsLRStepLabel(C.ieltsLRDose(ie, {}, k)), 'IELTS Listening: làm 1 Part trong sách');
+  // làm một phần: tính vào tuần đang chạy; làm lại không tính lần hai; lượt cả đề tính đủ các phần
+  const one = run(ie, 0, '2027-01-04');
+  const a = D(one, '2027-01-05').skills.listening, b = D(run(one, 0, '2027-01-05'), '2027-01-06').skills.listening;
+  assert.deepStrictEqual([a.before, a.own.left, a.quota], [1, 1, d.skills.listening.quota]);
+  assert.deepStrictEqual([b.before, b.own.left], [1, 1]);
+  assert.strictEqual(D(run(ie, null, '2027-01-04'), '2027-01-05').skills.listening.own.left, 0);
+  // hai hàng của bảng cộng lại đúng nhịp chung
+  const w = C.ieltsBankWorkload(ie, { today: k, index: own }), r = id => w.find(x => x.id === id), L = d.skills.listening;
+  assert.deepStrictEqual([r('tu-soan-nghe').total, r('tu-soan-nghe').done, r('tu-soan-nghe').finish, r('sach-nghe').finish], [2, 0, L.own.finish, L.finish]);
+  assert.ok(Math.abs(r('tu-soan-nghe').perDay + r('sach-nghe').perDay - L.left / (C.diffDays(k, L.finish) + 1)) < 0.002);
+  // nút Làm: bài dở trước, rồi bài tự soạn, rồi đề sách
+  C.ieltsSetOwnIndex(own);
+  try {
+    assert.strictEqual(C.ieltsLRNextHref(ie, 'listening'), '#/ielts/de/lam/ts-nghe-9?part=0');
+    assert.strictEqual(C.ieltsLRNextHref(one, 'listening'), '#/ielts/de/lam/ts-nghe-9?part=1');
+    assert.strictEqual(C.ieltsLRNextHref(one, 'reading'), '#/ielts/lam/reading');
+    const all = run(one, 1, '2027-01-05');
+    assert.strictEqual(C.ieltsLRNextHref(all, 'listening'), '#/ielts/lam/listening');
+    assert.strictEqual(C.ieltsLRNext(all, 'listening').section, 0);
+    assert.strictEqual(C.ieltsLRNextHref(Object.assign({}, one, { ownDraft: { set: 'ts-nghe-9', skill: 'listening', part: null, answers: {} } }), 'reading'), '#/ielts/de/lam/ts-nghe-9');
+    const step = C.dailyPlan(k, { state: { ielts: ie }, settings: {} }).find(x => x.id === 'ielts');
+    assert.ok(/Đề nghe 9 · Part 1/.test(step.detail) && /chữa từng câu/.test(step.detail), step.detail);
+    assert.deepStrictEqual(C.ieltsOwnParts(one, 'listening').map(x => x.day), ['2027-01-04', '']);
+  } finally { C.ieltsSetOwnIndex(null); }
+  assert.deepStrictEqual(C.ieltsOwnParts(ie, 'listening'), []);
+});
+
 // ---------- 22/12: đề chia câu khác thường, một file nghe nhiều Part, sách không có đáp án ----------
 const SECQ = [[1, 13], [14, 27], [28, 40]];
 function plusBooks(more) {
@@ -609,6 +650,16 @@ function plusBooks(more) {
   ].concat(more || []), ws: [{ ref: 'pt2-t1', name: 'Plus Hai Test 1', pdf: p, page: 33, t2Page: 35, spPage: 36, pageTo: 37 }] } }];
 }
 const plusLib = () => C.ieltsAutoLibrary(C.normalizeIelts({}), plusBooks()).ielts;
+
+t('ieltsLimitMin: đồng hồ không hết trước khi băng hết', () => {
+  const at = [[3346, 3871], [3871, 4335], [4335, 4801], [4801, 5220]];
+  assert.strictEqual(C.ieltsLimitMin('listening', 0, at), 9.5, 'Part 8 phút 45 cộng 30 giây, tròn lên nửa phút');
+  assert.strictEqual(C.ieltsLimitMin('listening', 3, at), 8);
+  assert.strictEqual(C.ieltsLimitMin('listening', null, at), 32);
+  assert.strictEqual(C.ieltsLimitMin('listening', null, null), 30);
+  assert.strictEqual(C.ieltsLimitMin('listening', 1, [at[0], null, null, null]), 8, 'thiếu đoạn thì theo chuẩn');
+  assert.deepStrictEqual([C.ieltsLimitMin('reading', 1, at), C.ieltsLimitMin('reading', null)], [20, 60]);
+});
 
 t('ieltsSecQ: chỉ nhận cách chia câu đủ, nối nhau 1–40 và khác chuẩn', () => {
   assert.deepStrictEqual(C.ieltsSecQ('reading', SECQ), SECQ);
