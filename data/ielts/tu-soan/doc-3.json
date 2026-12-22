@@ -1,0 +1,1154 @@
+{
+ "id": "ts-doc-3",
+ "skill": "reading",
+ "name": "Đề đọc tự soạn 3",
+ "note": "Đề do Trạm học soạn mới, theo khuôn Academic Reading của ielts.org. Không lấy từ sách hay đề thi. Dồn vào các dạng còn ít đề: điền sơ đồ, trả lời ngắn, hoàn thành câu, tiêu đề, nối đuôi câu.",
+ "parts": [
+  {
+   "id": "ts-d3-p1",
+   "part": 1,
+   "title": "The Mound That Breathes",
+   "topic": "Sinh học",
+   "facts": [
+    {
+     "label": "King, Ocko & Mahadevan (2015), PNAS: thông gió của gò mối theo nhịp ngày đêm",
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4577200/"
+    },
+    {
+     "label": "Ocko và cộng sự (2017), Journal of Experimental Biology: gò mối châu Phi và các giả thuyết cũ",
+     "url": "https://journals.biologists.com/jeb/article/220/18/3260/18709/Solar-powered-ventilation-of-African-termite"
+    },
+    {
+     "label": "Mối nuôi nấm trong tổ (bài trên PubMed Central)",
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6339472/"
+    }
+   ],
+   "paras": [
+    {
+     "l": "A",
+     "s": [
+      "In the forests around Bangalore, in southern India, pillars of hard earth rise one or two metres from the ground.",
+      "They are the work of Odontotermes obesus, a termite only a few millimetres long.",
+      "It would be natural to suppose that the insects live inside these towers, but the mound is almost empty, and termites go up into it mainly to build or to repair it.",
+      "Their home, the nest, lies below ground, where the colony keeps its young and its food."
+     ]
+    },
+    {
+     "l": "B",
+     "s": [
+      "The food creates a difficulty of its own.",
+      "Termites cannot digest all the plant material they collect, so they give it to a fungus, which they grow in special chambers in the nest.",
+      "The fungus breaks the material down, and is itself farmed as food.",
+      "Both the fungus and the insects, however, give off heat and carbon dioxide.",
+      "In still air, the gas would need about four days to travel two metres, the height of a large mound, so the colony cannot rely on this slow spread: the air has to move."
+     ]
+    },
+    {
+     "l": "C",
+     "s": [
+      "The inside of the mound is shaped for exactly that purpose.",
+      "A wide vertical shaft, the central chimney, runs up the middle from the nest.",
+      "The outer edge is not smooth but folded into thin ridges called flutes, which stand out all round the mound.",
+      "Within each flute runs a narrower tunnel, known as a surface conduit.",
+      "The conduits meet the chimney near the top of the mound and again in the nest, so the whole system forms a closed loop.",
+      "There are no windows: a healthy mound has no visible holes, and any damage is quickly mended.",
+      "Instead, the wall is made of packed grains of soil with tiny pores between them, which let gases pass but keep the wind out."
+     ]
+    },
+    {
+     "l": "D",
+     "s": [
+      "For decades, scientists disagreed about what drives the air around this loop.",
+      "In 1961 Martin Lüscher, who had studied an African species, proposed that it was the heat of the colony: warm air would rise from the nest, cool near the top and sink again.",
+      "Forty years later J. Scott Turner argued that the wind was responsible.",
+      "Both men relied on indirect evidence, such as temperatures and gas levels, since ordinary instruments could not detect currents as slow as these."
+     ]
+    },
+    {
+     "l": "E",
+     "s": [
+      "In 2015 three researchers, King, Ocko and Mahadevan, reported the results of using a sensor of their own.",
+      "It consisted of three tiny glass beads set in a line.",
+      "The middle bead gave out a pulse of heat, and the other two showed which way the warmed air drifted, and how fast.",
+      "The work had to be quick, because termites would often attack an object or cover it within ten minutes, so a reading in a living mound took no more than about five.",
+      "In all, the team took measurements in 78 flutes."
+     ]
+    },
+    {
+     "l": "F",
+     "s": [
+      "The results pointed to the daily change in the temperature of the air outside.",
+      "During the day the thin flutes warm up faster than the thick centre, so air rises in the flutes and, the team concluded, sinks in the chimney.",
+      "At night the flutes cool faster, and the current turns round; it is also stronger.",
+      "Carbon dioxide follows the same timetable.",
+      "By day it builds up in the nest until it reaches nearly six per cent.",
+      "In the evening, when the current turns, this stale air is pushed up the chimney, and the gas then escapes little by little through the surface."
+     ]
+    },
+    {
+     "l": "G",
+     "s": [
+      "The older explanations did not fit.",
+      "A mound that the termites had abandoned showed the same daily pattern, although its night current was weaker, so the heat of the colony could not be the main cause.",
+      "Nor could the wind: when the researchers pointed a powerful fan at a mound, the air inside did not respond.",
+      "Even direct sunlight matters little here, for nearly all the mounds they studied stood in the shade of the forest.",
+      "The gas readings, it is true, came from a single mound, followed for less than one full day.",
+      "All the same, the authors suggest that the principle might one day inspire buildings that are aired by nothing more than the difference between day and night."
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "type": "diagram",
+     "from": 1,
+     "to": 5,
+     "title": "Inside a mound, seen from the side",
+     "words": 2,
+     "ins": "Label the diagram. Choose NO MORE THAN TWO WORDS from the passage for each answer.",
+     "dia": {
+      "alt": "Mặt cắt một gò mối: tổ nằm dưới đất, một ống rộng ở giữa, hai đường ống hẹp chạy sát mép ngoài",
+      "viewBox": "0 0 600 430",
+      "shapes": [
+       [
+        "dat",
+        "M0 300 H600 V430 H0 Z"
+       ],
+       [
+        "than",
+        "M138 300 C150 250 176 214 196 170 C214 128 246 52 300 44 C354 52 386 128 404 170 C424 214 450 250 462 300 Z"
+       ],
+       [
+        "rong",
+        "M168 366 C168 324 214 314 300 314 C386 314 432 324 432 366 C432 404 382 414 300 414 C218 414 168 404 168 366 Z"
+       ],
+       [
+        "rong",
+        "M282 318 V96 H318 V318 Z"
+       ],
+       [
+        "rong",
+        "M282 96 C240 108 212 176 192 224 C180 252 172 280 176 338 L188 332 C186 284 192 260 204 230 C222 186 248 126 282 112 Z"
+       ],
+       [
+        "rong",
+        "M318 96 C360 108 388 176 408 224 C420 252 428 280 424 338 L412 332 C414 284 408 260 396 230 C378 186 352 126 318 112 Z"
+       ],
+       [
+        "chu",
+        "M222 366 a16 12 0 1 0 32 0 a16 12 0 1 0 -32 0 Z M262 384 a16 12 0 1 0 32 0 a16 12 0 1 0 -32 0 Z M306 362 a16 12 0 1 0 32 0 a16 12 0 1 0 -32 0 Z M346 382 a16 12 0 1 0 32 0 a16 12 0 1 0 -32 0 Z"
+       ],
+       [
+        "net",
+        "M0 300 H138 M462 300 H600"
+       ],
+       [
+        "mui",
+        "M300 150 V262 M291 250 L300 264 L309 250"
+       ]
+      ],
+      "labels": [
+       [
+        64,
+        290,
+        "Ground level"
+       ],
+       [
+        300,
+        344,
+        "Nest"
+       ],
+       [
+        84,
+        60,
+        "Daytime"
+       ]
+      ],
+      "marks": [
+       [
+        1,
+        440,
+        60,
+        311,
+        130
+       ],
+       [
+        2,
+        100,
+        190,
+        176,
+        214
+       ],
+       [
+        3,
+        520,
+        170,
+        401,
+        226
+       ],
+       [
+        4,
+        520,
+        250,
+        436,
+        246
+       ],
+       [
+        5,
+        520,
+        390,
+        366,
+        384
+       ]
+      ]
+     },
+     "qs": [
+      {
+       "n": 1,
+       "q": "{1}: the wide shaft in the middle",
+       "a": "central chimney/chimney",
+       "ev": [
+        "C",
+        1
+       ],
+       "pair": [
+        "in the middle",
+        "runs up the middle"
+       ],
+       "why": "Vertical shaft chạy giữa gò. Tên gọi đứng ngay sau dấu phẩy."
+      },
+      {
+       "n": 2,
+       "q": "{2}: thin ridges round the outside",
+       "a": "flutes/flute",
+       "ev": [
+        "C",
+        2
+       ],
+       "pair": [
+        "round the outside",
+        "The outer edge"
+       ],
+       "trap": {
+        "conduits": "Conduit là đường ống bên trong gờ, còn câu này hỏi chính cái gờ."
+       },
+       "why": "Called = được gọi là. Từ ngay sau called là tên cần điền."
+      },
+      {
+       "n": 3,
+       "q": "{3}: a narrow tunnel inside each ridge",
+       "a": "surface conduit/conduit/surface conduits/conduits",
+       "ev": [
+        "C",
+        3
+       ],
+       "pair": [
+        "inside each ridge",
+        "Within each flute"
+       ],
+       "trap": {
+        "chimney": "Chimney là ống rộng ở giữa, không phải ống hẹp ở mép."
+       },
+       "why": "Within = inside, flute = ridge. Tên đứng sau known as."
+      },
+      {
+       "n": 4,
+       "q": "Wall: gases escape through very small {4}",
+       "a": "pores",
+       "ev": [
+        "C",
+        6
+       ],
+       "pair": [
+        "very small",
+        "tiny pores"
+       ],
+       "trap": {
+        "holes": "Bài nói gò khỏe mạnh không có lỗ nào nhìn thấy được.",
+        "grains": "Grains là hạt đất, còn khí đi qua khe giữa các hạt."
+       },
+       "why": "Very small = tiny. Danh từ sau tiny là chỗ khí đi qua."
+      },
+      {
+       "n": 5,
+       "q": "Chambers in which the termites grow {5}",
+       "a": "fungus/a fungus",
+       "ev": [
+        "B",
+        1
+       ],
+       "pair": [
+        "chambers in which the termites grow",
+        "which they grow in special chambers"
+       ],
+       "trap": {
+        "plants": "Mối gom cây về cho nấm phân giải, chúng không trồng cây."
+       },
+       "why": "Which thay cho a fungus, nên thứ được trồng là nấm."
+      }
+     ]
+    },
+    {
+     "type": "short",
+     "from": 6,
+     "to": 9,
+     "words": 3,
+     "ins": "Answer the questions. Choose NO MORE THAN THREE WORDS AND/OR A NUMBER from the passage for each answer.",
+     "qs": [
+      {
+       "n": 6,
+       "q": "How long would carbon dioxide take to spread through two metres of still air?",
+       "a": "four days/4 days/about four days/about 4 days",
+       "ev": [
+        "B",
+        4
+       ],
+       "pair": [
+        "take to spread through",
+        "would need about four days to travel"
+       ],
+       "why": "How long cần khoảng thời gian. Two metres trong câu hỏi dẫn tới đúng câu này."
+      },
+      {
+       "n": 7,
+       "q": "What did Turner believe moved the air inside a mound?",
+       "a": "wind/the wind",
+       "ev": [
+        "D",
+        2
+       ],
+       "pair": [
+        "believe moved",
+        "argued that the wind was responsible"
+       ],
+       "trap": {
+        "heat": "Heat là ý của Lüscher năm 1961.",
+        "the heat": "Heat là ý của Lüscher năm 1961."
+       },
+       "why": "Hai người, hai giả thuyết. Tìm tên Turner trước."
+      },
+      {
+       "n": 8,
+       "q": "What did the bead in the centre of the sensor produce?",
+       "a": "heat/pulse of heat",
+       "ev": [
+        "E",
+        2
+       ],
+       "pair": [
+        "in the centre… produce",
+        "The middle bead gave out"
+       ],
+       "trap": {
+        "air": "Air là thứ trôi qua hai hạt còn lại."
+       },
+       "why": "Produce = give out. Viết \"a pulse of heat\" là bốn từ, quá giới hạn."
+      },
+      {
+       "n": 9,
+       "q": "How many flutes were measured?",
+       "a": "78/seventy-eight",
+       "ev": [
+        "E",
+        4
+       ],
+       "pair": [
+        "were measured",
+        "took measurements in"
+       ],
+       "why": "Số nằm ở câu chốt của đoạn E."
+      }
+     ]
+    },
+    {
+     "type": "sentence",
+     "from": 10,
+     "to": 13,
+     "words": 1,
+     "ins": "Complete the sentences. Choose ONE WORD ONLY from the passage for each answer.",
+     "qs": [
+      {
+       "n": 10,
+       "q": "At night, the air in the flutes changes direction and its movement becomes {10}.",
+       "a": "stronger",
+       "ev": [
+        "F",
+        2
+       ],
+       "pair": [
+        "changes direction",
+        "the current turns round"
+       ],
+       "trap": {
+        "faster": "Faster nói về việc gờ nguội nhanh, không nói về dòng khí."
+       },
+       "why": "Becomes cần tính từ. \"It is also stronger\": it là dòng khí."
+      },
+      {
+       "n": 11,
+       "q": "Carbon dioxide finally leaves the mound gradually through its {11}.",
+       "a": "surface",
+       "ev": [
+        "F",
+        5
+       ],
+       "pair": [
+        "leaves… gradually",
+        "escapes little by little"
+       ],
+       "trap": {
+        "chimney": "Chimney là đường khí đi lên, không phải chỗ khí thoát ra ngoài."
+       },
+       "why": "Little by little = gradually. Danh từ sau through the là đáp án."
+      },
+      {
+       "n": 12,
+       "q": "The same pattern was found in a mound which had been {12}, so the insects' own heat is not the main cause.",
+       "a": "abandoned",
+       "ev": [
+        "G",
+        1
+       ],
+       "pair": [
+        "the insects' own heat",
+        "the heat of the colony"
+       ],
+       "why": "Mối đã bỏ đi thì không còn hơi ấm của chúng, vậy mà nhịp ngày đêm vẫn còn."
+      },
+      {
+       "n": 13,
+       "q": "A strong {13} directed at a mound had no effect on the air inside it.",
+       "a": "fan",
+       "ev": [
+        "G",
+        2
+       ],
+       "pair": [
+        "had no effect on",
+        "did not respond"
+       ],
+       "trap": {
+        "wind": "Wind là giả thuyết cần kiểm. Thứ được chĩa vào gò là cái quạt."
+       },
+       "why": "Powerful = strong, pointed at = directed at."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ts-d3-p2",
+   "part": 2,
+   "title": "Where Eels Go to Breed",
+   "topic": "Động vật",
+   "facts": [
+    {
+     "label": "Wright và cộng sự (2022), Scientific Reports: lươn châu Âu tới biển Sargasso",
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9562336/"
+    },
+    {
+     "label": "Miller và cộng sự (2019), Biology Letters: vùng sinh sản của lươn châu Âu",
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6501356/"
+    },
+    {
+     "label": "Munk và cộng sự (2010), Proceedings of the Royal Society B: ấu trùng lươn",
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2982246/"
+    }
+   ],
+   "paras": [
+    {
+     "l": "A",
+     "s": [
+      "For most of its life the European eel gives no sign of being a great traveller.",
+      "It grows up in the rivers, estuaries and coastal waters of Europe and North Africa.",
+      "Then, as an adult, it swims out to sea to breed, and does not come back.",
+      "Nobody has ever watched it do so, and the question of where it goes has puzzled thinkers from Aristotle to Freud."
+     ]
+    },
+    {
+     "l": "B",
+     "s": [
+      "A solid clue came early in the twentieth century from Johannes Schmidt.",
+      "He searched not for the adults but for their young.",
+      "Eel larvae, each shaped like a small leaf, turned out to be spread widely across the Atlantic, but the smallest of them were concentrated in one region, the Sargasso Sea, to the north and north-east of the West Indies.",
+      "A tiny larva has had little time to drift.",
+      "Schmidt therefore argued that the place where the youngest were found must be the place where they had been born."
+     ]
+    },
+    {
+     "l": "C",
+     "s": [
+      "Later expeditions have supported him.",
+      "In March and April 2014, Danish and German ships caught 408 larvae of the European eel.",
+      "The smallest, no more than twelve millimetres long, came from a band of ocean about 2,000 kilometres across.",
+      "When these catches were compared with collections made since 1921, the area proved to be almost the same as before, even though eels themselves have become far less common."
+     ]
+    },
+    {
+     "l": "D",
+     "s": [
+      "Larvae, however, are only indirect evidence.",
+      "To show that adults really make the journey, someone had to follow them, and attempts to do so began in the 1970s.",
+      "Real progress came much later, with electronic tags that record depth, temperature and light, then come loose, float to the surface and send their data by satellite.",
+      "In earlier studies more than eighty eels were released with such tags from different parts of Europe.",
+      "Their routes seemed to meet near the Azores, and there the trail ended: even after six months or more, the fish had swum too slowly to reach the Sargasso Sea for the first breeding season."
+     ]
+    },
+    {
+     "l": "E",
+     "s": [
+      "In 2018 and 2019 a group of researchers chose a different place to begin.",
+      "They fitted tags to twenty-six large eels, all thought to be female, in the Azores themselves, about 2,500 kilometres from the edge of the area where breeding is believed to happen.",
+      "The plan assumed that eels from these islands take the same final route as eels from the mainland.",
+      "It worked.",
+      "Five of the tags came to the surface within the Sargasso Sea, and one eel had reached the supposed breeding area itself.",
+      "This, the authors wrote, was the first direct evidence of adult European eels arriving there."
+     ]
+    },
+    {
+     "l": "F",
+     "s": [
+      "The same tags raised a new question.",
+      "The eels covered only about three to twelve kilometres a day.",
+      "Breeding is thought to begin in December and to reach its height in February and March, and none of the fish, which had been released in November and December, was moving fast enough to be there for that season.",
+      "The researchers suspect that the animals are not trying to hurry at all.",
+      "By swimming slowly and at great depth, an eel may save energy, lower the risk of dying on the way and give its body time to become ready to breed, so that it arrives for the following season instead."
+     ]
+    },
+    {
+     "l": "G",
+     "s": [
+      "Much is still unexplained.",
+      "By 2022 neither eggs nor breeding adults of the European eel had ever been collected in the Sargasso Sea, although scientists have found both for the Japanese eel.",
+      "How the animals find their way is also unknown; currents, smells, changes in temperature and the magnetic field of the Earth have all been proposed.",
+      "Meanwhile the European eel is listed as critically endangered, and the number of young eels arriving at the coast has fallen by 95 per cent since the 1980s."
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "type": "headings",
+     "from": 14,
+     "to": 20,
+     "ins": "The passage has seven paragraphs, A–G. Choose the correct heading for each paragraph from the list of headings below.",
+     "boxTitle": "List of Headings",
+     "box": [
+      "The possible advantages of taking longer",
+      "A region that has hardly changed",
+      "The effects of fishing on young eels",
+      "A mystery that is centuries old",
+      "Reasoning from the smallest individuals",
+      "Questions that remain open",
+      "Why eels stopped using their old route",
+      "Success after starting from a nearer point",
+      "Why tracking the adults was not enough at first",
+      "A comparison between two species of eel"
+     ],
+     "qs": [
+      {
+       "n": 14,
+       "q": "Paragraph A",
+       "a": "iv",
+       "ev": [
+        "A",
+        3
+       ],
+       "pair": [
+        "a mystery that is centuries old",
+        "has puzzled thinkers from Aristotle to Freud"
+       ],
+       "why": "Từ Aristotle tới Freud là hơn hai nghìn năm. Puzzled = mystery."
+      },
+      {
+       "n": 15,
+       "q": "Paragraph B",
+       "a": "v",
+       "ev": [
+        "B",
+        4
+       ],
+       "ev2": [
+        "B",
+        2
+       ],
+       "pair": [
+        "reasoning from the smallest",
+        "the smallest of them were concentrated… argued that"
+       ],
+       "trap": {
+        "iii": "Đoạn B có nói tới con non nhưng không nói gì về đánh bắt."
+       },
+       "why": "Cả đoạn là một phép suy luận: con nhỏ nhất ở đâu thì nơi sinh ở đó."
+      },
+      {
+       "n": 16,
+       "q": "Paragraph C",
+       "a": "ii",
+       "ev": [
+        "C",
+        3
+       ],
+       "pair": [
+        "hardly changed",
+        "almost the same as before"
+       ],
+       "trap": {
+        "iii": "Đoạn có nói lươn hiếm đi nhưng không nêu lý do đánh bắt."
+       },
+       "why": "Câu cuối so kết quả mới với các đợt từ năm 1921 rồi chốt ý."
+      },
+      {
+       "n": 17,
+       "q": "Paragraph D",
+       "a": "ix",
+       "ev": [
+        "D",
+        4
+       ],
+       "pair": [
+        "was not enough at first",
+        "there the trail ended"
+       ],
+       "trap": {
+        "vii": "Bài không nói lươn bỏ đường cũ, chỉ nói thẻ theo dõi không đi tới nơi."
+       },
+       "why": "Đoạn kể việc theo dõi con trưởng thành và vì sao vẫn chưa có câu trả lời."
+      },
+      {
+       "n": 18,
+       "q": "Paragraph E",
+       "a": "viii",
+       "ev": [
+        "E",
+        0
+       ],
+       "ev2": [
+        "E",
+        4
+       ],
+       "pair": [
+        "starting from a nearer point",
+        "chose a different place to begin"
+       ],
+       "trap": {
+        "ix": "Ý này hợp với đoạn D. Ở đoạn E, việc theo dõi đã thành công."
+       },
+       "why": "Bắt đầu ở Azores, gần hơn hẳn, và có năm thẻ tới nơi."
+      },
+      {
+       "n": 19,
+       "q": "Paragraph F",
+       "a": "i",
+       "ev": [
+        "F",
+        4
+       ],
+       "pair": [
+        "possible advantages",
+        "may save energy, lower the risk"
+       ],
+       "why": "May = possible. Ba lợi ích được kể liền nhau trong câu cuối."
+      },
+      {
+       "n": 20,
+       "q": "Paragraph G",
+       "a": "vi",
+       "ev": [
+        "G",
+        0
+       ],
+       "pair": [
+        "remain open",
+        "Much is still unexplained"
+       ],
+       "trap": {
+        "x": "Lươn Nhật chỉ được nhắc trong nửa câu, không phải ý của cả đoạn."
+       },
+       "why": "Câu đầu nêu ý chính, hai câu sau là hai điều chưa biết."
+      }
+     ]
+    },
+    {
+     "type": "sentence",
+     "from": 21,
+     "to": 23,
+     "words": 1,
+     "ins": "Complete the sentences. Choose ONE WORD ONLY from the passage for each answer.",
+     "qs": [
+      {
+       "n": 21,
+       "q": "The body of an eel larva looks like a {21}.",
+       "a": "leaf",
+       "ev": [
+        "B",
+        2
+       ],
+       "pair": [
+        "looks like",
+        "shaped like a small"
+       ],
+       "why": "Shaped like = looks like. Chỉ được viết một từ nên bỏ small."
+      },
+      {
+       "n": 22,
+       "q": "Before rising to the surface, a tag stores measurements of temperature, {22} and depth.",
+       "a": "light",
+       "ev": [
+        "D",
+        2
+       ],
+       "pair": [
+        "stores measurements",
+        "tags that record depth, temperature and"
+       ],
+       "why": "Bài kể ba thứ, câu hỏi cho sẵn hai. Thứ tự bị đảo nên phải tìm từ còn thiếu."
+      },
+      {
+       "n": 23,
+       "q": "The eels tagged in the Azores were probably all {23}.",
+       "a": "female",
+       "ev": [
+        "E",
+        1
+       ],
+       "pair": [
+        "probably",
+        "all thought to be"
+       ],
+       "trap": {
+        "large": "Bài viết thẳng là lươn lớn. Phần chỉ mới \"được cho là\" thì là giới tính."
+       },
+       "why": "Thought to be = probably."
+      }
+     ]
+    },
+    {
+     "type": "short",
+     "from": 24,
+     "to": 26,
+     "words": 3,
+     "ins": "Answer the questions. Choose NO MORE THAN THREE WORDS AND/OR A NUMBER from the passage for each answer.",
+     "qs": [
+      {
+       "n": 24,
+       "q": "How many European eel larvae were caught in the spring of 2014?",
+       "a": "408",
+       "ev": [
+        "C",
+        1
+       ],
+       "pair": [
+        "in the spring of 2014",
+        "In March and April 2014"
+       ],
+       "why": "March and April = spring."
+      },
+      {
+       "n": 25,
+       "q": "In which month do European eels probably start to breed?",
+       "a": "December/in December",
+       "ev": [
+        "F",
+        2
+       ],
+       "pair": [
+        "probably start",
+        "is thought to begin in"
+       ],
+       "trap": {
+        "february": "February và March là lúc cao điểm, không phải lúc bắt đầu.",
+        "november": "November là lúc thả lươn ra."
+       },
+       "why": "Begin = start. Câu có bốn tên tháng nên phải khớp đúng động từ."
+      },
+      {
+       "n": 26,
+       "q": "Which kind of eel has been found together with its eggs or while breeding?",
+       "a": "Japanese eel/Japanese/the Japanese eel",
+       "ev": [
+        "G",
+        1
+       ],
+       "pair": [
+        "its eggs or while breeding",
+        "neither eggs nor breeding adults… have found both for"
+       ],
+       "trap": {
+        "european eel": "Câu trong bài phủ định loài này: neither… nor."
+       },
+       "why": "Both thay cho trứng và con trưởng thành đang sinh sản."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ts-d3-p3",
+   "part": 3,
+   "title": "The Office Without Walls",
+   "topic": "Công việc",
+   "facts": [
+    {
+     "label": "Bernstein & Turban (2018), Philosophical Transactions of the Royal Society B: văn phòng mở",
+     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6030579/"
+    }
+   ],
+   "paras": [
+    {
+     "l": "A",
+     "s": [
+      "Few ideas about work have been accepted as easily as the open-plan office.",
+      "Take away the walls, the argument goes, and people will talk; and when people talk, new ideas will follow.",
+      "It is an attractive picture.",
+      "It also saves money, although managers are oddly slow to say so."
+     ]
+    },
+    {
+     "l": "B",
+     "s": [
+      "What the picture lacked for a long time was proof.",
+      "Asking staff in a company survey how often they speak to one another is of little use, because people are poor witnesses of their own behaviour.",
+      "That is why a study published in 2018 by Ethan Bernstein and Stephen Turban deserves attention.",
+      "At the headquarters of a large international company, 52 employees agreed to wear a small electronic badge for three weeks before the walls on their floor were removed, and for another three weeks some months later.",
+      "The badges did not record what was said; they registered only that two people were facing each other and that somebody was speaking."
+     ]
+    },
+    {
+     "l": "C",
+     "s": [
+      "The result was the opposite of what such offices promise.",
+      "The time that these employees spent talking face to face fell by about seventy per cent.",
+      "They had not stopped communicating, for the number of emails they sent one another went up by more than half.",
+      "In a second company, where a hundred people were followed, the pattern was the same: less talk, more email."
+     ]
+    },
+    {
+     "l": "D",
+     "s": [
+      "Why should people who can see one another all day stop talking?",
+      "When the walls disappear, the authors suggest, workers build their own.",
+      "They put on large headphones, look hard at the screen and try to seem busy.",
+      "Rather than begin a conversation in front of twenty listeners, they check that a colleague is at the desk and send a message instead.",
+      "I find this entirely believable.",
+      "A conversation is not only an exchange of information; it is also a small risk, for we may say something foolish, and most of us prefer to take our risks in private."
+     ]
+    },
+    {
+     "l": "E",
+     "s": [
+      "It would be wrong, though, to turn one study into a law of nature.",
+      "The whole floor was opened up at the same moment, so there was no group still behind walls with whom the 52 could be compared.",
+      "They were volunteers, and in a few months other things may change in a company besides the furniture.",
+      "Nor do we learn much about results: managers told the researchers that productivity had fallen, but the figures were confidential."
+     ]
+    },
+    {
+     "l": "F",
+     "s": [
+      "What I object to is not the open room itself but the belief that a floor plan can order people to cooperate.",
+      "Some tasks, such as training a new colleague or dealing with a sudden crisis, may well go better when everyone can see and hear what is happening.",
+      "Others need a door that can be shut.",
+      "A sensible office would offer both, and would let the staff themselves decide, hour by hour, which of the two they need.",
+      "That costs more than a hall full of tables, and this, I suspect, is why it is so seldom built."
+     ]
+    },
+    {
+     "l": "G",
+     "s": [
+      "The lesson goes beyond furniture.",
+      "If we design a place around what we hope people will do, instead of watching what they actually do, we should not be surprised when they quietly work around us.",
+      "We thought that walls were the obstacle to conversation.",
+      "For many people, it seems, they were what made it possible."
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "type": "mcq",
+     "from": 27,
+     "to": 30,
+     "ins": "Choose the correct letter, A, B, C or D.",
+     "qs": [
+      {
+       "n": 27,
+       "q": "What does the writer suggest about managers in paragraph A?",
+       "opts": [
+        "They took a long time to accept open offices.",
+        "They seldom mention one reason for choosing open offices.",
+        "They believe that staff talk too much.",
+        "They have more new ideas than their staff."
+       ],
+       "a": "B",
+       "ev": [
+        "A",
+        3
+       ],
+       "pair": [
+        "seldom mention one reason",
+        "oddly slow to say so"
+       ],
+       "trap": {
+        "A": "Câu đầu nói ý tưởng này được chấp nhận rất dễ dàng. \"Slow\" ở đây là chậm nói ra chuyện tiền."
+       },
+       "why": "So thay cho \"it saves money\". Họ có lý do tiết kiệm mà ngại nói."
+      },
+      {
+       "n": 28,
+       "q": "Why does the writer think the 2018 study deserves attention?",
+       "opts": [
+        "It questioned more people than any earlier survey.",
+        "It was paid for by an international company.",
+        "It measured behaviour instead of asking people about it.",
+        "It recorded exactly what employees said to each other."
+       ],
+       "a": "C",
+       "ev": [
+        "B",
+        1
+       ],
+       "ev2": [
+        "B",
+        2
+       ],
+       "pair": [
+        "instead of asking people",
+        "people are poor witnesses of their own behaviour… That is why"
+       ],
+       "trap": {
+        "B": "Công ty là nơi làm nghiên cứu. Bài không nói ai trả tiền.",
+        "D": "Bài nói ngược lại: thẻ không ghi nội dung lời nói."
+       },
+       "why": "\"That is why\" nối thẳng với câu trước: hỏi thì không đáng tin, nên nghiên cứu đo được mới đáng chú ý."
+      },
+      {
+       "n": 29,
+       "q": "The writer calls a conversation \"a small risk\" in order to explain why",
+       "opts": [
+        "messages often contain mistakes.",
+        "people avoid talking when others can hear them.",
+        "colleagues find it hard to trust each other.",
+        "some information should be kept secret."
+       ],
+       "a": "B",
+       "ev": [
+        "D",
+        5
+       ],
+       "pair": [
+        "when others can hear them",
+        "prefer to take our risks in private"
+       ],
+       "trap": {
+        "C": "Nỗi ngại là lỡ nói điều dở trước đám đông, không phải đồng nghiệp thiếu tin nhau.",
+        "D": "Private ở đây là riêng tư khi nói chuyện, không phải thông tin mật."
+       },
+       "why": "Ý này giải thích cho câu \"in front of twenty listeners\" ngay phía trên."
+      },
+      {
+       "n": 30,
+       "q": "What is the writer's main point in paragraph E?",
+       "opts": [
+        "The findings of the study have their limits.",
+        "The study should have been carried out by the company.",
+        "Volunteers are less honest than other employees.",
+        "The company hid the results because they were good."
+       ],
+       "a": "A",
+       "ev": [
+        "E",
+        0
+       ],
+       "pair": [
+        "have their limits",
+        "It would be wrong, though, to turn one study into a law"
+       ],
+       "trap": {
+        "C": "Volunteers được nhắc như một điểm yếu của cách chọn người, không phải lời chê họ gian dối.",
+        "D": "Lãnh đạo nói năng suất giảm, tức là không tốt."
+       },
+       "why": "Câu đầu là câu chủ đề, ba câu sau là ba giới hạn."
+      }
+     ]
+    },
+    {
+     "type": "ynng",
+     "from": 31,
+     "to": 35,
+     "ins": "Do the following statements agree with the claims of the writer? Write YES, NO or NOT GIVEN.",
+     "qs": [
+      {
+       "n": 31,
+       "q": "Company surveys are a good way to find out how much employees talk to each other.",
+       "a": "NO",
+       "ev": [
+        "B",
+        1
+       ],
+       "pair": [
+        "a good way",
+        "is of little use"
+       ],
+       "why": "Of little use = gần như vô ích, trái hẳn với good way."
+      },
+      {
+       "n": 32,
+       "q": "The authors' explanation for the fall in conversation is convincing.",
+       "a": "YES",
+       "ev": [
+        "D",
+        4
+       ],
+       "pair": [
+        "convincing",
+        "entirely believable"
+       ],
+       "why": "This chỉ lời giải thích của nhóm tác giả ở ba câu trước."
+      },
+      {
+       "n": 33,
+       "q": "Email is more suitable than conversation for solving difficult problems.",
+       "a": "NOT GIVEN",
+       "ev": [
+        "D",
+        3
+       ],
+       "pair": [
+        "more suitable",
+        "send a message instead"
+       ],
+       "why": "Bài chỉ kể việc người ta đổi sang nhắn tin, không so cách nào giải quyết việc khó tốt hơn."
+      },
+      {
+       "n": 34,
+       "q": "Certain kinds of work may benefit from an open space.",
+       "a": "YES",
+       "ev": [
+        "F",
+        1
+       ],
+       "pair": [
+        "may benefit",
+        "may well go better"
+       ],
+       "why": "Some tasks = certain kinds of work. Tác giả không chống phòng mở hoàn toàn."
+      },
+      {
+       "n": 35,
+       "q": "Managers should tell their staff which kind of space to use.",
+       "a": "NO",
+       "ev": [
+        "F",
+        3
+       ],
+       "pair": [
+        "managers should tell",
+        "let the staff themselves decide"
+       ],
+       "why": "Themselves nhấn rằng người quyết định là nhân viên."
+      }
+     ]
+    },
+    {
+     "type": "endings",
+     "from": 36,
+     "to": 40,
+     "ins": "Complete each sentence with the correct ending, A–H.",
+     "box": [
+      "will lead to fresh ideas.",
+      "may be rare because of the expense.",
+      "could show that people were talking but not what they said.",
+      "will make people work longer hours.",
+      "left the researchers with nobody to compare.",
+      "might be trying to replace the privacy they have lost.",
+      "proved that the company was producing more.",
+      "may find it difficult to use new equipment."
+     ],
+     "qs": [
+      {
+       "n": 36,
+       "q": "Supporters of open offices believe that removing walls",
+       "a": "A",
+       "ev": [
+        "A",
+        1
+       ],
+       "pair": [
+        "fresh ideas",
+        "new ideas will follow"
+       ],
+       "why": "\"The argument goes\" báo đây là lập luận của phe ủng hộ."
+      },
+      {
+       "n": 37,
+       "q": "The badges worn by the 52 employees",
+       "a": "C",
+       "ev": [
+        "B",
+        4
+       ],
+       "pair": [
+        "not what they said",
+        "did not record what was said"
+       ],
+       "trap": {
+        "G": "Thẻ chỉ đo việc nói chuyện, không đo sản lượng."
+       },
+       "why": "Registered only = chỉ ghi nhận chừng đó."
+      },
+      {
+       "n": 38,
+       "q": "Workers who put on headphones",
+       "a": "F",
+       "ev": [
+        "D",
+        1
+       ],
+       "ev2": [
+        "D",
+        2
+       ],
+       "pair": [
+        "replace the privacy",
+        "workers build their own"
+       ],
+       "trap": {
+        "H": "Tai nghe là cách tự che chắn, không phải thiết bị khó dùng."
+       },
+       "why": "Build their own = tự dựng lại bức tường đã mất. Tai nghe là một kiểu tường như vậy."
+      },
+      {
+       "n": 39,
+       "q": "Opening up the whole floor at one time",
+       "a": "E",
+       "ev": [
+        "E",
+        1
+       ],
+       "pair": [
+        "nobody to compare",
+        "no group still behind walls"
+       ],
+       "trap": {
+        "G": "Lãnh đạo nói năng suất giảm, ngược với câu này."
+       },
+       "why": "At the same moment = at one time. Không còn ai ngồi sau tường nên không có nhóm đối chiếu."
+      },
+      {
+       "n": 40,
+       "q": "Offices that provide both open and closed spaces",
+       "a": "B",
+       "ev": [
+        "F",
+        4
+       ],
+       "pair": [
+        "rare because of the expense",
+        "costs more… why it is so seldom built"
+       ],
+       "why": "Seldom built = rare. I suspect = may be."
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -381,6 +381,11 @@ window.TramLuyen = function (K) {
     const path = (d, cls) => `<path d="${esc(d)}" class="${cls}"/>`;
     return `<svg class="ly-map" viewBox="${esc(m.viewBox || '0 0 600 410')}" role="img" aria-label="Bản đồ">${(m.paths || []).map(d => path(d, 'm-path')).join('')}${m.stream ? path(m.stream, 'm-water') : ''}${m.road ? path(m.road, 'm-road') : ''}${m.pond ? `<ellipse cx="${m.pond[0]}" cy="${m.pond[1]}" rx="${m.pond[2]}" ry="${m.pond[3]}" class="m-pond"/>` : ''}${(m.trees || []).map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="7" class="m-tree"/>`).join('')}${(m.labels || []).map(l => `<text x="${l[0]}" y="${l[1]}" class="m-text">${esc(l[2])}</text>`).join('')}${Object.keys(m.points || {}).map(k => `<g><circle cx="${m.points[k][0]}" cy="${m.points[k][1]}" r="14" class="m-pt"/><text x="${m.points[k][0]}" y="${m.points[k][1] + 5}" text-anchor="middle" class="m-pl">${k}</text></g>`).join('')}</svg>`;
   }
+  // Sơ đồ của dạng điền sơ đồ: shapes [[lớp, đường vẽ]], labels [[x, y, chữ]], marks [[số câu, x số, y số, x đích, y đích]]
+  function diaSvg(d) {
+    if (!d) return '';
+    return `<svg class="ly-map ly-dia" viewBox="${esc(d.viewBox || '0 0 600 420')}" role="img" aria-label="${esc(d.alt || 'Sơ đồ')}">${(d.shapes || []).map(([c, p]) => `<path d="${esc(p)}" class="d-${esc(c)}"/>`).join('')}${(d.labels || []).map(([x, y, t]) => `<text x="${x}" y="${y}" class="m-text" text-anchor="middle">${esc(t)}</text>`).join('')}${(d.marks || []).map(([n, x, y, a, b]) => `<path d="M${x} ${y} L${a} ${b}" class="d-lead"/><circle cx="${a}" cy="${b}" r="3.5" class="d-dot"/><circle cx="${x}" cy="${y}" r="14" class="m-pt"/><text x="${x}" y="${y + 5}" class="m-pl" text-anchor="middle">${n}</text>`).join('')}</svg>`;
+  }
   function groupHtml(g, o) {
     const only = o.only ? g.qs.filter(q => q.n === o.only) : g.qs;
     const box = g.box && g.box.length ? `<div class="ly-box">${g.boxTitle ? `<b>${esc(g.boxTitle)}</b>` : ''}<ul>${g.box.map((x, i) => `<li><b>${g.type === 'headings' ? ROMAN[i] : letter(i)}</b>${esc(x)}</li>`).join('')}</ul></div>` : '';
@@ -398,11 +403,11 @@ window.TramLuyen = function (K) {
       body = only.map(q => {
         if (g.type === 'mcq') return `<div class="ly-q" id="q${q.n}"><div class="ly-q-t"><b class="ly-n">${q.n}</b><span>${esc(q.q)}</span></div>${radioHtml(g, q, o)}</div>`;
         if (g.type === 'tfng' || g.type === 'ynng') return `<div class="ly-q" id="q${q.n}"><div class="ly-q-t"><b class="ly-n">${q.n}</b><span>${esc(q.q)}</span></div>${radioHtml(g, q, o, true)}</div>`;
-        if (g.type === 'sentence') return `<div class="ly-q"><p class="ly-sent">${fillGaps(q.q, g, o)}</p></div>`;
+        if (g.type === 'sentence' || g.type === 'diagram') return `<div class="ly-q"><p class="ly-sent">${fillGaps(q.q, g, o)}</p></div>`;
         return `<div class="ly-q is-line"><span class="ly-q-l">${esc(q.q)}</span>${gapHtml(g, q, o)}</div>`;
       }).join('');
     }
-    return `<section class="ly-g">${rng}${g.type === 'map' ? mapSvg(g.map) : ''}${box}${body}</section>`;
+    return `<section class="ly-g">${rng}${g.type === 'map' ? mapSvg(g.map) : g.type === 'diagram' ? diaSvg(g.dia) : ''}${box}${body}</section>`;
   }
   const partOfQ = (test, n) => { for (let i = 0; i < test.parts.length; i++) for (const g of test.parts[i].groups) { const q = g.qs.find(x => x.n === n); if (q) return { pi: i, part: test.parts[i], g, q }; } return null; };
   const secName = (skill, i) => C.IELTS_SKILLS[skill].sections[i][0];
@@ -762,7 +767,7 @@ window.TramLuyen = function (K) {
         if (step === 0) {
           const toks = stem.split(/(\s+)/).map((t, i) => (/^\s*$/.test(t) || /^_+/.test(t) ? esc(t) : `<button type="button" class="ly-tok${keys.has(i) ? ' on' : ''}" data-k="${i}">${esc(t)}</button>`)).join('');
           const gap = !optLetters(g, q);
-          b = `<p>Bấm vào 1 tới 3 từ bạn sẽ dựa vào để ${L ? 'nghe' : 'tìm'} trong bài.${gap ? ' Đoán luôn chỗ trống cần loại từ gì: số, danh từ, tính từ hay động từ.' : ''}</p><div class="ly-stem">${toks}</div>${g.type === 'mcq' ? `<ul class="ly-optlist">${q.opts.map((o, i) => `<li><b>${letter(i)}</b>${esc(o)}</li>`).join('')}</ul>` : ''}${g.type === 'map' ? mapSvg(g.map) : ''}${g.words ? `<p class="small muted">Giới hạn: ${g.words === 1 ? 'một từ' : g.words + ' từ'}${/NUMBER/i.test(g.ins) ? ' và/hoặc một số' : ''}.</p>` : ''}
+          b = `<p>Bấm vào 1 tới 3 từ bạn sẽ dựa vào để ${L ? 'nghe' : 'tìm'} trong bài.${gap ? ' Đoán luôn chỗ trống cần loại từ gì: số, danh từ, tính từ hay động từ.' : ''}</p><div class="ly-stem">${toks}</div>${g.type === 'mcq' ? `<ul class="ly-optlist">${q.opts.map((o, i) => `<li><b>${letter(i)}</b>${esc(o)}</li>`).join('')}</ul>` : ''}${g.type === 'map' ? mapSvg(g.map) : g.type === 'diagram' ? diaSvg(g.dia) : ''}${g.words ? `<p class="small muted">Giới hạn: ${g.words === 1 ? 'một từ' : g.words + ' từ'}${/NUMBER/i.test(g.ins) ? ' và/hoặc một số' : ''}.</p>` : ''}
             <div class="row"><button type="button" class="btn primary" data-a="next">${L ? 'Nghe lại' : 'Tìm trong bài'}${I('arrow-right')}</button></div>`;
         } else if (L && step === 1) {
           const left = 3 - plays;

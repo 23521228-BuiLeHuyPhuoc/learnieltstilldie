@@ -102,6 +102,57 @@
    ]
   },
   {
+   "id": "ts-doc-3",
+   "file": "doc-3.json",
+   "skill": "reading",
+   "name": "Đề đọc tự soạn 3",
+   "note": "Đề do Trạm học soạn mới, theo khuôn Academic Reading của ielts.org. Không lấy từ sách hay đề thi. Dồn vào các dạng còn ít đề: điền sơ đồ, trả lời ngắn, hoàn thành câu, tiêu đề, nối đuôi câu.",
+   "parts": [
+    {
+     "id": "ts-d3-p1",
+     "part": 1,
+     "title": "The Mound That Breathes",
+     "topic": "Sinh học",
+     "types": [
+      "diagram",
+      "short",
+      "sentence"
+     ],
+     "from": 1,
+     "to": 13,
+     "words": 693
+    },
+    {
+     "id": "ts-d3-p2",
+     "part": 2,
+     "title": "Where Eels Go to Breed",
+     "topic": "Động vật",
+     "types": [
+      "headings",
+      "sentence",
+      "short"
+     ],
+     "from": 14,
+     "to": 26,
+     "words": 629
+    },
+    {
+     "id": "ts-d3-p3",
+     "part": 3,
+     "title": "The Office Without Walls",
+     "topic": "Công việc",
+     "types": [
+      "mcq",
+      "ynng",
+      "endings"
+     ],
+     "from": 27,
+     "to": 40,
+     "words": 555
+    }
+   ]
+  },
+  {
    "id": "ts-nghe-1",
    "file": "nghe-1.json",
    "skill": "listening",
@@ -217,6 +268,67 @@
      "from": 31,
      "to": 40,
      "words": 482
+    }
+   ]
+  },
+  {
+   "id": "ts-nghe-3",
+   "file": "nghe-3.json",
+   "skill": "listening",
+   "name": "Đề nghe tự soạn 3",
+   "note": "Đề do Trạm học soạn mới, theo khuôn Listening của ielts.org. Không lấy từ sách hay đề thi. Dồn vào các dạng còn ít đề: trả lời ngắn, sơ đồ, hoàn thành câu.",
+   "parts": [
+    {
+     "id": "ts-n3-p1",
+     "part": 1,
+     "title": "Northfield Community Gardens",
+     "topic": "Đời sống",
+     "types": [
+      "form",
+      "short"
+     ],
+     "from": 1,
+     "to": 10,
+     "words": 446
+    },
+    {
+     "id": "ts-n3-p2",
+     "part": 2,
+     "title": "Welcome to the Railway Museum",
+     "topic": "Du lịch",
+     "types": [
+      "map",
+      "sentence"
+     ],
+     "from": 11,
+     "to": 20,
+     "words": 511
+    },
+    {
+     "id": "ts-n3-p3",
+     "part": 3,
+     "title": "How people use the square",
+     "topic": "Giáo dục",
+     "types": [
+      "matching",
+      "sentence"
+     ],
+     "from": 21,
+     "to": 30,
+     "words": 498
+    },
+    {
+     "id": "ts-n3-p4",
+     "part": 4,
+     "title": "Can birds sleep while they fly?",
+     "topic": "Động vật",
+     "types": [
+      "sentence",
+      "short"
+     ],
+     "from": 31,
+     "to": 40,
+     "words": 500
     }
    ]
   }
