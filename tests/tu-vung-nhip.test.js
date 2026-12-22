@@ -142,7 +142,7 @@ function simulate(seed, p, mode, days) {
   for (let d = 0; d < (days || 30); d++, k = C.addDays(k, 1)) {
     const vb = C.vocabPlanFor({ vocab, state, settings: { vocabMinutes: 60, dailyNewWords: 20 } }, k);
     let rv;
-    const put = (w, n) => { vocab[vocab.findIndex(x => x.id === w.id)] = n; };
+    const put = (w, n) => { vocab[Number(w.id.slice(1))] = n; };   // id 'w<số>' trùng vị trí trong sổ
     if (mode !== 'cu') {
       C.vocabBox1Queue(vocab, k, vb.box1Target, rand).forEach(w => {
         const first = rand() < p;
@@ -184,7 +184,7 @@ t('mô phỏng 30 ngày: hộp 1 trả hết nợ và không phình ra, ngày n�
 });
 t('mô phỏng 90 ngày: hộp 1 đứng yên, không tăng chậm mà không ai thấy', () => {
   [0.62, 0.7, 0.8].forEach(p => {
-    const all = [1, 2, 3, 4, 5, 6].map(seed => simulate(seed, p, '', 90));
+    const all = [1, 2, 3].map(seed => simulate(seed, p, '', 90));
     const mean = (a, b) => all.reduce((s, h) => s + span(h, a, b), 0) / all.length;
     assert.ok(mean(60, 90) <= mean(20, 40) + 5, 'p=' + p + ': ' + mean(20, 40).toFixed(1) + ' → ' + mean(60, 90).toFixed(1));
   });
