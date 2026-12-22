@@ -6333,6 +6333,295 @@
      "url": "https://dictionary.cambridge.org/dictionary/english/weigh-up"
     }
    ]
+  },
+  {
+   "id": "tv-cau-ngan",
+   "skill": "tu-vung",
+   "title": "Câu ngắn khi trò chuyện: go ahead, hang on",
+   "lead": "Người trong bài nghe hay chen mấy câu hai ba chữ. Hiểu chúng thì bạn biết họ đồng ý, xin chờ hay khích lệ nhau.",
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: go ahead (cho phép), calm down, cheer up, come across ở B2"
+   },
+   "sections": [
+    {
+     "h": "Câu nói một mình",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Câu",
+         "Khi nào dùng"
+        ],
+        "rows": [
+         [
+          "**Go ahead.**",
+          "cho phép người kia làm"
+         ],
+         [
+          "**Hang on.**",
+          "xin chờ một chút, thân mật"
+         ],
+         [
+          "**Keep it up!**",
+          "khen và bảo cứ tiếp tục như vậy"
+         ],
+         [
+          "**Calm down.**",
+          "bảo người đang giận hay lo bình tĩnh lại"
+         ],
+         [
+          "**Cheer up!**",
+          "bảo người đang buồn vui lên"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Nghe thử một đoạn",
+     "blocks": [
+      {
+       "say": [
+        {
+         "en": "Can I use your charger?"
+        },
+        {
+         "en": "Sure, **go ahead**.",
+         "vi": "cho phép"
+        },
+        {
+         "en": "Is it the white one?"
+        },
+        {
+         "en": "**Hang on**, I'll check.",
+         "vi": "xin chờ"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Kể một chuyến đi",
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "Cụm",
+         "Nghĩa"
+        ],
+        "rows": [
+         [
+          "**set off**",
+          "lên đường"
+         ],
+         [
+          "**come across**",
+          "tình cờ gặp, thấy"
+         ],
+         [
+          "**trip over**",
+          "vấp phải"
+         ],
+         [
+          "**turn back**",
+          "quay lại đường cũ"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h": "Dùng khi nói Part 2",
+     "blocks": [
+      {
+       "ex": [
+        {
+         "en": "We **set off** at six to avoid the heat."
+        },
+        {
+         "en": "On the way we **came across** a small temple."
+        },
+        {
+         "en": "It started to rain hard, so we had to **turn back**."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "h": "Lỗi cần tránh",
+     "blocks": [
+      {
+       "wrong": [
+        {
+         "wrong": "We came across with an old friend.",
+         "right": "We came across an old friend.",
+         "why": "Come across đi thẳng với người hoặc vật."
+        },
+        {
+         "wrong": "I tripped a cable and fell.",
+         "right": "I tripped over a cable and fell.",
+         "why": "Vấp phải: trip over."
+        },
+        {
+         "wrong": "My friend was sad, so I cheered up her.",
+         "right": "My friend was sad, so I cheered her up.",
+         "why": "Her đứng giữa cheer và up."
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "practice": [
+    {
+     "type": "mcq",
+     "q": "\"Do you mind if I open the window?\" \"No, ___.\"",
+     "options": [
+      "hang on",
+      "calm down",
+      "go ahead"
+     ],
+     "answer": [
+      "go ahead"
+     ],
+     "why": "Cho phép: go ahead."
+    },
+    {
+     "type": "mcq",
+     "q": "\"Are you ready to leave?\" \"___, I can't find my keys.\"",
+     "options": [
+      "Hang on",
+      "Cheer up",
+      "Keep it up"
+     ],
+     "answer": [
+      "Hang on"
+     ],
+     "why": "Xin chờ: hang on."
+    },
+    {
+     "type": "mcq",
+     "q": "\"Your last three essays were excellent. ___!\"",
+     "options": [
+      "Calm down",
+      "Keep it up",
+      "Hang on"
+     ],
+     "answer": [
+      "Keep it up"
+     ],
+     "why": "Khen và bảo tiếp tục: keep it up."
+    },
+    {
+     "type": "mcq",
+     "q": "She was shaking with anger, so I told her to ___.",
+     "options": [
+      "go ahead",
+      "calm down",
+      "set off"
+     ],
+     "answer": [
+      "calm down"
+     ],
+     "why": "Bình tĩnh lại: calm down."
+    },
+    {
+     "type": "gap",
+     "q": "We set ___ before sunrise and reached the beach at nine.",
+     "answer": [
+      "off"
+     ],
+     "why": "Lên đường: set off."
+    },
+    {
+     "type": "mcq",
+     "q": "While I was tidying my desk, I ___ an old photo of us.",
+     "options": [
+      "turned back",
+      "came across",
+      "set off"
+     ],
+     "answer": [
+      "came across"
+     ],
+     "why": "Tình cờ thấy: come across."
+    },
+    {
+     "type": "gap",
+     "q": "He tripped ___ a rock and hurt his knee.",
+     "answer": [
+      "over"
+     ],
+     "why": "Vấp phải: trip over."
+    },
+    {
+     "type": "mcq",
+     "q": "The road was flooded, so the bus had to ___.",
+     "options": [
+      "cheer up",
+      "come across",
+      "turn back"
+     ],
+     "answer": [
+      "turn back"
+     ],
+     "why": "Quay lại: turn back."
+    },
+    {
+     "type": "fix",
+     "q": "He looked unhappy, so we tried to cheer up him.",
+     "answer": [
+      "He looked unhappy, so we tried to cheer him up."
+     ],
+     "why": "Him đứng giữa cheer và up."
+    }
+   ],
+   "go": {
+    "label": "Nói thử một bài Part 2",
+    "href": "#/ielts/speaking/lam?part=2&nguon=sach&de=tiep"
+   },
+   "sources": [
+    {
+     "label": "Cambridge Dictionary: go ahead",
+     "url": "https://dictionary.cambridge.org/dictionary/english/go-ahead"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: hang on",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/hang-on"
+    },
+    {
+     "label": "Cambridge Dictionary: keep it up",
+     "url": "https://dictionary.cambridge.org/dictionary/english/keep-it-up"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: calm down",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/calm-down"
+    },
+    {
+     "label": "Cambridge Dictionary: cheer up",
+     "url": "https://dictionary.cambridge.org/dictionary/english/cheer-up"
+    },
+    {
+     "label": "Cambridge Dictionary: come across",
+     "url": "https://dictionary.cambridge.org/dictionary/english/come-across"
+    },
+    {
+     "label": "Oxford Learner’s Dictionaries: trip",
+     "url": "https://www.oxfordlearnersdictionaries.com/definition/english/trip_2"
+    },
+    {
+     "label": "Cambridge Dictionary: turn back",
+     "url": "https://dictionary.cambridge.org/dictionary/english/turn-back"
+    }
+   ]
   }
  ]
 }
