@@ -310,7 +310,9 @@ t('Prompt ielts_r_set: tier mạnh, validate giữ bài hợp lệ, bài hỏng 
   assert.strictEqual(P.tier, 'strong');
   const p = P.prompt({ n: 1, avoid: ['old topic'], topics: ['Urbanisation'] });
   assert.ok(p.includes('Urbanisation') && p.includes('old topic') && p.includes('NOT GIVEN'));
-  const out = P.validate([AI, { title: 'x', paragraphs: ['too short'] }]);
+  // 22/12: bài mới soạn phải dài như bài đề thật, bài giả nối thêm đoạn cho đủ
+  assert.throws(() => P.validate([AI]), /ngắn hơn đề thật/);
+  const out = P.validate([Object.assign({}, AI, { paragraphs: PARAS.concat(['F', 'G', 'H'].map(l => filler(l, 6))) }), { title: 'x', paragraphs: ['too short'] }]);
   assert.strictEqual(out.length, 1);
   assert.strictEqual(out[0].topic, 'public libraries');
   assert.throws(() => P.validate([{ title: 'x' }]));
