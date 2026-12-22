@@ -7,7 +7,7 @@ const { extractJson } = require('../js/core.js');
 const OUT_OF_CREDITS = /credits? balance is too low|RESOURCE_EXHAUSTED|\b429\b/i;
 // Mỗi lượt agy chờ tối đa 180 giây. Bài luyện đọc dài 750–900 từ kèm câu hỏi đo được 135–200 giây (22/12/2026) nên chờ lâu hơn.
 const PRINT_TIMEOUT_SEC = 180;
-const PRINT_TIMEOUT_OF = { ielts_r_set: 300, ielts_book_ex: 420 };
+const PRINT_TIMEOUT_OF = { ielts_r_set: 300, ielts_book_ex: 420, ielts_book_why: 300 };
 function printTimeoutSec(kind) { return PRINT_TIMEOUT_OF[kind] || PRINT_TIMEOUT_SEC; }
 const MAX_PROMPT_CHARS = 26000;
 // 22/12/2026: người dùng chốt mọi model AI từ mức high trở lên, không dùng low hay medium.
@@ -59,8 +59,9 @@ class AiQueue {
   }
 
   // Người dùng đang chờ một việc soạn nền: đưa nó lên nhóm ưu tiên cao.
-  promote(kind) {
-    const i = this.queue.findIndex(j => j.kind === kind && j.priority !== 'high');
+  // id: chỉ đúng lượt có mã đó (nhiều lượt cùng loại đang chờ)
+  promote(kind, id) {
+    const i = this.queue.findIndex(j => j.kind === kind && j.priority !== 'high' && (id === undefined || j.id === id));
     if (i < 0) return;
     const [j] = this.queue.splice(i, 1);
     j.priority = 'high';
