@@ -51,18 +51,18 @@ window.TramCauSai = K => {
 
   // ---------- Đoạn nghe ----------
   const mocKey = a => a.path + '|' + (a.from || 0) + '-' + (a.to || 0);
+  // Một file một bản ghi, mọi nơi cùng sửa vào đó (thay bằng bản mới thì chỗ khác giữ bản cũ và đứng yên)
+  function mocOf(a) { const k = mocKey(a); if (!MOC.has(k)) MOC.set(k, { state: '', segs: [], upTo: 0, error: '', timer: 0, busy: false }); return MOC.get(k); }
+  const mocTake = (x, r) => { x.state = r.state; x.segs = r.segs || []; x.upTo = r.upTo || 0; x.error = r.error || ''; };
+  const paintMoc = k => { const els = all().filter(el => el.csM && el.csM.audio && mocKey(el.csM.audio) === k && el.csOpen), bars = Array.from(document.querySelectorAll('nghe-nhom')).filter(el => el.nnM && mocKey(el.nnM.audio) === k); els.forEach(paintNghe); bars.forEach(paintNhom); return { els, bars }; };
   function askMoc(a, nen) {
-    const k = mocKey(a);
-    let x = MOC.get(k);
-    if (!x) MOC.set(k, x = { state: '', segs: [], upTo: 0, error: '', timer: 0, busy: false });
+    const k = mocKey(a), x = mocOf(a);
     if (x.busy || x.state === 'xong' || x.state === 'loi') return x;
     clearTimeout(x.timer);
     x.busy = true;
-    K.api('/ielts/nghe-moc', 'POST', Object.assign({ nen: !!nen }, a)).then(r => { x.state = r.state; x.segs = r.segs || []; x.upTo = r.upTo || 0; x.error = r.error || ''; }, e => { x.state = 'loi'; x.error = say(e); }).then(() => {
+    K.api('/ielts/nghe-moc', 'POST', Object.assign({ nen: !!nen }, a)).then(r => mocTake(x, r), e => { x.state = 'loi'; x.error = say(e); }).then(() => {
       x.busy = false;
-      const els = all().filter(el => el.csM && el.csM.audio && mocKey(el.csM.audio) === k && el.csOpen), bars = Array.from(document.querySelectorAll('nghe-nhom')).filter(el => el.nnM && mocKey(el.nnM.audio) === k);
-      els.forEach(paintNghe);
-      bars.forEach(paintNhom);
+      const { els, bars } = paintMoc(k);
       // Còn chạy thì hỏi lại, chỉ khi trang còn chỗ đang chờ mốc giờ
       if (x.state !== 'xong' && x.state !== 'loi' && (bars.length || els.some(el => itemOf(el.csM) && !clipOf(el.csM)))) x.timer = setTimeout(() => askMoc(a), 2500);
     });
@@ -70,11 +70,10 @@ window.TramCauSai = K => {
   }
   async function waitMoc(a, nen, tick) {
     for (;;) {
-      const r = await K.api('/ielts/nghe-moc', 'POST', Object.assign({ nen: !!nen }, a));
+      const r = await K.api('/ielts/nghe-moc', 'POST', Object.assign({ nen: !!nen }, a)), x = mocOf(a);
+      if (x.state !== 'xong') { mocTake(x, r); paintMoc(mocKey(a)); }
       if (r.state === 'xong') return;
       if (r.state === 'loi') throw new Error('đề này không in lời thoại, máy cũng chưa nghe được băng (' + (r.error || '') + ')');
-      const k = mocKey(a), x = MOC.get(k) || {};
-      if (x.state !== 'xong') MOC.set(k, Object.assign({ timer: 0, busy: false, error: '' }, x, { state: r.state, segs: r.segs || [], upTo: r.upTo || 0 }));
       tick();
       await new Promise(z => setTimeout(z, 3000));
     }
@@ -257,7 +256,7 @@ window.TramCauSai = K => {
     box.innerHTML = `<p class="small muted">Chữ do máy nghe từ băng nên tên riêng và số có thể sai. Bấm giờ để nghe từ câu đó.${m.loi ? ` <a class="ie-link" href="${esc(K.fileUrl(m.loi.pdf, m.loi.page, 0, true))}" target="_blank" rel="noopener">Mở bản in trong sách</a>` : ''}</p>
       <div class="cs-chu-ds" tabindex="0" role="region" aria-label="Lời thoại">${ls.map(l => { const on = inSet(l), hd = s && on && !headed ? (headed = true, `<p class="cs-chu-dau">Từ đây là ${setName(s)}</p>`) : ''; return `${hd}<p class="cs-chu-l${on ? '' : ' ngoai'}" data-a="${l[0]}" data-b="${l[1]}"><button type="button" class="cs-gio" data-nn-at="${on && s ? Math.max(l[0], s.from) : l[0]}" aria-label="Nghe từ phút ${clock(l[0])}">${clock(l[0])}</button><span lang="en">${esc(l[2])}</span></p>`; }).join('') || '<p class="small muted">Chưa có chữ nào.</p>'}${wait ? '<p class="small muted"><span class="spinner sm"></span> Máy đang nghe tiếp…</p>' : ''}</div>`;
     const ds = box.querySelector('.cs-chu-ds'), at = box.querySelector('.cs-chu-dau');
-    ds.scrollTop = first ? (at ? at.offsetTop - ds.offsetTop : 0) : top;
+    ds.scrollTop = first ? (at ? Math.max(0, at.offsetTop - 6) : 0) : top;   // khung có position: relative nên offsetTop đã tính từ khung
   }
   class NgheNhom extends HTMLElement {
     connectedCallback() {
@@ -282,7 +281,7 @@ window.TramCauSai = K => {
         if (old) old.classList.remove('dang');
         if (!now) return;
         now.classList.add('dang');
-        const y = now.offsetTop - ds.offsetTop;
+        const y = now.offsetTop;
         if (y < ds.scrollTop || y + now.offsetHeight > ds.scrollTop + ds.clientHeight) ds.scrollTop = y - 24;
       });
       this.onclick = e => {

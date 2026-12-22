@@ -1789,7 +1789,7 @@ Return a JSON object:
  "summary_vi": 2-3 Vietnamese sentences,
  "parts": [{"comment_vi": 1-2 Vietnamese sentences about this answer, "extend_vi": one Vietnamese sentence on how to develop this answer further, "better_answer": a natural band ${aimBand} spoken answer built from the learner's OWN ideas (${Number(part) === 2 ? 'about 200-250 words' : Number(part) === 3 ? '4-6 sentences' : '3-4 sentences'})${nghe ? ', "delivery": [{"t": seconds into this answer\'s recording or null, "type": "pronunciation"|"intonation"|"stress"|"fluency", "note_vi": what you heard and how to fix it}] (max 6, most important first)' : ''}}] (exactly one entry per answer, same order),
  "issues": [{"quote": text from the transcript, "fix": corrected English, "why_vi": short Vietnamese explanation, "type": "grammar"|"vocabulary"|"collocation"|"pronunciation"}] (max 10),
- "upgrades": [{"from": phrase the learner said, "to": a more natural or precise alternative the learner can use safely (not a rare idiom)}] (max 8),
+ "upgrades": [{"from": phrase the learner said, "to": a more natural or precise alternative the learner can use safely (not a rare idiom), "why_vi": one short Vietnamese sentence on why it is better here}] (max 8),
  "must_fix": [{"answer": the answer number (1-based) the error is in, "quote": the wrong words copied exactly from that answer's transcript (2-6 words), "fix": the corrected replacement for exactly that quote, "cat": one of "article"|"plural"|"verb_form"|"agreement"|"word_form"|"preposition"|"collocation"|"word_choice"|"sentence_structure"|"other", "severity": 3 if the error obscures meaning, 2 if it is a clear error an examiner penalises, 1 if it is small, "why_vi": short Vietnamese explanation of the rule}] (the 3 errors the learner should fix FIRST: meaning-obscuring errors, then the learner's repeated mistake types, then other clear grammar or word errors; max 3, at most one per sentence; never pronunciation, fillers, self-corrections, natural spoken short forms or likely transcription slips; an answer with no clear errors gives fewer items),
  "upgrade": {"answer": the answer number (1-based), "from": one full sentence copied from that answer's transcript, "to": the same idea said the way a band ${aimBand} speaker would say it, keeping the learner's meaning, "why_vi": one Vietnamese sentence on what changed and why it raises the band} (exactly one: the single change that would help the band most),
  "vocab": [{"phrase": a topic word or collocation useful for this question (no idioms), "meaning_vi": Vietnamese meaning, "example": one spoken English sentence}] (max 8),
@@ -1830,7 +1830,7 @@ Return a JSON object:
           })),
         })),
         issues: arr(out.issues).filter(x => x && isStr(x.quote) && isStr(x.fix)).slice(0, 10).map(x => ({ quote: x.quote.trim(), fix: x.fix.trim(), why_vi: isStr(x.why_vi) ? x.why_vi.trim() : '', type: isStr(x.type) ? x.type.trim() : '' })),
-        upgrades: arr(out.upgrades).filter(x => x && isStr(x.from) && isStr(x.to)).slice(0, 8).map(x => ({ from: x.from.trim(), to: x.to.trim() })),
+        upgrades: arr(out.upgrades).filter(x => x && isStr(x.from) && isStr(x.to)).slice(0, 8).map(x => ({ from: x.from.trim(), to: x.to.trim(), why_vi: isStr(x.why_vi) ? x.why_vi.trim() : '' })),
         // Đợt 4a: tối đa 3 lỗi phải sửa (đoạn trích phải nằm trong bản chép của câu trả lời đó) và 1 câu nâng cấp
         must_fix: (() => {
           const tr = (Array.isArray(input && input.parts) ? input.parts : []).map(p => String((p && p.transcript) || '').toLowerCase());

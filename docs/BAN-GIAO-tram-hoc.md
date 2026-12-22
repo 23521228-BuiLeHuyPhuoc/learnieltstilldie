@@ -3865,6 +3865,22 @@ Người dùng báo: ở Ôn câu sai (`#/ielts/on`), nghe rồi ghi sai thì we
 
 **Đo thật (Cambridge 15 Test 1):** một Part mất 60–100 giây AI; Whisper nghe một Part 6–8 phút mất khoảng 2,5–4 phút, câu nằm đầu băng có đoạn nghe sớm hơn.
 
+**Ôn câu nghe: phát từ đầu nhóm câu, nút hiện lời thoại (thêm cùng ngày)**
+- Người dùng yêu cầu: ôn câu 26 trong nhóm 20–26 thì băng phải bắt đầu từ lúc câu 20 bắt đầu, và mọi chỗ ôn câu sai phần nghe phải có nút hiện lời thoại.
+- `C.ieltsSetAt(segs, câu)` tìm lời dẫn "answer questions 21 to 26" trong chữ máy nghe, trả `{ a, b, from, to }`: bắt đầu ngay sau lời dẫn, dừng trước lời dẫn của nhóm kế hoặc câu "That is the end of part…". Băng không có lời dẫn thì phát từ đầu phần và báo rõ.
+- `csMod().listen({ k, n, audio, loi })` dựng `<nghe-nhom>` ở `viewIeltsReview`: tua sẵn tới đầu nhóm, nút "Nghe từ đầu nhóm câu", nút "Hiện lời thoại" (chữ máy nghe, bấm giờ để nghe từ câu đó, tô câu đang đọc, link mở bản in trong sách), hết nhóm thì dừng. `csMod().question(spec)` hiện câu hỏi in trong sách ngay lúc ôn, cả Nghe lẫn Đọc; lời giải mới có thêm `set`, `todo`, `page` nên "Mở đề" vào đúng trang. Lời giải lưu từ trước chưa có ba trường này thì chỉ hiện câu hỏi.
+- Đề tự soạn (`viewRedo` trong `js/luyen.js`): bước Nghe lại phát từ đầu nhóm câu (`C.ieltsOwnGroupFrom`), sau lần nghe đầu có thêm nút "Chỉ đoạn có đáp án"; bước 2, 3, 4 đều có nút lời thoại. Trang kết quả có nút "Từ đầu nhóm câu" cạnh "Nghe đoạn này".
+- Đề không in lời thoại: trang chờ máy nghe hết băng (hỏi `/api/ielts/nghe-moc` từng nhịp) rồi mới hỏi AI, vì một yêu cầu chờ quá 5 phút là trình duyệt ngắt.
+- Câu AI bỏ sót được ghi vào `miss`: trong 24 giờ chỉ hỏi lại khi bấm Thử lại.
+
+**Bài tập trong sách (`js/bai-tap.js`):** chấm xong, câu sai mở khối `<cau-sai>` ngay dưới ô trả lời (quy tắc in trong unit, hoặc lời thoại và nút nghe lại nếu là bài nghe), câu đúng có nút "Vì sao đúng?". `TramBaiTap.why` gom câu sai của cả trang thành một lượt AI, tối đa 12 câu. Trang lời thoại (`loi`), thư mục audio (`aud`) và số đĩa (`cd`) của từng unit nằm trong `UNIT_PAGES`; Grammar for IELTS và Vocabulary for IELTS Advanced không có audio nên chỉ hiện lời thoại.
+
+**Viết, Nói, Sổ lỗi, phát âm (`css/cau-sai-noi-viet.css`, `tests/cau-sai-noi-viet.test.js`):**
+- Kết quả bài Nói: mỗi lỗi có "Nghe bạn nói" (đúng câu mình đã nói) và "Nghe câu đúng". Lần bấm đầu Whisper dò mốc rồi nhớ vào `selfClips` của bài; dò không ra thì phát cả câu trả lời.
+- Sổ lỗi: ví dụ có lý do, link mở bài gốc; 50 câu luyện trong `data/ielts/error-lessons.json` có `why_vi`. Ôn câu viết lại và Viết câu tô chữ khác câu đúng (`C.ieltsFixDiff`).
+- Phát âm: hiện mình đã chọn gì, vì sao, nghe lại từ, nghe lại giọng vừa nói thử, danh sách câu sai cuối lượt.
+- Chưa thử với bài Nói do Gemini chấm thật (dữ liệu chưa có bài nào). Mục "Từ và cụm nên dùng" có lý do (`why_vi` trong `upgrades`) từ bài chấm sau 23/12.
+
 Test: `tests/cau-sai.test.js`.
 
 **Vận hành:** có đổi `server/` nên 8777 phải bật lại.
