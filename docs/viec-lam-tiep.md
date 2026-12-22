@@ -74,41 +74,25 @@ Mọi mục đều theo `AGENTS.md`:
   - 19/12 10:02 (Claude): đã đọc thêm 48 đề, mỗi đề 40/40. Riêng OG Test 6 Reading 27/40 vì Passage 2 nằm ở file bổ sung. Còn OG Listening Test 5–8 và đề Collins Listening.
   - Đề nào AI báo dưới 40/40 thì soát ảnh trang đầu, trang cuối của file, như vụ Cam 10 Test 3 (`docs/BAN-GIAO-tram-hoc.md`, phần dạng câu).
 
-## Sách chưa tách hết thành bài học (22/12/2026)
+## Sách đã tách thành bài học tới đâu (22/12/2026)
 
-Bảng đầy đủ nằm ở `docs/kiem-ke-pdf.md`. Còn 120 unit từ vựng mới có thẻ từ (album của unit), chưa có bài giải thích kèm bài tập. Tên bài là dự kiến đặt theo tên unit, chưa đọc kỹ từng trang.
+Bảng đầy đủ nằm ở `docs/kiem-ke-pdf.md`. Mọi unit từ vựng, kết hợp từ và phrasal verb nay đã có bài hoặc trang chủ đề, trừ các unit thành ngữ. Bài chỉ dạy từ hay dùng nhất của unit; các từ còn lại học bằng album từ.
 
-Danh sách này **không** dùng ô `- [ ]` để script không tự lấy ra làm. Muốn làm nhóm nào thì chép nhóm đó lên mục "Việc". Bài đặt ở `data/ielts/bai-hoc/`, skill `tu-vung`, phải có nguồn và nhãn độ khó.
+**Không làm, vì chỉ cần nhận ra khi nghe, đọc** (quy định về thành ngữ trong `AGENTS.md`): 47 unit, gồm Idioms 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 18, 20, 21, 22, 27, 31, 34, 35, 36, 37, 38, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60; Vocabulary 94; Phrasal Verbs 8. Vẫn học được bằng thẻ từ.
 
-Tên sách viết tắt: Vocabulary = *English Vocabulary in Use Advanced*; Collocations = *English Collocations in Use Advanced*; Phrasal Verbs = *English Phrasal Verbs in Use Advanced*; Idioms = *English Idioms in Use Advanced*.
+**Còn thiếu:**
 
-**Nên làm trước**, dùng được khi viết và nói:
+- **Tủ sách chưa dẫn từ unit sang bài mới.** Cần thêm bảng dưới đây vào `map` của từng cuốn trong `server/book-units.js`, rồi khởi động lại 8777.
+- **Nhãn A1, A2 không hiện trên web.** `lessonLevel` trong `js/core.js` chỉ nhận từ B1, nên 32 bài cấp A1, A2 mở ra không thấy nhãn. Hàm `lessonLevelRank` cạnh đó cũng cho các bài này hạng cuối, nhưng hiện chưa chỗ nào gọi.
+- *Common Mistakes at IELTS Advanced* unit 3 (viết hoa): web chấm không phân biệt hoa thường nên chưa làm được bài tập.
+- 31 bài chưa có nhãn độ khó. Đã tra English Grammar Profile, English Vocabulary Profile và British Council LearnEnglish mà không thấy mục khớp, nên để trống. `node scripts/check-content.js` in tên từng bài.
 
-| Bài dự kiến | Unit |
-|---|---|
-| Tả cảm xúc mà không lặp happy, sad | Vocabulary 13, 14; Collocations 59, 60; Phrasal Verbs 41 |
-| Tính cách và quan hệ với người khác | Vocabulary 19; Collocations 19, 43, 44; Phrasal Verbs 40, 42 |
-| Động từ thuật lại lời nói, cách nói | Vocabulary 38, 84; Collocations 9, 20; Phrasal Verbs 45 |
-| Lên kế hoạch, quyết định, bắt đầu, dừng lại | Collocations 28, 52; Phrasal Verbs 25, 29 |
-| Tiến bộ, thành công, thất bại | Phrasal Verbs 19, 27 |
-| Thời gian, ký ức, tiếc nuối | Vocabulary 60, 77; Collocations 46; Phrasal Verbs 16, 18 |
-| Hiểu ra và nảy ra ý | Phrasal Verbs 24 |
-| Cho phép, phàn nàn, xin lỗi, khen, hứa | Vocabulary 72, 73, 74, 75, 76 |
-| Phrasal verb dùng làm danh từ, tính từ | Phrasal Verbs 1, 3, 4, 5 |
-| Nghĩa chung của up, out, off, on, down, in, around | Phrasal Verbs 7, 9, 10, 11, 12, 13, 14, 15 |
-| Phrasal verb với come, get, go, keep, take | Phrasal Verbs 56, 57, 58, 59, 60 |
-| Một từ nhiều nghĩa, nghĩa bóng | Vocabulary 91, 93; Collocations 4, 6 |
+Bảng ghép unit với bài mới:
 
-**Làm sau:**
-
-| Bài dự kiến | Unit |
-|---|---|
-| Tả âm thanh, chuyển động, tốc độ, không gian, màu sắc, khối lượng | Vocabulary 59, 61, 62, 63, 64, 65, 66; Collocations 47; Phrasal Verbs 21, 46 |
-| Chủ đề lẻ: xung đột, cảnh báo, ở nhà, cơ thể, bí mật | Phrasal Verbs 8, 20, 30, 37, 44, 52 |
-| Viết tắt, Anh–Anh và Anh–Mỹ, từ trung tính về giới, từ hành chính | Vocabulary 85, 98, 99, 101 |
-
-**Chỉ cần nhận ra khi nghe, đọc** (quy định về thành ngữ trong `AGENTS.md`), nên giữ thẻ từ là đủ, trừ khi người dùng muốn thêm: 46 unit, gồm Idioms 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 18, 20, 21, 22, 27, 31, 34, 35, 36, 37, 38, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60 và Vocabulary 94.
-
-Phần lẻ khác:
-- *Common Mistakes at IELTS Advanced*: unit 3 (viết hoa, web chấm không phân biệt hoa thường nên chưa làm được bài tập), unit 23 (join/attend, give/provide), unit 27 (từ chỉ thời gian), unit 28–30 (danh từ và tính từ: male/men, Britain/British).
-- 35 bài chưa có nhãn độ khó vì chưa tìm được căn cứ. `node scripts/check-content.js` in tên từng bài.
+```json
+{
+  "evu": {"13":["bh-tv-cam-xuc"],"14":["bh-tv-cam-xuc"],"19":["bh-tv-tinh-cach"],"38":["bh-tv-dong-tu-dan-loi"],"59":["bh-tv-ta-noi-chon"],"60":["bh-tv-ky-uc-thoi-gian"],"61":["bh-tv-ta-noi-chon"],"62":["bh-tv-phep-lich-su"],"63":["bh-tv-giong-noi"],"64":["bh-tv-dac-loang-mau"],"65":["bh-tv-ta-noi-chon","bh-tv-dac-loang-mau"],"66":["bh-tv-ta-noi-chon"],"72":["bh-tv-cho-phep-phan-nan"],"73":["bh-tv-cho-phep-phan-nan"],"74":["bh-tv-cho-phep-phan-nan"],"75":["bh-tv-cho-phep-phan-nan"],"76":["bh-tv-cho-phep-phan-nan"],"77":["bh-tv-ky-uc-thoi-gian"],"84":["bh-tv-dong-tu-dan-loi"],"85":["bh-tv-anh-my"],"91":["bh-tv-nhieu-nghia"],"93":["bh-tv-nhieu-nghia"],"98":["bh-tv-anh-my"],"99":["bh-tv-anh-my"],"101":["bh-tv-tu-hanh-chinh"]},
+  "coll": {"4":["bh-tv-nhieu-nghia"],"6":["bh-tv-nhieu-nghia"],"9":["bh-tv-dong-tu-dan-loi"],"19":["bh-tv-tinh-cach"],"20":["bh-tv-dong-tu-dan-loi"],"28":["bh-tv-ke-hoach"],"43":["bh-tv-tinh-cach"],"44":["bh-tv-tinh-cach"],"46":["bh-tv-ky-uc-thoi-gian"],"47":["bh-tv-giong-noi"],"52":["bh-tv-ke-hoach"],"59":["bh-tv-cam-xuc"],"60":["bh-tv-cam-xuc"]},
+  "pviu": {"1":["bh-tv-danh-tu-phrasal"],"3":["bh-tv-danh-tu-phrasal"],"4":["bh-tv-danh-tu-phrasal"],"5":["bh-tv-danh-tu-phrasal"],"7":["bh-tv-tieu-tu"],"9":["bh-tv-tieu-tu"],"10":["bh-tv-tieu-tu"],"11":["bh-tv-tieu-tu"],"12":["bh-tv-tieu-tu"],"13":["bh-tv-tieu-tu"],"14":["bh-tv-tieu-tu"],"15":["bh-tv-tieu-tu"],"16":["bh-tv-ky-uc-thoi-gian"],"18":["bh-tv-ky-uc-thoi-gian"],"19":["bh-tv-thanh-cong"],"20":["bh-tv-doi-thuong"],"21":["bh-tv-giong-noi"],"24":["bh-tv-nay-ra-y"],"25":["bh-tv-ke-hoach"],"27":["bh-tv-thanh-cong"],"29":["bh-tv-ke-hoach"],"30":["bh-tv-cau-ngan"],"37":["bh-tv-doi-thuong"],"40":["bh-tv-tinh-cach"],"41":["bh-tv-cam-xuc"],"42":["bh-tv-tinh-cach"],"44":["bh-tv-doi-thuong"],"45":["bh-tv-dong-tu-dan-loi"],"46":["bh-tv-cau-ngan"],"52":["bh-tv-doi-thuong"],"56":["bh-tv-come-get-go-take"],"57":["bh-tv-come-get-go-take"],"58":["bh-tv-come-get-go-take"],"59":["bh-tv-come-get-go-take"],"60":["bh-tv-come-get-go-take"]}
+}
+```
