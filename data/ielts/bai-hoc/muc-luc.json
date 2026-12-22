@@ -983,6 +983,22 @@
     ],
     "why": "English Vocabulary Profile: go ahead (cho phép), calm down, cheer up, come across ở B2"
    }
+  },
+  {
+   "id": "tv-dac-loang-mau",
+   "file": "tu-vung.json",
+   "skill": "tu-vung",
+   "title": "Cồng kềnh, đặc loãng, đậm nhạt",
+   "n": 8,
+   "min": 7,
+   "level": {
+    "cefr": "B2",
+    "band": [
+     6,
+     6.5
+    ],
+    "why": "English Vocabulary Profile: dense, vivid ở B2; bulky, density ở C1"
+   }
   }
  ]
 }
