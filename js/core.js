@@ -4937,12 +4937,14 @@
     const reviewMinutes = minOf(box1Target, restTarget);
     const roomWords = Math.max(keep, Math.floor((minutes - reviewMinutes) / NEW_WORD_MIN + 1e-9), 0);
     const want = Math.max(steady, need);
-    const newTarget = Math.max(0, Math.min(want, cap, roomWords));
+    const pending = opt.pending == null ? null : Math.max(0, Math.round(Number(opt.pending) || 0));
+    const empty = opt.left === 0 && pending === 0;
+    const newTarget = empty ? 0 : Math.max(0, Math.min(want, cap, roomWords));
     let limitedBy = need > steady ? 'need' : 'steady';
-    if (newTarget === 0) limitedBy = 'full';
+    if (empty) limitedBy = 'done';                                       // đã học hết kho, không còn từ nào chờ
+    else if (newTarget === 0) limitedBy = 'full';
     else if (roomWords < Math.min(want, cap)) limitedBy = 'room';
     else if (cap < want) limitedBy = 'cap';
-    const pending = opt.pending == null ? null : Math.max(0, Math.round(Number(opt.pending) || 0));
     const weeksToFinish = pending ? Math.ceil(pending / Math.min(want, cap) / 7) : 0;
     const needMinutes = need ? Math.ceil(need * perWordMin) : 0;          // số phút mỗi ngày để giữ được nhịp "cần" về lâu dài
     return { minutes, cap, p, expReviews, perWordMin, steady, need, needMinutes, learnDue, box1Due, box1Target, knownDue, reviewTarget, knownTarget, reviewMinutes, newTarget, limitedBy, pending, weeksToFinish };
@@ -4964,6 +4966,7 @@
       cap: pick('dailyNewWords', 10),
       recall: rec.p,
       need: pace ? pace.need : 0,
+      left: pace ? pace.left : null,
       learnDue: split.learn,
       box1Due: vocab ? vocab.filter(w => vocabInBox1(w) && isDue(w, k)).length : 0,
       knownDue: split.known,
@@ -8283,10 +8286,14 @@
     // 19/12: tầng 5–6 cho người học đi hết bốn tầng đầu vẫn còn từ để học tới lúc thi (đích 7.5 ≈ C1).
     { tier: 5, label: 'Phrasal verb', desc: '150 phrasal verb hay gặp nhất (PHaVE), rồi phrasal verb B2–C1 của EVP' },
     { tier: 6, label: 'Từ B2–C1', desc: 'Từ đơn theo Oxford 5000, CEFR-J, Octanove: B1 hỏi nhanh, rồi B2, C1; không lấy C2' },
+    // 22/12: cụm B2–C1 của English Vocabulary Profile người học đã tải (server/evp-albums.js); chưa tải thì tầng này trống.
+    { tier: 7, label: 'Cụm B2–C1', desc: 'Cụm từ B2, rồi C1 của English Vocabulary Profile (Cambridge)' },
   ];
   const VOCAB_IELTS_PREFIX = 'IELTS · ';
   const VOCAB_FUNC_PREFIX = 'Cụm chức năng · ';
   const VOCAB_PV_PREFIX = 'Phrasal verb · ';
+  const VOCAB_EVP_PREFIX = 'EVP · ';
+  const VOCAB_EVPC_PREFIX = 'Cụm EVP · ';
   const VOCAB_CEFR_RANK = { B1: 1, B2: 2, C1: 3 };
   // Tầng có bước Hỏi nhanh (biết / chưa biết) trước khi vào bài: tầng 1 (NGSL), và từ B1 của tầng 6.
   function vocabNeedsQuick(w, tier, sets) {
@@ -8295,14 +8302,14 @@
   }
   const VOCAB_LESSON_SIZE = 10;
   const VOCAB_WEEK_SHARE = 0.3;
-  // path = { ngsl, nawl, ielts, func, pv, cefr }: mảng chữ của từng tầng (server gửi kèm /api/wordlists);
+  // path = { ngsl, nawl, ielts, func, pv, cum, cefr }: mảng chữ của từng tầng (server gửi kèm /api/wordlists);
   // cefr là { từ: 'B1' | 'B2' | 'C1' } của album đề tài (tầng 6).
   function vocabPathSets(path) {
     const p = path && typeof path === 'object' ? path : {};
     const mk = a => new Set((Array.isArray(a) ? a : []).map(x => normalizeText(x)).filter(Boolean));
     const cefr = new Map();
     if (p.cefr && typeof p.cefr === 'object') Object.keys(p.cefr).forEach(w => { const k = normalizeText(w); const L = String(p.cefr[w] || ''); if (k && VOCAB_CEFR_RANK[L]) cefr.set(k, L); });
-    return { ngsl: mk(p.ngsl), nawl: mk(p.nawl), ielts: mk(p.ielts), func: mk(p.func), pv: mk(p.pv), cefr };
+    return { ngsl: mk(p.ngsl), nawl: mk(p.nawl), ielts: mk(p.ielts), func: mk(p.func), pv: mk(p.pv), cum: mk(p.cum), cefr };
   }
   function vocabTierOf(w, sets) {
     if (!w) return VOCAB_TIER_KHO;
@@ -8321,6 +8328,8 @@
     if (s.func && s.func.has(k)) return 4;
     if (alb.indexOf(VOCAB_PV_PREFIX) === 0 || w.kind === 'pv' || (s.pv && s.pv.has(k))) return 5;
     if (s.cefr && s.cefr.has(k)) return 6;
+    if (alb.indexOf(VOCAB_EVP_PREFIX) === 0) return 6;
+    if (alb.indexOf(VOCAB_EVPC_PREFIX) === 0 || (s.cum && s.cum.has(k))) return 7;
     return VOCAB_TIER_KHO;
   }
   // Tiến độ từng tầng. pending: từ chờ học đã có trong sổ; unchecked: từ tầng 1 chưa qua Hỏi nhanh;
@@ -8348,9 +8357,9 @@
     // Chưa nhập của tầng 5–6: không đếm từ thuộc tầng thấp hơn (từ B2 có trong NAWL đã tính ở tầng 2), giống thứ tự xếp
     // tầng của vocabTierOf với từ nhập từ album đề tài. Tầng 2–4 giữ cách đếm cũ (từ nhập từ album IELTS, cụm chức năng
     // xếp theo album).
-    const lower = (k, t) => t >= 5 && ((s.ngsl && s.ngsl.has(k)) || (s.nawl && s.nawl.has(k)) || (s.ielts && s.ielts.has(k)) || (s.func && s.func.has(k)) || (t > 5 && s.pv && s.pv.has(k)));
+    const lower = (k, t) => t >= 5 && ((s.ngsl && s.ngsl.has(k)) || (s.nawl && s.nawl.has(k)) || (s.ielts && s.ielts.has(k)) || (s.func && s.func.has(k)) || (t > 5 && s.pv && s.pv.has(k)) || (t > 6 && s.cefr && s.cefr.has(k)));
     const cefrKeys = s.cefr ? new Set(s.cefr.keys()) : null;
-    [[2, s.nawl], [3, s.ielts], [4, s.func], [5, s.pv], [6, cefrKeys]].forEach(([t, set]) => {
+    [[2, s.nawl], [3, s.ielts], [4, s.func], [5, s.pv], [6, cefrKeys], [7, s.cum]].forEach(([t, set]) => {
       let n = 0;
       if (set) set.forEach(k => { if (!inVocab.has(k) && !lower(k, t)) n++; });
       rows[t].notImported = n;
@@ -8392,6 +8401,7 @@
       if (open === 2) pick = list.filter(vocabIsNawlAlbum);
       else if (open === 5) pick = list.filter(a => a && a.kind === 'pv');
       else if (open === 6) pick = vocabCefrAlbums(list, ['B2', 'C1']);
+      else if (open === 7) pick = list.filter(a => a && a.kind === 'evpc');
       else pick = list.filter(a => a && a.kind === (open === 3 ? 'ielts' : 'func'));
       const next = pick.find(a => notFull(a) && out.indexOf(a.album) < 0);
       if (next) add(next.album);
@@ -8403,9 +8413,9 @@
     }
     return out;
   }
-  // Album đề tài (CEFR-J · Oxford 5000 · Octanove) theo mức, mức thấp trước.
+  // Album đề tài (CEFR-J · Oxford 5000 · Octanove) và từ đơn EVP theo mức, mức thấp trước.
   function vocabCefrAlbums(albums, levels) {
-    return (Array.isArray(albums) ? albums : []).filter(a => a && !a.kind && a.topic && levels.indexOf(a.level) >= 0)
+    return (Array.isArray(albums) ? albums : []).filter(a => a && ((!a.kind && a.topic) || a.kind === 'evp') && levels.indexOf(a.level) >= 0)
       .sort((a, b) => (VOCAB_CEFR_RANK[a.level] || 9) - (VOCAB_CEFR_RANK[b.level] || 9));
   }
   // Từ cho một bài "Học bài tiếp": khoảng 70% ở tầng đang mở, 30% là từ chủ đề IELTS và cụm chức năng của tuần.
@@ -8447,7 +8457,7 @@
     const out = [];
     const seen = new Set();
     const take = (arr, k) => { for (let i = 0; i < arr.length && k > 0 && out.length < n; i++) { if (seen.has(arr[i].id)) continue; seen.add(arr[i].id); out.push(arr[i]); k--; } };
-    // Từ trong đề đi trước, tới VOCAB_DE_SHARE số từ của bài; phần còn lại theo lộ trình 6 tầng, lộ trình hết từ thì lấy thêm từ trong đề
+    // Từ trong đề đi trước, tới VOCAB_DE_SHARE số từ của bài; phần còn lại theo lộ trình, lộ trình hết từ thì lấy thêm từ trong đề
     const de = vocabDeOrder(deList);
     const deN = de.length ? Math.min(de.length, Math.max(1, Math.round(n * VOCAB_DE_SHARE))) : 0;
     take(de, deN);
@@ -14459,7 +14469,7 @@
     stripDiacritics, grammarInitBox, grammarEntry, initGrammarState, reviewGrammar, grammarDueList, grammarStats, grammarIsReview, grammarAnswerForms, grammarPunctMatters, grammarLessonOk, grammarLessonGrade, filterGrammarTopics, normalizeGrammarSentence, matchGrammarRewrite, matchGrammarCloze, grammarItemScore, grammarPassTarget, grammarSessionOutcome, grammarVerdictInfo, grammarSanitizeDiscuss, grammarBuildSessionRecord, LOCAL_GRAMMAR_SPOT,
     INTERVIEW_STEPS, INTERVIEW_LEVELS, interviewLevelConfig, interviewStepInfo, nextInterviewStep,
     ivCreateSession, ivSanitizeReview, answerLang, cardQuestion, ivMarkRecorded, ivNormalizeActive, hasActiveInterview, ivRestoreSession, ivSetPending, ivSetDraft, ivApplyAsk, ivApplyCandidateAnswer, ivApplyReply, ivMarkQuestCounted, ivSetDiscussing, ivAddDiscussUser, ivSetDiscussPending, ivApplyDiscussReply, ivAdvanceQuestion, ivDetectPending, ivItemsForSummary, ivProgressInfo, ivToCompletedRecord, ivToAbandonedRecord,
-    dailyNewQuota, newVocabStats, pickNewWordsForSession, VOCAB_PATH_KEY, VOCAB_TIER_IT, VOCAB_TIER_KHO, VOCAB_TIERS, VOCAB_IELTS_PREFIX, VOCAB_FUNC_PREFIX, VOCAB_PV_PREFIX, VOCAB_CEFR_RANK, vocabNeedsQuick, vocabCefrAlbums, VOCAB_LESSON_SIZE, VOCAB_WEEK_SHARE, vocabPathSets, vocabTierOf, vocabPathStats, vocabPathWeek, vocabIsNawlAlbum, vocabPathImports, vocabPathPick, vocabQuickList, markQuickUnknown, newWordNeedsPrecheck, newWordReadyForCard, newWordPrecheckIndex, completeNewWord, hasWordMemoryGuide, applyWordMemoryGuide, markWordKnown, markWordWantLearn, markWordNotNeeded, unmarkWordNotNeeded, techKnownToNotNeeded, unmarkWordSkim, wordSkimMeaning, pickGlossBatch, applyWordGloss, buildGuessOptions, shortSense, balancedMeaningOptions, meaningPool, matchNewWordGuess, splitHighlight, buildNewWordMixQuestions,
+    dailyNewQuota, newVocabStats, pickNewWordsForSession, VOCAB_PATH_KEY, VOCAB_TIER_IT, VOCAB_TIER_KHO, VOCAB_TIERS, VOCAB_IELTS_PREFIX, VOCAB_FUNC_PREFIX, VOCAB_PV_PREFIX, VOCAB_EVP_PREFIX, VOCAB_EVPC_PREFIX, VOCAB_CEFR_RANK, vocabNeedsQuick, vocabCefrAlbums, VOCAB_LESSON_SIZE, VOCAB_WEEK_SHARE, vocabPathSets, vocabTierOf, vocabPathStats, vocabPathWeek, vocabIsNawlAlbum, vocabPathImports, vocabPathPick, vocabQuickList, markQuickUnknown, newWordNeedsPrecheck, newWordReadyForCard, newWordPrecheckIndex, completeNewWord, hasWordMemoryGuide, applyWordMemoryGuide, markWordKnown, markWordWantLearn, markWordNotNeeded, unmarkWordNotNeeded, techKnownToNotNeeded, unmarkWordSkim, wordSkimMeaning, pickGlossBatch, applyWordGloss, buildGuessOptions, shortSense, balancedMeaningOptions, meaningPool, matchNewWordGuess, splitHighlight, buildNewWordMixQuestions,
     DSA_TAGS, DSA_TAG_LABELS, ListNode, TreeNode, arrayToList, listToArray, arrayToTree, treeToArray, dsaClone, dsaPrepArgs, dsaConvertOutput, dsaDeepEqual, dsaFloatEqual, dsaCanonical, dsaCompare, dsaFormatValue, dsaVerdict, dsaEvaluateRun, dsaCamelToSnake, dsaNormalizeCppType, dsaIsValidCppType, dsaCppParamDecl, dsaCppDefaultReturn, dsaStarterCode, dsaProblemStatus, filterDsaProblems, dsaStats, dsaShouldTriggerReview, dsaErrorDiagnostics, dsaDiffDetail, dsaDiffHint,
     roadmapTrackItems, roadmapTrackProgress, roadmapTrackStatus, roadmapOverview, toggleRoadmapItem, kotlinModuleProgress, LOCAL_KOTLIN_QUIZ,
     voiceScore, rankVoices, pickVoices, voiceIsChild, voiceRegion, voiceGroup, voiceShortName, splitSpeech, KOKORO_PREFIX, isKokoroVoice, kokoroId, kokoroPartner, kokoroPace, kokoroVoiceObjs, DEFAULT_VOICE, VOICE_BROWSER_AUTO, mainVoiceName, VOICE_MIGRATE_MARK, voiceChoiceMigrate, speechVoiceFor, kokoroSpeed, kokoroChunks,

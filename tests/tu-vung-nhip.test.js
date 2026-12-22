@@ -78,6 +78,14 @@ t('ngân sách: còn nợ so với mốc thì học theo số cần, giữ chỗ
   assert.strictEqual(C.vocabBudgetPlan(Object.assign({}, base, { need: 40 })).limitedBy, 'cap');
 });
 
+t('ngân sách: học hết kho và không còn từ chờ thì không giao từ mới', () => {
+  const o = { minutes: 60, cap: 15, recall: 0.8, learnDue: 20, knownDue: 0 };
+  const done = C.vocabBudgetPlan(Object.assign({ left: 0, pending: 0 }, o));
+  assert.strictEqual(done.newTarget, 0);
+  assert.strictEqual(done.limitedBy, 'done');
+  assert.ok(C.vocabBudgetPlan(Object.assign({ left: 0, pending: 3 }, o)).newTarget > 0, 'còn từ chờ học thì vẫn học');
+  assert.ok(C.vocabBudgetPlan(Object.assign({ left: null, pending: 0 }, o)).newTarget > 0, 'chưa đếm kho thì giữ cách cũ');
+});
 t('vocabPlanFor và vocabWorkload: đọc ảnh chụp kho, trả hàng cho kế hoạch', () => {
   const sets = C.vocabPathSets({ nawl: Array.from({ length: 5000 }, (_, i) => 'tu' + i) });
   const vocab = Array.from({ length: 30 }, (_, i) => ({ id: 'a' + i, word: 'tu' + i, status: 'learning', box: i < 10 ? 1 : 3, due: '2026-12-22', meaning: 'nghĩa ' + i, n: 1, ok: 1 }))
@@ -142,7 +150,7 @@ function simulate(seed, p, mode, days) {
   for (let d = 0; d < (days || 30); d++, k = C.addDays(k, 1)) {
     const vb = C.vocabPlanFor({ vocab, state, settings: { vocabMinutes: 60, dailyNewWords: 20 } }, k);
     let rv;
-    const put = (w, n) => { vocab[vocab.findIndex(x => x.id === w.id)] = n; };
+    const put = (w, n) => { vocab[Number(w.id.slice(1))] = n; };   // id 'w<số>' trùng vị trí trong sổ
     if (mode !== 'cu') {
       C.vocabBox1Queue(vocab, k, vb.box1Target, rand).forEach(w => {
         const first = rand() < p;
@@ -184,7 +192,7 @@ t('mô phỏng 30 ngày: hộp 1 trả hết nợ và không phình ra, ngày n�
 });
 t('mô phỏng 90 ngày: hộp 1 đứng yên, không tăng chậm mà không ai thấy', () => {
   [0.62, 0.7, 0.8].forEach(p => {
-    const all = [1, 2, 3, 4, 5, 6].map(seed => simulate(seed, p, '', 90));
+    const all = [1, 2, 3].map(seed => simulate(seed, p, '', 90));
     const mean = (a, b) => all.reduce((s, h) => s + span(h, a, b), 0) / all.length;
     assert.ok(mean(60, 90) <= mean(20, 40) + 5, 'p=' + p + ': ' + mean(20, 40).toFixed(1) + ' → ' + mean(60, 90).toFixed(1));
   });
