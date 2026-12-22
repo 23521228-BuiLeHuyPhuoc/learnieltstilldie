@@ -9383,6 +9383,14 @@
       box.addEventListener('toggle', () => { if (box.open) FOLD_OPEN.add(key); else FOLD_OPEN.delete(key); });
     });
   }
+  // 22/12: chữ đang gõ giữ trong sessionStorage của tab, F5 hay tab bị coi là bản cũ cũng không mất. Gửi bài xong thì gọi nhap.xoa.
+  const nhap = {
+    lay(key) { try { return sessionStorage.getItem('nhap:' + key) || ''; } catch (e) { return ''; } },
+    giu(key, v) { try { if (v) sessionStorage.setItem('nhap:' + key, v); else sessionStorage.removeItem('nhap:' + key); } catch (e) { /* hết chỗ thì thôi */ } },
+    xoa(key) { this.giu(key, ''); },
+    // Bản đã nằm trong lần lưu server vừa nhận thì bỏ bản giữ trong tab; tab cũ hay server tắt thì vẫn giữ
+    daLuu(key, v) { setTimeout(() => { if (this.lay(key) === v && SYNC.state.base && SYNC.state.base.includes(v[0] === '{' ? v : JSON.stringify(v))) this.xoa(key); }, 2500); },
+  };
   // 22/12: bấm đúp hay giữ Enter thì cú thứ hai rơi vào nút vừa thế chỗ ("Kiểm tra" thành "Câu tiếp") và trôi mất phần giải thích.
   // Cú thứ hai chỉ được nhận khi vẫn là nút đó, nên bấm nhanh nút tăng giảm không bị ảnh hưởng.
   let lastPress = '';
@@ -20488,7 +20496,9 @@
     </div>`;
 
     const ta = hostEl.querySelector('#ktlExCode');
-    ta.value = initialCode;
+    const nhapKey = 'ktl:' + exId, nhapCu = nhap.lay(nhapKey);
+    ta.value = nhapCu || initialCode;
+    if (nhapCu && nhapCu !== initialCode) setTimeout(() => { if (!dead) scheduleDraft(); }, 0);
 
     function flushDraft(immediate) {
       clearTimeout(draftTimer);
@@ -20498,12 +20508,14 @@
       const l = ensureKotlinLab();
       l.drafts[exId] = ta.value;
       save(immediate);
+      nhap.daLuu(nhapKey, ta.value);
       const note = hostEl.querySelector('#ktlDraftNote');
       if (note && !dead) note.textContent = 'Đã lưu nháp';
     }
 
     function scheduleDraft() {
       draftDirty = true;
+      nhap.giu(nhapKey, ta.value);
       const note = hostEl.querySelector('#ktlDraftNote');
       if (note) note.textContent = 'Đang lưu nháp…';
       clearTimeout(draftTimer);
@@ -20883,6 +20895,7 @@
         ta.value = starter;
         const l = ensureKotlinLab();
         delete l.drafts[exId];
+        nhap.xoa(nhapKey);
         save();
         if (editor) { editor.setDiagnostics([]); editor.refresh(); }
         syncMainButton();
@@ -21792,7 +21805,10 @@
     };
     const isSolved = () => C.kotlinIsExerciseDone(getExState());
 
-    const savedDraft = lab0.drafts && lab0.drafts[exId];
+    const nhapKey = 'and:' + exId;
+    let nhapCu = null;
+    try { nhapCu = JSON.parse(nhap.lay(nhapKey)); } catch (e) { nhapCu = null; }
+    const savedDraft = nhapCu || (lab0.drafts && lab0.drafts[exId]);
     const draftObj = (savedDraft && typeof savedDraft === 'object' && !Array.isArray(savedDraft)) ? savedDraft : null;
 
     function initialCodeFor(f) {
@@ -21895,22 +21911,28 @@
       <div class="ktl-hints-panel" id="andHintsPanel"></div>
     </div>`;
 
+    function codeMap() {
+      const map = {};
+      editFiles.forEach(f => { map[f.path] = getFileCode(f.path); });
+      return map;
+    }
     function flushDraft(immediate) {
       clearTimeout(draftTimer);
       draftTimer = null;
       if (!draftDirty) return;
       draftDirty = false;
       const l = ensureKotlinLab();
-      const map = {};
-      editFiles.forEach(f => { map[f.path] = getFileCode(f.path); });
+      const map = codeMap();
       l.drafts[exId] = map;
       save(immediate);
+      nhap.daLuu(nhapKey, JSON.stringify(map));
       const note = hostEl.querySelector('#andDraftNote');
       if (note && !dead) note.textContent = 'Đã lưu nháp';
     }
 
     function scheduleDraft() {
       draftDirty = true;
+      nhap.giu(nhapKey, JSON.stringify(codeMap()));
       const note = hostEl.querySelector('#andDraftNote');
       if (note) note.textContent = 'Đang lưu nháp…';
       clearTimeout(draftTimer);
@@ -22494,6 +22516,7 @@
         diagCounts = {};
         const l = ensureKotlinLab();
         delete l.drafts[exId];
+        nhap.xoa(nhapKey);
         save();
         renderFileTabs();
         const note = hostEl.querySelector('#andDraftNote');
@@ -24424,7 +24447,9 @@
     </div>`;
 
     const ta = hostEl.querySelector('#caExCode');
-    ta.value = initialCode;
+    const nhapKey = 'ca:' + exId, nhapCu = nhap.lay(nhapKey);
+    ta.value = nhapCu || initialCode;
+    if (nhapCu && nhapCu !== initialCode) setTimeout(() => { if (!dead) scheduleDraft(); }, 0);
 
     function flushDraft(immediate) {
       clearTimeout(draftTimer);
@@ -24434,12 +24459,14 @@
       const l = ensureCppAlgoLab();
       l.drafts[exId] = ta.value;
       save(immediate);
+      nhap.daLuu(nhapKey, ta.value);
       const note = hostEl.querySelector('#caDraftNote');
       if (note && !dead) note.textContent = 'Đã lưu nháp';
     }
 
     function scheduleDraft() {
       draftDirty = true;
+      nhap.giu(nhapKey, ta.value);
       const note = hostEl.querySelector('#caDraftNote');
       if (note) note.textContent = 'Đang lưu nháp…';
       clearTimeout(draftTimer);
@@ -24840,6 +24867,7 @@
         ta.value = starter;
         const l = ensureCppAlgoLab();
         delete l.drafts[exId];
+        nhap.xoa(nhapKey);
         save();
         if (editor) { editor.setDiagnostics([]); editor.refresh(); }
         syncMainButton();
@@ -28808,7 +28836,7 @@
       ids = C.cvDrillPick(CARDS.cards, S.concepts, topic, CV_DRILL_N, today(), firstId);
     }
     cvDrillLive.sess = ids.length
-      ? { id: Date.now().toString(36), topic, i: 0, items: ids.map(cardId => ({ cardId, answer: '', result: null, skipped: false, busy: false, error: '' })) }
+      ? { id: Date.now().toString(36), topic, i: 0, items: ids.map(cardId => ({ cardId, answer: nhap.lay('cv:' + cardId), result: null, skipped: false, busy: false, error: '' })) }
       : null;
     return cvDrillLive.sess;
   }
@@ -28816,6 +28844,7 @@
   // Ghi một câu đã chấm (hoặc bỏ qua) vào lịch ôn của thẻ
   // opts.noPromote: lượt ôn tự chọn (Ôn chủ đề / Ôn lại cả bài), câu chưa đến hạn trả lời tốt không lên hộp
   function cvDrillRecord(it, score, missing, graded, opts) {
+    nhap.xoa('cv:' + it.cardId);
     const k = today();
     const wasReview = C.ivCountsAsReview(S.concepts[it.cardId], k);
     S.concepts[it.cardId] = C.ivRecordAnswer(S.concepts[it.cardId], { score, step: 1, missing, noPromote: !!(opts && opts.noPromote) }, k);
@@ -29172,7 +29201,7 @@
 
       const ta = $('#cvdAns');
       if (ta) {
-        ta.addEventListener('input', () => { it.answer = ta.value; });
+        ta.addEventListener('input', () => { it.answer = ta.value; nhap.giu('cv:' + it.cardId, ta.value); });
         ta.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); doGrade(); } });
         if (!it.busy && !rec) ta.focus();
       }
@@ -29243,6 +29272,7 @@
         recBase = ta && ta.value.trim() ? ta.value.trim() + ' ' : '';
         rec = makeRecognizer(cvAnswerLang() === 'vi' ? 'vi-VN' : 'en-US', txt => {
           it.answer = recBase + txt;
+          nhap.giu('cv:' + it.cardId, it.answer);
           const el = $('#cvdAns');
           if (el) el.value = it.answer;
         });
@@ -29967,7 +29997,7 @@
     const cur = rec.items[rec.i];
     cur.state = 'done';
     mockGrade(rec, cur);
-    rec.i++;
+    rec.i++; nhap.xoa('mock:' + rec.id);
     const nx = rec.items[rec.i];
     if (!nx) { if (ack) cur.turns.push({ role: 'interviewer', text: ack, lang: lang || 'en' }); mockFinish(rec, false); return; }
     const card = cardFor(nx.cardId);
@@ -30018,6 +30048,7 @@
     it.lang = C.answerLang(t, it.lang || mockMicLang());
     it.answered = true;
     it.draft = '';
+    nhap.xoa('mock:' + rec.id);
     it.state = 'wait';
     save(true);
     mockCallReply(rec);
@@ -30230,11 +30261,12 @@
         if (m.phase === 'done' && !m.summary && !m.summaryErr) mockSummarize(m);
         return;
       }
-      view.innerHTML = page(runHtml(m));
       const it = m.items[m.i];
+      if (it && !it.draft && it.state === 'ask') it.draft = nhap.lay('mock:' + m.id);
+      view.innerHTML = page(runHtml(m));
       const ta = $('#mockAns');
       if (ta) {
-        ta.addEventListener('input', () => { it.draft = ta.value; });
+        ta.addEventListener('input', () => { it.draft = ta.value; nhap.giu('mock:' + m.id, ta.value); });
         ta.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); doSend(); } });
         if (!rec) ta.focus({ preventScroll: true });
       }
@@ -30316,7 +30348,7 @@
         const base = ta && ta.value.trim() ? ta.value.trim() + ' ' : '';
         const it = m.items[m.i];
         rec = makeRecognizer(mockMicLang() === 'vi' ? 'vi-VN' : 'en-US', txt => {
-          if (it) it.draft = base + txt;
+          if (it) { it.draft = base + txt; nhap.giu('mock:' + m.id, it.draft); }
           const el = $('#mockAns');
           if (el) el.value = base + txt;
         });
@@ -30385,8 +30417,9 @@
     let asrEngine = '';
     let asrFallback = '';
     let asrSpeech = null;
-    let retellDraft = '';
-    let retellEdited = false;
+    const nhapKey = 'ke:' + location.hash.split('?')[0];
+    let retellDraft = nhap.lay(nhapKey);
+    let retellEdited = Boolean(retellDraft);
     let grading = false;
     let gradeSec = 0;
     let gradeTimer = null;
@@ -30922,6 +30955,7 @@
         if (dead) return;
         gradeRes = out;
         grading = false;
+        nhap.xoa(nhapKey);
         stopGradeTimer();
         const prevFlow = S.flows[fKey];
         S.flows[fKey] = Object.assign({}, prevFlow && typeof prevFlow === 'object' ? prevFlow : {}, { retellDay: today() });
@@ -30947,6 +30981,7 @@
       if (e.target && e.target.id === 'pfTranscript') {
         retellDraft = e.target.value;
         retellEdited = true;
+        nhap.giu(nhapKey, retellDraft);
         const wc = $('#pfWc');
         if (wc) wc.textContent = String(C.countWords(retellDraft));
         const gb = $('#pfGradeBtn');
@@ -31061,6 +31096,7 @@
         asrSpeech = null;
         retellDraft = '';
         retellEdited = false;
+        nhap.xoa(nhapKey);
         micNotice = '';
         gradeErr = '';
         gradeErrOut = false;
