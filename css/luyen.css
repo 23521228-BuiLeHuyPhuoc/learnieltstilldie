@@ -321,6 +321,48 @@ a.ly-tool:hover { border-color: var(--border-strong); background: var(--surface-
 .ly-today-h a { color: var(--accent); }
 .ly-today .ly-row { padding: 10px 0; }
 .ly-today p { margin: 6px 0 0; }
+/* Bài học ngữ pháp tự soạn (js/app.js grammarLessonMount) */
+.has-lesson .grammar-field { display: none; }
+.has-lesson .grammar-rule-box { margin-bottom: 0; }
+.gl { margin: 28px 0 8px; line-height: 1.65; }
+.gl-title { font-size: var(--fs-xl); line-height: 1.3; margin: 0 0 6px; }
+.gl-lead { color: var(--muted); margin: 0 0 8px; }
+.gl section { margin-top: 28px; }
+.gl h3 { font-size: var(--fs-md); margin: 0 0 8px; }
+.gl section > p { margin: 0 0 12px; }
+.gl-list { margin: 0 0 12px; padding-left: 1.2em; }
+.gl-list li + li { margin-top: 4px; }
+.gl-ex { list-style: none; margin: 0 0 14px; padding: 0; }
+.gl-ex li { display: flex; align-items: flex-start; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.gl-ex li > div { min-width: 0; }
+.gl-ex small, .gl-table small { display: block; color: var(--muted); font-size: var(--fs-xs); }
+.gl-ex .icon-btn { flex: none; margin-top: -3px; }
+.gl-table { width: 100%; border-collapse: collapse; margin-bottom: 14px; font-size: var(--fs-sm); }
+.gl-table th, .gl-table td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+.gl-table th { color: var(--muted); font-weight: 600; }
+.gl .issue { margin-bottom: 8px; }
+.gl-q { padding: 14px 16px; margin-bottom: 10px; }
+.gl-q > p { margin: 0 0 10px; }
+.gl-q .explain { margin-top: 10px; }
+.gl-q .explain p { margin: 4px 0 0; }
+.gl-q .input { width: 100%; max-width: 560px; }
+.gl-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.gl-opts .opt { width: auto; padding: 7px 14px; }
+.gl-done { margin-top: 16px; }
+.gl-done:focus { outline: none; }
+.gl-score { display: flex; align-items: baseline; gap: 8px; }
+.gl-score b { font-size: var(--fs-2xl); line-height: 1.2; font-variant-numeric: tabular-nums; }
+.gl-done p { margin: 4px 0 14px; }
+.gl-src { margin: 20px 0 0; }
+.gl-src summary, .gl-more > summary { cursor: pointer; }
+.gl-more { margin-top: 24px; }
+.gl-more > summary { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); list-style: none; }
+.gl-more > summary::-webkit-details-marker { display: none; }
+.gl-more > summary > span { flex: 1; min-width: 0; }
+.gl-more > summary small { display: block; color: var(--muted); font-size: var(--fs-xs); }
+.gl-more[open] > summary > .i:last-child { transform: rotate(90deg); }
+.gl-more.is-plain { margin-top: 0; }
+.gl-more.is-plain > summary { display: none; }
 .ly-progress h3 { color: var(--fg); }
 .ly-progress h3 .i, .ly-progress h3 svg { color: var(--c); }
 .ly-prog-t { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-bottom: 8px; }

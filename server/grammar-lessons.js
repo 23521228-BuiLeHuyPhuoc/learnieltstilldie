@@ -1,0 +1,116 @@
+'use strict';
+// Bài học ngữ pháp tự soạn: data/grammar/bai-hoc/<nhóm>.json = { lessons: [...] }.
+// Module thuần (không đọc đĩa): kiểm một bài và dựng mục lục. scripts/build-bai-ngu-phap.js và scripts/check-content.js dùng chung.
+const Core = require('../js/core.js');
+
+const BLOCKS = ['p', 'ex', 'list', 'table', 'wrong'];
+const TYPES = ['mcq', 'gap', 'fix'];
+const str = x => typeof x === 'string' && x.trim() !== '';
+const strs = xs => Array.isArray(xs) && xs.length > 0 && xs.every(str);
+const BLANK = /_{3,}/g;
+
+function textProblems(s, where) {
+  const out = [];
+  if (/<[a-z/][^>]*>/i.test(s)) out.push(where + ': không dùng thẻ HTML, chữ đậm viết **như vầy**');
+  if (((s.match(/\*\*/g) || []).length) % 2) out.push(where + ': dấu ** bị lẻ');
+  return out;
+}
+
+// Mọi chuỗi sẽ hiện ra màn hình, kèm vị trí
+function lessonTexts(l) {
+  const out = [[l.title, 'title'], [l.lead, 'lead']];
+  (l.sections || []).forEach((s, i) => {
+    const at = 'mục ' + (i + 1);
+    out.push([s && s.h, at]);
+    ((s && s.blocks) || []).forEach((b, j) => {
+      const w = at + ', khối ' + (j + 1);
+      if (!b) return;
+      if (b.p) out.push([b.p, w]);
+      (b.list || []).forEach(x => out.push([x, w]));
+      (b.ex || []).forEach(x => out.push([x && x.en, w], [x && x.vi, w]));
+      (b.wrong || []).forEach(x => out.push([x && x.wrong, w], [x && x.right, w], [x && x.why, w]));
+      if (b.table) (b.table.head || []).concat(...(b.table.rows || [])).forEach(x => out.push([x, w]));
+    });
+  });
+  (l.practice || []).forEach((q, i) => { if (q) out.push([q.q, 'câu ' + (i + 1)], [q.why, 'câu ' + (i + 1)]); });
+  return out.filter(x => typeof x[0] === 'string');
+}
+
+function blockProblems(b, w) {
+  if (!b || typeof b !== 'object') return [w + ': không phải khối'];
+  const kinds = Object.keys(b);
+  if (kinds.length !== 1 || !BLOCKS.includes(kinds[0])) return [w + ': mỗi khối đúng một kiểu trong ' + BLOCKS.join(', ') + ' (đang có ' + kinds.join(', ') + ')'];
+  if (kinds[0] === 'p') return str(b.p) ? [] : [w + ': đoạn trống'];
+  if (kinds[0] === 'list') return strs(b.list) ? [] : [w + ': list phải là mảng chuỗi'];
+  if (kinds[0] === 'ex') return Array.isArray(b.ex) && b.ex.length && b.ex.every(x => x && str(x.en) && (x.vi === undefined || str(x.vi))) ? [] : [w + ': ex phải có en (và vi nếu cần)'];
+  if (kinds[0] === 'wrong') return Array.isArray(b.wrong) && b.wrong.length && b.wrong.every(x => x && str(x.wrong) && str(x.right) && str(x.why)) ? [] : [w + ': wrong phải có wrong, right, why'];
+  const t = b.table;
+  if (!t || !strs(t.head) || !Array.isArray(t.rows) || !t.rows.length) return [w + ': bảng phải có head và rows'];
+  return t.rows.every(r => Array.isArray(r) && r.length === t.head.length && r.every(c => typeof c === 'string')) ? [] : [w + ': có hàng khác số cột của đầu bảng'];
+}
+
+function questionProblems(q, i) {
+  const w = 'câu ' + (i + 1);
+  if (!q || !TYPES.includes(q.type)) return [w + ': type phải là ' + TYPES.join(', ')];
+  const out = [];
+  if (!str(q.q)) return [w + ': thiếu q'];
+  if (!str(q.why)) out.push(w + ': thiếu why');
+  if (!strs(q.answer)) return out.concat(w + ': answer phải là mảng chuỗi');
+  const blanks = (q.q.match(BLANK) || []).length;
+  if (q.type === 'mcq') {
+    if (!strs(q.options) || q.options.length < 2) return out.concat(w + ': mcq cần ít nhất 2 options');
+    if (new Set(q.options.map(x => x.trim())).size !== q.options.length) out.push(w + ': options bị trùng');
+    if (q.answer.length !== 1 || !q.options.includes(q.answer[0])) out.push(w + ': mcq cần đúng một answer, chép y một option');
+    if (blanks > 1) out.push(w + ': mcq chỉ được một chỗ trống');
+  } else {
+    if (q.options) out.push(w + ': chỉ mcq mới có options');
+    if (q.type === 'gap' && blanks !== 1) out.push(w + ': gap cần đúng một chỗ trống ___');
+    if (q.type === 'fix' && blanks) out.push(w + ': fix là câu sai trọn vẹn, không có chỗ trống');
+    if (q.type === 'fix' && Core.grammarLessonOk(q, q.q)) out.push(w + ': đáp án trùng câu sai (web bỏ qua hoa thường, dấu cuối câu và dạng rút gọn khi so)');
+    if (q.answer.some(a => /\*\*|___/.test(a))) out.push(w + ': answer không chứa ** hay ___');
+  }
+  return out;
+}
+
+// Trả danh sách lỗi (rỗng là đạt). topicIds: Set id trong topics.json.
+function lessonProblems(l, topicIds) {
+  if (!l || typeof l !== 'object') return ['không phải một bài học'];
+  const out = [];
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(String(l.id || ''))) out.push('id chỉ gồm chữ thường, số, gạch nối');
+  if (!str(l.title)) out.push('thiếu title');
+  if (!str(l.lead)) out.push('thiếu lead');
+  if (!strs(l.topics)) out.push('thiếu topics');
+  else l.topics.filter(t => topicIds && !topicIds.has(t)).forEach(t => out.push('topics: không có chủ điểm "' + t + '"'));
+  if (!Array.isArray(l.sections) || !l.sections.length) out.push('thiếu sections');
+  else l.sections.forEach((s, i) => {
+    if (!s || !str(s.h)) out.push('mục ' + (i + 1) + ': thiếu h');
+    if (!s || !Array.isArray(s.blocks) || !s.blocks.length) out.push('mục ' + (i + 1) + ': thiếu blocks');
+    else s.blocks.forEach((b, j) => out.push(...blockProblems(b, 'mục ' + (i + 1) + ', khối ' + (j + 1))));
+  });
+  if (!Array.isArray(l.practice) || l.practice.length < 6) out.push('practice cần ít nhất 6 câu');
+  else {
+    l.practice.forEach((q, i) => out.push(...questionProblems(q, i)));
+    const qs = l.practice.map(q => String((q && q.q) || '').trim());
+    if (new Set(qs).size !== qs.length) out.push('practice có câu trùng nhau');
+  }
+  lessonTexts(l).forEach(([s, w]) => out.push(...textProblems(s, w)));
+  return out;
+}
+
+// files: [{ file, lessons }]. Một chủ điểm chỉ thuộc một bài.
+function buildIndex(files) {
+  const problems = [], lessons = [], topics = {}, seen = {};
+  (files || []).forEach(({ file, lessons: ls }) => (Array.isArray(ls) ? ls : []).forEach(l => {
+    if (!l || !l.id) return;
+    if (seen[l.id]) problems.push('trùng mã bài "' + l.id + '" ở ' + seen[l.id] + ' và ' + file);
+    seen[l.id] = file;
+    lessons.push({ id: l.id, file, title: l.title, n: (l.practice || []).length });
+    (l.topics || []).forEach(t => {
+      if (topics[t]) problems.push('chủ điểm "' + t + '" nằm ở hai bài: ' + topics[t] + ' và ' + l.id);
+      else topics[t] = l.id;
+    });
+  }));
+  return { index: { lessons, topics }, problems };
+}
+
+module.exports = { lessonProblems, buildIndex, BLOCKS, TYPES };

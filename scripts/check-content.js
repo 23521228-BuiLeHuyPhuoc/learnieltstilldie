@@ -97,6 +97,28 @@ function checkSources(lbl, sources) {
 if (ieltsVocab && Array.isArray(ieltsVocab.sources)) checkSources('data/wordlists/ielts-topics.json', ieltsVocab.sources);
 else if (ieltsVocab) err('data/wordlists/ielts-topics.json', 'thiếu sources');
 
+// ---------- 22/12: bài học ngữ pháp tự soạn (data/grammar/bai-hoc) ----------
+let nGramLessons = 0, nGramQs = 0;
+{
+  const GL = require('../server/grammar-lessons.js');
+  const gdir = path.join(ROOT, 'data', 'grammar', 'bai-hoc');
+  const ids = new Set(((grammar && grammar.topics) || []).map(t => t.id));
+  const files = fs.existsSync(gdir) ? fs.readdirSync(gdir).filter(f => f.endsWith('.json') && f !== 'muc-luc.json').sort() : [];
+  const docs = files.map(file => ({ file, lessons: (load('data/grammar/bai-hoc/' + file) || {}).lessons || [] }));
+  docs.forEach(({ file, lessons }) => lessons.forEach(l => {
+    const lbl = 'bai-hoc/' + file + ' · ' + (l && l.id);
+    GL.lessonProblems(l, ids).forEach(p => err(lbl, p));
+    checkSources(lbl, l && l.sources);
+    nGramLessons++; nGramQs += ((l && l.practice) || []).length;
+  }));
+  if (files.length) {
+    const built = GL.buildIndex(docs);
+    built.problems.forEach(p => err('bai-hoc', p));
+    const idx = load('data/grammar/bai-hoc/muc-luc.json');
+    if (idx && JSON.stringify(idx) !== JSON.stringify(built.index)) err('bai-hoc/muc-luc.json', 'mục lục cũ, chạy lại node scripts/build-bai-ngu-phap.js');
+  }
+}
+
 // ---------- 20/12: đề tự soạn (data/ielts/tu-soan) và ngân hàng câu vá lỗi ----------
 // Mỗi câu phải chỉ đúng chỗ chứa đáp án; bài dựa trên sự kiện thật phải ghi nơi đối chiếu (facts).
 const FACT_HOSTS = ['en.wikipedia.org', 'journals.plos.org', 'doi.org', 'croptrust.org', 'devonwildlifetrust.org', 'britannica.com'];
@@ -383,5 +405,5 @@ if (process.argv.includes('--stale') && cardsDoc) {
 warns.forEach(w => console.log('⚠ ' + w));
 errors.forEach(e => console.log('✗ ' + e));
 const n = (cardsDoc && cardsDoc.cards ? cardsDoc.cards.length : 0);
-console.log(errors.length ? `Có ${errors.length} lỗi nội dung.` : `✓ Nội dung hợp lệ: ${n} thẻ, ${(grammar && grammar.topics || []).length} chủ điểm ngữ pháp, ${(roadmap && roadmap.tracks || []).length} track lộ trình, ${(dsa && dsa.problems || []).length} bài DSA, ${(collocations && collocations.items || []).length} mục collocation, ${(idioms && idioms.items || []).length} idiom, ${(itVocab && itVocab.items || []).length} từ phỏng vấn IT${ieltsVocabRes ? `, IELTS ${ieltsVocabRes.topics.length} chủ đề / ${ieltsVocabRes.total} từ / ${ieltsVocabRes.idiomCount} idiom` : ''}${ieltsLessons && ieltsLessons.lessons ? `, ${ieltsLessons.lessons.length} bài học W/S` : ''}${ieltsStrategies && ieltsStrategies.strategies ? `, ${ieltsStrategies.strategies.length} chiến thuật L/R` : ''}${rnTotal ? `, React Native ${rnTotal.lessons} bài / ${rnTotal.items} mục / ${rnTotal.questions} câu` : ''}${caTotal ? `, Thuật toán C++ ${caTotal.chapters} chương / ${caTotal.lessons} bài / ${caTotal.exercises} bài tập` : ''}${ltTotal ? `, Lý thuyết phỏng vấn ${ltTotal.lessons} bài / ${ltTotal.cards} câu` : ''}.`);
+console.log(errors.length ? `Có ${errors.length} lỗi nội dung.` : `✓ Nội dung hợp lệ: ${n} thẻ, ${(grammar && grammar.topics || []).length} chủ điểm ngữ pháp (${nGramLessons} bài học, ${nGramQs} câu bài tập), ${(roadmap && roadmap.tracks || []).length} track lộ trình, ${(dsa && dsa.problems || []).length} bài DSA, ${(collocations && collocations.items || []).length} mục collocation, ${(idioms && idioms.items || []).length} idiom, ${(itVocab && itVocab.items || []).length} từ phỏng vấn IT${ieltsVocabRes ? `, IELTS ${ieltsVocabRes.topics.length} chủ đề / ${ieltsVocabRes.total} từ / ${ieltsVocabRes.idiomCount} idiom` : ''}${ieltsLessons && ieltsLessons.lessons ? `, ${ieltsLessons.lessons.length} bài học W/S` : ''}${ieltsStrategies && ieltsStrategies.strategies ? `, ${ieltsStrategies.strategies.length} chiến thuật L/R` : ''}${rnTotal ? `, React Native ${rnTotal.lessons} bài / ${rnTotal.items} mục / ${rnTotal.questions} câu` : ''}${caTotal ? `, Thuật toán C++ ${caTotal.chapters} chương / ${caTotal.lessons} bài / ${caTotal.exercises} bài tập` : ''}${ltTotal ? `, Lý thuyết phỏng vấn ${ltTotal.lessons} bài / ${ltTotal.cards} câu` : ''}.`);
 process.exitCode = errors.length ? 1 : 0;

@@ -13911,7 +13911,7 @@
     }
 
     view.innerHTML = page(`
-      ${head('Ngữ pháp', 'Hệ thống chủ điểm ngữ pháp theo nhóm, kèm giải thích dễ hiểu bằng AI, bài luyện 6 câu mức Vừa → Khó (trộn nhiều dạng) và chấm điểm công bằng theo Leitner.', 'IELTS Academic')}
+      ${head('Ngữ pháp', 'Mở một chủ điểm là học ngay trên web: giải thích, ví dụ, bài tập tự chấm. Đúng từ 2/3 số câu thì lên hộp, tới hạn web nhắc ôn lại.', 'IELTS Academic')}
       ${renderTodayHereCard('grammar')}
       <div class="grid cols-3">
         <div class="card stat"><div class="k">${I('book-open')}Tổng chủ điểm</div><div class="v">${gs.total}</div><div class="s">Từ sheet + bổ sung</div></div>
@@ -13977,6 +13977,136 @@
         showAllDue = !showAllDue;
         return renderDueSection();
       }
+    };
+  }
+
+  // ---------- Bài học ngữ pháp tự soạn (data/grammar/bai-hoc, 22/12) ----------
+  // Mở chủ điểm là học ngay trên web: giải thích, ví dụ, bài tập web tự chấm. Sách PDF và phần luyện bằng AI gập lại bên dưới.
+  let GL_INDEX = null;
+  const GL_FILES = {}, GL_DRAFT = {};
+  async function grammarLessonFor(topicId) {
+    const get = async name => { const r = await fetch('data/grammar/bai-hoc/' + name, { cache: 'no-store' }); if (!r.ok) throw new Error('Không tải được bài học (' + r.status + ')'); return r.json(); };
+    if (!GL_INDEX) GL_INDEX = await get('muc-luc.json');
+    const lid = GL_INDEX.topics && GL_INDEX.topics[topicId];
+    const meta = lid && (GL_INDEX.lessons || []).find(x => x.id === lid);
+    if (!meta) return null;
+    if (!GL_FILES[meta.file]) GL_FILES[meta.file] = (await get(meta.file)).lessons || [];
+    return GL_FILES[meta.file].find(x => x.id === lid) || null;
+  }
+  const glText = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  function glBlockHtml(b) {
+    const say = en => { const t = cleanSpeakEn(String(en).replace(/\*\*/g, '')); return t ? `<button type="button" class="icon-btn" data-say="${esc(t)}" title="Nghe" aria-label="Nghe câu này">${I('volume-2')}</button>` : ''; };
+    if (b.p) return `<p>${glText(b.p)}</p>`;
+    if (b.list) return `<ul class="gl-list">${b.list.map(x => `<li>${glText(x)}</li>`).join('')}</ul>`;
+    if (b.ex) return `<ul class="gl-ex">${b.ex.map(x => `<li>${say(x.en)}<div><span lang="en">${glText(x.en)}</span>${x.vi ? `<small>${glText(x.vi)}</small>` : ''}</div></li>`).join('')}</ul>`;
+    if (b.wrong) return b.wrong.map(x => `<div class="issue"><div><s>${glText(x.wrong)}</s> → <b>${glText(x.right)}</b></div><span>${glText(x.why)}</span></div>`).join('');
+    if (b.table) {
+      const cell = c => { const i = c.indexOf(' | '); return i < 0 ? glText(c) : glText(c.slice(0, i)) + `<small>${glText(c.slice(i + 3))}</small>`; };
+      return `<div class="ie-table-wrap"><table class="gl-table"><thead><tr>${b.table.head.map(h => `<th>${glText(h)}</th>`).join('')}</tr></thead><tbody>${b.table.rows.map(r => `<tr>${r.map(c => `<td>${cell(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    }
+    return '';
+  }
+  // Vẽ bài học vào box. onDone chạy sau khi chấm lần tính điểm (để trang vẽ lại hộp và lịch sử).
+  function grammarLessonMount(box, topic, lesson, onDone) {
+    const qs = lesson.practice;
+    // Bài đã chấm từ hôm trước (tab để mở qua ngày) thì mở ra là làm mới
+    if (GL_DRAFT[lesson.id] && GL_DRAFT[lesson.id].res && GL_DRAFT[lesson.id].day !== today()) GL_DRAFT[lesson.id] = null;
+    const d = GL_DRAFT[lesson.id] || (GL_DRAFT[lesson.id] = { a: qs.map(() => ''), res: null, warned: false });
+    const HINT = { mcq: 'Chọn một', gap: 'Điền vào chỗ trống', fix: 'Sửa lại cho đúng, viết cả câu' };
+    const blank = s => esc(s).replace(/_{3,}/, '<span class="blank">____</span>');
+    const qHtml = (q, i) => {
+      const r = d.res && d.res.log[i];
+      const field = q.type === 'mcq'
+        ? `<div class="gl-opts" role="group" aria-labelledby="glq${i}">${q.options.map((o, j) => {
+          const on = d.a[i] === o;
+          const cls = r ? (o === q.answer[0] ? ' right' : on ? ' wrong' : ' dim') : on ? ' sel' : '';
+          return `<button type="button" class="opt${cls}" data-glo="${i}:${j}" aria-pressed="${on}" ${r ? 'disabled' : ''}><span class="txt" lang="en">${esc(o)}</span></button>`;
+        }).join('')}</div>`
+        : `<input class="input" data-gli="${i}" value="${esc(d.a[i])}" aria-labelledby="glq${i}" lang="en" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${q.type === 'fix' ? 'Viết lại cả câu' : 'Gõ phần còn thiếu'}" ${r ? 'readonly' : ''}>`;
+      const fb = r ? `<div class="explain ${r.ok ? 'ok' : 'bad'}"><div class="verdict">${I(r.ok ? 'circle-check-big' : 'circle-alert')}${r.ok ? 'Đúng' : r.user ? 'Chưa đúng' : 'Chưa trả lời'}</div>${!r.ok && q.type !== 'mcq' ? `<p>Đáp án: <b lang="en">${esc(q.answer[0])}</b></p>` : ''}<p>${glText(q.why)}</p></div>` : '';
+      return `<div class="card gl-q" id="glbox${i}"><p id="glq${i}"><b>${i + 1}.</b> <span class="small muted">${HINT[q.type]}${C.grammarPunctMatters(q) ? ', tính cả dấu câu' : ''}</span><br><span lang="en">${blank(q.q)}</span></p>${field}${fb}</div>`;
+    };
+    const footHtml = () => {
+      if (!d.res) return `<div class="row"><button type="button" class="btn primary" data-gla="cham">${I('check')}${d.warned ? 'Chấm luôn, bỏ trống tính sai' : 'Chấm bài'}</button><span class="small muted" role="status">${d.warned ? 'Còn ' + d.a.filter(x => !String(x).trim()).length + ' câu chưa làm.' : ''}</span></div>`;
+      const r = d.res, next = C.nextGrammarTopic(GRAMMAR.topics || [], S.grammar || {}, S.studyPlan, today());
+      const line = !r.counted ? 'Hôm nay chủ điểm này đã tính điểm rồi nên lượt này chỉ để nhớ thêm, hộp ôn giữ nguyên.'
+        : `Hộp ${r.prevBox} → ${r.nextBox}, ôn lại ${viDate(r.nextDue)}. ` + (r.result.outcome === 'up' ? 'Từ ' + fmtScore(r.result.passNeed) + ' câu đúng là lên hộp.' : 'Cần ' + fmtScore(r.result.passNeed) + '/' + qs.length + ' câu đúng để lên hộp.') + (r.xp ? ' +' + r.xp + ' XP.' : '');
+      return `<div class="card card-pad gl-done" tabindex="-1" id="glDone"><div class="gl-score"><b>${r.ok}/${qs.length}</b><span>câu đúng</span></div><p>${line}</p>
+        <div class="row">${next && next.id !== topic.id ? `<a class="btn primary" href="#/ngu-phap/tiep-theo">${I('play')}Chủ điểm tiếp theo: ${esc(next.title)}</a>` : ''}<button type="button" class="btn" data-gla="lai">${I('rotate-ccw')}Làm lại bài tập</button><a class="btn ghost" href="#/ngu-phap">Về Ngữ pháp</a></div></div>`;
+    };
+    const others = lesson.topics.filter(t => t !== topic.id).map(grammarTopicFor).filter(Boolean);
+    box.innerHTML = `<article class="gl">
+      <h2 class="gl-title">${glText(lesson.title)}</h2>
+      <p class="gl-lead">${glText(lesson.lead)}</p>
+      ${others.length ? `<p class="small muted">Bài này dùng chung cho: ${others.map(t => esc(t.title)).join(' · ')}.</p>` : ''}
+      ${lesson.sections.map((s, i) => `<section><h3>${i + 1}. ${glText(s.h)}</h3>${s.blocks.map(glBlockHtml).join('')}</section>`).join('')}
+      <section><h3>${lesson.sections.length + 1}. Bài tập</h3><p class="small muted">${qs.length} câu, làm xong bấm Chấm bài. Viết tắt hay viết đầy đủ (I'm, I am) đều được.</p><div id="glQs"></div><div id="glFoot"></div></section>
+      <details class="gl-src"><summary class="small">Nguồn đối chiếu</summary><ul class="ie-ul small">${lesson.sources.map(x => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.label)}</a></li>`).join('')}</ul><p class="small muted">Giải thích, ví dụ và bài tập do Trạm học tự soạn.</p></details>
+    </article>`;
+    const qBox = box.querySelector('#glQs'), foot = box.querySelector('#glFoot');
+    const draw = () => { qBox.innerHTML = qs.map(qHtml).join(''); foot.innerHTML = footHtml(); };
+    draw();
+    function grade() {
+      const empty = d.a.findIndex(x => !String(x).trim());
+      if (empty >= 0 && !d.warned) {
+        d.warned = true;
+        foot.innerHTML = footHtml();
+        const el = box.querySelector('#glbox' + empty);
+        el.scrollIntoView({ block: 'center' });
+        const f = el.querySelector('input, button'); if (f) f.focus({ preventScroll: true });
+        return;
+      }
+      const k = today();
+      const g = C.grammarLessonGrade(lesson, d.a);
+      const counted = C.grammarEntry(topic, S.grammar, k).last !== k;
+      const r = Object.assign({ counted, xp: 0 }, g);
+      if (counted) {
+        // Một bài có thể ứng với vài chủ điểm: học xong thì các chủ điểm đó cùng lên lịch, khỏi học lại đúng bài này
+        lesson.topics.forEach(tid => {
+          const t = grammarTopicFor(tid);
+          if (!t || C.grammarEntry(t, S.grammar, k).last === k) return;
+          const rev = reviewGrammarTopic(tid, g.result.outcome);
+          if (tid === topic.id) { r.prevBox = rev.prev.box; r.nextBox = rev.next.box; r.nextDue = rev.next.due; }
+        });
+        r.xp = Math.round(g.ok * C.XP.grammar_q) + (g.result.passed ? C.XP.grammar_done : 0);
+        S.grammarSessions = (Array.isArray(S.grammarSessions) ? S.grammarSessions : []).concat(C.grammarBuildSessionRecord(topic, g.log, {
+          day: k, ok: g.ok, total: qs.length, passed: g.result.passed, outcome: g.result.outcome, difficulty: 'medium', prevBox: r.prevBox, nextBox: r.nextBox,
+        })).slice(-50);
+        addXp(r.xp);
+        progress('grammar', 1);
+        save(true);
+      }
+      if (g.ok === qs.length) celebrate();
+      d.res = r;
+      d.day = k;
+      draw();
+      onDone();
+      const done = box.querySelector('#glDone');
+      done.scrollIntoView({ block: 'center' });
+      done.focus({ preventScroll: true });
+    }
+    box.oninput = e => { const f = e.target.closest('[data-gli]'); if (f) d.a[Number(f.dataset.gli)] = f.value; };
+    box.onkeydown = e => {
+      const f = e.target.closest('[data-gli]');
+      if (!f || e.key !== 'Enter' || e.isComposing) return;
+      e.preventDefault();
+      const all = Array.from(box.querySelectorAll('[data-gli]')), nx = all[all.indexOf(f) + 1] || box.querySelector('[data-gla="cham"]');
+      if (nx) nx.focus();
+    };
+    box.onclick = e => {
+      const o = e.target.closest('[data-glo]');
+      if (o) {
+        const [i, j] = o.dataset.glo.split(':').map(Number);
+        d.a[i] = qs[i].options[j];
+        o.parentElement.querySelectorAll('.opt').forEach(x => { x.classList.toggle('sel', x === o); x.setAttribute('aria-pressed', String(x === o)); });
+        return;
+      }
+      const a = e.target.closest('[data-gla]');
+      if (!a) return;
+      if (a.dataset.gla === 'cham') return grade();
+      Object.assign(d, { a: qs.map(() => ''), res: null, warned: false });
+      draw();
+      box.querySelector('#glbox0').scrollIntoView({ block: 'center' });
     };
   }
 
@@ -14809,12 +14939,26 @@
         <div class="grammar-field"><div class="small muted">Ví dụ</div><div class="row" style="align-items:flex-start">${speakSample ? `<button class="icon-btn" data-say="${esc(speakSample)}" title="Nghe ví dụ">${I('volume-2')}</button>` : ''}<div style="flex:1;min-width:0">${esc(topic.example)}</div></div></div>
         <div class="grammar-field"><div class="small muted">Lưu ý</div><div>${esc(topic.note)}</div></div>
       </div>
-      <div class="section-title">${I('lightbulb')}Giải thích dễ hiểu</div>
-      <div id="gExplainSec"></div>
-      <div id="gBooks"></div>
-      <div class="section-title">${I('pen-line')}Luyện tập</div>
-      <div id="gPracticeSec"></div>
+      <div id="gLesson"></div>
+      <details class="gl-more is-plain" id="gMore" open hidden><summary>${I('layers')}<span><b>Luyện thêm</b><small>6 câu mới AI soạn mỗi lần, giải thích của AI, unit trong sách</small></span>${I('chevron-right')}</summary>
+        <div class="section-title">${I('lightbulb')}Giải thích dễ hiểu</div>
+        <div id="gExplainSec"></div>
+        <div id="gBooks"></div>
+        <div class="section-title">${I('pen-line')}Luyện tập</div>
+        <div id="gPracticeSec"></div>
+      </details>
       <div id="gHistorySec"></div>`, 'narrow');
+    // Có bài học tự soạn thì bài đó đứng đầu, phần cũ gập lại. Chưa có hoặc tải lỗi thì trang như trước.
+    grammarLessonFor(topic.id).catch(e => { console.warn('Bài học ngữ pháp:', e.message); return null; }).then(lesson => {
+      const box = $('#gLesson'), more = $('#gMore');
+      if (dead || !box || !more) return;
+      more.hidden = false;
+      if (!lesson) return;
+      more.open = false;
+      more.classList.remove('is-plain');
+      view.querySelector('.grammar-rule-card').classList.add('has-lesson');
+      grammarLessonMount(box, topic, lesson, () => { renderTopicMeta(); renderHistory(); });
+    });
 
     renderTopicMeta();
     renderExplain();

@@ -6821,6 +6821,54 @@
     return false;
   }
 
+  // ---------- Bài học ngữ pháp tự soạn (data/grammar/bai-hoc) ----------
+  // Các cách viết được coi là một: bỏ dấu câu, hoa thường, dấu của chữ mượn (café), dạng rút gọn. 's là "is" hoặc "has", 'd là "had" hoặc "would".
+  function grammarAnswerForms(s) {
+    const base = normalizeText(stripDiacritics(String(s || '')));
+    if (!base) return [];
+    const out = new Set([normalizeGrammarSentence(base)]);
+    const spread = (re, reps) => { Array.from(out).forEach(x => { if (re.test(x)) reps.forEach(r => out.add(x.replace(re, r))); }); };
+    spread(/\b(he|she|it|that|there|who|what|where|here|let)'s\b/g, ['$1 is', '$1 has', '$1 us']);
+    spread(/\b([a-z]+)'s\b/g, ['$1 is', '$1 has']);
+    spread(/\b(i|you|he|she|it|we|they|who|there)'d\b/g, ['$1 had', '$1 would']);
+    spread(/\b([a-z]+)n't\b/g, ['$1 not']);
+    return Array.from(out);
+  }
+  const grammarSame = (a, b) => { const x = grammarAnswerForms(a); return grammarAnswerForms(b).some(y => x.includes(y)); };
+  // Giữ dấu phẩy, chấm phẩy, chấm giữa câu thành từ riêng để so được (dấu cuối câu thì bỏ)
+  const grammarPunct = s => String(s || '').trim().replace(/[.,;:!?\s]+$/, '').replace(/(\d)[.,](?=\d)/g, '$1').replace(/,/g, ' zphay ').replace(/;/g, ' zchamphay ').replace(/[.!?]/g, ' zcham ');
+  // Đáp án chỉ khác câu sai ở dấu câu (comma splice…) thì phải so cả dấu câu
+  const grammarPunctOnly = (q, a) => q.type === 'fix' && grammarSame(a, q.q);
+  function grammarPunctMatters(q) { return !!q && (Array.isArray(q.answer) ? q.answer : [q.answer]).some(a => grammarPunctOnly(q, a)); }
+  function grammarLessonOk(q, user) {
+    const u = grammarAnswerForms(user);
+    if (!q || !u.length) return false;
+    let list = (Array.isArray(q.answer) ? q.answer : [q.answer]).filter(Boolean).map(String);
+    if (q.type === 'mcq') return list.includes(String(user));
+    if (q.type === 'gap' && /_{3,}/.test(String(q.q))) {
+      // Gõ phần điền, hoặc gõ nguyên câu đã điền (bỏ gợi ý trong ngoặc ngay sau chỗ trống)
+      const sent = String(q.q).replace(/(_{3,})\s*\([^)]*\)/, '$1');
+      list = list.concat(list.map(a => sent.replace(/_{3,}/, () => a)));
+    }
+    return list.some(a => grammarPunctOnly(q, a) ? grammarSame(grammarPunct(a), grammarPunct(user)) : grammarSame(a, user));
+  }
+  // Chấm cả bài: answers[i] là chuỗi người học chọn hoặc gõ. log có dạng của lượt luyện cũ nên trang lịch sử đọc được ngay.
+  function grammarLessonGrade(lesson, answers) {
+    const qs = (lesson && Array.isArray(lesson.practice)) ? lesson.practice : [];
+    const ans = Array.isArray(answers) ? answers : [];
+    const log = qs.map((q, i) => {
+      const user = String(ans[i] || '').trim();
+      const ok = grammarLessonOk(q, user);
+      const sentence = String(q.q).replace(/_{3,}/, '____');
+      const old = q.type === 'mcq' ? { type: 'mcq', sentence, options: q.options, answer: q.options.indexOf(q.answer[0]) }
+        : q.type === 'gap' ? { type: 'cloze', sentence, answer: q.answer[0] }
+          : { type: 'rewrite', original: sentence, answer: q.answer[0] };
+      return { q: old, ok, score: ok ? 1 : 0, user, why: String(q.why || '') };
+    });
+    const ok = log.filter(x => x.ok).length;
+    return Object.assign({ ok, blank: log.filter(x => !x.user).length, log }, { result: grammarSessionOutcome(ok, qs.length || 1) });
+  }
+
   // Điểm từng câu ngữ pháp: đúng trọn 1đ, đúng cấu trúc/đúng một phần +0,5đ, sai 0đ.
   function grammarItemScore(entry) {
     if (!entry || typeof entry !== 'object') return 0;
@@ -13311,7 +13359,7 @@
     BOX_DAYS, IVL_LADDER, KNOWN_PASS_IVL, dueSplit, VOCAB_MIN_DEFAULT, KNOWN_CHECK_CAP, addRecallTally, recallRate, expectedReviews, vocabBudgetPlan, vocabPlanFor, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, ALBUM_TITLE_RULES, albumTitle, levelMixLabel, wordLevelLabel, TECH_ALBUM_KEY, VOCAB_SCOPES, isTechWord, wordMatchesAlbum, normVocabScope, isTechScope, isNewWord, isLearnedWord, learnedWords, isNotNeededWord, isPendingNewWord, techOrderFromAlbums, newWordsList, notNeededList, vocabPool, isDue, dueList, review, setWordBox, wordBoxFilter, pageList, dictationOutcome, dictationQueue, dictationQueueForScope, dictationKeyAction, vocabStats, vocabStatsForScope, pickWords, pickWordsForScope, localMcq, hardWords, hardWordsForScope, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, encodeWav16, CARD_STALE_DAYS, cardStale,
     SPACES, SPACE_LABEL, SPACE_PAGE, CAREER_ROUTES, IELTS_ROUTES, normSpace, routeSpace, planStepSpace, filterPlanBySpace,
     XP, levelInfo, touchStreak, streakNow, DAILY_TRACKS, DEFAULT_ENABLED_TRACKS, normalizeEnabledTracks, FOCUS_ORDER, FOCUS_QUESTS, enabledFocusKinds, pickFocusKind, REVIEW_CAP, JOB_ORDER, nextGrammarDueList, nextGrammarTopic, resolveNextRoute, planStepDetail, migrateDayPlanRoutes, eligibleJobKinds, rotatingJobKinds, planReviewCounts, planReviewParts, PLAN_V, ON_TAP_CAP, AHEAD_SKIP_KINDS, canWorkAhead, armWorkAhead, applyEventAhead, aheadProgressList, dailyPlan, planSummary, makeQuests, rerollQuest, upgradeDayPlan, dayPlanSig, dayPlanStale, planStepHref, syncTodayQuests, applyEvent, albumStatusInfo, blankStudyPlan, applyStudyPlan, pickInterviewCards, IV_MIX, ivReviewList, ivCountsAsReview, ivStateReviewReason, IV_BOX_DAYS, ivCardState, ivRecordAnswer, ivNoteAsked, ivNoteQuestion, ivStartStep, ivTrackSchedule, extractJson, countWords,
-    stripDiacritics, grammarInitBox, grammarEntry, initGrammarState, reviewGrammar, grammarDueList, grammarStats, grammarIsReview, filterGrammarTopics, normalizeGrammarSentence, matchGrammarRewrite, matchGrammarCloze, grammarItemScore, grammarPassTarget, grammarSessionOutcome, grammarVerdictInfo, grammarSanitizeDiscuss, grammarBuildSessionRecord, LOCAL_GRAMMAR_SPOT,
+    stripDiacritics, grammarInitBox, grammarEntry, initGrammarState, reviewGrammar, grammarDueList, grammarStats, grammarIsReview, grammarAnswerForms, grammarPunctMatters, grammarLessonOk, grammarLessonGrade, filterGrammarTopics, normalizeGrammarSentence, matchGrammarRewrite, matchGrammarCloze, grammarItemScore, grammarPassTarget, grammarSessionOutcome, grammarVerdictInfo, grammarSanitizeDiscuss, grammarBuildSessionRecord, LOCAL_GRAMMAR_SPOT,
     INTERVIEW_STEPS, INTERVIEW_LEVELS, interviewLevelConfig, interviewStepInfo, nextInterviewStep,
     ivCreateSession, ivSanitizeReview, answerLang, cardQuestion, ivMarkRecorded, ivNormalizeActive, hasActiveInterview, ivRestoreSession, ivSetPending, ivSetDraft, ivApplyAsk, ivApplyCandidateAnswer, ivApplyReply, ivMarkQuestCounted, ivSetDiscussing, ivAddDiscussUser, ivSetDiscussPending, ivApplyDiscussReply, ivAdvanceQuestion, ivDetectPending, ivItemsForSummary, ivProgressInfo, ivToCompletedRecord, ivToAbandonedRecord,
     dailyNewQuota, newVocabStats, pickNewWordsForSession, VOCAB_PATH_KEY, VOCAB_TIER_IT, VOCAB_TIER_KHO, VOCAB_TIERS, VOCAB_IELTS_PREFIX, VOCAB_FUNC_PREFIX, VOCAB_PV_PREFIX, VOCAB_CEFR_RANK, vocabNeedsQuick, vocabCefrAlbums, VOCAB_LESSON_SIZE, VOCAB_WEEK_SHARE, vocabPathSets, vocabTierOf, vocabPathStats, vocabPathWeek, vocabIsNawlAlbum, vocabPathImports, vocabPathPick, vocabQuickList, markQuickUnknown, newWordNeedsPrecheck, newWordReadyForCard, newWordPrecheckIndex, completeNewWord, hasWordMemoryGuide, applyWordMemoryGuide, markWordKnown, markWordWantLearn, markWordNotNeeded, unmarkWordNotNeeded, techKnownToNotNeeded, unmarkWordSkim, wordSkimMeaning, pickGlossBatch, applyWordGloss, buildGuessOptions, shortSense, balancedMeaningOptions, meaningPool, matchNewWordGuess, splitHighlight, buildNewWordMixQuestions,

@@ -3582,3 +3582,23 @@ Cách sửa:
 **Chưa thử:** phần gọi AI (server thử tắt AI), và hai thiết bị thật cùng lưu qua Wi-Fi.
 
 **Vận hành:** chỉ sửa `js/` và `css/`, F5 là đủ. Tab đang mở từ trước phải F5 mới có phần gộp.
+
+## Bài học ngữ pháp ngay trên web · 22/12/2026
+
+**Vì sao:** người dùng phải mở PDF rồi cuộn để đọc ngữ pháp. Giờ mở một chủ điểm là học được luôn trên trang: giải thích, ví dụ có nút nghe, bảng, lỗi cần tránh, bài tập web tự chấm. Nội dung tự soạn mới, không chép từ sách.
+
+**Dữ liệu:** `data/grammar/bai-hoc/<nhóm>.json` = `{ lessons: [...] }`. Mỗi bài có `id, topics, title, lead, sections[{h, blocks}], practice, sources`.
+- Khối nội dung: `p`, `ex` (en, vi), `list`, `table` (phần sau ` | ` trong ô là chữ nhỏ), `wrong` (wrong, right, why). Chữ đậm viết `**…**`, không dùng HTML.
+- Câu hỏi: `mcq` (chọn), `gap` (một chỗ `___`), `fix` (viết lại cả câu). `answer` là mảng mọi cách viết đúng.
+- Một chủ điểm chỉ thuộc một bài. Một bài có thể gộp vài chủ điểm gần nhau.
+- `node scripts/build-bai-ngu-phap.js` kiểm định dạng, báo chủ điểm chưa có bài và dựng `muc-luc.json`. `scripts/check-content.js` kiểm lại cả nguồn và báo khi mục lục cũ.
+
+**Trang chủ điểm** (`viewGrammarTopic`, `grammarLessonMount` trong `js/app.js`):
+- Có bài thì bài đứng đầu. Phần luyện 6 câu AI soạn, giải thích của AI và unit trong sách gập vào mục "Luyện thêm". Chưa có bài thì trang như trước.
+- Chấm bằng `C.grammarLessonGrade`: coi hoa thường, dấu cuối câu, dạng rút gọn là một ('s là is hoặc has, 'd là had hoặc would). Câu `fix` mà đáp án chỉ khác ở dấu câu thì so cả dấu phẩy, chấm phẩy, chấm giữa câu, và đề ghi rõ "tính cả dấu câu".
+- Kết quả đi vào đúng hộp ôn và lịch sử cũ (`reviewGrammarTopic`, `S.grammarSessions`). Mỗi chủ điểm tính điểm một lần mỗi ngày, làm lại chỉ để nhớ thêm. Bài gộp nhiều chủ điểm thì các chủ điểm đó cùng lên lịch, XP tính một lần.
+- Bài làm dở giữ trong bộ nhớ của tab, F5 thì mất.
+
+**Nguồn:** trang British Council LearnEnglish và LearnEnglish Teens (đọc trực tiếp), ielts.org, Cambridge Grammar. Trang Cambridge, Oxford và IDP từ chối công cụ đọc web (403), nên luật dẫn từ Cambridge được đối chiếu qua trích đoạn trong kết quả tìm kiếm, không phải đọc cả trang.
+
+**Test:** `tests/bai-ngu-phap.test.js`. Vận hành: chỉ là `js/`, `css/` và dữ liệu tĩnh nên F5 là đủ.
