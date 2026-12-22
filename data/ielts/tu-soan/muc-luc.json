@@ -106,7 +106,7 @@
    "file": "doc-3.json",
    "skill": "reading",
    "name": "Đề đọc tự soạn 3",
-   "note": "Đề do Trạm học soạn mới, theo khuôn Academic Reading của ielts.org. Không lấy từ sách hay đề thi. Dồn vào các dạng còn ít đề: điền sơ đồ, trả lời ngắn, hoàn thành câu, tiêu đề, nối đuôi câu.",
+   "note": "Đề do Trạm học soạn mới, theo khuôn Academic Reading của ielts.org. Không lấy từ sách hay đề thi. Dồn vào các dạng còn ít đề: điền ghi chú, trả lời ngắn, hoàn thành câu, tiêu đề, nối đuôi câu.",
    "parts": [
     {
      "id": "ts-d3-p1",
@@ -114,7 +114,7 @@
      "title": "The Mound That Breathes",
      "topic": "Sinh học",
      "types": [
-      "diagram",
+      "summary",
       "short",
       "sentence"
      ],

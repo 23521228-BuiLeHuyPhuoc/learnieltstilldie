@@ -14,7 +14,7 @@ const FULL = [0, 0, 100, 100];
 
 const pageNo = v => { const n = Math.round(Number(v) || 0); return n >= 1 && n <= 2000 ? n : 0; };
 function boxOk(b) {
-  return Array.isArray(b) && b.length === 5 && pageNo(b[0]) === b[0] && b.slice(1).every(n => typeof n === 'number' && n >= 0 && n <= 100) && b[3] - b[1] >= 5 && b[4] - b[2] >= 3;
+  return Array.isArray(b) && b.length === 5 && pageNo(b[0]) > 0 && pageNo(b[0]) === b[0] && b.slice(1).every(n => typeof n === 'number' && n >= 0 && n <= 100) && b[3] - b[1] >= 5 && b[4] - b[2] >= 3;
 }
 function entryOf(index, ma) {
   const i = index && typeof index === 'object' ? index : {};
