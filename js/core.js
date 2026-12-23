@@ -1408,6 +1408,7 @@
     return out;
   }
   function ieltsManifestTests(books) {
+    const dups = [];   // đề trùng trọn với đề khác, không vào kho
     const list = Array.isArray(books) ? books : [];
     const pdfs = new Set(), auds = new Set(), dirAuds = {};
     list.forEach(b => { (b.pdfs || []).forEach(f => pdfs.add(f.rel)); (b.audios || []).forEach(f => auds.add(f.rel)); });
@@ -1460,7 +1461,7 @@
         if (dup.some(Boolean)) {
           entry.dupOf = Array.from({ length: nSec }, (_, k) => dup[k] || '');
           entry.skipSecs = Array.from(new Set((entry.skipSecs || []).concat(entry.dupOf.map((v, k) => (v ? k : -1)).filter(k => k >= 0)))).sort((x, y) => x - y);
-          if (entry.skipSecs.length >= nSec) { return; }   // cả đề đã có ở chỗ khác
+          if (entry.skipSecs.length >= nSec) { dups.push({ skill: sk, name }); return; }   // cả đề đã có ở chỗ khác
         }
         // Listening một file trọn đề thì không tách Part; file thiếu ở Part nào thì bỏ Part đó
         if (sk === 'listening' && audio.filter(Boolean).length > 1) {
@@ -1544,7 +1545,7 @@
       });
       (Array.isArray(m.guideAudio) ? m.guideAudio : []).forEach(a => { const r = String(a || ''); if (auds.has(r) && !guideAudio.includes(r)) guideAudio.push(r); });
     });
-    return { tests, ws, guide, guideAudio, errors };
+    return { tests, dups, ws, guide, guideAudio, errors };
   }
   // Đáp án và dạng câu khai sẵn trong de.json, theo mã chuẩn của đề: { key: { mã: { key, count } }, types: { mã: { types, ranges, count } } }.
   // Server trả thay cho lượt AI đọc trang sách.
@@ -1616,6 +1617,12 @@
     });
     // Đề khai trong de.json: mục tự nhận thì cập nhật theo file khai, mục người học đã sửa tay thì chỉ điền thêm chỗ trống
     const man = ieltsManifestTests(books);
+    // 23/12: đề nạp rồi mới khai trùng thì bỏ khỏi kho, trừ mục người học đã sửa tay, đã làm hay đang làm (còn cần để xem lại bài)
+    const used = new Set(st.attempts.concat(st.active || []).map(a => ieltsCanonTest(a.skill, a.name)));
+    man.dups.forEach(e => {
+      const canon = ieltsCanonTest(e.skill, e.name), id = byCanon[canon];
+      if (id && lib[id].auto && !used.has(canon)) { delete lib[id]; delete byCanon[canon]; updated++; }
+    });
     man.tests.forEach(e => {
       const canon = ieltsCanonTest(e.skill, e.name);
       const oldId = byCanon[canon];

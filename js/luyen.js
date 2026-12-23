@@ -527,7 +527,7 @@ window.TramLuyen = function (K) {
       const name = test.name + (part === null ? '' : ' · ' + secName(test.skill, part));
       const prev = st().ownRuns.filter(r => r.set === id && (part === null ? r.part === null : r.part === part || r.part === null)).length;
       view.innerHTML = page(`${head(esc(part === null ? test.name : test.parts[part].title), '', esc(name))}
-        ${d ? `<div class="banner warn">${I('circle-alert')}<span>Bạn đang làm dở ${esc(d.name || 'một bài khác')}. Bắt đầu bài này thì phần đang dở sẽ mất.</span><a class="btn sm" href="#/ielts/de/lam/${encodeURIComponent(d.set)}${d.part === null || d.part === undefined ? '' : '?part=' + d.part}">Làm tiếp bài dở</a></div>` : ''}
+        ${d ? `<div class="banner warn" style="margin-bottom:12px">${I('circle-alert')}<span>Bạn đang làm dở ${esc(d.name || 'một bài khác')}. Bắt đầu bài này thì phần đang dở sẽ mất.</span><a class="btn sm" href="#/ielts/de/lam/${encodeURIComponent(d.set)}${d.part === null || d.part === undefined ? '' : '?part=' + d.part}">Làm tiếp bài dở</a></div>` : ''}
         ${prev ? '<div class="banner">' + I('info') + '<span>Bạn đã làm phần này rồi nên điểm lần này sẽ cao hơn thực lực.</span></div>' : ''}
         <div class="grid cols-2">
           <div class="card card-pad ly-mode"><h2>Luyện</h2><p>${L ? 'Dừng, tua lại từng câu và đổi tốc độ được. Không tính giờ.' : 'Không giới hạn giờ, đồng hồ chỉ để bạn biết mình mất bao lâu.'}</p><p class="small muted">Hợp khi học dạng câu mới hoặc khi còn sai nhiều.</p><button type="button" class="btn primary" data-mode="luyen">${I('play')}Bắt đầu luyện</button></div>

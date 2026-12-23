@@ -933,6 +933,21 @@ t('đề cộng đồng xếp sau sách có nguồn dù tên đứng trước; p
   assert.deepStrictEqual(C.ieltsBookWSList(ie, 'writing', volBooks()).map(x => x.ref), ['z-t1', 'a-t1']);
   assert.strictEqual(C.ieltsAutoLibrary(ie, volBooks()).updated, 0, 'quét lại không đổi gì');
 });
+t('đề đã nạp vào kho rồi mới khai trùng cả ba bài: chưa làm thì bỏ khỏi kho, đã làm thì giữ để xem lại bài', () => {
+  const truoc = volBooks();
+  truoc[0].manifest.tests.forEach(x => { delete x.dupOf; });
+  const ie = C.ieltsAutoLibrary(C.normalizeIelts({}), truoc).ielts, id = C.ieltsTestId('reading', 'A Vol 1 Test 2');
+  assert.ok(ie.library[id]);
+  const r = C.ieltsAutoLibrary(ie, volBooks());
+  assert.ok(!r.ielts.library[id]);
+  assert.ok(r.updated > 0, 'có đổi thì web mới lưu');
+  assert.strictEqual(C.ieltsAutoLibrary(r.ielts, volBooks()).updated, 0);
+  const lam = C.ieltsRecordAttempt(ie, { skill: 'reading', name: 'A Vol 1 Test 2', section: 0, answers: { 1: 'A' }, key: { 1: 'A' }, t: 1000 }).ielts;
+  assert.ok(C.ieltsAutoLibrary(lam, volBooks()).ielts.library[id]);
+  assert.ok(C.ieltsAutoLibrary(Object.assign({}, ie, { active: { skill: 'reading', name: 'A Vol 1 Test 2', answers: {} } }), volBooks()).ielts.library[id]);
+  const sua = Object.assign({}, ie, { library: Object.assign({}, ie.library, { [id]: Object.assign({}, ie.library[id], { auto: false }) }) });
+  assert.ok(C.ieltsAutoLibrary(sua, volBooks()).ielts.library[id]);
+});
 t('làm trọn đề cộng đồng: có điểm, có band tham khảo, nhưng không thành band gần nhất hay bài đầu vào', () => {
   const all = n => Object.fromEntries(Array.from({ length: 40 }, (_, i) => [i + 1, i < n ? 'A' : 'B']));
   const key = all(40);
