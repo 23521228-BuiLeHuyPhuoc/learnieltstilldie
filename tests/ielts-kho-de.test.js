@@ -650,6 +650,16 @@ t('Đề tự soạn: nằm trong hạn mức tuần, đi trước đề sách, 
     const step = C.dailyPlan(k, { state: { ielts: ie }, settings: {} }).find(x => x.id === 'ielts');
     assert.ok(/Đề nghe 9 · Part 1/.test(step.detail) && /chữa từng câu/.test(step.detail), step.detail);
     assert.deepStrictEqual(C.ieltsOwnParts(one, 'listening').map(x => x.day), ['2027-01-04', '']);
+    // 23/12: nút mở bài đang dở thì chữ mô tả cũng phải nói bài đó, không nói phần đầu hàng
+    const say = more => { const st = Object.assign({}, ie, more); return [C.ieltsLROpenName(st), C.planStepDetail(step, k, { state: { ielts: st }, settings: {} })]; };
+    const [n1, t1] = say({ ownDraft: { set: 'ts-nghe-9', skill: 'listening', name: 'Đề nghe 9 · Part 2', part: 1, answers: {} } });
+    assert.strictEqual(n1, 'Đề nghe 9 · Part 2');
+    assert.ok(/^Đang làm dở: Đề nghe 9 · Part 2, /.test(t1) && !/Tiếp theo/.test(t1) && /Tuần này/.test(t1), t1);
+    const [n2, t2] = say({ active: { skill: 'reading', name: 'Cambridge 10 Test 1', section: 1, answers: {} }, ownDraft: { set: 'ts-nghe-9', skill: 'listening', name: 'Đề nghe 9 · Part 2', part: 1, answers: {} } });
+    assert.strictEqual(n2, 'Cambridge 10 Test 1 · Passage 2');
+    assert.ok(/^Đang làm dở: Cambridge 10 Test 1 · Passage 2, /.test(t2), t2);
+    assert.strictEqual(say({ active: { skill: 'listening', name: 'Cambridge 15 Test 1', section: null, answers: {} } })[0], 'Cambridge 15 Test 1');
+    assert.strictEqual(say({})[0], '');
   } finally { C.ieltsSetOwnIndex(null); }
   assert.deepStrictEqual(C.ieltsOwnParts(ie, 'listening'), []);
 });

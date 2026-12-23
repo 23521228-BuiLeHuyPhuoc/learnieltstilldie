@@ -1958,6 +1958,13 @@
     const sk = skill === 'reading' ? 'reading' : 'listening';
     return ieltsOwnParts(ielts, sk).find(x => !x.day) || ieltsPracticeQueue(ielts, sk)[0] || null;
   }
+  // Tên bài Nghe, Đọc đang làm dở mà nút "Làm" sẽ mở (cùng thứ tự với ieltsLRNextHref), '' = không có
+  function ieltsLROpenName(ielts) {
+    const st = normalizeIelts(ielts), a = st.active;
+    if (!a || !IELTS_SKILLS[a.skill]) return st.ownDraft ? String(st.ownDraft.name || '') : '';
+    const sec = Number.isInteger(a.section) && IELTS_SKILLS[a.skill].sections[a.section];
+    return String(a.name || '') + (sec ? ' · ' + sec[0] : '');
+  }
   // Nút "Làm" của bước IELTS: bài đang dở trước (sách rồi tự soạn), không có thì phần kế tiếp của kỹ năng
   function ieltsLRNextHref(ielts, skill) {
     const st = normalizeIelts(ielts);
@@ -6095,6 +6102,8 @@
     if ((step.kind === 'ielts' || step.id === 'ielts') && (step.unit === 'Part' || step.unit === 'Passage')) {
       const sk = IELTS_SKILLS[step.suggestedKind] ? step.suggestedKind : 'listening';
       const q = ieltsLRNext(state.ielts, sk);
+      const open = ieltsLROpenName(state.ielts);
+      if (open) return 'Đang làm dở: ' + open + ', bấm vào là làm tiếp · ' + ieltsLRDoseText(ieltsLRDose(state.ielts, set, k));
       return (q ? 'Tiếp theo: ' + q.label + ', ' + (q.src === 'tu-soan' ? 'làm xong có chữa từng câu' : sk === 'reading' ? '20 phút làm, 10 phút soát câu sai trong bài' : 'nghe một lần như thi thật, rồi 10 phút nghe lại chỗ sai, dò audioscript cuối sách') + ' · ' : '') +
         ieltsLRDoseText(ieltsLRDose(state.ielts, set, k));
     }
@@ -7932,7 +7941,7 @@
     const k = c.today || dayKey();
     const lr = skill === 'listening' || skill === 'reading';
     if (lr && st.ownDraft && st.ownDraft.skill === skill) return { kind: 'do', label: 'Làm tiếp bài đang dở', why: st.ownDraft.name || '', href: '#/ielts/de/lam/' + encodeURIComponent(st.ownDraft.set) + (st.ownDraft.part === null || st.ownDraft.part === undefined ? '' : '?part=' + st.ownDraft.part) };
-    if (lr && st.active && st.active.skill === skill) return { kind: 'do', label: 'Làm tiếp đề đang dở', why: st.active.name || '', href: '#/ielts/lam/' + skill };
+    if (lr && st.active && st.active.skill === skill) return { kind: 'do', label: 'Làm tiếp đề đang dở', why: ieltsLROpenName(st), href: '#/ielts/lam/' + skill };
     if (skill === 'writing' && st.wDraft && (st.wDraft.startedAt || String(st.wDraft.answer || '').trim())) return { kind: 'do', label: 'Viết tiếp bản nháp', why: ieltsWSLabel('writing', st.wDraft), href: '#/ielts/writing/lam' };
     if (skill === 'writing' && ieltsGuideStarted(st.wGuide)) return { kind: 'do', label: 'Viết tiếp bài có hướng dẫn', why: st.wGuide.topic || '', href: '#/ielts/viet/huong-dan/' + encodeURIComponent(st.wGuide.id) };
     // Chỉ nhắc lỗi đã gặp ở chính kỹ năng này (lỗi số nhiều ở bài Nghe không đẩy sang trang Nói)
@@ -16410,7 +16419,7 @@
 
     // [kho-de]
     strayPress, IELTS_R_YNNG_LABEL, IELTS_R_WORDS, ieltsRIsGap, ieltsRWordCount, ieltsROverLimit,
-    ieltsPartPages, ieltsWDraftFor, ieltsIsOldTest, ieltsOldTests, ieltsBankBooks, ieltsBankSummary, ieltsBankWSRows, ieltsSetOwnIndex, ieltsOwnParts, ieltsLRNext, ieltsLRNextHref, ieltsLRStepLabel,
+    ieltsPartPages, ieltsWDraftFor, ieltsIsOldTest, ieltsOldTests, ieltsBankBooks, ieltsBankSummary, ieltsBankWSRows, ieltsSetOwnIndex, ieltsOwnParts, ieltsLRNext, ieltsLROpenName, ieltsLRNextHref, ieltsLRStepLabel,
     ieltsBankWorkload, IELTS_WS_PACE, IELTS_WS_UNITS, ieltsWsHas, ieltsWsUnits, ieltsSecQ, ieltsSecs, ieltsSecQOf, ieltsMissQOf, ieltsAudioAt, ieltsSegPos, ieltsLimitMin, ieltsManifestReads, ieltsManifestKeyNotes, ieltsScoreText, ieltsCongNote,
 
     // [bai-hoc]
