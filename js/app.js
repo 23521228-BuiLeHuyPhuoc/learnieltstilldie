@@ -2004,7 +2004,7 @@
       const bt = hit ? btUnitHtml(hit, g.page, g.audio, books, main && !sid.startsWith('p-')) : '';
       if (bt) return `<div class="ie-off-row${main ? ' ie-pick' : ''}"><div class="small">${tag}<b>${esc(n.name)}</b>${n.detail ? `<span class="muted"> · ${esc(n.detail)}</span>` : ''}</div>${bt}${ieUnitActsHtml(hit.id, g.album || hit.u.album, true)}</div>`;
       return `<div class="ie-off-row${main ? ' ie-pick' : ''}"><div class="small">${tag}<b>${esc(n.name)}</b>${n.detail ? `<span class="muted"> · ${esc(n.detail)}</span>` : ''}</div>
-        ${g.pdf ? `<div class="row" style="gap:6px;flex-wrap:wrap">${iePdfLinkHtml(g.pdf, g.page, g.page ? 'Mở sách ở trang ' + g.page : 'Mở sách', main)}</div>` : ''}${g.unitId ? ieUnitActsHtml(g.unitId, g.album) : ''}${(g.audio || []).length ? picker(g.audio, sid + '-' + i, g.track) : ''}</div>`;
+        ${g.pdf ? `<div class="row" style="gap:6px;flex-wrap:wrap">${iePdfLinkHtml(g.pdf, g.page, g.page ? 'Mở sách ở trang ' + g.page : 'Mở sách', main)}</div>` : ''}${g.unitId ? ieUnitActsHtml(g.unitId, g.album) : g.album ? `<div class="row" style="margin-top:6px"><button type="button" class="btn sm ghost" data-unit-learn="${esc(g.album)}">${I('sparkles')}Học từ trong danh sách này</button></div>` : ''}${(g.audio || []).length ? picker(g.audio, sid + '-' + i, g.track) : ''}</div>`;
     };
     const rest = gl.slice(1);
     return DH.step('ie-steps', I('book-open') + (o.step ? 'Bước ' + o.step + ' · Học một bài trong sách' : 'Học trong sách'), o.did, `
@@ -2249,6 +2249,8 @@
       showError(e, () => route(), 'Bạn vẫn có thể chép đề trong sách: bấm "Đề trong sách" ở trang Writing.');
     }
   }
+  // Nhãn nguồn của đề Viết, Nói (23/12): đề cộng đồng gom lại, đề dự đoán của một kỳ
+  const ieSrcBadge = x => (x.duDoan ? ` <span class="badge warn">dự đoán ${esc(x.duDoan)}</span>` : x.cong ? ' <span class="badge soft">đề cộng đồng</span>' : '');
   // Đợt 7: đề Writing trong sách Cambridge trên máy. Web chọn đề chưa viết Task này (Cambridge 10–14 trước, đề 15+ giữ cho
   // thi thử tới khi Reading cùng Test đã làm), AI đọc đề từ bản scan một lần rồi lưu lại; hình Task 1 mở ngay cạnh khung viết.
   async function ieltsWritingBookForm(task, type, de) {
@@ -2260,7 +2262,7 @@
     try { cache = (await api('/ielts/book-read?kind=ws')).cache || {}; } catch (e) { cache = {}; }
     if (location.hash !== myHash) return;
     const scanBooks = (IE_SCAN && IE_SCAN.books) || null;
-    const list = C.ieltsBookWSList(ieltsState(), 'writing', scanBooks);
+    const list = C.ieltsBookWSList(ieltsState(), 'writing', scanBooks).filter(x => x.units.includes(task));   // tập đề chỉ có Task kia thì không hiện
     const next = C.ieltsBookWSNext(ieltsState(), 'writing', task, scanBooks);
     const types = C.IELTS_W_TASKS[task].types;
     const wantType = type || '';
@@ -2272,16 +2274,17 @@
       const ty = typeOf(x);
       const tyLbl = ty ? (C.ieltsWType(task, ty) || {}).label || ty : 'chưa đọc đề';
       const st = x.done[task] ? (x.inMock ? 'đã viết trong thi thử' : 'đã viết') : x.reserved ? 'để dành thi thử' : 'chưa viết';
-      return `<div class="list-row"><div class="title"><b>${esc(x.name)}</b><span>${esc(tyLbl)} · ${st}${x.done[task === 1 ? 2 : 1] ? ' · Task ' + (task === 1 ? 2 : 1) + ' đã viết' : ''}</span></div>
+      return `<div class="list-row"><div class="title"><b>${esc(x.name)}</b>${ieSrcBadge(x)}<span>${esc(tyLbl)} · ${st}${x.done[task === 1 ? 2 : 1] ? ' · Task ' + (task === 1 ? 2 : 1) + ' đã viết' : ''}</span></div>
         <button type="button" class="btn sm ${x.done[task] || x.reserved ? 'ghost' : ''}" data-wb="${esc(x.ref)}">${I('pen-line')}${x.done[task] ? 'Viết lại' : 'Viết'}</button></div>`;
     };
     const groups = [
-      ['Chưa viết', list.filter(x => x.use !== 'old' && !x.reserved && !x.done[task] && matchType(x))],
+      ['Chưa viết', list.filter(x => x.use !== 'old' && !x.reserved && !x.duDoan && !x.done[task] && matchType(x))],
+      ['Đề dự đoán 2026 (không phải đề đã thi, không vào kế hoạch)', list.filter(x => x.duDoan && !x.done[task] && matchType(x))],
       ['Đã viết Task ' + task, list.filter(x => x.done[task] && matchType(x))],
       ['Để dành thi thử (Cambridge ' + C.IELTS_FM_MIN_BOOK + '+, chưa thi Writing của Test đó)', list.filter(x => x.reserved && !x.done[task] && matchType(x))],
       ['Đề cũ (Cambridge 1–9), không vào kế hoạch', list.filter(x => x.use === 'old' && !x.done[task] && matchType(x))],
     ].filter(g => g[1].length);
-    view.innerHTML = page(`${head('Đề ' + C.IELTS_W_TASKS[task].label + ' trong sách', 'Đề trong bộ Cambridge và sách luyện chính thức (Official Guide, Trainer), chấm theo 4 tiêu chí. Mỗi đề viết một lần; viết lại đúng đề cũ thì vào từ hộp ôn hoặc bài đã chấm.', 'IELTS Writing')}
+    view.innerHTML = page(`${head('Đề ' + C.IELTS_W_TASKS[task].label + ' trong sách', 'Đề trong Cambridge, sách luyện chính thức, đề cộng đồng và đề dự đoán, mỗi đề ghi rõ nguồn, chấm theo 4 tiêu chí. Mỗi đề viết một lần; viết lại đúng đề cũ thì vào từ hộp ôn hoặc bài đã chấm.', 'IELTS Writing')}
       ${pickNext ? `<div class="card card-pad ie-next"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div style="flex:1;min-width:240px"><b>${I('sparkles')}Đề kế tiếp: ${esc(pickNext.name)} · ${C.IELTS_W_TASKS[task].label}</b><div class="small muted">${cache[pickNext.ref] ? 'Đề đã đọc sẵn, mở là viết.' : 'Lần đầu mở: AI đọc đề từ bản scan khoảng 20–40 giây, các lần sau mở ngay.'}${task === 1 ? ' Hình gốc trong sách hiện ngay dưới lời đề.' : ''}</div></div><button type="button" class="btn primary" data-wb="${esc(pickNext.ref)}">${I('pen-line')}Viết đề này</button></div></div>`
         : list.length ? `<div class="banner">${I('check')}<span>${wantType ? (task === 1 ? 'Đã viết hết đề dạng này trong sách luyện. Bỏ lọc dạng để xem các dạng khác.' : 'Không còn đề dạng này chưa viết trong các đề đã đọc. Bỏ lọc dạng để xem hết.') : 'Đã viết hết Task ' + task + ' trong sách luyện.'}</span></div>` : ''}
       <div data-wb-msg></div>
@@ -2307,7 +2310,7 @@
         if (msg) msg.innerHTML = `<div class="banner">${I('sparkles')}<span><span class="spinner sm"></span> AI đang đọc đề ${esc(x.name)} từ bản scan (khoảng 20–40 giây)…</span></div>`;
         view.querySelectorAll('[data-wb]').forEach(b => { b.disabled = true; });
         try {
-          const r = await api('/ielts/book-read', 'POST', { kind: 'ws', cacheKey: ref, pdf: x.wsPdf, page: x.wsPage || 0, pageTo: x.pageTo || 0, name: x.name });
+          const r = await api('/ielts/book-read', 'POST', { kind: 'ws', cacheKey: ref, pdf: x.wsPdf, page: x.wsPage || 0, pageTo: x.pageTo || 0, name: x.name, has: x.has });
           item = r.item;
         } catch (err) {
           if (location.hash !== myHash) return;
@@ -2318,6 +2321,7 @@
       }
       if (location.hash !== myHash) return;
       const w = task === 1 ? item.w1 : item.w2;
+      if (!w) return toast(x.name + ' không có ' + C.IELTS_W_TASKS[task].label, 'bad');
       const dataNote = task === 1 ? [w.visual, w.data].filter(Boolean).join(': ') : '';
       S.ielts.wDraft = { task, type: typeOf(x) || w.type || type || '', source: 'book', topic: x.name, prompt: w.prompt, charts: [], dataNote, redoOf: null, answer: '', startedAt: 0, bookRef: ref, bookPdf: x.wsPdf, bookPage: (task === 2 && x.t2Page) || x.wsPage || 0, samplePdf: x.samplePdf || '', samplePage: x.samplePage || 0 };
       save(true);
@@ -5981,25 +5985,26 @@
     try { cache = (await api('/ielts/book-read?kind=ws')).cache || {}; } catch (e) { cache = {}; }
     if (location.hash !== myHash) return;
     const scanBooks = (IE_SCAN && IE_SCAN.books) || null;
-    const list = C.ieltsBookWSList(ieltsState(), 'speaking', scanBooks);
+    const list = C.ieltsBookWSList(ieltsState(), 'speaking', scanBooks).filter(x => x.units.includes(part));   // bộ chỉ có Part khác thì không hiện
     const next = C.ieltsBookWSNext(ieltsState(), 'speaking', part, scanBooks);
     const topicOf = x => {
-      const it = cache[x.ref];
-      if (!it) return 'chưa đọc câu hỏi';
-      return part === 1 ? it.s1.topic : part === 2 ? it.s2.title : (it.s3.topics || []).join(', ');
+      const it = cache[x.ref], p = it && it['s' + part];
+      if (!p) return 'chưa đọc câu hỏi';
+      return part === 1 ? p.topic : part === 2 ? p.title : (p.topics || []).join(', ') || (it.s2 && it.s2.title) || '';
     };
-    const row = x => `<div class="list-row"><div class="title"><b>${esc(x.name)}</b><span>${esc(topicOf(x))} · ${x.done[part] ? 'đã nói' : x.reserved ? 'để dành thi thử' : 'chưa nói'}</span></div>
+    const row = x => `<div class="list-row"><div class="title"><b>${esc(x.name)}</b>${ieSrcBadge(x)}<span>${esc(topicOf(x))} · ${x.done[part] ? 'đã nói' : x.reserved ? 'để dành thi thử' : 'chưa nói'}</span></div>
       <button type="button" class="btn sm ${x.done[part] || x.reserved ? 'ghost' : ''}" data-sb="${esc(x.ref)}">${I('mic')}${x.done[part] ? 'Nói lại' : 'Luyện'}</button></div>`;
     const groups = [
-      ['Chưa nói', list.filter(x => x.use !== 'old' && !x.reserved && !x.done[part])],
+      ['Chưa nói', list.filter(x => x.use !== 'old' && !x.reserved && !x.duDoan && !x.done[part])],
+      ['Câu hỏi dự đoán 2026 (không phải đề đã thi, không vào kế hoạch)', list.filter(x => x.duDoan && !x.done[part])],
       ['Đã nói ' + C.IELTS_S_PARTS[part].label, list.filter(x => x.done[part])],
       ['Để dành thi thử (Cambridge ' + C.IELTS_FM_MIN_BOOK + '+)', list.filter(x => x.reserved && !x.done[part])],
       ['Đề cũ (Cambridge 1–9), không vào kế hoạch', list.filter(x => x.use === 'old' && !x.done[part])],
     ].filter(g => g[1].length);
-    view.innerHTML = page(`${head('Câu hỏi ' + C.IELTS_S_PARTS[part].label + ' trong sách', 'Câu hỏi trong bộ Cambridge và sách luyện chính thức (Official Guide, Trainer). Giám khảo AI đọc câu hỏi, bạn trả lời như phòng thi rồi được chấm theo 4 tiêu chí.', 'IELTS Speaking')}
+    view.innerHTML = page(`${head('Câu hỏi ' + C.IELTS_S_PARTS[part].label + ' trong sách', 'Câu hỏi trong Cambridge, sách luyện chính thức, đề cộng đồng và đề dự đoán, mỗi bộ ghi rõ nguồn. Giám khảo AI đọc câu hỏi, bạn trả lời như phòng thi rồi được chấm theo 4 tiêu chí.', 'IELTS Speaking')}
       ${next ? `<div class="card card-pad ie-next"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div style="flex:1;min-width:240px"><b>${I('sparkles')}Kế tiếp: ${esc(next.name)} · ${C.IELTS_S_PARTS[part].label}</b><div class="small muted">${cache[next.ref] ? esc(topicOf(next)) : 'Lần đầu mở: AI đọc câu hỏi từ bản scan khoảng 20–40 giây, các lần sau mở ngay.'}</div></div><button type="button" class="btn primary" data-sb="${esc(next.ref)}">${I('mic')}Luyện bộ này</button></div></div>` : ''}
       <div data-sb-msg></div>
-      ${list.length ? groups.map(g => `<details class="card ie-book-box" ${g[0] === 'Chưa nói' ? 'open' : ''}><summary class="card-pad"><b>${esc(g[0])}</b> <span class="small muted">· ${g[1].length} Test</span></summary>${g[1].map(row).join('')}</details>`).join('')
+      ${list.length ? groups.map(g => `<details class="card ie-book-box" ${g[0] === 'Chưa nói' ? 'open' : ''}><summary class="card-pad"><b>${esc(g[0])}</b> <span class="small muted">· ${g[1].length} bộ</span></summary>${g[1].map(row).join('')}</details>`).join('')
         : `<div class="banner">${I('file-text')}<span>Chưa thấy file "Test N - Writing va Speaking.pdf" nào trong Thư viện.</span><a class="btn sm" href="#/ielts/thu-vien">Mở Thư viện</a></div>`}
       <details class="card card-pad" style="margin-top:12px"><summary><b>Gõ câu hỏi từ sách khác</b></summary>
         <label class="small" style="display:block;margin-top:10px">Chủ đề <input class="input" id="ieTopic" placeholder="Ví dụ: IELTS Trainer 2 Test 1 · Neighbours"></label>
@@ -6019,7 +6024,7 @@
         if (msg) msg.innerHTML = `<div class="banner">${I('sparkles')}<span><span class="spinner sm"></span> AI đang đọc câu hỏi ${esc(x.name)} từ bản scan (khoảng 20–40 giây)…</span></div>`;
         view.querySelectorAll('[data-sb]').forEach(b => { b.disabled = true; });
         try {
-          item = (await api('/ielts/book-read', 'POST', { kind: 'ws', cacheKey: ref, pdf: x.wsPdf, page: x.wsPage || 0, pageTo: x.pageTo || 0, name: x.name })).item;
+          item = (await api('/ielts/book-read', 'POST', { kind: 'ws', cacheKey: ref, pdf: x.wsPdf, page: x.wsPage || 0, pageTo: x.pageTo || 0, name: x.name, has: x.has })).item;
         } catch (err) {
           if (location.hash !== myHash) return;
           if (msg) msg.innerHTML = `<div class="banner bad">${I('circle-x')}<span>AI chưa đọc được câu hỏi: ${esc(err.message)}. Thử lại, hoặc mở PDF và gõ tay ở cuối trang.</span><a class="btn sm" href="${esc(ieltsFileUrl(x.wsPdf, x.spPage || (x.wsPage || 0) + (x.wsPage ? 1 : 0) || 1))}" target="_blank" rel="noopener">Mở PDF</a></div>`;
@@ -6028,10 +6033,11 @@
         }
       }
       if (location.hash !== myHash) return;
+      if (!item['s' + part]) return toast(x.name + ' không có ' + C.IELTS_S_PARTS[part].label, 'bad');
       const base = { part, source: 'book', bookRef: ref, bookName: x.name || '', cue: null };
       if (part === 1) return ieltsSpeakingSession(Object.assign(base, { topic: item.s1.topic || x.name, questions: item.s1.questions.slice(0, 6) }));
       if (part === 2) return ieltsSpeakingSession(Object.assign(base, { topic: item.s2.title, cue: item.s2, questions: [item.s2.title] }));
-      return ieltsSpeakingSession(Object.assign(base, { topic: (item.s3.topics || [])[0] || item.s2.title, questions: item.s3.questions.slice(0, 6) }));
+      return ieltsSpeakingSession(Object.assign(base, { topic: (item.s3.topics || [])[0] || (item.s2 && item.s2.title) || x.name, questions: item.s3.questions.slice(0, 6) }));
     }
     if (de && list.some(x => x.ref === de)) openRef(de);   // bấm từ Kho đề: mở đúng bộ đó
     else if (de === 'tiep' || de === 'dau-vao') {
@@ -9724,7 +9730,7 @@
       // Viết và Nói: kế hoạch giao mỗi ngày một bài từ 01/01/2027, trừ ngày thi thử (Chủ nhật), nên tính 6 bài mỗi tuần
       const from = C.addDays(C.IELTS_WARMUP.end, 1);
       [['nghe', 'Đề Nghe', 'Part', /-nghe$/], ['doc', 'Đề Đọc', 'Passage', /-doc$/], ['viet', 'Đề Viết', 'bài', /-viet(-\d)?$/], ['noi', 'Đề Nói', 'bộ', /-noi$/]].forEach(([id, label, unit, re], i) => {
-        out.push(Object.assign({ kind: 'bank', merge: true, id, label, unit, href: '#/ielts/ky-nang/' + id + '?tab=kho', rows: bank.filter(r => re.test(r.id)) }, i > 1 ? { rate: 6 / 7, from } : {}));
+        out.push(Object.assign({ kind: 'bank', merge: true, id, label, unit, href: '#/ielts/ky-nang/' + id + '?tab=kho', rows: bank.filter(r => re.test(r.id)) }, i > 1 ? { rate: C.IELTS_WS_PACE, from } : {}));
       });
     }
     return out;
@@ -9763,7 +9769,7 @@
       <p>${esc(coverLead(p))} Phần mới chiếm khoảng <b>${minText(p.minPerDay)}</b> mỗi ngày${p.dailyMinutes ? `, ôn từ hôm nay thêm ${minText(p.dailyMinutes)}` : ''}. Kho có thêm bài thì nhịp mỗi ngày tự tăng theo.</p>
       <ul class="cv-list">${p.rows.map(row).join('')}</ul>
       ${rev.length ? `<p class="small muted">Ôn hôm nay: ${rev.map(r => `<a href="${esc(r.href)}">${esc(r.label.toLowerCase())} ${coverNum(r.done)}/${coverNum(r.total)}</a>`).join(' · ')}</p>` : ''}
-      ${p.extra.length ? `<p class="small muted">Không chia vào lịch vì sách không kèm đáp án: ${p.extra.map(r => `<a href="${esc(r.href)}">${esc(r.label)} (${coverNum(r.total)})</a>`).join(', ')}.</p>` : ''}
+      ${[['Không chia vào lịch vì sách không kèm đáp án', p.extra.filter(r => !r.extra)], ['Làm thêm, không chia vào lịch', p.extra.filter(r => r.extra)]].map(([t, xs]) => (xs.length ? `<p class="small muted">${t}: ${xs.map(r => `<a href="${esc(r.href)}">${esc(r.label)} (${coverNum(r.total)})</a>`).join(', ')}.</p>` : '')).join('')}
     </section>`;
   }
   function bandSideHtml() {

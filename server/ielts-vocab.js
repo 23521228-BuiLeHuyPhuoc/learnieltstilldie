@@ -246,7 +246,36 @@ function ieltsImportItems(album) {
   });
 }
 
+// ---- Danh sách từ theo chủ đề của một nguồn ngoài (23/12: IELTS Jacky, 12 chủ đề) ----
+// File nằm trong máy người học (bản quyền của nguồn, không lên git), do người giữ dữ liệu tách từ PDF:
+// { short, source, topics: [{ id, vi, topic (mã chủ đề IELTS trong Core.IELTS_TOPICS), items: [{ word, pattern, def, example }] }] }
+// Nguồn không ghi cấp CEFR nên không vào lộ trình: album thuộc nhóm sách từ vựng, người học tự chọn từ thấy cần.
+// have: chữ đã có trong lộ trình hoặc dưới B1, không đưa lại. Nghĩa gốc tiếng Anh để ở senses cho AI soạn thẻ đúng nghĩa.
+function buildTopicListAlbums(doc, have, prefix) {
+  const skip = have instanceof Set ? have : new Set(have || []);
+  const short = clean(doc && doc.short), out = [];
+  if (!short) return out;
+  (Array.isArray(doc.topics) ? doc.topics : []).forEach(tp => {
+    const words = [], info = {}, seen = new Set();
+    (Array.isArray(tp && tp.items) ? tp.items : []).forEach(it => {
+      const word = clean(it && it.word), key = Core.normalizeText(word);
+      if (!key || seen.has(key) || skip.has(key)) return;
+      seen.add(key);
+      words.push(word);
+      const m = {};
+      if (/\s/.test(word)) m.kind = 'phrase';
+      if (clean(it.pattern) && clean(it.pattern) !== word) m.pattern = clean(it.pattern);
+      if (clean(it.def)) m.senses = [{ def: clean(it.def).slice(0, 200) }];
+      if (clean(it.example)) m.example_en = clean(it.example).slice(0, 240);
+      info[word] = m;
+    });
+    if (words.length) out.push({ album: String(prefix || '') + short + ' · ' + clean(tp.vi), source: clean(doc.source), kind: 'book', words, info });
+  });
+  return out;
+}
+
 module.exports = {
+  buildTopicListAlbums,
   IELTS_GROUP,
   IELTS_SOURCE,
   IELTS_VOCAB_FILE,

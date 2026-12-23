@@ -2,6 +2,7 @@
    Nguồn (© Cambridge University Press & Assessment, chỉ dùng cá nhân, không đưa lên git) nằm trong máy người học:
    - import/wordlists/evp/EVP-B2-C1.json: mảng { base_word, guideword, level, part_of_speech, topic }
    - import/wordlists/ielts-verb-practice/40-dong-tu.json: mảng { word, level, guideword, meaning_vi, collocation, example }
+   - import/wordlists/ielts-c1-23-12/60-tu-C1.json: từ C1 chọn cho IELTS, mảng { word, level, part_of_speech, meaning_vi, collocation, example, topic }
    Album dựng trong bộ nhớ mỗi lần nạp kho, thiếu file thì không có album nào.
    Từ đơn chưa có ở các danh sách khác vào tầng 6; cụm từ (part_of_speech "phrase" và mục nhiều chữ) là tầng 7.
    Phrasal verb của EVP đã nằm ở tầng 5 (server/phrasal-verbs.js) nên bỏ qua ở đây. */
@@ -13,6 +14,7 @@ const { EVP_SOURCE } = require('./phrasal-verbs.js');
 const EVP_GROUP = 'EVP B2–C1';
 const EVP_ALBUM_SIZE = 30;
 const VERB_ALBUM = 'Động từ cho Writing';
+const C1_ALBUM = 'C1 cho IELTS';
 const LEVELS = ['B2', 'C1'];
 const WORD_POS = { noun: 'noun', verb: 'verb', adjective: 'adj', adverb: 'adv' };
 const PLACEHOLDER = /^(sb|sth|sb's|sth's|somebody|something|someone)$/i;   // giữ yourself: bỏ thì "make yourself at home" mất nghĩa
@@ -109,8 +111,30 @@ function evpImportItems(album) {
     if (m.pattern) item.pattern = m.pattern;
     if (m.cefr) item.cefr = m.cefr;
     if (Array.isArray(m.senses) && m.senses.length) item.senses = m.senses.map(def => ({ def, pct: 0 }));
+    // Album C1 chọn cho IELTS mang sẵn nghĩa, cụm hay đi cùng và câu ví dụ
+    if (m.meaning_vi) item.meaning = m.meaning_vi;
+    if (m.collocation) item.collocations = [{ en: m.collocation, vi: '' }];
+    if (m.example_en) { item.examples = [{ en: m.example_en, vi: '' }]; item.context = m.example_en; }
     return item;
   });
+}
+
+// Từ C1 chọn cho IELTS (23/12): mỗi chủ đề một album, khoảng một bài học, đứng trước các từ C1 khác của EVP và mang sẵn nghĩa.
+// have: chữ đã có ở các tầng khác. Từ nằm trong album này thì buildEvpAlbums không đưa lại (nơi gọi thêm chúng vào have).
+function buildC1Albums(list, have) {
+  const skip = have instanceof Set ? have : new Set(have || []);
+  const byTopic = new Map(), seen = new Set();
+  (Array.isArray(list) ? list : []).forEach(v => {
+    const word = clean(v && v.word), key = Core.normalizeText(word), level = clean(v && v.level).toUpperCase();
+    if (!key || seen.has(key) || skip.has(key) || skip.has(usSpelling(key)) || LEVELS.indexOf(level) < 0 || !clean(v.meaning_vi)) return;
+    seen.add(key);
+    const topic = clean(v.topic) || 'Chung', id = level + '|' + topic;
+    if (!byTopic.has(id)) byTopic.set(id, { album: Core.VOCAB_EVP_PREFIX + C1_ALBUM + ' · ' + topic, source: EVP_SOURCE, kind: 'evp', level, words: [], info: {} });
+    const a = byTopic.get(id), gw = clean(v.guideword).toLowerCase();
+    a.words.push(word);
+    a.info[word] = { cefr: level, pos: WORD_POS[clean(v.part_of_speech).toLowerCase()] || '', pattern: '', senses: gw ? [gw] : [], meaning_vi: clean(v.meaning_vi), collocation: clean(v.collocation), example_en: clean(v.example) };
+  });
+  return Array.from(byTopic.values());
 }
 
 // "climb from X to Y" → "climb to"; "push someone to do something" → "push to do"; "replace X with Y" → "replace with".
@@ -140,4 +164,4 @@ function buildVerbAlbum(list) {
   return [{ album: Core.VOCAB_FUNC_PREFIX + VERB_ALBUM, source: EVP_SOURCE, kind: 'func', func: 'dong-tu', funcVi: VERB_ALBUM, summary_vi: 'Động từ quen mang nghĩa B2–C1, học theo cụm để dùng trong Writing.', words, info }];
 }
 
-module.exports = { EVP_GROUP, EVP_ALBUM_SIZE, VERB_ALBUM, evpPhraseForm, usSpelling, buildEvpAlbums, evpImportItems, verbForm, buildVerbAlbum };
+module.exports = { EVP_GROUP, EVP_ALBUM_SIZE, VERB_ALBUM, C1_ALBUM, buildC1Albums, evpPhraseForm, usSpelling, buildEvpAlbums, evpImportItems, verbForm, buildVerbAlbum };

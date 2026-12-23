@@ -163,7 +163,7 @@ t('scanLibrary Đợt 7: file trùng từng byte mang cùng fp, file khác nội
 t('manifestReads: đọc đáp án và dạng câu khai trong de.json, sửa file thì đọc lại, file hỏng thì bỏ qua', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tram-cam-key-'));
   try {
-    assert.deepStrictEqual(Cambridge.manifestReads(path.join(tmp, 'khong-co')), { key: {}, types: {} });
+    assert.deepStrictEqual(Cambridge.manifestReads(path.join(tmp, 'khong-co')), { key: {}, types: {}, ws: {}, figs: { w1: {} } });
     fs.mkdirSync(path.join(tmp, 'Sach'));
     fs.mkdirSync(path.join(tmp, 'Hong'));
     fs.writeFileSync(path.join(tmp, 'Hong', 'de.json'), '{ hỏng');

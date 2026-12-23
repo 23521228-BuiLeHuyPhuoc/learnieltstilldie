@@ -153,11 +153,11 @@ function markDuplicates(fileStat) {
   });
 }
 
-// Đáp án và dạng câu khai sẵn trong các de.json (Core.ieltsManifestReads). Chỉ đọc <thư mục sách>/de*.json, nhớ theo giờ sửa
+// Đáp án, dạng câu, lời đề Viết/Nói và khung hình Task 1 khai sẵn trong các de.json (Core.ieltsManifestReads). Chỉ đọc <thư mục sách>/de*.json, nhớ theo giờ sửa
 // file để khỏi quét cả thư mục sách mỗi lần web hỏi. File hỏng thì bỏ qua (lần quét thư viện đã báo lỗi file đó).
 const READS_CACHE = { sig: '', data: null };
 function manifestReads(rootDir) {
-  const none = { key: {}, types: {} };
+  const none = { key: {}, types: {}, ws: {}, figs: { w1: {} } };
   let dirs;
   try { dirs = fs.readdirSync(rootDir, { withFileTypes: true }); } catch (e) { return none; }
   const files = [];

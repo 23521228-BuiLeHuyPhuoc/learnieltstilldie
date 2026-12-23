@@ -180,15 +180,16 @@ window.TramLuyen = function (K) {
     const L = isLR(skill), T = L ? 'đề' : 'Test';
     const mock = k.mock.total ? `${num(k.mock.total)} ${T} Cambridge ${C.IELTS_FM_MIN_BOOK} trở lên để dành cho <a href="#/ielts/thi-thu">Thi thử</a>${k.mock.left < k.mock.total ? ', còn ' + num(k.mock.left) + ' ' + T + ' chưa dùng' : ''}.` : '';
     const old = k.old.total ? ` ${num(k.old.total)} ${UNIT_VI[skill]} của Cambridge 1–9 là đề cũ, chỉ để làm thêm${k.old.done ? ' (đã làm ' + num(k.old.done) + ')' : ''}: chọn ở ô Nguồn.` : '';
+    const more = k.extra && k.extra.total ? ` ${num(k.extra.total)} ${UNIT_VI[skill]} dự đoán 2026, không phải đề đã thi, để làm thêm${k.extra.done ? ' (đã làm ' + num(k.extra.done) + ')' : ''}: chọn ở ô Nguồn.` : '';
     return `<section class="ly-bank" aria-label="Số đề trong kho"><p class="ly-bank-t"><b>${num(k.total)}</b> ${esc(UNIT_VI[skill])} để luyện, đã làm <b>${num(k.done)}</b></p>${pctBar(k.done, k.total)}
       <ul>${k.rows.map(r => `<li><span>${esc(r.label.replace(/^[^:]+: /, '').replace(/^./, c => c.toUpperCase()))}</span><b>${num(r.done)}/${num(r.total)}</b></li>`).join('')}</ul>
-      ${mock || old ? `<p class="ly-note">Không tính ở trên: ${mock}${old}</p>` : ''}</section>`;
+      ${mock || old || more ? `<p class="ly-note">Không tính ở trên: ${mock}${more}${old}</p>` : ''}</section>`;
   }
   // Ô chọn nguồn, ghi luôn số đã làm của từng quyển
   function bookOptions(books, cur) {
     const o = b => `<option value="${esc(b.book)}" ${cur === b.book ? 'selected' : ''}>${esc(b.book)} (${b.done}/${b.total})</option>`;
     const g = (label, list) => (list.length ? `<optgroup label="${esc(label)}">${list.map(o).join('')}</optgroup>` : '');
-    return `<option value="">Tất cả đề luyện</option>${g('Để luyện', books.filter(b => !b.noKey && !b.old && !b.cong))}${g('Đề cộng đồng', books.filter(b => b.cong && !b.noKey && !b.old))}${g('Chưa có đáp án', books.filter(b => b.noKey && !b.old))}${g('Đề cũ, không vào kế hoạch', books.filter(b => b.old))}`;
+    return `<option value="">Tất cả đề luyện</option>${g('Để luyện', books.filter(b => !b.noKey && !b.old && !b.cong && !b.duDoan))}${g('Đề cộng đồng', books.filter(b => b.cong && !b.noKey && !b.old && !b.duDoan))}${g('Dự đoán, không vào kế hoạch', books.filter(b => b.duDoan))}${g('Chưa có đáp án', books.filter(b => b.noKey && !b.old))}${g('Đề cũ, không vào kế hoạch', books.filter(b => b.old))}`;
   }
 
   // ---------- Kho đề Nghe, Đọc ----------
@@ -309,21 +310,22 @@ window.TramLuyen = function (K) {
     const all = C.ieltsBankWSRows(ie, skill, ctx.books, ctx.read, ctx.figs);
     const list = all.filter(r => r.use !== 'mock');   // Cambridge 15 trở lên để thi thử, đếm ở đầu trang
     const f = FILTER[skill] || (FILTER[skill] = { book: '', type: '', all: false, max: 20 });
-    const books = Array.from(new Set(list.map(r => r.book))).map(b => { const rs = list.filter(r => r.book === b); return { book: b, total: rs.length, done: rs.filter(r => r.done).length, old: rs[0].old }; });
-    const types = W ? [1, 2].map(t => [t, C.IELTS_W_TASKS[t].types.filter(x => list.some(r => r.units[t - 1].type === x.id))]).filter(x => x[1].length) : [];
+    const books = Array.from(new Set(list.map(r => r.book))).map(b => { const rs = list.filter(r => r.book === b); return { book: b, total: rs.length, done: rs.filter(r => r.done).length, old: rs[0].old, cong: rs[0].cong, duDoan: rs[0].duDoan }; });
+    const typeAt = (r, t) => (r.units.find(u => u.u === t) || {}).type || '';   // tập đề chỉ có một Task thì units chỉ có một mục
+    const types = W ? [1, 2].map(t => [t, C.IELTS_W_TASKS[t].types.filter(x => list.some(r => typeAt(r, t) === x.id))]).filter(x => x[1].length) : [];
     const draw = () => {
       const [ft, fy] = f.type ? f.type.split(':') : ['', ''];
-      const rows = list.filter(r => (f.book ? r.book === f.book : !r.old) && (f.all || !r.done) && (!fy || r.units[Number(ft) - 1].type === fy));
+      const rows = list.filter(r => (f.book ? r.book === f.book : !r.old && !r.duDoan) && (f.all || !r.done) && (!fy || typeAt(r, Number(ft)) === fy));
       const un = u => `<a class="btn sm ${u.done ? 'ghost' : ''}" href="${esc(u.href)}"${u.done ? ' title="Đã làm, bấm để làm lại"' : ''}>${u.done ? I('check') : ''}${esc(u.label)}</a>`;
       $('#lyBooks').innerHTML = `<div class="section-title">${W ? 'Đề' : 'Câu hỏi'} trong sách của bạn</div>
         ${list.length ? `<div class="ly-filter"><label><span>Nguồn</span><select class="input" data-f="book">${bookOptions(books, f.book)}</select></label>
           ${types.length ? `<label><span>Dạng đề</span><select class="input" data-f="type"><option value="">Tất cả</option>${types.map(([t, xs]) => `<optgroup label="Task ${t}">${xs.map(x => `<option value="${t}:${x.id}" ${f.type === t + ':' + x.id ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</optgroup>`).join('')}</select></label>` : ''}
           <label class="ly-check"><input type="checkbox" data-f="all" ${f.all ? 'checked' : ''}> Hiện cả đề đã làm hết</label></div>
         <p class="ly-note">Mở một đề lần đầu, AI đọc đề từ bản scan khoảng 40 giây rồi nhớ luôn.${types.some(x => x[0] === 2) ? ' Lọc theo dạng Task 2 chỉ thấy những đề AI đã đọc.' : ''}</p>
-        <div class="small muted ly-count">${rows.length} Test${f.all ? '' : ' còn ' + (W ? 'bài chưa viết' : 'phần chưa nói')}</div>
+        <div class="small muted ly-count">${rows.length} ${W ? 'đề' : 'bộ'}${f.all ? '' : ' còn ' + (W ? 'bài chưa viết' : 'phần chưa nói')}</div>
         <div class="card">${rows.slice(0, f.max).map(r => { const nt = r.units.filter(u => u.note).map(u => u.label + ': ' + u.note).join(' · ');
-          return `<div class="ly-row"><div class="ly-row-t"><b>${esc(r.name)}</b>${nt ? `<span>${esc(nt)}</span>` : ''}</div>${r.level ? K.lvHtml(r.level) : ''}${r.old ? '<span class="badge soft">đề cũ</span>' : ''}<div class="ly-units">${r.units.map(un).join('')}</div></div>`; }).join('') || '<div class="empty small">Không có đề nào khớp bộ lọc.</div>'}</div>
-        ${rows.length > f.max ? `<button type="button" class="btn ghost" data-more>Xem thêm ${Math.min(20, rows.length - f.max)} Test</button>` : ''}`
+          return `<div class="ly-row"><div class="ly-row-t"><b>${esc(r.name)}</b>${nt ? `<span>${esc(nt)}</span>` : ''}</div>${r.level ? K.lvHtml(r.level) : ''}${r.old ? '<span class="badge soft">đề cũ</span>' : ''}${r.duDoan ? `<span class="badge warn">dự đoán ${esc(r.duDoan)}</span>` : r.cong ? '<span class="badge soft">đề cộng đồng</span>' : ''}<div class="ly-units">${r.units.map(un).join('')}</div></div>`; }).join('') || '<div class="empty small">Không có đề nào khớp bộ lọc.</div>'}</div>
+        ${rows.length > f.max ? `<button type="button" class="btn ghost" data-more>Xem thêm ${Math.min(20, rows.length - f.max)} ${W ? 'đề' : 'bộ'}</button>` : ''}`
         : `<div class="banner">${I('file-text')}<span>Chưa thấy đề ${W ? 'Writing' : 'Speaking'} nào trong sách trên máy.</span><a class="btn sm" href="#/ielts/thu-vien">Mở Thư viện</a></div>`}
         <p class="ly-note">${W ? [1, 2].map(t => `<a href="#/ielts/writing/lam?task=${t}&nguon=sach">Chép tay đề Task ${t} từ sách khác</a>`).join(' · ') : '<a href="#/ielts/speaking/lam?part=1&nguon=sach">Gõ câu hỏi từ sách khác</a>'} · <a href="#/ielts/thu-vien">Thêm hoặc sửa file sách</a></p>`;
     };
@@ -1142,7 +1144,7 @@ window.TramLuyen = function (K) {
     if (!it || !it.w1) {
       wait('AI đang đọc lời đề từ trang sách, khoảng 20–40 giây. Lần sau mở là có ngay.');
       try {
-        it = (await api('/ielts/book-read', 'POST', { kind: 'ws', cacheKey: x.ref, pdf: x.wsPdf, page: x.wsPage || 0, pageTo: x.pageTo || 0, name: x.name })).item;
+        it = (await api('/ielts/book-read', 'POST', { kind: 'ws', cacheKey: x.ref, pdf: x.wsPdf, page: x.wsPage || 0, pageTo: x.pageTo || 0, name: x.name, has: x.has })).item;
         if (!it || !it.w1) throw new Error('trang này không có đề Task 1');
       } catch (e) {
         if (gone()) return null;
