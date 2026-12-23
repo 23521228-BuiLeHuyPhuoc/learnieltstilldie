@@ -571,6 +571,14 @@ t('Kế hoạch ngày dùng hạn mức tuần: một Part hoặc Passage mỗi 
   assert.ok(s.detail.includes('Tiếp theo: Cambridge 10') && s.detail.includes('Tuần này 0/2 Part Listening'), s.detail);
   assert.ok(mon.some(x => x.id === 'ielts_doc'), 'ngày Listening có Luyện đọc');
   assert.strictEqual(C.ieltsMainSkill({ ielts: lib0() }, settings, '2027-01-04'), 'listening');
+  // 23/12: nút Làm theo đúng kỹ năng đã ghi ở bước, dù tính lại giữa ngày ra kỹ năng khác; kỹ năng đó hết đề thì mới tính lại
+  const withStep = (kind, ielts, unit) => ({ ielts, days: { '2027-01-04': { quests: [Object.assign({}, s, { suggestedKind: kind, unit: unit || 'Part' })] } } });
+  assert.strictEqual(C.ieltsTodaySkill(withStep('reading', lib0()), settings, '2027-01-04'), 'reading');
+  assert.strictEqual(C.ieltsTodaySkill(withStep('listening', lib0()), settings, '2027-01-04'), 'listening');
+  assert.strictEqual(C.ieltsTodaySkill({ ielts: lib0() }, settings, '2027-01-04'), 'listening', 'chưa có kế hoạch thì tính như cũ');
+  assert.strictEqual(C.ieltsTodaySkill(withStep('reading', lib0()), settings, '2027-01-05'), C.ieltsMainSkill({ ielts: lib0() }, settings, '2027-01-05'), 'bước của hôm qua không tính');
+  const onlyL = Object.assign({}, lib0(), { library: Object.fromEntries(Object.entries(lib0().library).filter(([, x]) => x.skill === 'listening')) });
+  assert.strictEqual(C.ieltsTodaySkill(withStep('reading', onlyL), settings, '2027-01-04'), 'listening', 'hết Passage thì sang Listening');
   // Đã đủ cả hai hạn mức (2 Part + 2 Passage) trước thứ Tư: không có bước sách, vẫn có Luyện đọc
   let st = lib0();
   [[0, 'listening'], [1, 'listening'], [0, 'reading'], [1, 'reading']].forEach(([sec, sk], i) => {

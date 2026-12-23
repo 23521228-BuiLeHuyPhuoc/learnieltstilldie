@@ -1578,7 +1578,7 @@
       return;
     }
     if (parts[0] === 'ielts' && parts[1] === 'tiep-theo') {
-      location.replace(S ? C.ieltsLRNextHref(S.ielts, C.ieltsMainSkill(S, SET, today())) : '#/ielts/lam/listening');
+      location.replace(S ? C.ieltsLRNextHref(S.ielts, C.ieltsTodaySkill(S, SET, today())) : '#/ielts/lam/listening');
       return;
     }
     if (parts[1] === 'tiep-theo' && (parts[0] === 'ngu-phap' || parts[0] === 'kotlin' || parts[0] === 'thuat-toan')) {
