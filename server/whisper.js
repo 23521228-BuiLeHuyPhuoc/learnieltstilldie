@@ -12,6 +12,8 @@ const crypto = require('crypto');
 const { spawn } = require('child_process');
 
 const TIMEOUT_MS = 180000;
+// Máy đang bận (nhiều chương trình cùng chạy) thì đoạn 110 giây có khi nghe mất hơn 3 phút: đoạn càng dài hạn chờ càng dài
+const hanChoMs = seconds => Math.max(TIMEOUT_MS, Math.round((Number(seconds) || 0) * 6000));
 const MAX_WAV_BYTES = 8 * 1024 * 1024;   // khoảng 4 phút WAV 16 kHz mono 16-bit
 const FILLERS = new Set(['um', 'umm', 'uh', 'uhh', 'er', 'erm', 'ah', 'ahh', 'hmm', 'hm', 'mm', 'eh']);
 
@@ -304,11 +306,11 @@ async function doTranscribe(wav, settings, o) {
   fs.writeFileSync(base + '.wav', wav);
   const t0 = Date.now();
   const threads = Math.max(2, Math.min(8, (os.cpus() || []).length));
-  const prof = energyProfile(wav, 100);
+  const prof = energyProfile(wav, 100), han = hanChoMs(info.seconds);
   async function chay(cach) {
     try { fs.unlinkSync(base + '.json'); } catch (e) { /* chưa có */ }
-    const r = await run(w.exe, whisperArgs(w.model, base, threads, cach), TIMEOUT_MS);
-    if (r.timedOut) return { error: 'Whisper chạy quá ' + (TIMEOUT_MS / 1000) + ' giây' };
+    const r = await run(w.exe, whisperArgs(w.model, base, threads, cach), han);
+    if (r.timedOut) return { error: 'Whisper chạy quá ' + Math.round(han / 60000) + ' phút, có thể máy đang bận' };
     let json;
     try { json = JSON.parse(fs.readFileSync(base + '.json', 'utf8')); }
     catch (e) { return { error: 'Whisper không trả kết quả: ' + (r.err || r.out).trim().split(/\r?\n/).slice(-3).join(' ') }; }
@@ -317,13 +319,14 @@ async function doTranscribe(wav, settings, o) {
     return p;
   }
   try {
-    let p = await chay('chinh');
+    // nhanh (chia câu cả bài nghe): giải mã một nhánh trước. Kiểu 5 nhánh gặp nhạc cuối bài thì thử đi thử lại, đoạn 94 giây mất hơn 7 phút
+    let p = await chay(o.nhanh ? 'nhanh' : 'chinh');
     if (p.error) return { ok: false, error: p.error };
     let chayLai = false;
     // Bỏ sót từ 3 giây có tiếng nói trở lên, hoặc lặp câu: chạy lại một lần kiểu giải mã khác, lấy bản sót ít hơn
     if (o.retry !== false && (p.sot >= 3 || p.lap >= 2)) {
       chayLai = true;
-      const p2 = await chay('lai');
+      const p2 = await chay(o.nhanh ? 'chinh' : 'lai');
       if (!p2.error && (p2.sot < p.sot || (p2.sot === p.sot && p2.lap < p.lap))) p = p2;
     }
     const metrics = speechMetrics(p.words, { prof });
@@ -338,8 +341,9 @@ async function doTranscribe(wav, settings, o) {
 // không dựa vào chữ của đoạn trước (-mc 0) để khỏi lặp câu khi nghe không ra. Lần chạy lại dùng giải mã tham lam (beam 1).
 function whisperArgs(model, base, threads, cach) {
   const args = ['-m', model, '-f', base + '.wav', '-l', 'en', '-t', String(threads), '-ojf', '-of', base, '-np', '-mc', '0'];
-  if (cach === 'lai') args.push('-bs', '1', '-bo', '1');
+  if (cach === 'lai' || cach === 'nhanh') args.push('-bs', '1', '-bo', '1');
+  if (cach === 'nhanh') args.push('-nf');
   return args;
 }
 
-module.exports = { findWhisper, transcribe, parseWhisperJson, speechMetrics, metricsFromText, textWords, wavInfo, energyProfile, voicedFrac, missedSpans, whisperArgs, highBandRatio, isNarrowband, FILLERS };
+module.exports = { findWhisper, transcribe, hanChoMs, parseWhisperJson, speechMetrics, metricsFromText, textWords, wavInfo, energyProfile, voicedFrac, missedSpans, whisperArgs, highBandRatio, isNarrowband, FILLERS };

@@ -1590,8 +1590,8 @@ async function api(req, res, pathname, query) {
     try { b = await readBody(req, 12e6); } catch (e) { return send(res, 413, { ok: false, error: e.message }); }
     const buf = Buffer.from(String(b.wav || ''), 'base64');
     const engine = b.engine === 'whisper' ? 'whisper' : NgheGemini.pickEngine(settings, Boolean(settings.agyPath && fs.existsSync(settings.agyPath)));
-    const nghe = () => NgheGemini.transcribeBest(buf, { engine, queue: aiNghe, model: settings.modelFast, settings });
-    try { return send(res, 200, await (engine === 'whisper' ? ngheMotLan(require('crypto').createHash('sha1').update(buf).digest('hex'), nghe) : nghe())); }
+    const nghe = () => NgheGemini.transcribeBest(buf, { engine, queue: aiNghe, model: settings.modelFast, settings, nhanh: Boolean(b.nhanh) });
+    try { return send(res, 200, await (engine === 'whisper' ? ngheMotLan(require('crypto').createHash('sha1').update(buf).digest('hex') + (b.nhanh ? 'n' : ''), nghe) : nghe())); }
     catch (e) { return send(res, 500, { ok: false, error: e.message }); }
   }
   // ---------- Xưởng Kotlin Phần 2: phòng lab Android, điện thoại qua USB ----------
@@ -1691,7 +1691,7 @@ function fromLocal(req) {
   try { return LOCAL_HOST.test(new URL(origin).host); } catch (e) { return false; } // "null" (iframe sandbox, file://) bị chặn
 }
 
-const viecLau = new ViecLau(), ngheMotLan = dungChung(40);
+const viecLau = new ViecLau(), ngheMotLan = dungChung(40, r => r && r.ok);
 function route(req, res) {
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname.startsWith('/api/viec/') && req.method === 'GET') viecLau.hoi(res, url.pathname.slice('/api/viec/'.length));

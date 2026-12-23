@@ -2891,8 +2891,9 @@
     });
   }
   // Gửi một đoạn WAV cho Whisper (bắt buộc Whisper vì cần mốc từng từ); trả { text, words: [{ w, start, end }] } (ms)
-  async function ngheWhisper(wavU8) {
-    const r = await api('/speech/transcribe', 'POST', { wav: u8ToBase64(wavU8), engine: 'whisper' });
+  // nhanh: chia câu cả bài, máy chép kiểu nhanh trước, sót tiếng mới chép kỹ lại
+  async function ngheWhisper(wavU8, nhanh) {
+    const r = await api('/speech/transcribe', 'POST', { wav: u8ToBase64(wavU8), engine: 'whisper', nhanh: !!nhanh });
     if (!r || !r.ok) throw new Error((r && r.error) || 'Whisper không chép được đoạn này');
     return { text: String(r.text || '').trim(), words: (r.words || []).map(w => ({ w: w.w, start: Number(w.start) || 0, end: Number(w.end) || 0 })) };
   }
@@ -2919,7 +2920,7 @@
     view.innerHTML = page(`${head('Nghe chép và nhại theo', 'Nghe từng câu trên audio thật rồi gõ lại, web so từng từ. Hoặc nhại theo: nghe một câu, nói lại, máy so lời bạn với bản gốc. Chủ yếu luyện bắt âm, nối âm và ngữ điệu.', 'IELTS Listening')}
       ${renderTodayHereCard('ielts_nghe')}
       <div class="card card-pad"><div class="row" style="gap:18px"><span><b>${st.today}</b> câu hôm nay</span><span>Nghe chép gần đây đúng <b>${st.dictAvg === null ? '—' : st.dictAvg + '%'}</b></span><span>${st.clips} bài nghe · ${st.segs} câu</span>${rv.length ? `<a class="btn sm primary" href="#/ielts/nghe-chep/on">${I('rotate-ccw')}Ôn ${rv.length} câu</a>` : ''}</div></div>
-      ${nhap ? `<div class="card card-pad"><div class="list-row"><div class="title"><b>Đang chia dở: ${esc(nhap.name || nhap.rel.split('/').pop())}</b><span>${nhap.segs.length ? nhap.segs.length + ' câu đã nghe xong, chưa bấm Lưu' : 'máy đã nghe ' + nhap.next + '/' + nhap.n + ' đoạn'}</span></div>
+      ${nhap ? `<div class="card"><div class="list-row ng-clip"><div class="title"><b>Đang chia dở: ${esc(nhap.name || nhap.rel.split('/').pop())}</b><span>${nhap.segs.length ? nhap.segs.length + ' câu đã nghe xong, chưa bấm Lưu' : 'máy đã nghe ' + nhap.next + '/' + nhap.n + ' đoạn'}</span></div>
         <div class="row"><a class="btn sm primary" href="#/ielts/nghe-chep/chia?f=${encodeURIComponent(nhap.rel)}">${I('play')}Làm tiếp</a><button class="btn sm ghost" data-nhap-bo>${I('x')}Bỏ</button></div></div></div>` : ''}
       <div class="section-title">${I('headphones')}Bài nghe đã chia câu</div>
       <div class="card">${clips.length ? clips.map(clipRow).join('') : '<div class="empty small">Chưa có bài nào. Chọn một file audio bên dưới rồi chia câu một lần.</div>'}</div>
@@ -3044,9 +3045,10 @@
       const bounds = [0].concat(cuts, [buf.duration]);
       const n = bounds.length - 1, cu = C.ieltsNgheNhapTiep(ngheNhap(), rel, n), words = cu.words;   // lần trước đang nghe dở thì nghe tiếp
       const t0 = Date.now();
+      every(1000, () => { const g = $('#ngGiay'); if (g) g.textContent = Math.round((Date.now() - t0) / 1000); });   // một đoạn mất cả phút: số giây phải chạy, không thì tưởng treo
       for (let i = cu.next; i < n; i++) {
-        show('Whisper đang chép đoạn ' + (i + 1) + '/' + n + '…', 'Audio dài ' + ngheTime(buf.duration) + ' · đã chạy ' + Math.round((Date.now() - t0) / 1000) + ' giây. Rời trang thì máy dừng, lần sau nghe tiếp từ đoạn này.');
-        const r = await ngheWhisper(ngheWav(buf, bounds[i], bounds[i + 1]));
+        show('Whisper đang chép đoạn ' + (i + 1) + '/' + n + '…', 'Audio dài ' + ngheTime(buf.duration) + ' · đã chạy <span id="ngGiay">' + Math.round((Date.now() - t0) / 1000) + '</span> giây. Rời trang thì máy dừng, lần sau nghe tiếp từ đoạn này.');
+        const r = await ngheWhisper(ngheWav(buf, bounds[i], bounds[i + 1]), true);
         // Rời trang lúc máy đang chép: đoạn vừa xong vẫn giữ, trừ khi đã bỏ bản dở hoặc bắt đầu một file khác
         const kia = ngheNhap();
         if (dead && (kia ? kia.rel !== rel || kia.segs.length || kia.next > i : i > 0)) return;
@@ -3059,7 +3061,8 @@
       mo(segs);
     } catch (e) {
       if (dead || location.hash !== myHash) return;
-      showError(e, () => route(), 'Bạn vẫn có thể tự bấm mốc từng câu: quay lại trang Nghe chép, chọn "Tự bấm mốc".');
+      const giu = ngheNhap();
+      showError(e, () => route(), (giu && giu.rel === rel ? 'Phần đã nghe vẫn còn (' + giu.next + '/' + giu.n + ' đoạn): bấm Thử lại là nghe tiếp, không phải nghe từ đầu. ' : '') + 'Bạn cũng có thể tự bấm mốc từng câu: quay lại trang Nghe chép, chọn "Tự bấm mốc".');
     }
   }
 

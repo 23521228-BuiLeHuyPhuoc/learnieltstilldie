@@ -42,6 +42,9 @@ t('số liệu nói: từ/phút, khoảng lặng ≥ 1 giây, từ đệm, từ 
   assert.deepStrictEqual(s.tuChuaRo.map(x => x.w), ['usually']);   // "a.m." p thấp chỉ vì lưỡng lự cách viết, không tính
 });
 
+t('hạn chờ: bản ghi ngắn 3 phút, đoạn băng 110 giây lúc máy bận được chờ lâu hơn', () => {
+  assert.deepStrictEqual([W.hanChoMs(5), W.hanChoMs(110), W.hanChoMs()], [180000, 660000, 180000]);
+});
 t('nói quá ngắn thì không tính tốc độ', () => {
   const s = W.speechMetrics([{ w: 'Hi', bare: 'hi', start: 0, end: 500, p: 1 }]);
   assert.strictEqual(s.tuMoiPhut, 0);
@@ -62,6 +65,8 @@ t('không đưa prompt nào cho Whisper (prompt từ đệm làm nó bỏ qua c�
   assert.ok(!a.includes('-bs'));
   const b = W.whisperArgs('m.bin', 'x', 8, 'lai');
   assert.ok(!b.includes('--prompt') && b.includes('-bs') && b[b.indexOf('-bs') + 1] === '1');
+  const n = W.whisperArgs('m.bin', 'x', 8, 'nhanh');
+  assert.ok(n.includes('-nf') && n[n.indexOf('-bs') + 1] === '1' && !b.includes('-nf'), 'chia câu cả bài: không thử lại nhiều lần ở chỗ nhạc');
 });
 
 t('bỏ nhãn (inaudible) / [ Inaudible ] và đoạn lặp y hệt đoạn trước', () => {
