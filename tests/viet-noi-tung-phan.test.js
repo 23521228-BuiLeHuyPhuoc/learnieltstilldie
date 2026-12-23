@@ -85,7 +85,7 @@ t('khối lượng: đếm theo phần đề có, đề dự đoán để riêng
   assert.strictEqual(p.rows[0].total, 2);
   assert.deepStrictEqual(p.extra.map(x => x.id), ['du-doan-noi']);
   const s = C.ieltsBankSummary(base(), 'speaking', { today: '2027-01-04', books: books() });
-  assert.deepStrictEqual([s.total, s.extra.total, s.rows.length], [2, 2, 1]);
+  assert.deepStrictEqual([s.total, s.extra.total, s.extra.duDoan, s.extra.cong, s.rows.length], [2, 2, 2, 0, 1]);
   // Một buổi nói đủ ba Part, nên đề chỉ có Part 1 ghép với đề chỉ có Part 2 và 3: còn bao nhiêu buổi là theo Part còn nhiều đề nhất
   const noi = parts => C.ieltsBankWorkload(Object.assign({}, base(), { speaking: parts.map(([p, ref], i) => ({ id: 'x' + i, t: 1, part: p, bookRef: ref })) }), { today: '2027-01-04', books: books() }).find(x => x.id === 'sach-noi').done;
   assert.deepStrictEqual([noi([[1, 'v-s1']]), noi([[1, 'v-s1'], [2, 'v-s23'], [3, 'v-s23']])], [0, 1]);
@@ -149,6 +149,14 @@ t('hình khai trong de*.json: cắt đúng khung, không cần cỡ file; mã đ
   assert.deepStrictEqual(H.figureFor(H.withDeclared(idx, 'cam10-t1', dec), 'cam10-t1', { pdf: 'A.pdf', sizeOf: () => 10 }).parts, [[1, 0, 0, 100, 50]]);
   assert.strictEqual(H.figureFor(H.withDeclared(idx, 'hong', dec), 'hong', { page: 7 }).whole, true, 'khung sai thì trả cả trang');
   assert.strictEqual(H.withDeclared(idx, '__proto__', dec), idx);
+});
+t('đề ghép Task 1 + Task 2: Task 2 gọi tên theo lời đề Task 2, Task 1 và đề Cambridge giữ tên cũ', () => {
+  const x = { name: 'Vol 1 · Test 9: Snow depth at a ski resort', ext: true, units: [1, 2] }, p = 'All natural resources are limited. It is therefore important that all companies agree.';
+  assert.strictEqual(C.ieltsWSTaskName(x, 2, p), 'Vol 1 · Test 9: All natural resources are limited. It is therefore…');
+  assert.strictEqual(C.ieltsWSTaskName(x, 1, p), x.name);
+  assert.strictEqual(C.ieltsWSTaskName(x, 2, ''), x.name, 'chưa đọc đề thì giữ tên cũ');
+  assert.strictEqual(C.ieltsWSTaskName(Object.assign({}, x, { units: [2] }), 2, p), x.name, 'bộ chỉ có Task 2 đã đặt tên đúng');
+  assert.strictEqual(C.ieltsWSTaskName({ name: 'Cambridge 10 Test 1', units: [1, 2] }, 2, p), 'Cambridge 10 Test 1');
 });
 t('ielts_book_ws: chỉ hỏi và chỉ kiểm phần đề có; đủ năm phần thì như cũ', () => {
   const T = TASKS.ielts_book_ws, p = T.prompt({ file: 'sach-abc123.pdf', page: 3, has: ['w2'] });

@@ -1359,6 +1359,8 @@ details .bubble { margin-top: 8px; }
 @media (max-width: 440px) {
   .brand-name { display: none; }
   .topbar .pill { padding: 0 8px; }
+  /* Đang chấm bài thì nhường chỗ cho nhãn đó, ba nhãn cùng lúc làm tràn ngang điện thoại (23/12) */
+  #topStats:has(.grade-pill) .ready-pill { display: none; }
 }
 
 /* ---------- Popup bôi đen thêm từ (mục 1) ---------- */
@@ -9931,11 +9933,12 @@ button.cvd-dot {
 .ie-next { border-color: var(--accent); background: var(--accent-soft); margin-bottom: 12px; }
 .ie-next b { display: inline-flex; align-items: center; gap: 6px; }
 .ie-book-box { margin-bottom: 10px; overflow: hidden; }
-.ie-book-box > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.ie-book-box > summary::-webkit-details-marker { display: none; }
-.ie-book-box > summary::before { content: '▸'; color: var(--fg-3, var(--fg-2)); transition: transform var(--dur) var(--ease); }
-.ie-book-box[open] > summary::before { transform: rotate(90deg); }
-.ie-book-box > summary:hover { background: var(--surface-2); }
+.ie-book-box > summary, .ie-src-box > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ie-book-box > summary::-webkit-details-marker, .ie-src-box > summary::-webkit-details-marker { display: none; }
+.ie-book-box > summary::before, .ie-src-box > summary::before { content: '▸'; color: var(--fg-3, var(--fg-2)); transition: transform var(--dur) var(--ease); }
+.ie-book-box[open] > summary::before, .ie-src-box[open] > summary::before { transform: rotate(90deg); }
+.ie-book-box > summary:hover, .ie-src-box > summary:hover { background: var(--surface-2); }
+.ie-src-box { border-top: 1px solid var(--line, var(--border)); }
 .ie-test-row { flex-wrap: wrap; gap: 8px; }
 .ie-sec-chips { gap: 6px; flex-wrap: wrap; }
 .ie-sec-chips .chip { display: inline-flex; align-items: center; gap: 4px; text-decoration: none; }

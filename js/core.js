@@ -2191,6 +2191,12 @@
       return Object.assign({}, x, { use, reserved: sk === 'writing' && use === 'mock' && (!usedR.has(rc) || (mockWait.has(rc) && !mockR.has(rc))), done: d, inMock: sk === 'writing' && mockR.has(rc) });
     }).sort((a, b) => ((a.use === 'old') - (b.use === 'old')) || (a.reserved - b.reserved) || ((a.use === 'mock') - (b.use === 'mock')) || (!!a.duDoan - !!b.duDoan) || (!!a.cong - !!b.cong) || (!!a.ext - !!b.ext) || (a.hang || 0) - (b.hang || 0) || a.bookNum - b.bookNum || wsKy(b) - wsKy(a) || String(a.book).localeCompare(String(b.book)) || a.testNum - b.testNum);
   }
+  // Đề khai ghép Task 1 + Task 2 đặt tên theo hình Task 1 ("Vol 1 · Test 9: Snow depth…"). Mở Task 2 thì gọi theo chính lời đề Task 2.
+  function ieltsWSTaskName(x, task, prompt) {
+    const name = String((x && x.name) || ''), i = name.indexOf(': '), w = String(prompt || '').trim().split(/\s+/).filter(Boolean);
+    if (Number(task) !== 2 || i < 0 || !w.length || !x.ext || !(x.units || []).includes(1)) return name;
+    return name.slice(0, i + 2) + w.slice(0, 8).join(' ').replace(/[,.;:?!]+$/, '') + (w.length > 8 ? '…' : '');
+  }
   // Đề kế tiếp chưa làm phần này (Task 1|2 hoặc Part 1|2|3), bỏ đề đang giữ cho thi thử
   function ieltsBookWSNext(ielts, kind, unit, books) {
     return ieltsBookWSList(ielts, kind, books).find(wsOpen(unit)) || null;
@@ -7859,7 +7865,7 @@
     const re = { listening: /-nghe$/, reading: /-doc$/, writing: /-viet(-\d)?$/, speaking: /-noi$/ }[skill] || /-nghe$/;
     const every = ieltsBankWorkload(st, c).filter(r => re.test(r.id)), rows = every.filter(r => !r.extra), more = every.filter(r => r.extra);
     const sum = (k, xs) => (xs || rows).reduce((a, r) => a + r[k], 0);
-    const out = { unit: rows.length ? rows[0].unit : '', total: sum('total'), done: sum('done'), rows, extra: { total: sum('total', more), done: sum('done', more) }, mock: { total: 0, left: 0 }, old: { total: 0, done: 0 } };
+    const out = { unit: rows.length ? rows[0].unit : '', total: sum('total'), done: sum('done'), rows, extra: { total: sum('total', more), done: sum('done', more), cong: sum('total', more.filter(r => /^them-/.test(r.id))), duDoan: sum('total', more.filter(r => /^du-doan-/.test(r.id))) }, mock: { total: 0, left: 0 }, old: { total: 0, done: 0 } };
     if (skill === 'writing' || skill === 'speaking') {
       const list = ieltsBookWSList(st, skill, c.books);
       const mock = list.filter(x => x.use === 'mock'), old = list.filter(x => x.use === 'old');
@@ -16360,7 +16366,7 @@
     ieltsKeyPart, ieltsSelfKeyPart, ieltsAttemptKey, ieltsRegrade, ieltsRTSubmitted,
     ieltsSentReviewItems, ieltsSentReviewList, ieltsSentReviewRecord, ieltsSentReviewBoxes, IELTS_SKILLS, IELTS_BAND_ANCHORS, ieltsBandFromRaw, ieltsIsBand, ieltsBandText, ieltsOverall, IELTS_TYPES, IELTS_CAUSES, ieltsTypeLabel, ieltsCausesFor, ieltsNorm, ieltsKeyVariants, ieltsAnswerOk, ieltsParseKey, ieltsKeyText, ieltsTypesFromRanges, ieltsRangesFromTypes, ieltsTypesPages, ieltsTypeQueue, ieltsTypePick, ieltsTypeWeakSecs, ieltsRoadmapLrTask, ieltsAttemptTypeStats, ieltsGrade, ieltsTestId, normalizeIelts, ieltsSectionSpec, IELTS_FM_MIN_BOOK, IELTS_PLAN_MIN_BOOK, ieltsBookNum, ieltsBookUse, ieltsSaveLibraryItem, ieltsDeleteLibraryItem, ieltsToggleStrategyRead, ieltsGuessAudio,
     ieltsTestNumOf, ieltsCanonTest, ieltsKeyPages, ieltsPrintOffset, ieltsCamFiles, ieltsAutoLibrary, ieltsAttemptSections, ieltsDoneSections,
-    ieltsAudioLabels, ieltsNotesOfPart, ieltsPartTranscript, ieltsTsPages, ieltsPracticeTests, ieltsPracticeQueue, ieltsBaselinePick, ieltsPoolStats, ieltsTrackLabel, IELTS_LR_DOSE, ieltsLRDose, ieltsLRDoseText, ieltsAudioUse, ieltsBookRef, ieltsBookWSList, ieltsBookWSNext, ieltsBookWSPick, ieltsFigEntry, ieltsBookWType, ieltsBookWPlan, ieltsGuideFrames, ieltsGuideFresh, ieltsWSPlanHref, ieltsOfficialSamples, ieltsToggleOfficialDone, ieltsOfficialProgress, ieltsOfficialIsDone, ieltsDupRels, ieltsKeyNotes, ieltsMergeManifests, ieltsManifestTests, ieltsManifestKey, ieltsOfficialAudioSid,
+    ieltsAudioLabels, ieltsNotesOfPart, ieltsPartTranscript, ieltsTsPages, ieltsPracticeTests, ieltsPracticeQueue, ieltsBaselinePick, ieltsPoolStats, ieltsWSTaskName, ieltsTrackLabel, IELTS_LR_DOSE, ieltsLRDose, ieltsLRDoseText, ieltsAudioUse, ieltsBookRef, ieltsBookWSList, ieltsBookWSNext, ieltsBookWSPick, ieltsFigEntry, ieltsBookWType, ieltsBookWPlan, ieltsGuideFrames, ieltsGuideFresh, ieltsWSPlanHref, ieltsOfficialSamples, ieltsToggleOfficialDone, ieltsOfficialProgress, ieltsOfficialIsDone, ieltsDupRels, ieltsKeyNotes, ieltsMergeManifests, ieltsManifestTests, ieltsManifestKey, ieltsOfficialAudioSid,
     IELTS_SHELF_AREAS, IELTS_SHELF_ROLE, ieltsShelf, ieltsShelfSetPage,
     BT_PART, BT_KEEP_ANS, btCleanBlocks, btKindOf, btFindUnit, btParts, btCacheKey, btMauId, btTrack, btTextOk, btBlank, btItemOk, btScore, btPct, btQuality, btSave, btUnitSum, btOpenBatches,
     IELTS_UNIT_RATES, ieltsUnitId, ieltsUnitHref, ieltsUnitFind, ieltsUnitGuide, ieltsBookShort, ieltsGuideName, ieltsGuidePick, ieltsOfficialTopic, ieltsOfficialSets, ieltsUnitRecord, ieltsUnitReviewList, ieltsUnitStats, ieltsUnitBoxes, ieltsAttemptBand, ieltsRecordAttempt, ieltsSetCause, ieltsStats, ieltsReadiness, ieltsBandNow, ieltsQuit, ieltsNextSkill, ieltsWhyKey, ieltsWhySrc, ieltsWhyClean, ieltsWhyHit, ieltsQuoteAt, ieltsSetAt, ieltsSegLines, ieltsOwnGroupFrom, ieltsWhyClip, ieltsReviewId, ieltsReviewList, ieltsReviewRecord, ieltsReviewBoxes, ieltsSpokenWhere, ieltsSpokenSegs, ieltsSpokenAlign, ieltsSpokenClip, ieltsSpokenClips, ieltsSpokenKey, ieltsSpokenSave, ieltsFixDiff, ieltsPronWhy,

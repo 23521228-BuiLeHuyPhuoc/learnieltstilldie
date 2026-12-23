@@ -180,7 +180,9 @@ window.TramLuyen = function (K) {
     const L = isLR(skill), T = L ? 'đề' : 'Test';
     const mock = k.mock.total ? `${num(k.mock.total)} ${T} Cambridge ${C.IELTS_FM_MIN_BOOK} trở lên để dành cho <a href="#/ielts/thi-thu">Thi thử</a>${k.mock.left < k.mock.total ? ', còn ' + num(k.mock.left) + ' ' + T + ' chưa dùng' : ''}.` : '';
     const old = k.old.total ? ` ${num(k.old.total)} ${UNIT_VI[skill]} của Cambridge 1–9 là đề cũ, chỉ để làm thêm${k.old.done ? ' (đã làm ' + num(k.old.done) + ')' : ''}: chọn ở ô Nguồn.` : '';
-    const more = k.extra && k.extra.total ? ` ${num(k.extra.total)} ${UNIT_VI[skill]} dự đoán 2026, không phải đề đã thi, để làm thêm${k.extra.done ? ' (đã làm ' + num(k.extra.done) + ')' : ''}: chọn ở ô Nguồn.` : '';
+    // Hai loại làm thêm: đề cộng đồng nhiều hơn số ngày còn lại, và đề dự đoán (không phải đề đã thi)
+    const ex = k.extra || {}, exL = [ex.cong ? num(ex.cong) + ' ' + UNIT_VI[skill] + ' cộng đồng nhiều hơn số ngày còn lại' : '', ex.duDoan ? num(ex.duDoan) + ' ' + UNIT_VI[skill] + ' dự đoán 2026, không phải đề đã thi' : ''].filter(Boolean);
+    const more = exL.length ? ` Để làm thêm: ${exL.join('; ')}${ex.done ? ' (đã làm ' + num(ex.done) + ')' : ''}. Chọn ở ô Nguồn.` : '';
     return `<section class="ly-bank" aria-label="Số đề trong kho"><p class="ly-bank-t"><b>${num(k.total)}</b> ${esc(UNIT_VI[skill])} để luyện, đã làm <b>${num(k.done)}</b></p>${pctBar(k.done, k.total)}
       <ul>${k.rows.map(r => `<li><span>${esc(r.label.replace(/^[^:]+: /, '').replace(/^./, c => c.toUpperCase()))}</span><b>${num(r.done)}/${num(r.total)}</b></li>`).join('')}</ul>
       ${mock || old || more ? `<p class="ly-note">Không tính ở trên: ${mock}${more}${old}</p>` : ''}</section>`;
@@ -321,7 +323,7 @@ window.TramLuyen = function (K) {
         ${list.length ? `<div class="ly-filter"><label><span>Nguồn</span><select class="input" data-f="book">${bookOptions(books, f.book)}</select></label>
           ${types.length ? `<label><span>Dạng đề</span><select class="input" data-f="type"><option value="">Tất cả</option>${types.map(([t, xs]) => `<optgroup label="Task ${t}">${xs.map(x => `<option value="${t}:${x.id}" ${f.type === t + ':' + x.id ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</optgroup>`).join('')}</select></label>` : ''}
           <label class="ly-check"><input type="checkbox" data-f="all" ${f.all ? 'checked' : ''}> Hiện cả đề đã làm hết</label></div>
-        <p class="ly-note">Mở một đề lần đầu, AI đọc đề từ bản scan khoảng 40 giây rồi nhớ luôn.${types.some(x => x[0] === 2) ? ' Lọc theo dạng Task 2 chỉ thấy những đề AI đã đọc.' : ''}</p>
+        <p class="ly-note">Đề cộng đồng và đề dự đoán có sẵn lời đề nên mở được ngay. Đề Cambridge và sách luyện mở lần đầu thì AI đọc từ bản scan khoảng 40 giây rồi nhớ luôn.${types.some(x => x[0] === 2) ? ' Lọc theo dạng Task 2 chỉ thấy những đề đã có lời.' : ''}</p>
         <div class="small muted ly-count">${rows.length} ${W ? 'đề' : 'bộ'}${f.all ? '' : ' còn ' + (W ? 'bài chưa viết' : 'phần chưa nói')}</div>
         <div class="card">${rows.slice(0, f.max).map(r => { const nt = r.units.filter(u => u.note).map(u => u.label + ': ' + u.note).join(' · ');
           return `<div class="ly-row"><div class="ly-row-t"><b>${esc(r.name)}</b>${nt ? `<span>${esc(nt)}</span>` : ''}</div>${r.level ? K.lvHtml(r.level) : ''}${r.old ? '<span class="badge soft">đề cũ</span>' : ''}${r.duDoan ? `<span class="badge warn">dự đoán ${esc(r.duDoan)}</span>` : r.cong ? '<span class="badge soft">đề cộng đồng</span>' : ''}<div class="ly-units">${r.units.map(un).join('')}</div></div>`; }).join('') || '<div class="empty small">Không có đề nào khớp bộ lọc.</div>'}</div>
@@ -1292,7 +1294,8 @@ window.TramLuyen = function (K) {
     const ie0 = said(qi);
     const tries = () => ((said(qi) || {}).tries || []);
     if (ie0 && ie0.tries.length) { const last = ie0.tries[ie0.tries.length - 1]; fb = last.fb; text = last.text; seconds = last.seconds; }
-    onCleanup(() => { if (rec) rec.stop(); stopMini(); });
+    let dead = false;   // đã rời trang: AI trả lời hay máy ngừng nghe muộn thì chỉ lưu, không vẽ đè lên trang đang xem
+    onCleanup(() => { dead = true; if (rec) rec.stop(); stopMini(); });
     const qq = list[qi];
     const sayQ = () => { if (mini) mini.close(); mini = makePlayer([{ voice: 'bf_emma', text: part === 2 ? cue.title + ' You should say: ' + cue.points.join(', ') + ', ' + cue.explain : qq.q }], {}); mini.play(); };
     const fbHtml = f => {
@@ -1306,6 +1309,7 @@ window.TramLuyen = function (K) {
         ${f.bands ? `<div class="ly-bands">${C.IELTS_S_CRITERIA.map(c => `<span title="${esc(c.label)}">${esc(c.short)} <b>${bt(f.bands[c.key])}</b></span>`).join('')}<small class="muted">AI ước lượng trên một câu trả lời, không phải band thi.</small></div>` : ''}</div>`;
     };
     function render() {
+      if (dead) return;
       const done = list.map((_, i) => !!said(i));
       const ts = tries();
       view.innerHTML = page(`${head(esc(part === 1 ? set.part1.theme : set.topic), '', 'Nói từng câu · ' + P.label)}
@@ -1361,7 +1365,11 @@ window.TramLuyen = function (K) {
           put(C.ieltsSayAdd(st(), { id: sayKey(set.id, part, qi), q: qq.q, part, text: String(text).trim(), seconds, fb, day: today() }), true);
           K.gain(5, 'nói một câu ' + P.label);
           K.progress('ielts_s', 1);
-        } catch (x) { err = (x && x.message) || 'AI chưa trả lời được'; }
+          if (dead) toast('Đã có góp ý cho câu Nói “' + qq.q + '”. Mở lại câu đó để xem', 'ok');
+        } catch (x) {
+          err = (x && x.message) || 'AI chưa trả lời được';
+          if (dead) toast('Chưa góp ý được câu Nói: ' + err, 'bad');
+        }
         busy = false;
         render();
       }
