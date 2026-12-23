@@ -9725,6 +9725,15 @@ button.cvd-dot {
 /* ---------- Đợt 4b: Nghe chép, Nhại theo ---------- */
 .ng-clip { flex-wrap: wrap; row-gap: 8px; }
 .ng-clip .row { flex-wrap: wrap; gap: 6px; }
+.ng-book .list-row[hidden] { display: none; }
+#ngLib .list-row { padding-inline: 0; }
+#ngLib .list-row .title { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  /* Tên file một dòng riêng, nút xuống dưới: để cùng hàng thì tên bị bóp còn mỗi dòng một chữ */
+  #ngLib .list-row, .ng-clip { flex-wrap: wrap; row-gap: 8px; }
+  #ngLib .list-row .title, .ng-clip .title { flex: 1 1 100%; }
+  #ngLib .list-row .row { flex-wrap: wrap; gap: 6px; }
+}
 .ng-book { padding-block: 6px; }
 .ng-book + .ng-book { border-top: 1px solid var(--border); }
 .ng-book summary { cursor: pointer; padding-block: 6px; }

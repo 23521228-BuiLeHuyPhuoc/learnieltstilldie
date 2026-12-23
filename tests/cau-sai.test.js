@@ -137,6 +137,43 @@ t('dò mốc: mỗi lúc một file, câu người học đang mở chen trướ
   assert.strictEqual(bad.state, 'loi'); assert.ok(/failed to read audio/.test(bad.error));
   assert.strictEqual(m.ask(f('1.mp3')).state, 'cho');
 });
+t('dò mốc: trang đang chờ hỏi lại mà file hỏng thì báo lỗi, không lặng lẽ chạy lại mãi', async () => {
+  const { m, runs } = fake(), o = { file: 'a.mp3', rel: 'a.mp3', size: 1 };
+  m.ask(o);
+  runs[0].emit('close', 3);
+  await nap();
+  for (let i = 0; i < 3; i++) assert.strictEqual(m.ask(Object.assign({ hoi: true }, o)).state, 'loi');
+  assert.strictEqual(runs.length, 1);
+  assert.strictEqual(m.ask(o).state, 'dang', 'người học mở lại hoặc bấm nghe lại thì chạy');
+  assert.strictEqual(runs.length, 2);
+});
+t('dò mốc: đứt giữa chừng mà đã có chữ thì nghe tiếp từ chỗ dừng; không thêm được chữ nào thì thôi', async () => {
+  const { m, runs, dir } = fake(), o = { file: 'a.mp3', rel: 'a.mp3', size: 1 };
+  m.ask(o);
+  assert.ok(!runs[0].args.includes('-ot'));
+  runs[0].stdout.emit('data', '[00:00:00.000 --> 00:01:27.000]  one\n');
+  runs[0].emit('close', 1);
+  await nap();
+  assert.strictEqual(runs.length, 2);
+  assert.strictEqual(runs[1].args[runs[1].args.indexOf('-ot') + 1], '87000');
+  assert.ok(!runs[1].args.includes('-d'));
+  const r = m.ask(Object.assign({ hoi: true }, o));
+  assert.deepStrictEqual([r.state, r.upTo], ['dang', 87], 'chữ đã nghe vẫn còn');
+  runs[1].stdout.emit('data', '[00:01:27.000 --> 00:01:30.000]  two\n');
+  runs[1].emit('close', 0);
+  await nap();
+  assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(dir, 'moc.json'), 'utf8'))['a.mp3|1'].segs.map(x => x[2]), ['one', 'two']);
+  const p = { file: 'b.mp3', rel: 'b.mp3', size: 1, from: 60, to: 120 };
+  m.ask(p);
+  runs[2].stdout.emit('data', '[00:01:10.000 --> 00:01:20.000]  one\n');
+  runs[2].emit('close', 1);
+  await nap();
+  assert.deepStrictEqual(runs[3].args.slice(-4), ['-ot', '80000', '-d', '40000'], 'đoạn trong file dài vẫn dừng đúng chỗ');
+  runs[3].emit('close', 1);
+  await nap();
+  assert.strictEqual(m.ask(Object.assign({ hoi: true }, p)).state, 'loi');
+  assert.strictEqual(runs.length, 4);
+});
 t('dò mốc: máy chưa có Whisper thì báo ngay, không xếp hàng', () => {
   const m = new NgheMoc({ cacheFile: path.join(os.tmpdir(), 'khong-co-' + Date.now()), whisper: () => ({ ok: false, error: 'Chưa tìm thấy whisper-cli.exe' }) });
   const r = m.ask({ file: 'a.mp3', rel: 'a.mp3', size: 1 });

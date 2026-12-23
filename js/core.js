@@ -3839,6 +3839,30 @@
     }
     return cuts;
   }
+  // Ô tìm file nghe: chữ nào cũng phải có, không cần dấu; "vol 5" chỉ khớp Vol 5 hay Vol 05, không khớp "Vol 01 / test 5"
+  function ieltsTimFile(q) {
+    const s = stripDiacritics(String(q || '')).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const cap = [], le = s.replace(/([a-z]+) ?0*(\d+)(?![a-z0-9])/g, (m, w, n) => { cap.push(new RegExp('(^|[^a-z])' + w + '[a-z]*[^a-z0-9]*0*' + n + '(?!\\d)')); return ' '; }).split(' ').filter(Boolean);
+    return text => { const t = stripDiacritics(String(text || '')).toLowerCase(); return cap.every(r => r.test(t)) && le.every(w => t.includes(w)); };
+  }
+  // Bản chia câu đang dở (giữ ở trình duyệt để rời trang, tải lại hay tắt máy không phải nghe lại từ đầu):
+  // { rel, n: số đoạn, next: đoạn kế tiếp, words: [[chữ, đầu, cuối]…], segs: các câu đang soát (đã nghe xong), name, src, t }
+  function ieltsNgheNhap(raw) {
+    const x = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : null;
+    if (!x || !x.rel) return null;
+    const num = v => (Number.isFinite(Number(v)) ? Number(v) : 0);
+    const words = (Array.isArray(x.words) ? x.words : []).filter(w => Array.isArray(w) && w[0]).map(w => [String(w[0]), num(w[1]), num(w[2])]);
+    const segs = (Array.isArray(x.segs) ? x.segs : []).filter(s => s && s.id && num(s.e) > num(s.s)).map(s => ({ id: String(s.id), s: num(s.s), e: num(s.e), text: String(s.text || '') }));
+    const n = Math.max(0, Math.round(num(x.n))), next = Math.max(0, Math.min(n, Math.round(num(x.next))));
+    if (!segs.length && !next) return null;
+    return { rel: String(x.rel), n, next, words, segs, name: String(x.name || ''), src: x.src === 'tay' ? 'tay' : 'whisper', t: num(x.t) };
+  }
+  // Nghe tiếp được từ đoạn nào: đúng file, đúng số đoạn (file đổi thì chỗ cắt đổi theo) thì trả { next, words }, không thì nghe từ đầu
+  function ieltsNgheNhapTiep(raw, rel, n) {
+    const d = ieltsNgheNhap(raw);
+    if (!d || d.segs.length || d.rel !== String(rel || '') || d.n !== n) return { next: 0, words: [] };
+    return { next: d.next, words: d.words.map(w => ({ w: w[0], start: w[1], end: w[2] })) };
+  }
   // Tách chữ để so: chữ thường, bỏ dấu câu, giữ số thập phân, tách gạch nối, số viết bằng chữ (zero…twenty, thirty…ninety) thành số
   const NGHE_NUM = { zero: '0', one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9', ten: '10', eleven: '11', twelve: '12', thirteen: '13', fourteen: '14', fifteen: '15', sixteen: '16', seventeen: '17', eighteen: '18', nineteen: '19', twenty: '20', thirty: '30', forty: '40', fifty: '50', sixty: '60', seventy: '70', eighty: '80', ninety: '90' };
   function ieltsDictTokens(text) {
@@ -16366,7 +16390,7 @@
     ieltsKeyPart, ieltsSelfKeyPart, ieltsAttemptKey, ieltsRegrade, ieltsRTSubmitted,
     ieltsSentReviewItems, ieltsSentReviewList, ieltsSentReviewRecord, ieltsSentReviewBoxes, IELTS_SKILLS, IELTS_BAND_ANCHORS, ieltsBandFromRaw, ieltsIsBand, ieltsBandText, ieltsOverall, IELTS_TYPES, IELTS_CAUSES, ieltsTypeLabel, ieltsCausesFor, ieltsNorm, ieltsKeyVariants, ieltsAnswerOk, ieltsParseKey, ieltsKeyText, ieltsTypesFromRanges, ieltsRangesFromTypes, ieltsTypesPages, ieltsTypeQueue, ieltsTypePick, ieltsTypeWeakSecs, ieltsRoadmapLrTask, ieltsAttemptTypeStats, ieltsGrade, ieltsTestId, normalizeIelts, ieltsSectionSpec, IELTS_FM_MIN_BOOK, IELTS_PLAN_MIN_BOOK, ieltsBookNum, ieltsBookUse, ieltsSaveLibraryItem, ieltsDeleteLibraryItem, ieltsToggleStrategyRead, ieltsGuessAudio,
     ieltsTestNumOf, ieltsCanonTest, ieltsKeyPages, ieltsPrintOffset, ieltsCamFiles, ieltsAutoLibrary, ieltsAttemptSections, ieltsDoneSections,
-    ieltsAudioLabels, ieltsNotesOfPart, ieltsPartTranscript, ieltsTsPages, ieltsPracticeTests, ieltsPracticeQueue, ieltsBaselinePick, ieltsPoolStats, ieltsWSTaskName, ieltsTrackLabel, IELTS_LR_DOSE, ieltsLRDose, ieltsLRDoseText, ieltsAudioUse, ieltsBookRef, ieltsBookWSList, ieltsBookWSNext, ieltsBookWSPick, ieltsFigEntry, ieltsBookWType, ieltsBookWPlan, ieltsGuideFrames, ieltsGuideFresh, ieltsWSPlanHref, ieltsOfficialSamples, ieltsToggleOfficialDone, ieltsOfficialProgress, ieltsOfficialIsDone, ieltsDupRels, ieltsKeyNotes, ieltsMergeManifests, ieltsManifestTests, ieltsManifestKey, ieltsOfficialAudioSid,
+    ieltsAudioLabels, ieltsTimFile, ieltsNgheNhap, ieltsNgheNhapTiep, ieltsNotesOfPart, ieltsPartTranscript, ieltsTsPages, ieltsPracticeTests, ieltsPracticeQueue, ieltsBaselinePick, ieltsPoolStats, ieltsWSTaskName, ieltsTrackLabel, IELTS_LR_DOSE, ieltsLRDose, ieltsLRDoseText, ieltsAudioUse, ieltsBookRef, ieltsBookWSList, ieltsBookWSNext, ieltsBookWSPick, ieltsFigEntry, ieltsBookWType, ieltsBookWPlan, ieltsGuideFrames, ieltsGuideFresh, ieltsWSPlanHref, ieltsOfficialSamples, ieltsToggleOfficialDone, ieltsOfficialProgress, ieltsOfficialIsDone, ieltsDupRels, ieltsKeyNotes, ieltsMergeManifests, ieltsManifestTests, ieltsManifestKey, ieltsOfficialAudioSid,
     IELTS_SHELF_AREAS, IELTS_SHELF_ROLE, ieltsShelf, ieltsShelfSetPage,
     BT_PART, BT_KEEP_ANS, btCleanBlocks, btKindOf, btFindUnit, btParts, btCacheKey, btMauId, btTrack, btTextOk, btBlank, btItemOk, btScore, btPct, btQuality, btSave, btUnitSum, btOpenBatches,
     IELTS_UNIT_RATES, ieltsUnitId, ieltsUnitHref, ieltsUnitFind, ieltsUnitGuide, ieltsBookShort, ieltsGuideName, ieltsGuidePick, ieltsOfficialTopic, ieltsOfficialSets, ieltsUnitRecord, ieltsUnitReviewList, ieltsUnitStats, ieltsUnitBoxes, ieltsAttemptBand, ieltsRecordAttempt, ieltsSetCause, ieltsStats, ieltsReadiness, ieltsBandNow, ieltsQuit, ieltsNextSkill, ieltsWhyKey, ieltsWhySrc, ieltsWhyClean, ieltsWhyHit, ieltsQuoteAt, ieltsSetAt, ieltsSegLines, ieltsOwnGroupFrom, ieltsWhyClip, ieltsReviewId, ieltsReviewList, ieltsReviewRecord, ieltsReviewBoxes, ieltsSpokenWhere, ieltsSpokenSegs, ieltsSpokenAlign, ieltsSpokenClip, ieltsSpokenClips, ieltsSpokenKey, ieltsSpokenSave, ieltsFixDiff, ieltsPronWhy,

@@ -7,7 +7,7 @@ const os = require('os');
 const path = require('path');
 const net = require('net');
 const { spawn } = require('child_process');
-const { ViecLau, phanHoiGia } = require('../server/viec-lau.js');
+const { ViecLau, phanHoiGia, dungChung } = require('../server/viec-lau.js');
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const J = { 'Content-Type': 'application/json' };
@@ -89,6 +89,20 @@ const tl = (status, j) => ({ ok: status < 400, status, json: async () => j });
     assert.strictEqual(m, 6, 'hỏi lại 5 lần rồi thôi');
   });
 
+  await t('cùng một đoạn băng: đang nghe thì chờ chung, nghe xong dùng lại, hỏng thì lần sau nghe lại', async () => {
+    const f = dungChung(2);
+    let n = 0;
+    const cham = () => new Promise(r => setTimeout(() => r(++n), 20));
+    assert.deepStrictEqual(await Promise.all([f('a', cham), f('a', cham)]), [1, 1]);
+    assert.strictEqual(await f('a', cham), 1);
+    let hong = 0;
+    const loi = () => { hong++; throw new Error('Whisper lỗi'); };
+    await assert.rejects(f('b', loi), /Whisper lỗi/);
+    await assert.rejects(f('b', loi), /Whisper lỗi/);
+    assert.strictEqual(hong, 2);
+    await f('a', cham); await f('c', cham); await f('d', cham);
+    assert.strictEqual(await f('a', cham), 4, 'chỉ giữ hai kết quả mới dùng nhất');
+  });
   // Server thật, AI giả trả lời sau 4 giây mỗi lượt: tám yêu cầu cùng lúc mà không cái nào giữ kết nối quá 3 giây
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tram-viec-lau-'));
   const agy = path.join(dir, 'agy-gia.js');
