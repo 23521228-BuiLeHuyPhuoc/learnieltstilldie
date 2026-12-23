@@ -213,6 +213,22 @@ t('ieltsShelf: xếp sách theo mảng và vai trò, bỏ bộ Cambridge đánh 
   assert.strictEqual(Object.keys(st.shelf).length, 1);
 });
 
+// 23/12: hơn 600 file của các bộ đề cộng đồng (có cả file đáp án) tràn vào "Tài liệu khác"
+t('Tủ sách: bộ đề cộng đồng không bày ở đây, từ vựng theo chủ đề vào mảng từ vựng, bài đọc bổ sung không thay sách chính', () => {
+  const p = (dir, ...files) => ({ name: dir, pdfs: files.map(x => ({ rel: dir + '/' + x, name: x.split('/').pop() })), audios: [] });
+  const sh = C.ieltsShelf([
+    p('IELTS VOL - Recent Actual Tests', 'Reading/Vol 1/Test 1.pdf', 'Listening/Vol 1/Vol 1 Test 1 key.pdf'),
+    p('IELTS VOL - Original Exams 01-09', 'Vol 05/De.pdf'),
+    p('IELTS Academic - Free practice 23-12', 'IDP/Reading 1.pdf'),
+    p('IELTS Vocabulary - C1 va chu de 23-12', '60-tu-C1.pdf', 'IELTS Jacky/Education.pdf'),
+    p('Tai lieu bo sung', 'Bo sung 19-12/Official Guide - Test 6 Reading Passage 2 - Australias Lost Giants.pdf'),
+    p('Sach hoc IELTS va C1', 'Khoa hoc/The Official Cambridge Guide to IELTS.pdf'),
+    p('De luyen them - Pearson va Macmillan', 'IELTS Practice Tests Plus 3/Plus 3 Test 1.pdf'),
+  ]);
+  assert.deepStrictEqual(sh.map(a => [a.id, a.items.length]), [['test', 3], ['vocab', 2]]);
+  assert.deepStrictEqual(sh[0].items.map(x => [x.title.slice(0, 18), x.roleLabel]), [['The Official Cambr', 'Học chính'], ['Official Guide - T', 'Khi cần'], ['Plus 3 Test 1', '']]);
+});
+
 t('Bài mẫu chính thức: khớp dạng câu theo tên file, bỏ audio sách trong thư mục chính thức, đánh dấu đã làm', () => {
   const books = [
     { name: 'Tai lieu chinh chu', pdfs: [
@@ -555,6 +571,14 @@ t('Kế hoạch ngày dùng hạn mức tuần: một Part hoặc Passage mỗi 
   assert.ok(s.detail.includes('Tiếp theo: Cambridge 10') && s.detail.includes('Tuần này 0/2 Part Listening'), s.detail);
   assert.ok(mon.some(x => x.id === 'ielts_doc'), 'ngày Listening có Luyện đọc');
   assert.strictEqual(C.ieltsMainSkill({ ielts: lib0() }, settings, '2027-01-04'), 'listening');
+  // 23/12: nút Làm theo đúng kỹ năng đã ghi ở bước, dù tính lại giữa ngày ra kỹ năng khác; kỹ năng đó hết đề thì mới tính lại
+  const withStep = (kind, ielts, unit) => ({ ielts, days: { '2027-01-04': { quests: [Object.assign({}, s, { suggestedKind: kind, unit: unit || 'Part' })] } } });
+  assert.strictEqual(C.ieltsTodaySkill(withStep('reading', lib0()), settings, '2027-01-04'), 'reading');
+  assert.strictEqual(C.ieltsTodaySkill(withStep('listening', lib0()), settings, '2027-01-04'), 'listening');
+  assert.strictEqual(C.ieltsTodaySkill({ ielts: lib0() }, settings, '2027-01-04'), 'listening', 'chưa có kế hoạch thì tính như cũ');
+  assert.strictEqual(C.ieltsTodaySkill(withStep('reading', lib0()), settings, '2027-01-05'), C.ieltsMainSkill({ ielts: lib0() }, settings, '2027-01-05'), 'bước của hôm qua không tính');
+  const onlyL = Object.assign({}, lib0(), { library: Object.fromEntries(Object.entries(lib0().library).filter(([, x]) => x.skill === 'listening')) });
+  assert.strictEqual(C.ieltsTodaySkill(withStep('reading', onlyL), settings, '2027-01-04'), 'listening', 'hết Passage thì sang Listening');
   // Đã đủ cả hai hạn mức (2 Part + 2 Passage) trước thứ Tư: không có bước sách, vẫn có Luyện đọc
   let st = lib0();
   [[0, 'listening'], [1, 'listening'], [0, 'reading'], [1, 'reading']].forEach(([sec, sk], i) => {
@@ -650,6 +674,16 @@ t('Đề tự soạn: nằm trong hạn mức tuần, đi trước đề sách, 
     const step = C.dailyPlan(k, { state: { ielts: ie }, settings: {} }).find(x => x.id === 'ielts');
     assert.ok(/Đề nghe 9 · Part 1/.test(step.detail) && /chữa từng câu/.test(step.detail), step.detail);
     assert.deepStrictEqual(C.ieltsOwnParts(one, 'listening').map(x => x.day), ['2027-01-04', '']);
+    // 23/12: nút mở bài đang dở thì chữ mô tả cũng phải nói bài đó, không nói phần đầu hàng
+    const say = more => { const st = Object.assign({}, ie, more); return [C.ieltsLROpenName(st), C.planStepDetail(step, k, { state: { ielts: st }, settings: {} })]; };
+    const [n1, t1] = say({ ownDraft: { set: 'ts-nghe-9', skill: 'listening', name: 'Đề nghe 9 · Part 2', part: 1, answers: {} } });
+    assert.strictEqual(n1, 'Đề nghe 9 · Part 2');
+    assert.ok(/^Đang làm dở: Đề nghe 9 · Part 2, /.test(t1) && !/Tiếp theo/.test(t1) && /Tuần này/.test(t1), t1);
+    const [n2, t2] = say({ active: { skill: 'reading', name: 'Cambridge 10 Test 1', section: 1, answers: {} }, ownDraft: { set: 'ts-nghe-9', skill: 'listening', name: 'Đề nghe 9 · Part 2', part: 1, answers: {} } });
+    assert.strictEqual(n2, 'Cambridge 10 Test 1 · Passage 2');
+    assert.ok(/^Đang làm dở: Cambridge 10 Test 1 · Passage 2, /.test(t2), t2);
+    assert.strictEqual(say({ active: { skill: 'listening', name: 'Cambridge 15 Test 1', section: null, answers: {} } })[0], 'Cambridge 15 Test 1');
+    assert.strictEqual(say({})[0], '');
   } finally { C.ieltsSetOwnIndex(null); }
   assert.deepStrictEqual(C.ieltsOwnParts(ie, 'listening'), []);
 });
@@ -1040,6 +1074,15 @@ t('đáp án tự giải: phần trùng đề hay sách thiếu trang thì khôn
   assert.deepStrictEqual(C.ieltsManifestTests(matBooks({ key, missQ: undefined, secPages: [1, 0, 0] })).errors, []);
   assert.deepStrictEqual(C.ieltsManifestTests(matBooks({ key, missQ: undefined, dupOf: ['', 'B Test 1', 'B Test 2'] })).tests[0].selfKey, true);
   assert.strictEqual(C.ieltsManifestTests(matBooks({ key, missQ: undefined, dupOf: ['', 'B Test 1', ''] })).tests[0].noKey, true);
+});
+
+t('ghi chú đáp án: làm riêng một Part thì chỉ hiện ghi chú của câu trong Part đó', () => {
+  const n = ['Câu 4: a', 'Câu 19–21: b', 'Câu 33, 38: c', 'File đáp án thiếu trang 2'];
+  const f = (sec, sk, q) => C.ieltsNotesOfPart(n, sk || 'listening', sec, q).map(x => n.indexOf(x));
+  assert.deepStrictEqual([f(0), f(1), f(2), f(3)], [[0, 3], [1, 3], [1, 3], [2, 3]]);
+  assert.deepStrictEqual([f(null), f(undefined), f('')], [[0, 1, 2, 3], [0, 1, 2, 3], [0, 1, 2, 3]]);
+  assert.deepStrictEqual(f(1, 'reading', [[1, 13], [14, 20], [21, 40]]), [1, 3]);
+  assert.deepStrictEqual(C.ieltsNotesOfPart(null, 'listening', 1), []);
 });
 
 console.log((process.exitCode ? '✗ ' : '✓ ') + pass + ' test kho đề IELTS');
