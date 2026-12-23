@@ -7,7 +7,7 @@ const path = require('path');
 const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8').replace(/\r\n/g, '\n');
 const src = app.match(/\n  async function api\(p, method, body\) \{[\s\S]*?\n  \}\n/);
 assert.ok(src, 'không thấy hàm api trong js/app.js');
-const taoApi = fetch => new Function('fetch', 'location', 'const AI_CHO = {}, aiChoSave = () => {};' + src[0] + '\nreturn api;')(fetch, {});
+const taoApi = fetch => new Function('fetch', 'location', src[0] + '\nreturn api;')(fetch, {});
 
 (async () => {
   let failed = 0;

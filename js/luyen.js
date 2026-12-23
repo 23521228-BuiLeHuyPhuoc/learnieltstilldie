@@ -1146,7 +1146,7 @@ window.TramLuyen = function (K) {
     if (!it || !it.w1) {
       wait('AI đang đọc lời đề từ trang sách, ' + K.aiCho('ws') + '. Lần sau mở là có ngay.');
       try {
-        it = (await api('/ielts/book-read', 'POST', { kind: 'ws', cacheKey: x.ref, pdf: x.wsPdf, page: x.wsPage || 0, pageTo: x.pageTo || 0, name: x.name, has: x.has })).item;
+        it = (await K.apiAI('/ielts/book-read', 'POST', { kind: 'ws', cacheKey: x.ref, pdf: x.wsPdf, page: x.wsPage || 0, pageTo: x.pageTo || 0, name: x.name, has: x.has })).item;
         if (!it || !it.w1) throw new Error('trang này không có đề Task 1');
       } catch (e) {
         if (gone()) return null;

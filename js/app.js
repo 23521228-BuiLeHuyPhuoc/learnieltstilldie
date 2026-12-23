@@ -36,7 +36,7 @@
   // ---------------- API ----------------
   // Thời gian chờ AI: nhớ số giây thật của từng việc trên máy này để báo cho đúng. Chưa đo lần nào thì dùng số đo 23/12.
   const AI_CHO_KEY = 'tram:ai-cho';
-  const AI_CHO = { ws: '1–2 phút', key: '1–2 phút', types: '20–60 giây', words: '1–2 phút', ielts_w2: '1–2 phút', ielts_s_set: '1–2 phút' };
+  const AI_CHO = { ws: '1–2 phút', key: '1–2 phút', types: '20–60 giây', ielts_w2: '1–2 phút', ielts_s_set: '1–2 phút' };
   const aiChoRead = () => { try { return JSON.parse(localStorage.getItem(AI_CHO_KEY)) || {}; } catch (e) { return {}; } };
   const aiCho = k => C.aiWaitText(aiChoRead()[k]) || 'khoảng ' + AI_CHO[k];
   function aiChoSave(k, t0) {
@@ -45,7 +45,6 @@
     try { localStorage.setItem(AI_CHO_KEY, JSON.stringify(m)); } catch (e) { /* hết chỗ thì thôi */ }
   }
   async function api(p, method, body) {
-    const t0 = Date.now(), cho = p === '/ielts/book-read' ? (body && body.kind) || '' : (/^\/buffer\/take\?kind=(ielts_w2|ielts_s_set)&.*wait=1/.exec(p) || [])[1] || '';
     // Server tắt hay rớt mạng: trình duyệt chỉ nói "Failed to fetch", người học không hiểu
     const goi = async (url, o) => { try { return await fetch(url, o); } catch (e) { throw Object.assign(new Error('Mất kết nối với Trạm học. Xem cửa sổ start.bat còn chạy không rồi thử lại'), { code: 'mat_ket_noi' }); } };
     const head = Object.assign({}, body ? { 'Content-Type': 'application/json' } : {}, method === 'POST' ? { 'X-Viec-Lau': '1' } : {});
@@ -64,7 +63,13 @@
     // Điện thoại hết phiên (đổi mã PIN, cookie hết hạn): quay lại trang nhập PIN
     if (r.status === 401 && j.code === 'phone_login') { location.href = '/dang-nhap'; }
     if (!r.ok) throw Object.assign(new Error(j.error || 'Lỗi ' + r.status), { code: j.code });
-    if (AI_CHO[cho] && !j.cached && Date.now() - t0 >= 3000) aiChoSave(cho, t0);   // dưới 3 giây là lấy sẵn trong kho, không phải AI làm
+    return j;
+  }
+  // Như api() nhưng nhớ lại số giây đã chờ (đọc trang sách, lấy đề từ kho mà kho trống)
+  async function apiAI(p, method, body) {
+    const t0 = Date.now(), k = p === '/ielts/book-read' ? (body && body.kind) || '' : (/^\/buffer\/take\?kind=(ielts_w2|ielts_s_set)&.*wait=1/.exec(p) || [])[1] || '';
+    const j = await api(p, method, body);
+    if (AI_CHO[k] && !j.cached && Date.now() - t0 >= 3000) aiChoSave(k, t0);   // dưới 3 giây là lấy sẵn trong kho, không phải AI làm
     return j;
   }
   const runAI = (task, input) => api('/ai/run', 'POST', { task, input }).then(j => j.result);
@@ -1540,7 +1545,7 @@
     if (LY_MOD) return LY_MOD;
     if (typeof window.TramLuyen !== 'function') throw new Error('Thiếu js/luyen.js. Tải lại trang (Ctrl+F5).');
     LY_MOD = window.TramLuyen({
-      C, $, view, esc, I, api, runAI, aiCho, today, toast, page, head, onCleanup, every, routeQuery, viDate, fmtTime, uid,
+      C, $, view, esc, I, api, apiAI, runAI, aiCho, today, toast, page, head, onCleanup, every, routeQuery, viDate, fmtTime, uid,
       state: () => ieltsState(),
       put: (ie, now) => { S.ielts = ie; save(!!now); },
       showError, route: () => route(),
@@ -2269,7 +2274,7 @@
     view.innerHTML = page(`${head('Đang lấy đề ' + C.IELTS_W_TASKS[task].label, 'Đề có sẵn trong kho thì mở ngay; kho trống thì AI soạn mất ' + aiCho('ielts_w2') + '.', 'IELTS Writing')}<div class="card card-pad center-col"><div class="spinner"></div></div>`);
     const myHash = location.hash;
     try {
-      const r = await api('/buffer/take?kind=ielts_w' + task + '&n=1&wait=1' + (type ? '&type=' + encodeURIComponent(type) : ''));
+      const r = await apiAI('/buffer/take?kind=ielts_w' + task + '&n=1&wait=1' + (type ? '&type=' + encodeURIComponent(type) : ''));
       const it = r.items && r.items[0];
       if (!it) throw new Error('Kho chưa có đề, thử lại sau ít phút');
       if (location.hash !== myHash) return;
@@ -2351,7 +2356,7 @@
         if (msg) msg.innerHTML = `<div class="banner">${I('sparkles')}<span><span class="spinner sm"></span> AI đang đọc đề ${esc(x.name)} từ bản scan (${aiCho('ws')})…</span></div>`;
         view.querySelectorAll('[data-wb]').forEach(b => { b.disabled = true; });
         try {
-          const r = await api('/ielts/book-read', 'POST', { kind: 'ws', cacheKey: ref, pdf: x.wsPdf, page: x.wsPage || 0, pageTo: x.pageTo || 0, name: x.name, has: x.has });
+          const r = await apiAI('/ielts/book-read', 'POST', { kind: 'ws', cacheKey: ref, pdf: x.wsPdf, page: x.wsPage || 0, pageTo: x.pageTo || 0, name: x.name, has: x.has });
           item = r.item;
         } catch (err) {
           if (location.hash !== myHash) return;
@@ -5188,7 +5193,7 @@
         wai.disabled = true;
         const info = $('[data-fm-wai]');
         if (info) info.innerHTML = '<span class="spinner sm"></span> AI đang đọc đề Writing từ bản scan (' + aiCho('ws') + ')…';
-        api('/ielts/book-read', 'POST', { kind: 'ws', cacheKey: wRef, pdf: wLib.wsPdf, name: 'Cambridge ' + wBookN + ' Test ' + wTestN }).then(r => {
+        apiAI('/ielts/book-read', 'POST', { kind: 'ws', cacheKey: wRef, pdf: wLib.wsPdf, name: 'Cambridge ' + wBookN + ' Test ' + wTestN }).then(r => {
           const it = r.item;
           if (!it || !document.body.contains(wai)) return;
           if (C.ieltsWType(1, it.w1.type)) g.type1 = it.w1.type;
@@ -5950,7 +5955,7 @@
     // Tuần tập trung Speaking: nói hằng ngày đủ Part 1, 2, 3 (?p3=1)
     const p3 = kind === 'daily' && routeQuery().get('p3') === '1';
     const myHash0 = location.hash;
-    const setP = api('/buffer/take?kind=ielts_s_set&n=1&wait=1');
+    const setP = apiAI('/buffer/take?kind=ielts_s_set&n=1&wait=1');
     if (kind === 'mock') {
       // Thử micro 3 giây trước Giám khảo thử; bộ câu hỏi lấy song song trong lúc thử
       setP.catch(() => {});
@@ -6071,7 +6076,7 @@
     view.innerHTML = page(`${head('Đang lấy câu hỏi ' + C.IELTS_S_PARTS[part].label, 'Bộ câu hỏi có sẵn trong kho thì mở ngay; kho trống thì AI soạn mất ' + aiCho('ielts_s_set') + '.', 'IELTS Speaking')}<div class="card card-pad center-col"><div class="spinner"></div></div>`);
     const myHash = location.hash;
     try {
-      const r = await api('/buffer/take?kind=ielts_s_set&n=1&wait=1');
+      const r = await apiAI('/buffer/take?kind=ielts_s_set&n=1&wait=1');
       const set = r.items && r.items[0];
       if (!set) throw new Error('Kho chưa có câu hỏi, thử lại sau ít phút');
       if (location.hash !== myHash) return;
@@ -6132,7 +6137,7 @@
         if (msg) msg.innerHTML = `<div class="banner">${I('sparkles')}<span><span class="spinner sm"></span> AI đang đọc câu hỏi ${esc(x.name)} từ bản scan (${aiCho('ws')})…</span></div>`;
         view.querySelectorAll('[data-sb]').forEach(b => { b.disabled = true; });
         try {
-          item = (await api('/ielts/book-read', 'POST', { kind: 'ws', cacheKey: ref, pdf: x.wsPdf, page: x.wsPage || 0, pageTo: x.pageTo || 0, name: x.name, has: x.has })).item;
+          item = (await apiAI('/ielts/book-read', 'POST', { kind: 'ws', cacheKey: ref, pdf: x.wsPdf, page: x.wsPage || 0, pageTo: x.pageTo || 0, name: x.name, has: x.has })).item;
         } catch (err) {
           if (location.hash !== myHash) return;
           if (msg) msg.innerHTML = `<div class="banner bad">${I('circle-x')}<span>AI chưa đọc được câu hỏi: ${esc(err.message)}. Thử lại, hoặc mở PDF và gõ tay ở cuối trang.</span><a class="btn sm" href="${esc(ieltsFileUrl(x.wsPdf, x.spPage || (x.wsPage || 0) + (x.wsPage ? 1 : 0) || 1))}" target="_blank" rel="noopener">Mở PDF</a></div>`;
@@ -6195,11 +6200,11 @@
     if (!k) return false;
     const at = C.ieltsSNextAt(k.answers);
     view.innerHTML = page(`${head('Còn một buổi nói đang dở', esc(ieSLabelOf(k)), 'IELTS Speaking')}
-      <div class="card card-pad"><p style="margin-top:0">Bạn đã nói ${at.said}/${at.total} câu, ${at.done ? 'chỉ còn soát lại rồi nộp' : 'dừng ở ' + esc(C.IELTS_S_PARTS[k.blocks[at.bi].part].label)}. Bản ghi vẫn còn trong tab này.</p>
+      <div class="card card-pad"><p style="margin-top:0">${at.said ? `Bạn đã nói ${at.said}/${at.total} câu` : 'Bạn chưa nói câu nào, mới có ghi chú'}, ${at.done ? 'chỉ còn soát lại rồi nộp' : 'dừng ở ' + esc(C.IELTS_S_PARTS[k.blocks[at.bi].part].label)}. ${at.said ? 'Bản ghi' : 'Ghi chú'} vẫn còn trong tab này.</p>
         <div class="row"><button class="btn primary" data-act="keep-go">${I('play')}${at.done ? 'Soát lại và nộp' : 'Nói tiếp'}</button><button class="btn ghost" data-act="keep-drop">${I('trash-2')}Bỏ, vào buổi mới</button></div></div>`);
     view.onclick = e => {
       if (e.target.closest('[data-act="keep-go"]')) { IE_S_KEEP = null; ieltsSpeakingSession(Object.assign({}, k.o, { resume: k })); return; }
-      if (e.target.closest('[data-act="keep-drop"]') && confirm('Bỏ ' + at.said + ' câu đã nói của buổi dở?')) { ieSKeepDrop(); route(); }
+      if (e.target.closest('[data-act="keep-drop"]') && confirm(at.said ? 'Bỏ ' + at.said + ' câu đã nói của buổi dở?' : 'Bỏ ghi chú của buổi dở?')) { ieSKeepDrop(); route(); }
     };
     return true;
   }
@@ -6214,7 +6219,7 @@
     const answers = back ? back.answers : [];
     if (!back) blocks.forEach((b, bi) => b.questions.forEach(question => answers.push({ blk: bi, question, seconds: 0, transcript: '', status: '', blob: null, url: '' })));
     let bi = 0, qi = 0, phase = multi ? 'intro' : 'ready', rec = null, endAt = 0, startAt = 0, notes = back ? back.notes : '', dead = false, tick = null, sent = false;
-    const live = { unsent: () => !sent && answers.some(a => a.seconds > 0), paint: () => { if (!dead && phase === 'review') renderReview(); } };
+    const live = { unsent: () => !sent && (answers.some(a => a.seconds > 0) || Boolean(notes.trim())), paint: () => { if (!dead && phase === 'review') renderReview(); } };
     ieSKeepDrop();
     IE_S_LIVE = live;
     onCleanup(() => {
@@ -7072,7 +7077,7 @@
     const src = ieKeySrc(skill, name, libId);
     if (!src.rel && !src.self) return Promise.reject(new Error('đề này chưa có file đáp án trong Thư viện'));
     if (!IE_KEY_JOBS.has(src.id)) {
-      const job = api('/ielts/book-read', 'POST', { kind: 'key', cacheKey: src.id, pdf: src.rel, page: src.page, skill, testNum: src.lib.testNum || C.ieltsTestNumOf(name) || 1, printTest: src.lib.printTest || 0, name });
+      const job = apiAI('/ielts/book-read', 'POST', { kind: 'key', cacheKey: src.id, pdf: src.rel, page: src.page, skill, testNum: src.lib.testNum || C.ieltsTestNumOf(name) || 1, printTest: src.lib.printTest || 0, name });
       IE_KEY_JOBS.set(src.id, job);
       const end = () => IE_KEY_JOBS.delete(src.id);
       job.then(end, end);
@@ -7095,7 +7100,7 @@
     const id = C.ieltsCanonTest(a.skill, a.name);
     if (!IE_TYPE_JOBS.has(id)) {
       const pg = C.ieltsTypesPages(lib, a.skill);
-      const job = api('/ielts/book-read', 'POST', { kind: 'types', cacheKey: id, pdf: lib.pdf, page: pg.page, pageTo: pg.pageTo, skill: a.skill, testNum: lib.testNum || C.ieltsTestNumOf(a.name) || 1, printTest: lib.printTest || 0, name: a.name });
+      const job = apiAI('/ielts/book-read', 'POST', { kind: 'types', cacheKey: id, pdf: lib.pdf, page: pg.page, pageTo: pg.pageTo, skill: a.skill, testNum: lib.testNum || C.ieltsTestNumOf(a.name) || 1, printTest: lib.printTest || 0, name: a.name });
       IE_TYPE_JOBS.set(id, job);
       const end = () => IE_TYPE_JOBS.delete(id);
       job.then(end, end);
@@ -7325,7 +7330,7 @@
       try {
         const pg = typesPages();
         // Trang dạng câu tính theo file sách của đề; phần ở file bổ sung (secPdfs) không đổi file AI đọc
-        const r = await api('/ielts/book-read', 'POST', { kind: 'types', cacheKey: keyCacheId, pdf: (libItem && libItem.pdf) || libRef, page: pg.page, pageTo: pg.pageTo, skill, testNum: (libItem && libItem.testNum) || C.ieltsTestNumOf(a.name) || 1, printTest: (libItem && libItem.printTest) || 0, name: a.name, fresh: !!fresh });
+        const r = await apiAI('/ielts/book-read', 'POST', { kind: 'types', cacheKey: keyCacheId, pdf: (libItem && libItem.pdf) || libRef, page: pg.page, pageTo: pg.pageTo, skill, testNum: (libItem && libItem.testNum) || C.ieltsTestNumOf(a.name) || 1, printTest: (libItem && libItem.printTest) || 0, name: a.name, fresh: !!fresh });
         if (!document.body.contains(ta)) return;
         if (!fillTypes(r.item && r.item.types, 'AI đọc được dạng của ' + ((r.item && r.item.count) || 0) + '/40 câu' + (r.cached ? ' (đã đọc trước đây).' : '.')) && typesAiInfo) typesAiInfo.textContent = 'AI không thấy dạng câu nào của phần này.';
       } catch (err) {
@@ -8202,7 +8207,7 @@
           const m = $('[data-types-batch]'); if (m) m.textContent = batch.msg;
           const pg = C.ieltsTypesPages(it, tSkill);
           try {
-            const r = await api('/ielts/book-read', 'POST', { kind: 'types', cacheKey: x.canon, pdf: it.pdf, page: pg.page, pageTo: pg.pageTo, skill: tSkill, testNum: Number(it.testNum) || C.ieltsTestNumOf(it.name) || 1, printTest: it.printTest || 0, name: it.name });
+            const r = await apiAI('/ielts/book-read', 'POST', { kind: 'types', cacheKey: x.canon, pdf: it.pdf, page: pg.page, pageTo: pg.pageTo, skill: tSkill, testNum: Number(it.testNum) || C.ieltsTestNumOf(it.name) || 1, printTest: it.printTest || 0, name: it.name });
             if (r && r.item) { typesCache[x.canon] = r.item; batch.ok++; if (!dead) paintTypeQ(); } else batch.bad++;
           } catch (e) {
             batch.bad++;
