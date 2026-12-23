@@ -28836,6 +28836,8 @@
       });
     }
 
+    // Ô nhập sai nằm trong nhóm đang gập: trình duyệt không chỉ ra được nên bấm Lưu như không có gì. Mở nhóm đó ra trước.
+    if ($('#setForm')) $('#setForm').addEventListener('invalid', e => { const nhom = e.target.closest('details'); if (nhom) nhom.open = true; }, true);
     if ($('#setForm')) $('#setForm').onsubmit = async e => {
       e.preventDefault();
       const prevSheet = SET.thesisSheetId;

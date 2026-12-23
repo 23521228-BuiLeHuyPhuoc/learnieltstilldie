@@ -136,7 +136,13 @@ function sanitizeRoadmapProjects(raw) {
   return out;
 }
 const rawSettings = readJson('settings.json', {});
-let settings = Object.assign({}, DEFAULT_SETTINGS, rawSettings);
+// Hạn nộp, mục tiêu giờ để trống hay gõ sai thì về mặc định. Trước 23/12 web lưu thành '' và 0: trang Khóa luận mất ngày, lần lưu sau bị trình duyệt chặn.
+function chinhKhoaLuan(s) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(s.thesisDate || ''))) s.thesisDate = DEFAULT_SETTINGS.thesisDate;
+  s.thesisTargetHours = Math.max(1, Math.round(Number(s.thesisTargetHours)) || DEFAULT_SETTINGS.thesisTargetHours);
+  return s;
+}
+let settings = chinhKhoaLuan(Object.assign({}, DEFAULT_SETTINGS, rawSettings));
 settings.projectDirs = Proj.normalizeProjectDirs(rawSettings.projectDirs, settings.projectDir, settings.projectFiles);
 settings.enabledTracks = Core.normalizeEnabledTracks(settings.enabledTracks);
 settings.earlyTracks = settings.earlyTracks === true;
@@ -924,6 +930,7 @@ async function api(req, res, pathname, query) {
     next.dailyNewWords = Math.max(1, Math.min(50, Math.round(Number(next.dailyNewWords) || 10)));
     next.vocabMinutes = Math.max(10, Math.min(120, Math.round(Number(next.vocabMinutes) || 30)));
     next.thesisMaxSessions = Math.max(1, Math.min(8, Math.round(Number(next.thesisMaxSessions) || 4)));
+    chinhKhoaLuan(next);
     next.gppPath = String(next.gppPath || '').trim();
     next.kotlinHome = String(next.kotlinHome || '').trim();
     ['androidStudioDir', 'androidSdkDir', 'androidLabDir', 'whisperExe', 'whisperModel', 'ttsDir', 'cambridgeDir'].forEach(k => { next[k] = String(next[k] || '').trim(); });
