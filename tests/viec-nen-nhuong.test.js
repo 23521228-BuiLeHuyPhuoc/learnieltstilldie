@@ -90,6 +90,13 @@ const freePort = () => new Promise((ok, no) => { const s = net.createServer(); s
       assert.strictEqual(await kip(docTu('DE-SACH-CHIN', true)), 502, 'lần sau vẫn báo, không nằm im');
     });
   } catch (e) { failed++; console.log('✗ dựng server thử\n  ' + e.message); }
+  // Giải thích câu sai, đọc bài tập, đọc từ: trang nào gửi việc nền cũng đang hiện "AI đang đọc…" để chờ
+  await t('mọi việc nền do trang web gửi lên đều có người chờ (wait)', () => {
+    const srvJs = fs.readFileSync(path.join(__dirname, '..', 'server', 'server.js'), 'utf8');
+    const goi = srvJs.split(/\r?\n/).filter(l => /ai\.enqueue\(\{/.test(l) && /priority: b\.nen \?/.test(l));
+    assert.ok(goi.length >= 3, 'chỉ thấy ' + goi.length + ' chỗ');
+    goi.forEach(l => assert.ok(/wait: true/.test(l), l.trim().slice(0, 90)));
+  });
   await t('web báo lượt đọc từ tự chạy là việc nền; người học bấm đọc lại thì không', () => {
     const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
     const goi = app.match(/api\('\/ielts\/book-read', 'POST', \{ kind: 'words'[\s\S]*?\}\);/);

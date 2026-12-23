@@ -249,7 +249,7 @@ async function askWhy(b, cacheKey, f, asks) {
       if (!cut.ok) throw Object.assign(new Error('Chưa cắt được trang sách: ' + cut.reason), { code: 'khong_cat' });
       const task = TASKS[WHY.task];
       const input = { file: name, name: String(b.name || '').slice(0, 120), skill: b.skill, testNum: Number(b.testNum) || 1, printTest: Number(b.printTest) || 0, part: Number(b.part) || 1, pages: cut.counts[0], srcPages: cut.counts.slice(1).reduce((x, y) => x + y, 0), heard, asks };
-      const out = await ai.enqueue({ kind: WHY.task, id: cacheKey, tier: task.tier, priority: b.nen ? 'low' : 'high', toolsOk: true, prompt: task.prompt(input), validate: x => task.validate(x, input) });
+      const out = await ai.enqueue({ kind: WHY.task, id: cacheKey, wait: true, tier: task.tier, priority: b.nen ? 'low' : 'high', toolsOk: true, prompt: task.prompt(input), validate: x => task.validate(x, input) });
       return Object.assign({ qPages: input.pages }, out);
     } finally { try { fs.unlinkSync(file); } catch (e) { /* đã xóa */ } }
   };
@@ -1341,7 +1341,7 @@ async function api(req, res, pathname, query) {
         const cut = await PdfTrang.joinPages(parts, file);
         if (!cut.ok) throw Object.assign(new Error('Chưa cắt được trang sách: ' + cut.reason), { code: 'khong_cat' });
         const input = { file: name, name: String(b.name || '').slice(0, 120), pages: cut.counts[0], keyPages: cut.counts.slice(1).reduce((x, y) => x + y, 0) };
-        const result = await ai.enqueue({ kind: BOOK_READ[kind].task, id: cacheKey, tier: task.tier, priority: b.nen ? 'low' : 'high', toolsOk: true, prompt: task.prompt(input), validate: out => task.validate(out, input) });
+        const result = await ai.enqueue({ kind: BOOK_READ[kind].task, id: cacheKey, wait: true, tier: task.tier, priority: b.nen ? 'low' : 'high', toolsOk: true, prompt: task.prompt(input), validate: out => task.validate(out, input) });
         // Trang trong file ghép đổi về trang của file sách
         const item = { t: Date.now(), pdf: f.rel, page: from, pageTo: from + cut.counts[0] - 1, key: input.keyPages > 0, count: result.count, blocks: result.blocks.map(x => Object.assign({}, x, { page: from + x.page - 1 })) };
         const fresh = readJson(cacheFile, {});
