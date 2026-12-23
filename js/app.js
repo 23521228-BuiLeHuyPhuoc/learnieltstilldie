@@ -6721,9 +6721,16 @@
     const paintFilled = () => {
       filledEl.textContent = 'Đã điền ' + countFilled() + '/' + spec.questions;
     };
+    // 23/12: ieltsState() thay active bằng bản sao mỗi lần gọi (quét thư viện, vẽ lại menu), nên giờ nộp và trang PDF phải ghi cả vào bản
+    // đang lưu. Trước đây ghi vào bản cũ thì thời gian làm bài thành 00:00. Đáp án đã gõ không mất vì hai bản chung một answers.
+    const keepRun = o => {
+      Object.assign(a, o);
+      const cur = S.ielts && S.ielts.active;
+      if (cur && cur !== a && cur.skill === a.skill && cur.name === a.name && cur.startedAt === a.startedAt) Object.assign(cur, o);
+    };
     const setPdfPage = pg => {
       pdfPage = Math.max(1, Math.min(999, Math.round(Number(pg) || 1)));
-      a.page = pdfPage;
+      keepRun({ page: pdfPage });
       pdfRev++;
       const inpP = $('#iePdfPage');
       const fr = $('#iePdfFrame');
@@ -6813,8 +6820,8 @@
       if (e.target.closest('[data-act="submit"]')) {
         const blank = spec.questions - countFilled();
         if (blank > 0 && !confirm('Còn ' + blank + ' câu bỏ trống. Nộp luôn?')) return;
-        a.submittedAt = Date.now();
-        a.seconds = Math.round((a.submittedAt - a.startedAt) / 1000);
+        const at = Date.now();
+        keepRun({ submittedAt: at, seconds: Math.round((at - a.startedAt) / 1000) });
         save(true);
         animateNext = false;
         ieltsRenderKey(skill);
@@ -6915,7 +6922,8 @@
     const own = ieSavedKey(skill, name, section);
     if (own.ready) return Object.assign(own, { types, by: '' });
     const r = await ieReadKey(skill, name, libId);
-    return Object.assign(C.ieltsKeyPart(skill, section, r.item && r.item.key, secQ), { types, by: 'ai' });
+    // 23/12: đáp án khai sẵn trong de.json là người soát đã gõ, không phải AI vừa đọc: không bắt người học soát lại
+    return Object.assign(C.ieltsKeyPart(skill, section, r.item && r.item.key, secQ), { types, by: r.item && r.item.src === 'de.json' ? '' : 'ai' });
   }
   const ieKeyLack = k => 'mới đọc được ' + k.count + ' câu, còn thiếu câu ' + k.miss.slice(0, 8).join(', ') + (k.miss.length > 8 ? '…' : '');
   // Ghi một lượt đã chấm (a: lượt làm bài như ielts.active; o: { key, types, bookBand, keyBy, noKey: đề không có đáp án, chỉ ghi đã làm }). Dùng chung cho tự chấm và form đáp án.
@@ -7052,7 +7060,7 @@
         await ieAiRetry();
         const r = await ieReadKey(skill, a.name, a.libId);
         if (!document.body.contains(ta)) return;
-        if (!fillKey(r.item && r.item.key, 'AI đọc được ' + ((r.item && r.item.count) || 0) + '/40 câu' + (r.cached ? ' (đã đọc trước đây).' : '.'))) toast('AI không đọc được câu nào của phần này', 'bad');
+        if (!fillKey(r.item && r.item.key, r.item && r.item.src === 'de.json' ? 'Đáp án khai sẵn theo trang sách.' : 'AI đọc được ' + ((r.item && r.item.count) || 0) + '/40 câu' + (r.cached ? ' (đã đọc trước đây).' : '.'))) toast('AI không đọc được câu nào của phần này', 'bad');
       } catch (err) {
         if (keyAiInfo) keyAiInfo.textContent = 'AI chưa đọc được: ' + err.message + '. Bạn vẫn gõ đáp án theo trang PDF được.';
       }
@@ -7119,7 +7127,7 @@
     } else if (keyRel && !ta.value.trim()) {
       api('/ielts/book-read?kind=key').then(r => {
         const it = r && r.cache && r.cache[keyCacheId];
-        if (it && !ta.value.trim() && document.body.contains(ta)) fillKey(it.key, 'Đáp án AI đã đọc từ bản scan.');
+        if (it && !ta.value.trim() && document.body.contains(ta)) fillKey(it.key, it.src === 'de.json' ? 'Đáp án khai sẵn theo trang sách.' : 'Đáp án AI đã đọc từ bản scan.');
       }).catch(() => {});
     }
     view.onclick = e => {
@@ -7233,6 +7241,9 @@
       ${selfKey ? `<div class="card card-pad" style="margin-top:12px"><b>${I('info')}Chấm theo đáp án tự giải, không phải đáp án của sách</b>
         <p class="small muted">Bản ${esc((attLib && attLib.book) || 'sách')} trên máy không kèm đáp án nên có thể sai vài câu. Câu nào bạn thấy đáp án của mình đúng hơn, mở lại đề so với bài, rồi sửa để web chấm lại.</p>
         <button type="button" class="btn sm" data-act="key-edit">${I('pen-line')}Sửa đáp án, chấm lại</button></div>` : ''}
+      ${a.cong && !needCheck && !selfKey && !a.noKey && (a.wrong || []).length ? `<div class="card card-pad" style="margin-top:12px"><b>${I('info')}Đề cộng đồng gom lại, đáp án theo bản in</b>
+        <p class="small muted">Không có bên nào bảo đảm đáp án của bộ này. Câu nào nghe lại vẫn thấy mình đúng thì so với trang đáp án, rồi sửa để web chấm lại.</p>
+        <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-act="key-edit">${I('pen-line')}Sửa đáp án, chấm lại</button>${iePdfToggleHtml('ieAttKey', 'Trang đáp án', keyPdf, attLib ? attLib.keyPage || 1 : 1, 520)}</div></div>` : ''}
       <div data-ie-keynote></div>
       ${typesNeed ? `<div class="section-title">${I('list-checks')}Theo dạng câu</div>
       <div class="card card-pad"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><span class="small muted" data-ie-typesai style="flex:1;min-width:220px">${typesNeed === 'loi' ? 'AI chưa đọc được dạng câu: ' + esc(IE_TYPE_FAIL.get(C.ieltsCanonTest(a.skill, a.name))) + '. Điểm vẫn đúng, nhưng web chưa biết bạn yếu dạng nào.' : '<span class="spinner sm"></span> AI đang đọc dạng câu từ đề để biết bạn yếu dạng nào (khoảng 20–60 giây). Bạn cứ xem câu sai bên dưới, hoặc đi trang khác cũng được.'}</span>${typesNeed === 'loi' ? `<button type="button" class="btn sm" data-act="att-types">${I('refresh-cw')}Thử lại</button>` : ''}</div></div>` : ''}
