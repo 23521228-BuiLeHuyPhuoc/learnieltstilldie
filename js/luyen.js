@@ -1018,7 +1018,15 @@ window.TramLuyen = function (K) {
     let i = 0, answered = false, ok = false, given = '', finished = null, autoAt = -1;
     onCleanup(stopMini);
     const say = it => it.say.map(l => ({ voice: SAY_VOICE[l[0]] || 'bf_emma', text: l[1] }));
-    const playSay = it => { if (mini) mini.close(); mini = makePlayer(say(it), {}); mini.play(); };
+    const NGHE_CHU = 'Câu tự đọc khi mở. Chữ hiện sau khi bạn trả lời.';
+    const playSay = it => {
+      if (mini) mini.close();
+      mini = makePlayer(say(it), { onState: s => { const el = $('#fxNghe'); if (el && !answered) el.textContent = s.cho ? 'Đang chuẩn bị giọng đọc…' : NGHE_CHU; } });
+      mini.play();
+      // Soạn sẵn giọng của câu kế, sau khi đủ giọng câu này: máy bận thì một câu có khi mất hơn 10 giây
+      const nx = items[items.indexOf(it) + 1];
+      say(it).concat(nx && nx.say ? say(nx) : []).reduce((p, l) => p.then(() => K.fetchTts(C.listenTtsUrl(l.voice, l.text))), Promise.resolve()).catch(() => {});
+    };
     const keyText = it => (it.k === 'mcq' ? it.opts[it.a] : it.k === 'fix' ? it.right[0] : String(it.a).split('/').join(' / '));
     function render() {
       if (finished) return renderEnd();
@@ -1032,7 +1040,7 @@ window.TramLuyen = function (K) {
         <div class="progress thin ly-prog"><i style="width:${Math.round(100 * i / items.length)}%"></i></div>
         ${pick.fresh ? '' : `<div class="banner warn">${I('info')}<span>Ngân hàng hết câu mới nên vòng này có câu bạn đã gặp. Điểm vẫn tính nhưng kém tin cậy hơn.</span></div>`}
         <div class="card card-pad ly-step">
-          ${it.say ? `<div class="row"><button type="button" class="btn ${answered ? 'ghost' : 'primary'}" data-a="say">${I('volume-2')}Nghe lại</button><span class="small muted">${answered ? 'Lời nói hiện bên dưới' : 'Câu tự đọc khi mở. Chữ hiện sau khi bạn trả lời.'}</span></div>` : ''}
+          ${it.say ? `<div class="row"><button type="button" class="btn ${answered ? 'ghost' : 'primary'}" data-a="say">${I('volume-2')}Nghe lại</button><span class="small muted" id="fxNghe" aria-live="polite">${answered ? 'Lời nói hiện bên dưới' : NGHE_CHU}</span></div>` : ''}
           ${it.ctx ? `<blockquote class="ly-ctxq">${esc(it.ctx)}</blockquote>` : ''}
           ${it.k === 'mcq' ? `<p class="ly-fix-q">${esc(it.q)}</p>` : ''}${ctl}
           ${answered ? `<div class="ly-exp"><p class="ly-verdict ${ok ? 'ok' : 'bad'}">${I(ok ? 'circle-check-big' : 'circle-x')}${ok ? 'Đúng' : 'Chưa đúng. Đáp án: <b>' + esc(keyText(it)) + '</b>'}</p>${it.say ? `<blockquote>${it.say.map(l => esc(l[1])).join('<br>')}</blockquote>` : ''}<p class="ly-why"><b>Vì sao:</b> ${esc(it.why)}</p></div>` : ''}
