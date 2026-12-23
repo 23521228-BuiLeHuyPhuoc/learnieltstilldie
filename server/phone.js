@@ -31,13 +31,16 @@ function tokenFor(pin, secret) {
   return crypto.createHash('sha256').update('tram-phone:' + pin + ':' + secret).digest('hex');
 }
 
+// Cookie của ứng dụng khác trên cùng địa chỉ IP cũng gửi kèm vào đây; có dấu % hỏng thì giữ nguyên chữ, không ném lỗi
+function decode(s) { try { return decodeURIComponent(s); } catch (e) { return s; } }
+
 function parseCookies(header) {
   const out = {};
   String(header || '').split(';').forEach(part => {
     const i = part.indexOf('=');
     if (i < 0) return;
     const k = part.slice(0, i).trim();
-    if (k) out[k] = decodeURIComponent(part.slice(i + 1).trim());
+    if (k) out[k] = decode(part.slice(i + 1).trim());
   });
   return out;
 }
@@ -136,7 +139,7 @@ function parseLoginBody(text) {
     if (j && j.pin !== undefined) pin = String(j.pin);
   } catch (e) {
     const m = s.match(/(?:^|&)pin=([^&]*)/);
-    if (m) pin = decodeURIComponent(m[1].replace(/\+/g, ' '));
+    if (m) pin = decode(m[1].replace(/\+/g, ' '));
   }
   return { pin: pin.replace(/\D/g, '').slice(0, 12) };
 }
