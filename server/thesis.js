@@ -204,21 +204,23 @@ function countWords(text) {
 }
 async function repoInfo(dir) {
   const out = { dir, exists: false, commits: [], chapters: [], planFile: '', planSteps: {} };
-  try { if (!fs.statSync(dir).isDirectory()) return out; } catch (e) { return out; }
+  const fsp = fs.promises;   // đọc đồng bộ thì lúc ổ bận cả web đứng theo
+  try { if (!(await fsp.stat(dir)).isDirectory()) return out; } catch (e) { return out; }
   out.exists = true;
   const log = await git(dir, ['log', '-15', '--date=short', '--pretty=format:%h%x1f%ad%x1f%s']);
   out.commits = log.split('\n').filter(Boolean).map(l => { const [hash, date, subject] = l.split('\x1f'); return { hash, date, subject }; });
   const lv = path.join(dir, 'luan_van');
   try {
-    fs.readdirSync(lv).filter(f => /^chuong_\d+\.md$/i.test(f)).sort((a, b) => Number(a.match(/\d+/)[0]) - Number(b.match(/\d+/)[0])).forEach(f => {
+    const files = (await fsp.readdir(lv)).filter(f => /^chuong_\d+\.md$/i.test(f)).sort((a, b) => Number(a.match(/\d+/)[0]) - Number(b.match(/\d+/)[0]));
+    out.chapters = await Promise.all(files.map(async f => {
       const full = path.join(lv, f);
-      const st = fs.statSync(full);
-      out.chapters.push({ file: 'luan_van/' + f, no: Number(f.match(/\d+/)[0]), words: countWords(fs.readFileSync(full, 'utf8')), modified: st.mtime.toISOString().slice(0, 10) });
-    });
+      const [st, text] = await Promise.all([fsp.stat(full), fsp.readFile(full, 'utf8')]);
+      return { file: 'luan_van/' + f, no: Number(f.match(/\d+/)[0]), words: countWords(text), modified: st.mtime.toISOString().slice(0, 10) };
+    }));
   } catch (e) { /* chưa có luan_van */ }
   const plan = path.join(dir, 'CHI_TIET_TUYEN_TINH_KHOA_LUAN.md');
   try {
-    const lines = fs.readFileSync(plan, 'utf8').split('\n');
+    const lines = (await fsp.readFile(plan, 'utf8')).split('\n');
     out.planFile = plan;
     lines.forEach((l, i) => {
       const m = l.match(/^###\s+(?:Bước\s+(\d+)|🏁\s*Mốc\s+(\d+))/);

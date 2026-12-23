@@ -150,6 +150,21 @@ function pluralState() {
 }
 const planks = baiVa.banks.find(b => b.id === 'plural').items;
 const okAll = items => items.map(x => ({ id: x.id, ok: true }));
+t('câu vá lỗi có lời đọc: đáp án điền nghe được trong lời, hỏi về the man hay the woman thì giọng đọc khớp', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'luyen.js'), 'utf8');
+  const giong = JSON.parse(src.match(/const SAY_VOICE = (\{[^}]*\})/)[1].replace(/(\w+):/g, '"$1":').replace(/'/g, '"'));
+  const trap = baiVa.banks.find(b => b.id === 'trap').items;
+  assert.ok(trap.length >= 36);
+  trap.filter(x => x.k === 'gap').forEach(x => {
+    const loi = x.say.map(l => l[1]).join(' ').toLowerCase();
+    assert.ok(String(x.a).split('/').some(v => loi.includes(v.toLowerCase())), x.id);
+  });
+  // giọng Kokoro: chữ thứ hai của mã là f (nữ) hoặc m (nam); người trả lời là người nói cuối
+  trap.forEach(x => {
+    const m = x.q.match(/\bthe (man|woman)\b/i);
+    if (m) assert.strictEqual(giong[x.say[x.say.length - 1][0]][1], m[1].toLowerCase() === 'man' ? 'm' : 'f', x.id);
+  });
+});
 t('ba câu sai cùng mẫu là đang lặp', () => {
   const b = C.ieltsFixBoard(pluralState(), DAY).find(x => x.id === 'plural');
   assert.strictEqual(b.status, 'lap');

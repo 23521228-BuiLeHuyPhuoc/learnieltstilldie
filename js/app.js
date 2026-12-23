@@ -7007,20 +7007,22 @@
     };
     const segPlay = segs ? ieSegPlayer($('#ieAudio'), $('#ieAudSeg'), () => segs[curAudioIdx], () => {
       const nx = curAudioIdx + 1;
-      if (spec.isPart || !segs[nx] || audioList[nx] !== audioList[curAudioIdx]) return false;
+      if (spec.isPart || !segs[nx] || audioList[nx] !== audioList[curAudioIdx]) return sangFile();
       setAudChip(nx);
       $('#ieAudio').currentTime = segs[nx][0];
       return true;
     }) : null;
-    // Làm cả đề mà mỗi Part một file: hết Part này thì phát luôn Part kế như thi thật
-    if (hasAudio && !segs && !spec.isPart) $('#ieAudio').addEventListener('ended', () => {
+    // Làm cả đề mà Part kế nằm ở file khác: hết Part này thì phát luôn Part kế như thi thật
+    function sangFile() {
       const nx = curAudioIdx + 1, el = $('#ieAudio');
-      if (!el || !audioList[nx] || audioList[nx] === audioList[curAudioIdx]) return;
+      if (spec.isPart || !el || !audioList[nx] || audioList[nx] === audioList[curAudioIdx]) return false;
       setAudChip(nx);
       el.src = ieltsFileUrl(audioList[nx]);
       el.playbackRate = curRate;
-      el.play().catch(() => {});
-    });
+      if (segPlay) segPlay.go(true); else el.play().catch(() => {});
+      return true;
+    }
+    if (hasAudio) $('#ieAudio').addEventListener('ended', sangFile);
 
     const inputs = $$('[data-ie-q]');
     inputs.forEach((inp, i) => {
