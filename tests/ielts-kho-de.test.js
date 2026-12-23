@@ -643,6 +643,10 @@ t('ieltsLRDose: đề cộng đồng nhiều quá mức lịch chứa nổi thì
   assert.ok(L(lib(100, 60), '2027-06-07').over > a.over);
   let st = lib(1, 5); for (let i = 0; i < 20; i++) { const x = C.ieltsPracticeQueue(st, 'listening')[0]; st = C.ieltsRecordAttempt(st, { skill: 'listening', name: x.name, section: x.section, answers: { [x.section * 10 + 1]: 'a' }, key: { [x.section * 10 + 1]: 'a' }, t: i + 1, day: '2027-09-27' }).ielts; }
   assert.deepStrictEqual([L(st, '2027-09-28').left, L(st, '2027-09-28').over], [0, 4]);
+  // Bắt đầu giữa tuần trước 01/01/2027: tuần đầu ít ngày học nên chứa được ít hơn, phần dư vẫn không thành trễ
+  const d = L(lib(100, 60), '2026-12-23');
+  assert.ok(d.finish && d.finish <= '2027-09-30', 'xong ' + d.finish);
+  assert.strictEqual(d.left + d.over, 640);
 });
 
 t('ieltsBankWorkload: khối lượng bốn kỹ năng, đếm phần đã làm, đề thi thử và đề không đáp án để riêng', () => {

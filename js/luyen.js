@@ -181,7 +181,7 @@ window.TramLuyen = function (K) {
     const mock = k.mock.total ? `${num(k.mock.total)} ${T} Cambridge ${C.IELTS_FM_MIN_BOOK} trở lên để dành cho <a href="#/ielts/thi-thu">Thi thử</a>${k.mock.left < k.mock.total ? ', còn ' + num(k.mock.left) + ' ' + T + ' chưa dùng' : ''}.` : '';
     const old = k.old.total ? ` ${num(k.old.total)} ${UNIT_VI[skill]} của Cambridge 1–9 là đề cũ, chỉ để làm thêm${k.old.done ? ' (đã làm ' + num(k.old.done) + ')' : ''}: chọn ở ô Nguồn.` : '';
     // Hai loại làm thêm: đề cộng đồng nhiều hơn số ngày còn lại, và đề dự đoán (không phải đề đã thi)
-    const ex = k.extra || {}, exL = [ex.cong ? num(ex.cong) + ' ' + UNIT_VI[skill] + ' cộng đồng nhiều hơn số ngày còn lại' : '', ex.duDoan ? num(ex.duDoan) + ' ' + UNIT_VI[skill] + ' dự đoán 2026, không phải đề đã thi' : ''].filter(Boolean);
+    const ex = k.extra || {}, exL = [ex.cong ? num(ex.cong) + ' ' + UNIT_VI[skill] + ' cộng đồng, lịch tới mốc không chứa hết' : '', ex.duDoan ? num(ex.duDoan) + ' ' + UNIT_VI[skill] + ' dự đoán 2026, không phải đề đã thi' : ''].filter(Boolean);
     const more = exL.length ? ` Để làm thêm: ${exL.join('; ')}${ex.done ? ' (đã làm ' + num(ex.done) + ')' : ''}. Chọn ở ô Nguồn.` : '';
     return `<section class="ly-bank" aria-label="Số đề trong kho"><p class="ly-bank-t"><b>${num(k.total)}</b> ${esc(UNIT_VI[skill])} để luyện, đã làm <b>${num(k.done)}</b></p>${pctBar(k.done, k.total)}
       <ul>${k.rows.map(r => `<li><span>${esc(r.label.replace(/^[^:]+: /, '').replace(/^./, c => c.toUpperCase()))}</span><b>${num(r.done)}/${num(r.total)}</b></li>`).join('')}</ul>

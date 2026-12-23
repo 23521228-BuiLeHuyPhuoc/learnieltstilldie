@@ -2034,28 +2034,29 @@
       const days = own.map(x => x.day).concat(Object.values(units));
       const weekDone = days.filter(d => d && d >= ws).length;
       const before = days.filter(d => d && d >= ws && d < k).length;
-      // Chỗ trong lịch tới mốc khi làm đủ trần mỗi tuần; phần dư chỉ lấy ở đề cộng đồng, từ cuối hàng lên
-      let room = 0;
-      for (let w = ws; w <= end; w = addDays(w, 7)) { const c = wOf(w) > 0 ? IELTS_LR_DOSE.max : 0; room += w === ws ? Math.max(c, weekDone) : c; }
-      const congLeft = cong.filter(x => !units[x[0]]), all0 = days.filter(d => !d).length;
-      const extra = congLeft.slice(congLeft.length - Math.min(congLeft.length, Math.max(0, all0 + weekDone - room)));
-      const over = extra.reduce((a, x) => a + x[1], 0);
-      const left = all0 - extra.length;
-      const left0 = left + weekDone;
-      const need = left0 > 0 && sumW > 0 ? Math.max(1, Math.ceil(left0 * wOf(ws) / sumW)) : 0;
-      let quota = need;
-      if (quota && focusSkill === sk) quota += 1;
-      quota = Math.min(quota, IELTS_LR_DOSE.max, left0);
       if (days.length) out.none = false;
-      // Ngày dự kiến hết kho: tuần này làm nốt hạn mức, các tuần sau chia lại theo đúng cách trên
-      let rem = left0 - Math.max(quota, weekDone), finish = left ? null : k, ownFinish = ownLeft ? null : k;
-      for (let w = ws, sw = sumW; finish === null && w <= end; w = addDays(w, 7)) {
-        if (w > ws) rem -= Math.min(IELTS_LR_DOSE.max, sw > 0 ? Math.max(1, Math.ceil(rem * wOf(w) / sw)) : 0);
-        const till = addDays(w, 6) < end ? addDays(w, 6) : end;
-        if (ownFinish === null && left - Math.max(0, rem) >= ownLeft) ownFinish = till;
-        if (rem <= 0) finish = till;
-        sw -= wOf(w);
-      }
+      // Đi hết các tuần với `left` phần còn lại: hạn mức tuần này, ngày dự kiến hết kho (tuần này làm nốt hạn mức, các tuần sau chia
+      // lại theo đúng cách trên; null là không kịp mốc) và số phần còn dư ở mốc
+      const run = left => {
+        const left0 = left + weekDone;
+        const need = left0 > 0 && sumW > 0 ? Math.max(1, Math.ceil(left0 * wOf(ws) / sumW)) : 0;
+        const quota = Math.min(need && focusSkill === sk ? need + 1 : need, IELTS_LR_DOSE.max, left0);
+        let rem = left0 - Math.max(quota, weekDone), finish = left ? null : k, ownFinish = ownLeft ? null : k;
+        for (let w = ws, sw = sumW; finish === null && w <= end; w = addDays(w, 7)) {
+          if (w > ws) rem -= Math.min(IELTS_LR_DOSE.max, sw > 0 ? Math.max(1, Math.ceil(rem * wOf(w) / sw)) : 0);
+          const till = addDays(w, 6) < end ? addDays(w, 6) : end;
+          if (ownFinish === null && left - Math.max(0, rem) >= ownLeft) ownFinish = till;
+          if (rem <= 0) finish = till;
+          sw -= wOf(w);
+        }
+        return { left, left0, need, quota, rem, finish, ownFinish };
+      };
+      // Không kịp mốc thì bớt dần phần đề cộng đồng, từ cuối hàng lên, tới khi kịp hoặc hết đề cộng đồng để bớt
+      const congLeft = cong.filter(x => !units[x[0]]), all0 = days.filter(d => !d).length;
+      let cut = 0, r = run(all0);
+      while (r.finish === null && cut < congLeft.length) { cut = Math.min(congLeft.length, cut + Math.max(1, r.rem)); r = run(all0 - cut); }
+      const over = congLeft.slice(congLeft.length - cut).reduce((a, x) => a + x[1], 0);
+      const { left, left0, need, quota, finish, ownFinish } = r;
       out.skills[sk] = { total: days.length, own: { total: own.length, left: ownLeft, finish: ownFinish }, left, left0, quota, before, doneToday: days.filter(d => d === k).length, rest: Math.max(0, quota - before), finish, capped: need > IELTS_LR_DOSE.max, over };
     });
     const daysLeft = diffDays(k < start ? start : k, addDays(ws, 6)) + 1;
