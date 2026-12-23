@@ -39,7 +39,7 @@ window.TramCauSai = K => {
     // Đề không in lời thoại: máy nghe hết băng rồi mới hỏi AI. Không gộp vào một yêu cầu, vì chờ quá 5 phút là trình duyệt ngắt.
     const heard = m.skill === 'listening' && !(m.src || []).length && m.audio;
     w.heard = !!heard;
-    const run = (heard ? waitMoc(m.audio, nen, () => paintKey(m.cacheKey)) : Promise.resolve()).then(() => { w.heard = false; return K.api('/ielts/cau-sai', 'POST', body); }).then(r => {
+    const run = (heard ? waitMoc(m.audio, nen, () => paintKey(m.cacheKey)) : Promise.resolve()).then(() => { if (w.heard) { w.heard = false; paintKey(m.cacheKey); } return K.api('/ielts/cau-sai', 'POST', body); }).then(r => {
       Object.assign(w.items, r.items || {});
       if (w.run === run) w.err = '';
     }, e => { if (w.run === run) w.err = say(e); }).then(() => { if (w.run === run) { w.run = null; w.nen = false; } paintKey(m.cacheKey); });
