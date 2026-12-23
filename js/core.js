@@ -2127,6 +2127,16 @@
     return '#/ielts/writing/lam?task=' + (Number(unit) === 1 ? 1 : 2) + (o.type ? '&type=' + encodeURIComponent(o.type) : '') + '&nguon=sach&de=' + (o.de || 'tiep');
   }
 
+  // Ảnh một trang PDF sách do server cắt sẵn (server/hinh-sach.js)
+  function ieltsPageImgUrl(rel, page) {
+    return rel ? '/api/ielts/hinh?ma=&pdf=' + encodeURIComponent(rel) + '&p=' + Math.max(1, Math.round(Number(page) || 1)) : '';
+  }
+  // Trình duyệt điện thoại không hiện PDF trong khung: Chrome Android chỉ cho tải về, Safari iPhone chỉ ra trang đầu.
+  // Mở từ máy khác (remote) bằng màn cảm ứng, hoặc trình duyệt báo không xem được PDF, thì khung đề dùng ảnh trang sách.
+  function pdfAsImage(o) {
+    return !!(o && o.remote && (o.coarse || o.viewer === false));
+  }
+
   // Kệ sách trên máy: vai trò từng cuốn để học không trùng (một cuốn học chính mỗi mảng, cuốn khác học phần còn thiếu
   // hoặc chỉ tra cứu). Khớp theo tên file.
   const IELTS_SHELF_AREAS = [
@@ -16228,7 +16238,7 @@
     ieltsSentReviewItems, ieltsSentReviewList, ieltsSentReviewRecord, ieltsSentReviewBoxes, IELTS_SKILLS, IELTS_BAND_ANCHORS, ieltsBandFromRaw, ieltsIsBand, ieltsBandText, ieltsOverall, IELTS_TYPES, IELTS_CAUSES, ieltsTypeLabel, ieltsCausesFor, ieltsNorm, ieltsKeyVariants, ieltsAnswerOk, ieltsParseKey, ieltsKeyText, ieltsTypesFromRanges, ieltsRangesFromTypes, ieltsTypesPages, ieltsTypeQueue, ieltsTypePick, ieltsTypeWeakSecs, ieltsRoadmapLrTask, ieltsAttemptTypeStats, ieltsGrade, ieltsTestId, normalizeIelts, ieltsSectionSpec, IELTS_FM_MIN_BOOK, IELTS_PLAN_MIN_BOOK, ieltsBookNum, ieltsBookUse, ieltsSaveLibraryItem, ieltsDeleteLibraryItem, ieltsToggleStrategyRead, ieltsGuessAudio,
     ieltsTestNumOf, ieltsCanonTest, ieltsKeyPages, ieltsPrintOffset, ieltsCamFiles, ieltsAutoLibrary, ieltsAttemptSections, ieltsDoneSections,
     ieltsPracticeTests, ieltsPracticeQueue, ieltsBaselinePick, ieltsPoolStats, ieltsTrackLabel, IELTS_LR_DOSE, ieltsLRDose, ieltsLRDoseText, ieltsAudioUse, ieltsBookRef, ieltsBookWSList, ieltsBookWSNext, ieltsBookWSPick, ieltsFigEntry, ieltsBookWType, ieltsBookWPlan, ieltsGuideFrames, ieltsGuideFresh, ieltsWSPlanHref, ieltsOfficialSamples, ieltsToggleOfficialDone, ieltsOfficialProgress, ieltsOfficialIsDone, ieltsDupRels, ieltsKeyNotes, ieltsMergeManifests, ieltsManifestTests, ieltsManifestKey, ieltsOfficialAudioSid,
-    IELTS_SHELF_AREAS, IELTS_SHELF_ROLE, ieltsShelf, ieltsShelfSetPage,
+    ieltsPageImgUrl, pdfAsImage, IELTS_SHELF_AREAS, IELTS_SHELF_ROLE, ieltsShelf, ieltsShelfSetPage,
     BT_PART, BT_KEEP_ANS, btCleanBlocks, btKindOf, btFindUnit, btParts, btCacheKey, btMauId, btTrack, btTextOk, btBlank, btItemOk, btScore, btPct, btQuality, btSave, btUnitSum, btOpenBatches,
     IELTS_UNIT_RATES, ieltsUnitId, ieltsUnitHref, ieltsUnitFind, ieltsUnitGuide, ieltsBookShort, ieltsGuideName, ieltsGuidePick, ieltsOfficialTopic, ieltsOfficialSets, ieltsUnitRecord, ieltsUnitReviewList, ieltsUnitStats, ieltsUnitBoxes, ieltsAttemptBand, ieltsRecordAttempt, ieltsSetCause, ieltsStats, ieltsReadiness, ieltsBandNow, ieltsQuit, ieltsNextSkill, ieltsWhyKey, ieltsWhySrc, ieltsWhyClean, ieltsWhyHit, ieltsQuoteAt, ieltsSetAt, ieltsSegLines, ieltsOwnGroupFrom, ieltsWhyClip, ieltsReviewId, ieltsReviewList, ieltsReviewRecord, ieltsReviewBoxes, ieltsSpokenWhere, ieltsSpokenSegs, ieltsSpokenAlign, ieltsSpokenClip, ieltsSpokenClips, ieltsSpokenKey, ieltsSpokenSave, ieltsFixDiff, ieltsPronWhy,
     BOX_DAYS, IVL_LADDER, KNOWN_PASS_IVL, dueSplit, VOCAB_MIN_DEFAULT, KNOWN_CHECK_CAP, addRecallTally, recallRate, expectedReviews, vocabBudgetPlan, vocabPlanFor, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, ALBUM_TITLE_RULES, albumTitle, levelMixLabel, wordLevelLabel, TECH_ALBUM_KEY, VOCAB_SCOPES, isTechWord, wordMatchesAlbum, normVocabScope, isTechScope, isNewWord, isLearnedWord, learnedWords, isNotNeededWord, isPendingNewWord, techOrderFromAlbums, newWordsList, notNeededList, vocabPool, isDue, dueList, review, setWordBox, wordBoxFilter, pageList, dictationOutcome, dictationQueue, dictationQueueForScope, dictationKeyAction, vocabStats, vocabStatsForScope, pickWords, pickWordsForScope, localMcq, hardWords, hardWordsForScope, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, encodeWav16, CARD_STALE_DAYS, cardStale,

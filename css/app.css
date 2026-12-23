@@ -9434,6 +9434,12 @@ button.list-row[data-cvd-go]:hover { background: var(--surface-2); }
   border: 0;
   background: var(--bg);
 }
+/* Trang sách trên điện thoại: ảnh từng trang thay cho trình xem PDF (ieFrameHtml) */
+.ie-anh-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding: 6px 10px; }
+.ie-anh-khung { overflow: auto; max-height: 72vh; background: var(--bg); overscroll-behavior: contain; }
+.ie-anh-khung img { display: block; width: 100%; height: auto; }
+.ie-anh.to .ie-anh-khung img { width: 220%; max-width: none; }
+.ie-anh-cho { margin: 0; padding: 14px; }
 .ie-qadd { margin-top: 12px; }
 .ie-qadd-form { gap: 8px; flex-wrap: wrap; }
 .ie-book-pills { display: flex; flex-wrap: wrap; gap: 6px; }
