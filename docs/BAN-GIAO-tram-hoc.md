@@ -3912,3 +3912,97 @@ Người dùng yêu cầu: bài tập ở các bước làm xong phải ghi đã
 **Lỗi cũ sửa kèm:** nút "Câu tiếp theo" ở Ôn câu sai không ăn khi đang ở đúng địa chỉ đó.
 
 Test: `tests/do-hoc.test.js`. Không đổi `server/`, tải lại trang là dùng được.
+
+## Đưa các bộ Vol, Forecast và đề Codex tải vào web (23/12/2026)
+Người dùng yêu cầu: chờ Codex tải xong thì đưa hết đề vào đúng chỗ trong web, học được như các đề khác, bốn cửa sổ Claude cùng làm, rồi test kỹ.
+
+**Đã có trong kho** (file khai nằm cạnh PDF trong `data/user/ielts/`, không lên git)
+
+| Thư mục | Nghe (Part) | Đọc (Passage) | Viết (bộ) | Nói (bộ) | Bài hướng dẫn |
+|---|---|---|---|---|---|
+| `IELTS VOL - Original Exams 01-09` | 46 | 99 | 81 | 157 | 3 |
+| `IELTS VOL - Recent Actual Tests` | 162 | 112 | 138 | 62 | – |
+| `IELTS VOL - Forecast 2026` | – | – | 139 | 287 | – |
+| `IELTS Academic - Free practice 23-12` | 8 | 14 | 34 | 3 | 17 |
+| `IELTS Vocabulary - C1 va chu de 23-12` | – | – | – | 12 | 24 |
+| `IELTS VOL - MOTA 01-10` | 185 | 143 | – | – | – |
+| `IELTS VOL - IZONE 09-10` | 17 | 25 | – | – | – |
+| `IELTS VOL - Engnovate` | 49 | 1 | – | – | – |
+| **Cộng** | **467** | **394** | **392** | **521** | **44** |
+
+**Luật mới của kho đề**
+- Đề không có nguồn chính thức mang `"src": "cong-dong"`: có nhãn "đề cộng đồng", xếp sau sách, không lấy điểm làm band. Đề tự soạn và đề sách vẫn học trước.
+- Lịch Nghe, Đọc tối đa 14 phần mỗi kỹ năng mỗi tuần (`IELTS_LR_DOSE.max`). `ieltsLRDose` đi hết từng tuần tới mốc; đề cộng đồng nào không kịp thì thành "làm thêm" (`skills[sk].over`, hàng `them-nghe`, `them-doc` trong `ieltsBankWorkload`), đề sách và đề tự soạn không bao giờ bị bỏ. Viết, Nói cũng vậy (`them-viet`, `them-noi`).
+- Phần trùng với đề đã có thì khai `dupOf`, `secPages` 0, không hiện hai lần. Đề có phần in thiếu câu khai `missQ`; hai bộ đáp án ghi khác nhau thì nhận cả hai kiểu "A / B" và ghi `keyNotes`.
+- Chấm nhận các cách viết khác của cùng một đáp án (số viết chữ, Anh hay Mỹ, gạch nối, tiền, phần trăm, ngày); bài tập ngữ pháp vẫn chấm chặt.
+- Phân số trong đáp án ("2 1/2 hours", "¼") được giữ nguyên cụm, không tách ở dấu gạch chéo (`ieltsFrac`). Thử bộ chấm trên cả 11.573 đáp án của kho: nhận mọi đáp án của chính nó, không nhận đáp án câu khác, không nhận sai chính tả hay thiếu chữ.
+
+**Bản đề đã dọn:** PDF của MOTA in sẵn đáp án và số câu lệch, nên web mở bản `… - co so cau.pdf` (147 file) nằm cạnh bản gốc: đã che đáp án, đánh lại số câu, in bù chỗ mất chữ. IZONE có bản `… - Questions - sach.pdf`. File Codex tải giữ nguyên, không sửa, không xóa.
+
+**Đề Đọc Original Exams Vol 8** (Test 3, 6, 7, 8, 9, 10, 12) in ô vuông không kèm chữ cái ở câu trắc nghiệm, trong khi đáp án là chữ cái. Web mở bản `Test N - co chu cai.pdf` nằm cạnh bản gốc, đã in thêm A, B, C, D cạnh từng ô; đáp án các câu này đã đối chiếu với bài đọc.
+
+**Đề Nghe Recent Actual Tests Vol 6 và Vol 2** in sai vài số câu và chữ cái. Nặng nhất là Vol 6 Test 5 câu 27–30: hộp chọn in "D" trong khi đáp án là "P", người học làm theo đề thì bị chấm sai. Web mở bản `Listening Vol 6 - sua so.pdf`, `Listening Vol 2 - sua nhan.pdf` nằm cạnh bản gốc, chỉ sáu trang khác bản gốc.
+
+**Hai đề Original Exams in sai số câu:** Vol 9 Test 1 Đọc (ô câu 7 in số 6) và Vol 5 Test 10 Nghe (câu 9 không in số). Web mở bản `… - sua so.pdf`, `… - them so 9.pdf` cạnh bản gốc, mỗi file chỉ khác một con số.
+
+**Viết, Nói:** 913 bộ (1.287 phần) đã đối chiếu với ảnh trang đề, sửa 53 bộ, thêm 3 thẻ Forecast bị sót. Sau đó mở từng phần trên web: đề đúng chữ đã khai, hình hiện đủ, link mở đúng trang, gõ bài hoặc bấm nói rồi nộp đều chạy, không phần nào lỗi.
+
+**Đáp án chấm khác bản in:** danh sách và lý do nằm ở `data/user/ielts-de-nhap/ghi-chu-dap-an.md` (không lên git vì là đáp án của sách); trong web hiện ở trang chấm và trang xem lại bài. Phần không có đáp án in thì Claude giải từ bài đọc hoặc lời thoại (`selfKey`), web ghi rõ điều này ở trang làm bài. Câu chứng minh của từng đáp án tự giải nằm ở `cauChungMinh` trong `ielts-de-nhap/sua-dot2/vol-chung.json`.
+
+**Băng của đề đợt hai:** mỗi test một file, mốc từng Part (`audioAt`) dò bằng khoảng lặng rồi nghe kiểm bằng Whisper. Mốc của 251 Part ở ba thư mục MOTA, IZONE, Engnovate nằm trong `ielts-de-nhap/cong-cu/moc2.json`, `khai2.py` đưa vào `de-nghe.json`.
+
+**Không đưa vào được**
+- Nghe: ba test chỉ có băng mà không có trang đề: Vol 1 Test 5 (Part 3, 4), Vol 3 Test 3, Vol 5 Test 8. Các test khác thiếu ở đợt một (file .docx, thiếu băng hoặc thiếu đề) đều đã được MOTA, IZONE hoặc Engnovate bù cùng số Vol, số Test.
+- Nghe: 12 Part của IZONE Vol 10 không có băng (Test 1 Part 2; Test 3 cả bốn Part; Test 4 Part 2–4; Test 5 Part 1; Test 8 Part 2, 4; Test 10 Part 2). Năm Part trong đó có lời thoại in.
+- MOTA Vol 3 Test 7 Part 1: file băng đi kèm là của Vol 2 Test 7 nên không khai.
+- Part trùng với đề đã có (cùng đề, khác bộ) khai `dupOf`, không hiện hai lần.
+- Original Exams Vol 1 Test 9 Nghe: hộp chọn của câu 27–30 in chữ C hai lần, nên Part 3 mở bản MOTA của cùng bài (`secPdfs`), hộp in đủ A–F.
+- Vài trang in hỏng nhẹ nhưng vẫn làm được: MOTA Vol 6 Test 1 Đọc câu 1–8 (dòng chọn ghi A–H, danh sách chỉ tới F), IZONE Vol 10 Test 3 Đọc câu 20–23 (danh sách thiếu mục E), IZONE Vol 9 Test 1 Nghe câu 18–20 (danh sách bỏ qua chữ F).
+
+**Công cụ** ở `data/user/ielts-de-nhap/cong-cu/`: `khai2.py R|L [--ghi]` dựng lại `de-doc.json`, `de-nghe.json` của ba thư mục MOTA, IZONE, Engnovate từ `ielts-de-nhap/sua-dot2/*.json` (sửa đáp án thì sửa ở đó, đừng sửa thẳng file khai); `ds_nghe.py` lập danh sách Part và mốc; `kiem_moc.py`, `so_moc.py` nghe kiểm mốc; `chep2.py` chép băng cả Part; `node scripts/kiem-de-json.js` kiểm file khai.
+
+## Bài học chỉ mở đúng phần của unit sách (23/12/2026)
+Người dùng báo: bài Writing "Task 1: bố cục 4 đoạn" (`w1-tong-quan`) lại bắt học bài nghe. Nguyên nhân: web gắn nguyên unit sách vào bài học, mà unit nào của "Cambridge Grammar for IELTS" cũng mở đầu bằng bài nghe; máy lại không có băng của cuốn này. Rà hết 206 chỗ học không phải Listening: 82 chỗ có unit mở ra gặp trang nghe trước.
+
+- `server/book-parts.js`: bảng loại phần (nghe, đọc, viết, nói, ngữ pháp, từ vựng, phát âm, khởi động) của từng trang và từng bài trong 15 cuốn, đã đối chiếu ảnh trang. Chỉ có số trang, số bài, loại; không chép nội dung sách. Server gửi kèm mỗi unit ở trường `phan`.
+- Bài học chỉ mở, chỉ chấm điểm và chỉ tính "đã làm" các phần đúng với nó (`btNeed`, `btKinds`, `btPageIn`, `btSettle` trong `js/core.js`; mã bài ghi dạng `gfi:11|viet,np`). Phần nghe và phần khác gập ở cuối khối hoặc cuối trang, ghi "không bắt buộc". Sách không có băng thì nói thẳng và cho mở lời thoại.
+- Bài đã làm trước đó giữ nguyên, chỉ thêm điểm từng phần vào trường `k` (`btSplit`, `btSplitPages`).
+- Server cũ chạy với giao diện mới: trang vẫn mở, nhắc mở lại `start.bat`; bài làm vẫn lưu nhưng chưa tính cho bài học.
+- Sửa kèm: bản scan "Vocabulary for IELTS Advanced" thiếu trang in 72, 73 nên unit 13–25 từng mở lệch hai trang.
+- Thêm sách hoặc gắn unit mới thì ghi loại phần vào bảng rồi chạy `tests/phan-unit.test.js`.
+
+## Máy tắt ba lần trong ngày (23/12/2026)
+Xem trong nhật ký Windows và báo cáo pin (`powercfg /batteryreport`):
+- 18:20: hết pin. Máy chạy bằng pin từ 16:07 tới cạn, bật lại lúc 18:22 khi đã cắm sạc.
+- 15:30: rút sạc rồi gập máy (máy ngủ), mở lại lúc 15:55, tới 16:07 thì khởi động lại đột ngột, không rõ vì sao.
+- 12:48: đang cắm sạc, pin đầy, không rõ vì sao. Không có lỗi phần cứng hay file lỗi nào được ghi lại.
+
+Dữ liệu học và git không hỏng sau cả ba lần (đã kiểm: mọi file JSON trong `data/user/` đọc được, `git fsck` sạch).
+
+Máy có 16 GB RAM mà nhiều cửa sổ cùng làm, nên việc nặng (trình duyệt thử, Whisper, chạy cả bộ `tests/`) xếp hàng, mỗi lúc một việc; máy chạy bằng pin dưới 35% thì hàng đợi chờ cắm sạc:
+`node data/user/ielts-de-nhap/cong-cu/xep-hang.js "tên phiên" -- node tests/abc.test.js`
+Khóa thứ hai (`may-ban-kem.lock`) cho việc nhẹ như OCR của Windows chạy kèm một việc nặng. Người dùng mở lại web bằng `start.bat` sau khi máy tắt.
+
+## Lỗi tìm ra khi thử lại cả web (23/12/2026, chiều)
+- **Phòng Nói mở bằng link thì mọi nút đều liệt** (kho đề, kế hoạch ngày `de=tiep`, bài đầu vào `de=dau-vao`). Câu hỏi đã có sẵn thì phòng nói hiện ngay trong lệnh mở, rồi trang danh sách gắn nút của nó đè lên. Có từ b3c0340, trước giờ ít gặp vì bộ mới phải chờ AI đọc; 521 bộ mới đều có sẵn câu hỏi nên bộ nào cũng dính. Lệnh mở thẳng giờ đứng cuối `ieltsSpeakingBookForm`; `tests/phong-noi-mo-thang.test.js` giữ thứ tự này.
+- **Đề khai lại cách chia câu** (`secQ`, `missQ`) mà người học đã làm trước đó: phiếu theo cách chia mới, đáp án và điểm theo cách chia cũ (phiếu 14 ô, chấm 14/15). `ieltsSplitOf` trong `js/core.js` quyết định một cách chia cho cả phiếu, đáp án và điểm.
+- **Đáp án có phân số** ("2 1/2 hours") bị tách ở dấu gạch chéo nên nhận nhầm "2 hours", báo sai "2 1/2 hours".
+- **Lịch học hết kho khi sát mốc:** còn vài ngày mà còn cả kho thì trang Tiến độ từng ghi "40 giờ mỗi ngày". Giờ `coveragePlan` có cờ `over` (phần mới chia đều mà quá 16 giờ mỗi ngày) và trang nói thẳng là không kịp, chỉ ghi còn bao nhiêu.
+
+**Đã thử trên bản sao dữ liệu thật:**
+- 93/93 file trong `tests/` đạt, `check-content.js` và `kiem-de-json.js` 0 lỗi.
+- Từng Passage, từng Part mới của cả hai đợt: mở, điền đáp án đúng, nộp, điểm web chấm khớp. 1.287 phần Viết, Nói mở và nộp được.
+- 268 trang bài học, ngữ pháp, từ vựng và 183 trang còn lại, ở cỡ máy tính (1200 px) và điện thoại (375 px): không lỗi JS, không tràn ngang.
+- Kế hoạch ngày ở năm ngày giả: 24/12/2026, 04/01, 15/03, 21/06 và 27/09/2027.
+- AI thật (Gemini) giải thích ba câu sai: đúng. Chưa thử: micro và giọng thật, điện thoại thật, AI đọc hết mọi unit sách.
+
+## Điện thoại (23/12/2026, chiều)
+Chỉ đổi giao diện, tải lại trang là dùng được.
+- Trang làm đề Nghe, Đọc trên màn hẹp có thanh dính `.ie-nhanh`: giờ còn lại, số câu đã điền, nút nhảy giữa đề và phiếu. Trước đó thanh giờ dính ở mép 0 nên bị thanh đầu trang che mất.
+- Trang sách nằm ngang (hai trang một tờ, đề mẫu chụp từ bài thi máy) phóng to 3,6 lần, trang đứng 1,7 hoặc 2,2 lần (`C.btZoom`).
+- Phòng thi có nút nộp ở cuối phiếu. Dòng gập có mũi tên để biết là bấm được. Danh sách bài đã làm: điểm dưới 60% không còn tô xanh.
+- Luyện đọc: đồng hồ dính đúng dưới thanh đầu trang, cả trên máy tính.
+- Đã thử ở 375 px trên trình duyệt: 168 trang và 7 phần đề làm trọn. Chưa thử trên điện thoại thật có bàn phím ảo.
+
+## Mỗi ngày học bao nhiêu sau khi thêm đề (đo 23/12/2026)
+Từ 04/01/2027 lịch giao 14 Part Nghe và 14 Passage mỗi tuần. Nếu từ nay không học gì thêm thì ngày thứ Hai 04/01 có 14 bước, khoảng 8 giờ 18 phút, trong đó Nghe hoặc Đọc 80 tới 120 phút. Đề tự soạn và đề sách đứng trước, đề cộng đồng sau cùng; khoảng 120 Part Nghe cộng đồng không kịp mốc nên là "làm thêm". Nếu bỏ hết đề cộng đồng khỏi lịch thì còn 7 Part và 5 Passage mỗi tuần.
