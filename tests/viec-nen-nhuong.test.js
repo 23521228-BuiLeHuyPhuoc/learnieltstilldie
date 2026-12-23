@@ -10,16 +10,18 @@ const { spawn } = require('child_process');
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tram-viec-nen-'));
 const log = path.join(dir, 'goi.txt');
+const hetLuot = path.join(dir, 'het-luot');   // có file này thì agy giả báo hết lượt
 const agy = path.join(dir, 'agy-gia.js');
 const books = path.join(dir, 'sach');
 fs.mkdirSync(books);
 fs.writeFileSync(path.join(books, 'de.pdf'), '%PDF-1.4 file thu');
 // Tên đề và câu trả lời là dấu để biết agy đang được gọi cho việc nào
 fs.writeFileSync(agy, `const fs = require('fs'); const p = process.argv[process.argv.indexOf('-p') + 1] || '';
-const ai = ['DE-SACH-MOT', 'DE-SACH-HAI', 'DE-SACH-BA', 'CAU-TRA-LOI'].find(x => p.includes(x)) || 'khac';
+const ai = ['DE-SACH-MOT', 'DE-SACH-HAI', 'DE-SACH-BA', 'DE-SACH-BON', 'DE-SACH-NAM', 'DE-SACH-SAU', 'DE-SACH-BAY', 'DE-SACH-TAM', 'CAU-TRA-LOI'].find(x => p.includes(x)) || 'khac';
 if (ai !== 'khac') fs.appendFileSync(${JSON.stringify(log)}, ai + '\\n');
 const items = ['ancient', 'harbour', 'drought', 'fertile', 'migrate', 'orchard'].map(w => ({ w, s: 'The ' + w + ' text.', q: [] }));
-setTimeout(() => console.log(JSON.stringify({ status: 'SUCCESS', response: JSON.stringify({ found: true, test: 1, part: 1, items }) })), 700);`);
+if (fs.existsSync(${JSON.stringify(hetLuot)})) setTimeout(() => { console.error('Your credits balance is too low'); process.exitCode = 1; }, 400);
+else setTimeout(() => console.log(JSON.stringify({ status: 'SUCCESS', response: JSON.stringify({ found: true, test: 1, part: 1, items }) })), 700);`);
 fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ agyPath: agy, cambridgeDir: books }));
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const calls = () => (fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim().split('\n').filter(Boolean) : []);
@@ -51,6 +53,41 @@ const freePort = () => new Promise((ok, no) => { const s = net.createServer(); s
       const r = await Promise.all([mot, hai, bai]);
       assert.deepStrictEqual(calls().filter((x, i, a) => a.indexOf(x) === i), ['DE-SACH-MOT', 'CAU-TRA-LOI', 'DE-SACH-HAI']);
       assert.strictEqual(r[1].status, 200, 'việc nền vẫn chạy xong sau đó');
+    });
+    await t('tải lại trang giữa chừng: cùng một phần chỉ gọi AI một lần, yêu cầu nào cũng có kết quả', async () => {
+      const r = await Promise.all([docTu('DE-SACH-BA', true), docTu('DE-SACH-BA', true), docTu('DE-SACH-BA', true)]);
+      assert.deepStrictEqual(r.map(x => x.status), [200, 200, 200]);
+      assert.strictEqual(calls().filter(x => x === 'DE-SACH-BA').length, 1);
+    });
+    await t('phần đang chờ ở nền mà người học bấm đọc thì lên đầu hàng, không đọc hai lần', async () => {
+      const bon = docTu('DE-SACH-BON', true);
+      for (let i = 0; i < 400 && !calls().includes('DE-SACH-BON'); i++) await wait(20);
+      const nam = docTu('DE-SACH-NAM', true);
+      await dangCho(1);
+      const sau = docTu('DE-SACH-SAU', true);
+      await dangCho(2);
+      const bam = docTu('DE-SACH-SAU', false);
+      const r = await Promise.all([bon, nam, sau, bam]);
+      assert.deepStrictEqual(r.map(x => x.status), [200, 200, 200, 200]);
+      assert.deepStrictEqual(calls().filter(x => /BON|NAM|SAU/.test(x)), ['DE-SACH-BON', 'DE-SACH-SAU', 'DE-SACH-NAM']);
+    });
+    // Trang đang chờ trả lời: để nằm im trong hàng thì vòng quay chạy mãi và giữ luôn kết nối của trình duyệt
+    const kip = p => Promise.race([p.then(r => r.status), wait(6000).then(() => 'treo')]);
+    await t('AI hết lượt: việc nền đang chờ và việc nền gửi sau đều được báo ngay, không treo', async () => {
+      fs.writeFileSync(hetLuot, '1');
+      const chay = docTu('DE-SACH-BAY', true);
+      await wait(150);
+      const cho = docTu('DE-SACH-TAM', true);
+      assert.deepStrictEqual(await Promise.all([kip(chay), kip(cho)]), [429, 429]);
+      assert.strictEqual(await kip(docTu('DE-SACH-TAM', true)), 429, 'gửi sau khi đã hết lượt');
+      fs.unlinkSync(hetLuot);
+      await post('/api/ai/retry', {});   // như bấm Thử lại
+      assert.strictEqual((await docTu('DE-SACH-TAM', true)).status, 200, 'có lượt lại thì đọc được');
+    });
+    await t('máy không có agy: việc nền cũng được báo ngay', async () => {
+      await fetch(base + '/api/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ agyPath: path.join(dir, 'khong-co.exe') }) });
+      assert.strictEqual(await kip(docTu('DE-SACH-CHIN', true)), 502);
+      assert.strictEqual(await kip(docTu('DE-SACH-CHIN', true)), 502, 'lần sau vẫn báo, không nằm im');
     });
   } catch (e) { failed++; console.log('✗ dựng server thử\n  ' + e.message); }
   await t('web báo lượt đọc từ tự chạy là việc nền; người học bấm đọc lại thì không', () => {
