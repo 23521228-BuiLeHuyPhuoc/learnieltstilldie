@@ -219,6 +219,14 @@
     return (Array.isArray(vocab) ? vocab : []).filter(w => isDue(w, today))
       .sort((a, b) => (isKnownWord(a) - isKnownWord(b)) || a.box - b.box || (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
   }
+  // Câu báo thời gian chờ AI theo số giây của những lần trước trên chính máy này (23/12: câu cố định "20–40 giây" sai gấp đôi
+  // so với đo thật). Lấy số giữa của 5 lần gần nhất, làm tròn lên. Chưa có lần nào thì '' để nơi gọi dùng câu mặc định.
+  function aiWaitText(list) {
+    const a = (Array.isArray(list) ? list : []).map(Number).filter(x => x >= 3 && x <= 900).slice(-5).sort((x, y) => x - y);
+    if (!a.length) return '';
+    const m = a[Math.floor(a.length / 2)];
+    return m <= 95 ? 'khoảng ' + Math.ceil(m / 10) * 10 + ' giây như mấy lần trước' : 'khoảng ' + Math.ceil(m / 60) + ' phút như mấy lần trước';
+  }
   function dueSplit(vocab, today) {
     let learn = 0, known = 0;
     (Array.isArray(vocab) ? vocab : []).forEach(w => { if (isDue(w, today)) { if (isKnownWord(w)) known++; else learn++; } });
@@ -16421,6 +16429,7 @@
     IELTS_SHELF_AREAS, IELTS_SHELF_ROLE, ieltsShelf, ieltsShelfSetPage,
     BT_PART, BT_KEEP_ANS, btCleanBlocks, btKindOf, btFindUnit, btParts, btCacheKey, btMauId, btTrack, btTextOk, btBlank, btItemOk, btScore, btPct, btQuality, btSave, btUnitSum, btOpenBatches,
     IELTS_UNIT_RATES, ieltsUnitId, ieltsUnitHref, ieltsUnitFind, ieltsUnitGuide, ieltsBookShort, ieltsGuideName, ieltsGuidePick, ieltsOfficialTopic, ieltsOfficialSets, ieltsUnitRecord, ieltsUnitReviewList, ieltsUnitStats, ieltsUnitBoxes, ieltsAttemptBand, ieltsRecordAttempt, ieltsSetCause, ieltsStats, ieltsReadiness, ieltsBandNow, ieltsQuit, ieltsNextSkill, ieltsWhyKey, ieltsWhySrc, ieltsWhyClean, ieltsWhyHit, ieltsQuoteAt, ieltsSetAt, ieltsSegLines, ieltsOwnGroupFrom, ieltsWhyClip, ieltsReviewId, ieltsReviewList, ieltsReviewRecord, ieltsReviewBoxes, ieltsSpokenWhere, ieltsSpokenSegs, ieltsSpokenAlign, ieltsSpokenClip, ieltsSpokenClips, ieltsSpokenKey, ieltsSpokenSave, ieltsFixDiff, ieltsPronWhy,
+    aiWaitText,
     BOX_DAYS, IVL_LADDER, KNOWN_PASS_IVL, dueSplit, VOCAB_MIN_DEFAULT, KNOWN_CHECK_CAP, addRecallTally, recallRate, expectedReviews, vocabBudgetPlan, vocabPlanFor, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, ALBUM_TITLE_RULES, albumTitle, levelMixLabel, wordLevelLabel, TECH_ALBUM_KEY, VOCAB_SCOPES, isTechWord, wordMatchesAlbum, normVocabScope, isTechScope, isNewWord, isLearnedWord, learnedWords, isNotNeededWord, isPendingNewWord, techOrderFromAlbums, newWordsList, notNeededList, vocabPool, isDue, dueList, review, setWordBox, wordBoxFilter, pageList, dictationOutcome, dictationQueue, dictationQueueForScope, dictationKeyAction, vocabStats, vocabStatsForScope, pickWords, pickWordsForScope, localMcq, hardWords, hardWordsForScope, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, encodeWav16, CARD_STALE_DAYS, cardStale,
     SPACES, SPACE_LABEL, SPACE_PAGE, CAREER_ROUTES, IELTS_ROUTES, normSpace, routeSpace, planStepSpace, filterPlanBySpace,
     XP, levelInfo, touchStreak, streakNow, DAILY_TRACKS, DEFAULT_ENABLED_TRACKS, normalizeEnabledTracks, FOCUS_ORDER, FOCUS_QUESTS, enabledFocusKinds, pickFocusKind, REVIEW_CAP, JOB_ORDER, nextGrammarDueList, nextGrammarTopic, resolveNextRoute, planStepDetail, migrateDayPlanRoutes, eligibleJobKinds, rotatingJobKinds, planReviewCounts, planReviewParts, PLAN_V, ON_TAP_CAP, AHEAD_SKIP_KINDS, canWorkAhead, armWorkAhead, applyEventAhead, aheadProgressList, dailyPlan, planSummary, makeQuests, rerollQuest, upgradeDayPlan, dayPlanSig, dayPlanStale, planStepHref, syncTodayQuests, applyEvent, albumStatusInfo, blankStudyPlan, applyStudyPlan, pickInterviewCards, IV_MIX, ivReviewList, ivCountsAsReview, ivStateReviewReason, IV_BOX_DAYS, ivCardState, ivRecordAnswer, ivNoteAsked, ivNoteQuestion, ivStartStep, ivTrackSchedule, extractJson, countWords,

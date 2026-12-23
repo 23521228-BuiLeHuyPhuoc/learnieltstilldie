@@ -475,6 +475,15 @@ t('dictationKeyAction: Enter ô trống nghe lại, Shift+Enter nghe chậm, có
   assert.strictEqual(C.dictationKeyAction('result', '2', 'receive', false), '');
 });
 
+t('aiWaitText: báo thời gian chờ AI theo các lần đo trên máy, chưa đo thì để trống', () => {
+  assert.strictEqual(C.aiWaitText([]), '');
+  assert.strictEqual(C.aiWaitText(undefined), '');
+  assert.strictEqual(C.aiWaitText([1, 2, 5000]), '');                                        // lấy sẵn trong kho, hoặc số hỏng
+  assert.strictEqual(C.aiWaitText([75]), 'khoảng 80 giây như mấy lần trước');
+  assert.strictEqual(C.aiWaitText([27, 24, 75]), 'khoảng 30 giây như mấy lần trước');      // số giữa, một lần chậm không kéo lên
+  assert.strictEqual(C.aiWaitText([200, 200, 200, 30, 30, 30, 30, 30]), 'khoảng 30 giây như mấy lần trước');   // chỉ 5 lần gần nhất
+  assert.strictEqual(C.aiWaitText([130, 110, 100]), 'khoảng 2 phút như mấy lần trước');
+});
 t('dictationQueue: từ "Đã biết rồi" tới hạn chỉ lấy tối đa 30 từ mỗi ngày, từ đang học vẫn lấy hết', () => {
   const day = '2026-12-23', w = (id, o) => Object.assign({ id, word: id, meaning: id, status: 'learning', box: 2, due: '2026-12-20' }, o);
   const hoc = Array.from({ length: 40 }, (_, i) => w('h' + i)), biet = Array.from({ length: 200 }, (_, i) => w('b' + i, { status: 'known', box: 4 }));

@@ -3,26 +3,20 @@
 'use strict';
 const assert = require('assert');
 const fs = require('fs');
-const net = require('net');
 const os = require('os');
 const path = require('path');
-const { spawn } = require('child_process');
+const { moServer } = require('./mo-server.js');
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tram-file-ban-'));
 const file = path.join(dir, 'state.json');
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const freePort = () => new Promise((ok, no) => { const s = net.createServer(); s.on('error', no); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => ok(p)); }); });
 
 (async () => {
-  let failed = 0, srv = null, fd = null;
+  let failed = 0, srv = null, base = '', fd = null;
   try {
     fs.writeFileSync(file, '{"xp":1}');
     fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ agyPath: path.join(dir, 'khong-co.exe') }));
-    const port = await freePort(), base = 'http://127.0.0.1:' + port;
-    srv = spawn(process.execPath, [path.join(__dirname, '..', 'server', 'server.js'), '--port', String(port)], { env: Object.assign({}, process.env, { TRAM_USER_DIR: dir }), stdio: 'ignore', windowsHide: true });
-    let up = false;
-    for (let i = 0; i < 300 && !up; i++) { try { await fetch(base + '/api/ai/status'); up = true; } catch (e) { await wait(100); } }
-    assert.ok(up, 'server không lên');
+    ({ srv, base } = await moServer(dir));
     const g = await (await fetch(base + '/api/state')).json();
     fd = fs.openSync(file, 'r');
     const free = setTimeout(() => { fs.closeSync(fd); fd = null; }, 120);

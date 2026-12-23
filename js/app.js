@@ -34,13 +34,25 @@
   const REMOTE = !/^(localhost|127\.0\.0\.1|\[::1\])$/i.test(location.hostname);
 
   // ---------------- API ----------------
+  // Thời gian chờ AI: nhớ số giây thật của từng việc trên máy này để báo cho đúng. Chưa đo lần nào thì dùng số đo 23/12.
+  const AI_CHO_KEY = 'tram:ai-cho';
+  const AI_CHO = { ws: '1–2 phút', key: '1–2 phút', types: '20–60 giây', words: '1–2 phút', ielts_w2: '1–2 phút', ielts_s_set: '1–2 phút' };
+  const aiChoRead = () => { try { return JSON.parse(localStorage.getItem(AI_CHO_KEY)) || {}; } catch (e) { return {}; } };
+  const aiCho = k => C.aiWaitText(aiChoRead()[k]) || 'khoảng ' + AI_CHO[k];
+  function aiChoSave(k, t0) {
+    const m = aiChoRead();
+    m[k] = (Array.isArray(m[k]) ? m[k] : []).concat(Math.round((Date.now() - t0) / 1000)).slice(-5);
+    try { localStorage.setItem(AI_CHO_KEY, JSON.stringify(m)); } catch (e) { /* hết chỗ thì thôi */ }
+  }
   async function api(p, method, body) {
+    const t0 = Date.now(), cho = p === '/ielts/book-read' ? (body && body.kind) || '' : (/^\/buffer\/take\?kind=(ielts_w2|ielts_s_set)&.*wait=1/.exec(p) || [])[1] || '';
     const r = await fetch('/api' + p, { method: method || 'GET', headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined });
     let j = {};
     try { j = await r.json(); } catch (e) { /* không có JSON */ }
     // Điện thoại hết phiên (đổi mã PIN, cookie hết hạn): quay lại trang nhập PIN
     if (r.status === 401 && j.code === 'phone_login') { location.href = '/dang-nhap'; }
     if (!r.ok) throw Object.assign(new Error(j.error || 'Lỗi ' + r.status), { code: j.code });
+    if (AI_CHO[cho] && !j.cached && Date.now() - t0 >= 3000) aiChoSave(cho, t0);   // dưới 3 giây là lấy sẵn trong kho, không phải AI làm
     return j;
   }
   const runAI = (task, input) => api('/ai/run', 'POST', { task, input }).then(j => j.result);
@@ -1516,7 +1528,7 @@
     if (LY_MOD) return LY_MOD;
     if (typeof window.TramLuyen !== 'function') throw new Error('Thiếu js/luyen.js. Tải lại trang (Ctrl+F5).');
     LY_MOD = window.TramLuyen({
-      C, $, view, esc, I, api, runAI, today, toast, page, head, onCleanup, every, routeQuery, viDate, fmtTime, uid,
+      C, $, view, esc, I, api, runAI, aiCho, today, toast, page, head, onCleanup, every, routeQuery, viDate, fmtTime, uid,
       state: () => ieltsState(),
       put: (ie, now) => { S.ielts = ie; save(!!now); },
       showError, route: () => route(),
@@ -2242,7 +2254,7 @@
     if (!C.ieltsWType(task, type)) type = '';
     // Task 1 chỉ có đề trong sách vì hình phải là hình thật; link cũ xin đề AI soạn thì mở luôn đề kế tiếp trong sách
     if (q.get('nguon') === 'sach' || task === 1) return ieltsWritingBookForm(task, type, q.get('de') || (q.get('nguon') === 'sach' ? '' : 'tiep'));
-    view.innerHTML = page(`${head('Đang lấy đề ' + C.IELTS_W_TASKS[task].label, 'Đề có sẵn trong kho thì mở ngay; kho trống thì AI soạn mất khoảng 20–40 giây.', 'IELTS Writing')}<div class="card card-pad center-col"><div class="spinner"></div></div>`);
+    view.innerHTML = page(`${head('Đang lấy đề ' + C.IELTS_W_TASKS[task].label, 'Đề có sẵn trong kho thì mở ngay; kho trống thì AI soạn mất ' + aiCho('ielts_w2') + '.', 'IELTS Writing')}<div class="card card-pad center-col"><div class="spinner"></div></div>`);
     const myHash = location.hash;
     try {
       const r = await api('/buffer/take?kind=ielts_w' + task + '&n=1&wait=1' + (type ? '&type=' + encodeURIComponent(type) : ''));
@@ -2302,7 +2314,7 @@
       ['Đề cũ (Cambridge 1–9), không vào kế hoạch', list.filter(x => x.use === 'old' && !x.done[task] && matchType(x))],
     ].filter(g => g[1].length);
     view.innerHTML = page(`${head('Đề ' + C.IELTS_W_TASKS[task].label + ' trong sách', 'Đề trong Cambridge, sách luyện chính thức, đề cộng đồng và đề dự đoán, mỗi đề ghi rõ nguồn, chấm theo 4 tiêu chí. Mỗi đề viết một lần; viết lại đúng đề cũ thì vào từ hộp ôn hoặc bài đã chấm.', 'IELTS Writing')}
-      ${pickNext ? `<div class="card card-pad ie-next"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div style="flex:1;min-width:240px"><b>${I('sparkles')}Đề kế tiếp: ${esc(nameOf(pickNext))} · ${C.IELTS_W_TASKS[task].label}</b><div class="small muted">${cache[pickNext.ref] ? 'Đề đã đọc sẵn, mở là viết.' : 'Lần đầu mở: AI đọc đề từ bản scan khoảng 20–40 giây, các lần sau mở ngay.'}${task === 1 ? ' Hình gốc trong sách hiện ngay dưới lời đề.' : ''}</div></div><button type="button" class="btn primary" data-wb="${esc(pickNext.ref)}">${I('pen-line')}Viết đề này</button></div></div>`
+      ${pickNext ? `<div class="card card-pad ie-next"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div style="flex:1;min-width:240px"><b>${I('sparkles')}Đề kế tiếp: ${esc(nameOf(pickNext))} · ${C.IELTS_W_TASKS[task].label}</b><div class="small muted">${cache[pickNext.ref] ? 'Đề đã đọc sẵn, mở là viết.' : 'Lần đầu mở: AI đọc đề từ bản scan ' + aiCho('ws') + ', các lần sau mở ngay.'}${task === 1 ? ' Hình gốc trong sách hiện ngay dưới lời đề.' : ''}</div></div><button type="button" class="btn primary" data-wb="${esc(pickNext.ref)}">${I('pen-line')}Viết đề này</button></div></div>`
         : list.length ? `<div class="banner">${I('check')}<span>${wantType ? (task === 1 ? 'Đã viết hết đề dạng này trong sách luyện. Bỏ lọc dạng để xem các dạng khác.' : 'Không còn đề dạng này chưa viết trong các đề đã đọc. Bỏ lọc dạng để xem hết.') : 'Đã viết hết Task ' + task + ' trong sách luyện.'}</span></div>` : ''}
       <div data-wb-msg></div>
       ${list.length ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin:10px 0"><span class="small muted">Lọc dạng:</span><a class="chip${wantType ? '' : ' active'}" href="#/ielts/writing/lam?task=${task}&nguon=sach">Tất cả</a>${types.map(t => `<a class="chip${wantType === t.id ? ' active' : ''}" href="#/ielts/writing/lam?task=${task}&type=${t.id}&nguon=sach">${esc(t.label)}</a>`).join('')}</div>
@@ -2324,7 +2336,7 @@
       const msg = $('[data-wb-msg]');
       let item = cache[ref];
       if (!item) {
-        if (msg) msg.innerHTML = `<div class="banner">${I('sparkles')}<span><span class="spinner sm"></span> AI đang đọc đề ${esc(x.name)} từ bản scan (khoảng 20–40 giây)…</span></div>`;
+        if (msg) msg.innerHTML = `<div class="banner">${I('sparkles')}<span><span class="spinner sm"></span> AI đang đọc đề ${esc(x.name)} từ bản scan (${aiCho('ws')})…</span></div>`;
         view.querySelectorAll('[data-wb]').forEach(b => { b.disabled = true; });
         try {
           const r = await api('/ielts/book-read', 'POST', { kind: 'ws', cacheKey: ref, pdf: x.wsPdf, page: x.wsPage || 0, pageTo: x.pageTo || 0, name: x.name, has: x.has });
@@ -4668,6 +4680,7 @@
     function paint() {
       if (dead) return;
       const bl = blockers();
+      const doDang = !!(ieltsState().active && !ieltsState().active.fmId), thieuDe = bl.length > (doDang ? 1 : 0);   // hướng dẫn đặt sách chỉ hiện khi thiếu đề
       const w = curW();
       const wNameOf = x => (C.ieltsBookNum(x.book, x.name) ? 'Cambridge ' + C.ieltsBookNum(x.book, x.name) + ' Test ' + (Number(x.testNum) || 1) : x.name);
       const wName = w ? wNameOf(w) : '';
@@ -4684,7 +4697,7 @@
           <div class="row fm-tabs">${[''].concat(all).map(p => `<button type="button" class="chip${p === only ? ' active' : ''}" data-phan="${p}" aria-pressed="${p === only}">${p ? 'Chỉ ' + FM_RT_LABEL[p] : all.length === 3 ? 'Cả buổi' : 'Cả ' + all.map(x => FM_RT_LABEL[x]).join(' và ')} · ${fmMinText(fmEstMin(p ? [p] : all))}</button>`).join('')}</div>
           <p class="small muted" style="margin:0">${only ? 'Giờ và luật như buổi đầy đủ. Xong phần này thì chấm luôn; ' + esc(fmPhaseNames(all.filter(p => p !== only))) + ' vẫn để đó, làm trong hạn ' + viDate(C.addDays(fm.day, 6)).slice(0, 5) + '.' : 'Thi liền nhau như ngày thi thật. Xong phần nào cũng dừng được, phần còn lại để hôm khác.'}</p></div>` : '';
       view.innerHTML = page(`${head('Chuẩn bị buổi thi thử', 'Như thi IELTS trên máy: ' + phases.map(p => FM_RT_LABEL[p]).join(' → ') + (phases.length > 1 ? ' liền nhau' : '') + ', khoảng ' + fmMinText(fmEstMin(phases)) + '. Kiểm đề' + (needL ? ' và loa' : '') + ' rồi bắt đầu.', 'IELTS · Thi thử')}
-        ${bl.length ? `<div class="card card-pad fm-block">${bl.map(x => `<p>${I('circle-alert')} ${esc(x)}</p>`).join('')}<div class="row"><a class="btn" href="#/ielts/thu-vien">${I('file-text')}Mở Thư viện đề</a>${ieltsState().active && !ieltsState().active.fmId ? `<a class="btn ghost" href="#/ielts/lam/${ieltsState().active.skill}">Mở đề đang dở</a>` : ''}</div><p class="small muted" style="margin-bottom:0">Đặt sách vào thư mục data/user/ielts/ hoặc chỉ thư mục sách trong Cài đặt (cambridgeDir), rồi cấu hình đề trong Thư viện. ${esc(IE_BOOK_RULE)}</p></div>` : ''}
+        ${bl.length ? `<div class="card card-pad fm-block">${bl.map(x => `<p>${I('circle-alert')} ${esc(x)}</p>`).join('')}<div class="row">${doDang ? `<a class="btn" href="#/ielts/lam/${ieltsState().active.skill}">${I('play')}Mở đề đang dở</a>` : ''}${thieuDe ? `<a class="btn${doDang ? ' ghost' : ''}" href="#/ielts/thu-vien">${I('file-text')}Mở Thư viện đề</a>` : ''}</div>${thieuDe ? `<p class="small muted" style="margin-bottom:0">Đặt sách vào thư mục data/user/ielts/ hoặc chỉ thư mục sách trong Cài đặt (cambridgeDir), rồi cấu hình đề trong Thư viện. ${esc(IE_BOOK_RULE)}</p>` : ''}</div>` : ''}
         ${modeHtml}
         <div class="card card-pad"><div class="res-title">Đề sẽ làm</div>${picks}</div>
         <div class="card card-pad"><div class="res-title">Kiểm tra trước giờ thi</div>
@@ -5061,7 +5074,7 @@
       }
       let n = 0;
       for (let q = 1; q <= 40; q++) if (String(x.answers[q] || '').trim()) n++;
-      return `<div class="list-row fm-lr">${I(ieltsSkillIcon(sk))}<div class="title"><b>${FM_RT_LABEL[p]} · ${esc(x.name)}</b><span>Đã điền ${n}/40 · nộp lúc ${tm(x.doneAt)}${x.auto ? ' (tự nộp khi hết giờ)' : ''}${lrBusy(p) ? '<br><span class="spinner sm"></span> Web đang đọc đáp án trong sách rồi tự chấm (khoảng 20–40 giây)…' : lrFail(p) ? '<br>Chưa tự chấm được: ' + esc(lrFail(p).replace(/\.+$/, '')) + '.' : ''}</span></div>
+      return `<div class="list-row fm-lr">${I(ieltsSkillIcon(sk))}<div class="title"><b>${FM_RT_LABEL[p]} · ${esc(x.name)}</b><span>Đã điền ${n}/40 · nộp lúc ${tm(x.doneAt)}${x.auto ? ' (tự nộp khi hết giờ)' : ''}${lrBusy(p) ? '<br><span class="spinner sm"></span> Web đang đọc đáp án trong sách rồi tự chấm (' + aiCho('key') + ')…' : lrFail(p) ? '<br>Chưa tự chấm được: ' + esc(lrFail(p).replace(/\.+$/, '')) + '.' : ''}</span></div>
         <div class="row" style="gap:6px;flex-wrap:wrap">${lrFail(p) && lrCan(p) && !lrBusy(p) ? `<button class="btn sm primary" data-fm-auto="${p}">${I('rotate-ccw')}Thử lại</button>` : ''}<button class="btn sm ${lrCan(p) ? 'ghost' : 'primary'}" data-fm-key="${p}">${I('check')}${lrCan(p) ? 'Tự nhập đáp án' : 'Nhập đáp án trong sách'}</button></div></div>`;
     };
     const lrCan = p => fmCanGrade(run, p);
@@ -5118,7 +5131,7 @@
       if (wai && wRef) {
         wai.disabled = true;
         const info = $('[data-fm-wai]');
-        if (info) info.innerHTML = '<span class="spinner sm"></span> AI đang đọc đề Writing từ bản scan (khoảng 20–40 giây)…';
+        if (info) info.innerHTML = '<span class="spinner sm"></span> AI đang đọc đề Writing từ bản scan (' + aiCho('ws') + ')…';
         api('/ielts/book-read', 'POST', { kind: 'ws', cacheKey: wRef, pdf: wLib.wsPdf, name: 'Cambridge ' + wBookN + ' Test ' + wTestN }).then(r => {
           const it = r.item;
           if (!it || !document.body.contains(wai)) return;
@@ -5338,7 +5351,7 @@
     const same = applied && applied.items.filter(x => !x.carry).map(x => x.id).join() === keep.join();
     const isNew = applied && wk.items.some(w => keep.includes(w.id) && !applied.items.some(x => x.id === w.id) && !(applied.dropped || []).includes(w.id));
     const notes = wk.notes.length ? `<ul class="small muted wk-notes">${wk.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : '';
-    const list = (typing.length ? '<p class="small muted"><span class="spinner sm"></span> AI đang đọc dạng câu từ đề (khoảng 20–60 giây), xong web tìm điểm yếu lại ngay tại đây.</p>' : '') + (wk.items.length
+    const list = (typing.length ? '<p class="small muted"><span class="spinner sm"></span> AI đang đọc dạng câu từ đề (' + aiCho('types') + '), xong web tìm điểm yếu lại ngay tại đây.</p>' : '') + (wk.items.length
       ? `<ol class="wk-list">${wk.items.map(w => wkItemHtml(w, { keep: true, off: !keep.includes(w.id) })).join('')}</ol>`
       : typing.length ? '' : '<p class="small muted">Chưa tìm được điểm yếu nào đủ số liệu.</p>');
     const plan = draft && draft.tasks.length
@@ -5875,7 +5888,7 @@
       setP.catch(() => {});
       if (!(await ieMicCheck()) || location.hash !== myHash0) return;
     }
-    view.innerHTML = page(`${head('Đang lấy câu hỏi · ' + K.label, 'Bộ câu hỏi có sẵn trong kho thì mở ngay; kho trống thì AI soạn mất khoảng 20–40 giây.', 'IELTS Speaking')}<div class="card card-pad center-col"><div class="spinner"></div></div>`);
+    view.innerHTML = page(`${head('Đang lấy câu hỏi · ' + K.label, 'Bộ câu hỏi có sẵn trong kho thì mở ngay; kho trống thì AI soạn mất ' + aiCho('ielts_s_set') + '.', 'IELTS Speaking')}<div class="card card-pad center-col"><div class="spinner"></div></div>`);
     const myHash = location.hash;
     try {
       const r = await setP;
@@ -5987,7 +6000,7 @@
         questions: part === 1 ? set.part1.questions.map(x => x.q) : part === 2 ? [set.part2.title] : set.part3.map(x => x.q),
       });
     }
-    view.innerHTML = page(`${head('Đang lấy câu hỏi ' + C.IELTS_S_PARTS[part].label, 'Bộ câu hỏi có sẵn trong kho thì mở ngay; kho trống thì AI soạn mất khoảng 20–40 giây.', 'IELTS Speaking')}<div class="card card-pad center-col"><div class="spinner"></div></div>`);
+    view.innerHTML = page(`${head('Đang lấy câu hỏi ' + C.IELTS_S_PARTS[part].label, 'Bộ câu hỏi có sẵn trong kho thì mở ngay; kho trống thì AI soạn mất ' + aiCho('ielts_s_set') + '.', 'IELTS Speaking')}<div class="card card-pad center-col"><div class="spinner"></div></div>`);
     const myHash = location.hash;
     try {
       const r = await api('/buffer/take?kind=ielts_s_set&n=1&wait=1');
@@ -6029,7 +6042,7 @@
       ['Đề cũ (Cambridge 1–9), không vào kế hoạch', list.filter(x => x.use === 'old' && !x.done[part])],
     ].filter(g => g[1].length);
     view.innerHTML = page(`${head('Câu hỏi ' + C.IELTS_S_PARTS[part].label + ' trong sách', 'Câu hỏi trong Cambridge, sách luyện chính thức, đề cộng đồng và đề dự đoán, mỗi bộ ghi rõ nguồn. Giám khảo AI đọc câu hỏi, bạn trả lời như phòng thi rồi được chấm theo 4 tiêu chí.', 'IELTS Speaking')}
-      ${next ? `<div class="card card-pad ie-next"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div style="flex:1;min-width:240px"><b>${I('sparkles')}Kế tiếp: ${esc(next.name)} · ${C.IELTS_S_PARTS[part].label}</b><div class="small muted">${cache[next.ref] ? esc(topicOf(next)) : 'Lần đầu mở: AI đọc câu hỏi từ bản scan khoảng 20–40 giây, các lần sau mở ngay.'}</div></div><button type="button" class="btn primary" data-sb="${esc(next.ref)}">${I('mic')}Luyện bộ này</button></div></div>` : ''}
+      ${next ? `<div class="card card-pad ie-next"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div style="flex:1;min-width:240px"><b>${I('sparkles')}Kế tiếp: ${esc(next.name)} · ${C.IELTS_S_PARTS[part].label}</b><div class="small muted">${cache[next.ref] ? esc(topicOf(next)) : 'Lần đầu mở: AI đọc câu hỏi từ bản scan ' + aiCho('ws') + ', các lần sau mở ngay.'}</div></div><button type="button" class="btn primary" data-sb="${esc(next.ref)}">${I('mic')}Luyện bộ này</button></div></div>` : ''}
       <div data-sb-msg></div>
       ${list.length ? groups.map(g => `<details class="card ie-book-box" ${g[0] === 'Chưa nói' ? 'open' : ''}><summary class="card-pad"><b>${esc(g[0])}</b> <span class="small muted">· ${g[1].length} bộ</span></summary>${ieRowsBySource(g[1], row, 'bộ')}</details>`).join('')
         : `<div class="banner">${I('file-text')}<span>Chưa thấy file "Test N - Writing va Speaking.pdf" nào trong Thư viện.</span><a class="btn sm" href="#/ielts/thu-vien">Mở Thư viện</a></div>`}
@@ -6048,7 +6061,7 @@
       let item = cache[ref];
       const msg = $('[data-sb-msg]');
       if (!item) {
-        if (msg) msg.innerHTML = `<div class="banner">${I('sparkles')}<span><span class="spinner sm"></span> AI đang đọc câu hỏi ${esc(x.name)} từ bản scan (khoảng 20–40 giây)…</span></div>`;
+        if (msg) msg.innerHTML = `<div class="banner">${I('sparkles')}<span><span class="spinner sm"></span> AI đang đọc câu hỏi ${esc(x.name)} từ bản scan (${aiCho('ws')})…</span></div>`;
         view.querySelectorAll('[data-sb]').forEach(b => { b.disabled = true; });
         try {
           item = (await api('/ielts/book-read', 'POST', { kind: 'ws', cacheKey: ref, pdf: x.wsPdf, page: x.wsPage || 0, pageTo: x.pageTo || 0, name: x.name, has: x.has })).item;
@@ -7141,7 +7154,7 @@
     async function readKeyByAi(btn) {
       if (!keyRel) return;
       btn.disabled = true;
-      if (keyAiInfo) keyAiInfo.innerHTML = '<span class="spinner sm"></span> AI đang đọc trang đáp án (khoảng 20–40 giây)…';
+      if (keyAiInfo) keyAiInfo.innerHTML = '<span class="spinner sm"></span> AI đang đọc trang đáp án (' + aiCho('key') + ')…';
       try {
         await ieAiRetry();
         const r = await ieReadKey(skill, a.name, a.libId);
@@ -7170,7 +7183,7 @@
     async function readTypesByAi(btn, fresh) {
       if (!libRef) return;
       if (btn) btn.disabled = true;
-      if (typesAiInfo) typesAiInfo.innerHTML = '<span class="spinner sm"></span> AI đang đọc tiêu đề "Questions …" trong đề (khoảng 20–60 giây)…';
+      if (typesAiInfo) typesAiInfo.innerHTML = '<span class="spinner sm"></span> AI đang đọc tiêu đề "Questions …" trong đề (' + aiCho('types') + ')…';
       try {
         const pg = typesPages();
         // Trang dạng câu tính theo file sách của đề; phần ở file bổ sung (secPdfs) không đổi file AI đọc
@@ -7194,7 +7207,7 @@
       const sub0 = a.submittedAt;
       const box = keyAiInfo || info;
       ta.addEventListener('input', () => { if (!typed && keyAiInfo) keyAiInfo.textContent = 'Bạn đang tự nhập đáp án. Xong thì bấm Chấm bài.'; typed = true; });
-      box.innerHTML = '<span class="spinner sm"></span> ' + (selfKey ? 'Web đang chấm…' : 'Web đang đọc trang đáp án trong sách rồi tự chấm (khoảng 20–40 giây, đề đã đọc rồi thì có ngay)…');
+      box.innerHTML = '<span class="spinner sm"></span> ' + (selfKey ? 'Web đang chấm…' : 'Web đang đọc trang đáp án trong sách rồi tự chấm (' + aiCho('key') + ', đề đã đọc rồi thì có ngay)…');
       ieAutoKey(skill, a.name, a.libId, a.section).then(k => {
         const cur = ieltsState().active;
         if (typed || !document.body.contains(ta) || !cur || cur.submittedAt !== sub0 || cur.name !== a.name) return;
@@ -7333,7 +7346,7 @@
         <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-act="key-edit">${I('pen-line')}Sửa đáp án, chấm lại</button>${iePdfToggleHtml('ieAttKey', 'Trang đáp án', keyPdf, attLib ? attLib.keyPage || 1 : 1, 520)}</div></div>` : ''}
       <div data-ie-keynote></div>
       ${typesNeed ? `<div class="section-title">${I('list-checks')}Theo dạng câu</div>
-      <div class="card card-pad"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><span class="small muted" data-ie-typesai style="flex:1;min-width:220px">${typesNeed === 'loi' ? 'AI chưa đọc được dạng câu: ' + esc(IE_TYPE_FAIL.get(C.ieltsCanonTest(a.skill, a.name))) + '. Điểm vẫn đúng, nhưng web chưa biết bạn yếu dạng nào.' : '<span class="spinner sm"></span> AI đang đọc dạng câu từ đề để biết bạn yếu dạng nào (khoảng 20–60 giây). Bạn cứ xem câu sai bên dưới, hoặc đi trang khác cũng được.'}</span>${typesNeed === 'loi' ? `<button type="button" class="btn sm" data-act="att-types">${I('refresh-cw')}Thử lại</button>` : ''}</div></div>` : ''}
+      <div class="card card-pad"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><span class="small muted" data-ie-typesai style="flex:1;min-width:220px">${typesNeed === 'loi' ? 'AI chưa đọc được dạng câu: ' + esc(IE_TYPE_FAIL.get(C.ieltsCanonTest(a.skill, a.name))) + '. Điểm vẫn đúng, nhưng web chưa biết bạn yếu dạng nào.' : '<span class="spinner sm"></span> AI đang đọc dạng câu từ đề để biết bạn yếu dạng nào (' + aiCho('types') + '). Bạn cứ xem câu sai bên dưới, hoặc đi trang khác cũng được.'}</span>${typesNeed === 'loi' ? `<button type="button" class="btn sm" data-act="att-types">${I('refresh-cw')}Thử lại</button>` : ''}</div></div>` : ''}
       ${typeStats.length ? `<div class="section-title">${I('list-checks')}Theo dạng câu</div>
       <div class="card">${typeStats.map(x => `<div class="list-row"><div class="title"><b>${esc(x.label)}</b> <span class="muted small">Đúng ${x.right}/${x.total}</span></div>${x.right < x.total ? `<a class="btn sm ghost" href="#/ielts/chien-thuat/${encodeURIComponent(ieltsStrategyIdFor(a.skill, x.type))}">${I('book-open')}Chiến thuật, luyện thêm</a>` : `<span class="badge soft">đúng hết</span>`}</div>`).join('')}</div>` : ''}
       ${a.noKey ? `<div class="card card-pad" style="margin-top:12px"><b>${I('info')}${selfReady ? 'Đề này nay đã có đáp án tự giải' : 'Đề này chưa có đáp án'}</b>${selfReady ? `<div class="row" style="margin:8px 0 2px"><button type="button" class="btn sm primary" data-act="self-grade">${I('check')}Chấm bài này</button></div>` : ''}<p class="small muted" style="margin:6px 0 0">${selfReady ? 'Sách không kèm đáp án, web chấm theo đáp án tự giải nên có thể sai vài câu.' : 'Web giữ các câu bạn đã trả lời. Có đáp án thì mở mục "Nhập đáp án để chấm" bên dưới, gõ vào rồi bấm Chấm lại.'} Câu trả lời của bạn: ${esc(Object.keys(a.answers || {}).map(Number).sort((x, y) => x - y).filter(n => String(a.answers[n] || '').trim()).map(n => n + ' ' + a.answers[n]).join(' · ') || '(chưa ghi câu nào)')}</p></div>` : `<div class="section-title">${I('circle-x')}Câu sai (${(a.wrong || []).length})</div>
@@ -7408,7 +7421,7 @@
       if (tb) {
         const msg = $('[data-ie-typesai]');
         tb.disabled = true;
-        msg.innerHTML = '<span class="spinner sm"></span> AI đang đọc tiêu đề "Questions …" trong đề (khoảng 20–60 giây)…';
+        msg.innerHTML = '<span class="spinner sm"></span> AI đang đọc tiêu đề "Questions …" trong đề (' + aiCho('types') + ')…';
         ieAiRetry().then(() => ieReadTypes(a.id)).then(() => {}, () => {}).then(() => { if (document.body.contains(tb)) redraw(); });
         return;
       }
