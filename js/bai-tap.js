@@ -2,12 +2,14 @@
    Trang đề là ảnh cắt từ PDF của người học, câu hỏi và đáp án do AI đọc từ chính trang đó và trang đáp án (book-read kind "ex"),
    đọc một lần rồi lưu ở data/user/ielts-book-ex.json. Logic thuần nằm ở js/core.js (bt*).
    app.js gọi TramBaiTap(K) một lần rồi chèn html(meta) vào trang; thẻ <bt-bai> tự dựng khi vào trang, nên trang vẽ lại không mất bài.
+   Unit trộn nhiều kỹ năng (23/12): m.phan là bảng loại phần của từng trang (server/book-parts.js), m.need là các loại bài học đang mở cần.
+   Dãy số trang, trang mở đầu, điểm và "đã làm" chỉ tính phần đó; phần còn lại nằm trong mục gập .bt-phu cuối khối và mục gập cuối từng trang.
    Chấm xong, câu sai hiện khối giải thích dùng chung <cau-sai> (K.whyHtml, js/cau-sai.js); thông tin gửi cho khối đó dựng ở TramBaiTap.why cuối file. */
 window.TramBaiTap = function (K) {
   'use strict';
   const { C, esc, I, api, runAI, today, toast, viDate } = K;
-  const META = new Map();   // id bài → { id, mau, name, pdf, from, to, page, keys, audios, cd, loi, rel, dups, links }
-  const VIEW = {};          // id → { open, page, img, zoom, warn, why: { 'trang#câu' đang mở giải thích }, track: file nghe tự chọn }, giữ khi trang vẽ lại
+  const META = new Map();   // id bài → { id, mau, name, pdf, from, to, page, keys, audios, cd, loi, rel, dups, links, phan, need, ghi }
+  const VIEW = {};          // id → { open, page, img, zoom, warn, why: { 'trang#câu' đang mở giải thích }, track: file nghe tự chọn, phuOn: mục gập cuối khối đang mở, them: { trang: 1 } mục gập của trang đang mở }, giữ khi trang vẽ lại
   const READ = {};          // id → { [mã lượt]: kết quả AI đọc }
   const RUN = {};           // mã lượt đang đọc → { t: lúc bắt đầu, p: Promise }
   const ERR = {};           // mã lượt → lỗi
@@ -24,11 +26,24 @@ window.TramBaiTap = function (K) {
   const nhan = it => (it && Array.isArray(it.blocks) ? Object.assign({}, it, { blocks: window.TramBaiTap.listAny(C, it.blocks) }) : it);
   const blocksOf = (m, page) => { const it = itemOf(m, partOf(m, page) || [0, 0]); return it ? it.blocks.filter(b => b.page === page) : null; };
   const runOf = m => (K.state().exRuns || {})[m.id] || {};
-  // Các trang có bài tập; null khi còn lượt chưa đọc nên chưa biết đủ
+  // Phần của bài học: loại của từng bài trên trang, các bài được tính, các trang thuộc bài học
+  const kindsOf = (m, page, bs) => (m.phan ? C.btKinds(m.phan, page, bs) : null);
+  const isMain = (m, page) => C.btPageIn(m.phan, m.need, page, blocksOf(m, page));
+  const mainPages = m => (m.to ? range(m.from, m.to).filter(p => isMain(m, p)) : []);
+  // Số thứ tự các bài của trang được tính: trang thuộc bài học thì chỉ các bài đúng loại, trang làm thêm thì mọi bài
+  function activeOf(m, page, bs) {
+    const ks = kindsOf(m, page, bs), all = bs.map((b, i) => i);
+    if (!ks || !isMain(m, page)) return all;
+    return all.filter(i => C.btIn(m.need, ks[i]));
+  }
+  const resOf = (m, page) => C.btPageRes(runOf(m)[page], m.need);
+  // Lượt đọc có trang của bài học, tính theo bảng loại phần (chưa cần AI đọc)
+  const mainParts = m => partsOf(m).filter(p => range(p[0], p[1]).some(x => C.btPageIn(m.phan, m.need, x, null)));
+  // Các trang có bài tập thuộc bài học; null khi còn lượt chưa đọc nên chưa biết đủ
   function pagesWith(m) {
-    const its = partsOf(m).map(p => itemOf(m, p));
+    const its = mainParts(m).map(p => itemOf(m, p));
     if (!its.length || its.some(x => !x)) return null;
-    return Array.from(new Set([].concat(...its.map(x => x.blocks.map(b => b.page))))).sort((a, b) => a - b);
+    return Array.from(new Set([].concat(...its.map(x => x.blocks.map(b => b.page))))).filter(p => isMain(m, p) && activeOf(m, p, blocksOf(m, p)).length).sort((a, b) => a - b);
   }
   // Bài đang làm của một trang. AI đọc lại trang (v khác) thì các ô đã đổi nên bỏ câu trả lời cũ, điểm lần trước vẫn giữ.
   function work(m, page) {
@@ -39,7 +54,7 @@ window.TramBaiTap = function (K) {
     ['ans', 'over', 'open'].forEach(f => { if (!w[f]) w[f] = {}; });
     ['g', 'skip'].forEach(f => { if (!Array.isArray(w[f])) w[f] = []; });
     Object.keys(w.open).forEach(q => { if (w.open[q].busy) w.open[q] = { v: '', err: 1 }; });   // tắt trang giữa lúc AI đang chấm
-    ['done', 'ok', 'n', 'day', 'xp', 'sk'].forEach(f => { if (old[f] !== undefined) w[f] = old[f]; });
+    ['done', 'ok', 'n', 'day', 'xp', 'sk', 'few', 'k'].forEach(f => { if (old[f] !== undefined) w[f] = old[f]; });
     return (WORK[k] = w);
   }
   const dirty = new Map();
@@ -94,20 +109,50 @@ window.TramBaiTap = function (K) {
     return p;
   }
   function readNext(m, page) {
-    const ps = partsOf(m), i = ps.findIndex(p => p[0] <= page && page <= p[1]);
+    const ps = mainParts(m), i = ps.findIndex(p => p[0] <= page && page <= p[1]);
     if (i >= 0 && itemOf(m, ps[i]) && ps[i + 1] && !itemOf(m, ps[i + 1])) read(m, ps[i + 1], true);
   }
 
   // ---------- Vẽ ----------
   const els = id => Array.from(document.querySelectorAll('bt-bai')).filter(e => e.getAttribute('k') === id && e.btOn);
   function paint(id) { els(id).forEach(e => { drawHead(e); drawForm(e); }); }
+  // ----- Phần không bắt buộc của unit -----
+  const NHOM = { nghe: 'Phần nghe', doc: 'Phần đọc', viet: 'Phần viết', noi: 'Phần nói', np: 'Phần ngữ pháp', tv: 'Phần từ vựng', pa: 'Phần phát âm', mo: 'Phần khởi động' };
+  const ten = ks => ks.map((k, i) => (i ? NHOM[k].toLowerCase().replace('phần ', '') : NHOM[k])).join(', ');
+  const noTape = m => !!m.phan && !m.audios.length;
+  // Máy không có băng: nói thẳng, và cho mở lời thoại vì đó là cách duy nhất để làm được bài
+  const tapeHtml = m => `Máy không có file nghe của sách này.${m.loi ? ` <a class="ie-link" href="${esc(K.fileUrl(m.pdf, m.loi, 0, true))}" target="_blank" rel="noopener">Mở lời thoại</a> để đọc thay.` : ''}`;
+  // Các phần khác của unit → [{ k, pages, no }]. Bài lẻ nằm xen trong trang (m.phan.bai) thì chỉ biết trang sau khi AI đọc.
+  function phuOf(m) {
+    if (!m.phan || !m.to) return [];
+    return C.btUnitKinds(m.phan, m.from, m.to).filter(k => !C.btIn(m.need, k)).map(k => {
+      const pages = range(m.from, m.to).filter(p => { const bs = blocksOf(m, p); return bs && bs.length ? kindsOf(m, p, bs).includes(k) : C.btPageKinds(m.phan, p).includes(k); });
+      const le = String(m.phan.bai || '').split(';').map(x => x.trim()).find(x => x.startsWith(k + ' '));
+      return { k, pages, le: le ? le.slice(k.length + 1).replace(/,/g, ', ').replace(/-/g, '–') : '' };
+    });
+  }
+  function drawPhu(el) {
+    const m = el.btM, v = VIEW[m.id], box = el.querySelector('.bt-phu');
+    if (!box) return;
+    const xs = phuOf(m), run = runOf(m);
+    box.hidden = !xs.length;
+    if (!xs.length) { box.innerHTML = ''; return; }
+    const nghe = xs.some(x => x.k === 'nghe'), du = !!pagesWith(m);
+    const title = nghe ? (xs.length > 1 ? 'Phần nghe và phần khác của sách, không bắt buộc' : 'Phần nghe của sách, không bắt buộc') : 'Phần khác của sách, không bắt buộc';
+    swap(box, `<details${v.phuOn ? ' open' : ''}><summary data-bt-phu>${title}</summary>
+      <p class="small muted">Không thuộc bài học này nên không tính vào điểm và phần đã làm. Muốn làm thêm thì bấm số trang.</p>
+      ${xs.map(x => `<div class="bt-phu-r"><b>${NHOM[x.k]}</b>${x.pages.length ? `<span class="bt-pages">${x.pages.map(p => { const r = run[p] || {}, d = r.k ? r.k[x.k] && r.k[x.k].done : r.done; return `<button type="button" class="bt-pg${p === v.page ? ' on' : ''}${d ? ' done' : ''}" data-bt-page="${p}" data-bt-them="1" aria-label="${NHOM[x.k]}, trang ${p}${d ? ', đã làm' : ''}">${d ? I('check') : ''}${p}</button>`; }).join('')}</span>` : ''}${x.le && !du ? `<span class="small muted">${x.pages.length ? 'và ' : ''}bài ${esc(x.le)}, gập ở cuối trang có bài đó.</span>` : ''}${x.k === 'nghe' && noTape(m) ? `<span class="small muted">${tapeHtml(m)}</span>` : ''}</div>`).join('')}</details>`);
+  }
   const audioHtml = rel => `<audio controls preload="none" src="${esc(K.fileUrl(rel))}"></audio>`;
   // Thanh nghe đứng riêng phía trên để không mất khi phần trả lời vẽ lại: đề mẫu luôn có, bài trong sách chỉ khi chưa biết track nào
   function drawNghe(el) {
     const m = el.btM, v = VIEW[m.id], box = el.querySelector('.bt-nghe');
     if (!box) return;
     const bs = m.ready && v.page ? blocksOf(m, v.page) : null, cur = box.querySelector('audio');
-    const need = m.audios.length && (m.mau || !bs || !bs.length || bs.some(b => b.track && !C.btTrack(b.track, m.audios, m.cd)));
+    // Trang không phải phần nghe hay phát âm thì không bày thanh nghe; bài nghe đang gập cũng vậy
+    const act = bs && bs.length && !(v.them || {})[v.page] ? activeOf(m, v.page, bs) : null;
+    const quiet = m.phan && !(bs && bs.length) && !C.btPageKinds(m.phan, v.page).some(k => k === 'nghe' || k === 'pa');
+    const need = m.audios.length && !quiet && (m.mau || !bs || !bs.length || bs.some((b, i) => b.track && (!act || act.includes(i)) && !C.btTrack(b.track, m.audios, m.cd)));
     if (cur && cur.getAttribute('src') && (!cur.paused || cur.currentTime > 0)) return;
     if (!need) { box.innerHTML = ''; box.dataset.so = ''; return; }
     if (box.dataset.so === String(m.audios.length)) return;
@@ -119,12 +164,12 @@ window.TramBaiTap = function (K) {
   function frame(el) {
     const m = el.btM, v = VIEW[m.id];
     el.innerHTML = `<section class="bt" aria-label="Bài tập: ${esc(m.name)}"><div class="bt-head"></div><div class="bt-nghe"></div>
-      <div class="bt-body"><div class="bt-left"><div class="bt-bar"></div><div class="bt-img" tabindex="0" aria-label="Trang đề"></div></div><div class="bt-right" tabindex="-1"></div></div></section>`;
+      <div class="bt-body"><div class="bt-left"><div class="bt-bar"></div><div class="bt-img" tabindex="0" aria-label="Trang đề"></div></div><div class="bt-right" tabindex="-1"></div></div><div class="bt-phu" hidden></div></section>`;
     if (v.full) setFull(el, true);
     drawHead(el); drawImg(el); drawForm(el);
   }
   // Thay nội dung mà không làm mất chỗ đang đứng: con trỏ trong ô gõ, nút đang chọn bằng bàn phím, cỡ ô viết đã kéo
-  const FKEY = ['btI', 'btO', 'btCham', 'btSkip', 'btOver', 'btAgain', 'btWhy', 'btMic', 'btPage', 'bt'];
+  const FKEY = ['btI', 'btO', 'btCham', 'btSkip', 'btOver', 'btAgain', 'btWhy', 'btMic', 'btPage', 'btGap', 'btPhu', 'bt'];
   function swap(box, html) {
     const a = document.activeElement, on = a && box.contains(a) ? a : null, f = on && FKEY.find(x => on.dataset[x] !== undefined);
     const val = f && on.dataset[f], at = f === 'btI' ? [on.selectionStart, on.selectionEnd] : null, bl = on && on.closest('[data-bt-b]'), bi = bl && bl.dataset.btB;
@@ -142,13 +187,14 @@ window.TramBaiTap = function (K) {
   function drawHead(el) {
     const m = el.btM, v = VIEW[m.id], box = el.querySelector('.bt-head');
     if (!box) return;
-    const run = runOf(m), ps = m.to ? range(m.from, m.to) : [], w = pagesWith(m), sum = C.btUnitSum(run, w || ps.filter(p => run[p] && run[p].done));
+    const run = runOf(m), ps = mainPages(m), w = pagesWith(m), sum = C.btUnitSum(run, w || ps.filter(p => resOf(m, p).done), m.need);
     swap(box, `<div class="bt-pages" role="group" aria-label="Trang">${ps.length > 1 ? ps.map(p => {
-      const d = run[p] && run[p].done, none = w && !w.includes(p);
-      return `<button type="button" class="bt-pg${p === v.page ? ' on' : ''}${d ? ' done' : ''}${none ? ' none' : ''}" data-bt-page="${p}" aria-pressed="${p === v.page}" title="${d ? 'Đã chấm: ' + num(run[p].ok) + '/' + run[p].n + ' câu đúng' : none ? 'Trang này chỉ để đọc' : 'Chưa chấm'}">${d ? I('check') : ''}${p}</button>`;
+      const r = resOf(m, p), d = r.done, none = w && !w.includes(p);
+      return `<button type="button" class="bt-pg${p === v.page ? ' on' : ''}${d ? ' done' : ''}${none ? ' none' : ''}" data-bt-page="${p}" aria-pressed="${p === v.page}" title="${d ? 'Đã chấm: ' + num(r.ok) + '/' + r.n + ' câu đúng' : none ? 'Trang này chỉ để đọc' : 'Chưa chấm'}">${d ? I('check') : ''}${p}</button>`;
     }).join('') : ''}</div>
-      <span class="small muted">${sum.done ? 'Đã chấm ' + sum.done + (w ? '/' + w.length : '') + ' trang' + (sum.n ? ', đúng ' + num(sum.ok) + '/' + sum.n + ' câu' : '') + ', ngày ' + viDate(C.btRunSum(K.state(), m.id).day || today()) : ''}</span>
-      <button type="button" class="btn sm ghost bt-full" data-bt="full">${v.full ? 'Thu nhỏ' : 'Mở rộng'}</button>`);
+      <span class="small muted">${sum.done ? 'Đã chấm ' + sum.done + (w ? '/' + w.length : '') + ' trang' + (sum.n ? ', đúng ' + num(sum.ok) + '/' + sum.n + ' câu' : '') + ', ngày ' + viDate(C.btRunSum(K.state(), m.id, m.need).day || today()) : ''}</span>
+      <button type="button" class="btn sm ghost bt-full" data-bt="full">${v.full ? 'Thu nhỏ' : 'Mở rộng'}</button>${m.ghi ? `<p class="small muted bt-ghi">${esc(m.ghi)}</p>` : ''}`);
+    drawPhu(el);
   }
   function drawImg(el) {
     const m = el.btM, v = VIEW[m.id], bar = el.querySelector('.bt-bar'), box = el.querySelector('.bt-img');
@@ -233,36 +279,47 @@ window.TramBaiTap = function (K) {
     const m = el.btM, v = VIEW[m.id];
     if (el.btErr) return `<div class="banner bad">${I('circle-x')}<span>Chưa mở được bài tập: ${esc(el.btErr.message)}</span><button type="button" class="btn sm" data-bt="thu">${I('rotate-ccw')}Thử lại</button></div><p><a class="btn sm" href="${esc(K.fileUrl(m.pdf, m.page || 1, 0, true))}" target="_blank" rel="noopener">${I('external-link')}Mở đề ở tab riêng</a></p>`;
     if (!m.ready || !v.page) return '<div class="bt-cho"><span class="spinner sm"></span> Đang mở bài tập…</div>';
-    const part = partOf(m, v.page), key = C.btCacheKey(m.id, part), it = itemOf(m, part), next = v.page < m.to ? v.page + 1 : 0;
-    const goNext = (cls, label) => (next ? `<button type="button" class="btn ${cls}" data-bt-page="${next}">${label || 'Sang trang ' + next}${I('chevron-right')}</button>` : '');
+    const part = partOf(m, v.page), key = C.btCacheKey(m.id, part), it = itemOf(m, part), main = isMain(m, v.page), next = main ? mainPages(m).find(p => p > v.page) || 0 : firstPage(m);
+    const goNext = (cls, label) => (next ? `<button type="button" class="btn ${cls}" data-bt-page="${next}">${label || (main ? 'Sang trang ' + next : 'Về phần chính của bài')}${I('chevron-right')}</button>` : '');
+    // Trang ngoài bài học: nói rõ là làm thêm. Trang nghe mà máy không có băng: nói thẳng và cho mở lời thoại.
+    const ks0 = m.phan ? C.btPageKinds(m.phan, v.page) : [], ngoai = main ? '' : `<div class="banner bt-ngoai"><span><b>${ten(ks0.filter(k => !C.btIn(m.need, k))) || 'Trang này'} của sách, không bắt buộc.</b> Không tính vào bài học.${ks0.includes('nghe') && noTape(m) ? ' ' + tapeHtml(m) : ''}</span>${goNext('sm')}</div>`;
+    const bang = main && ks0.includes('nghe') && C.btIn(m.need, 'nghe') && noTape(m) ? `<div class="banner"><span>${tapeHtml(m)}</span></div>` : '';
     if (!it || (RUN[key] && RUN[key].fresh)) {
-      if (ERR[key]) return `<div class="banner bad">${I('circle-x')}<span>AI chưa đọc được trang này: ${esc(ERR[key].message)}</span><button type="button" class="btn sm" data-bt="doc">${I('rotate-ccw')}Thử lại</button></div><p class="small muted">Trang đề vẫn xem được bên cạnh.${m.audios.length ? '' : ' Bạn có thể làm ra giấy trước.'}</p>`;
-      return `<div class="bt-cho"><p><span class="spinner sm"></span> <b>AI đang dựng ô trả lời cho trang ${part[0] === part[1] ? part[0] : part[0] + '–' + part[1]}</b> <span class="muted" data-bt-dem>${RUN[key] ? waitText(RUN[key].t) : ''}</span></p>
+      if (ERR[key]) return ngoai + `<div class="banner bad">${I('circle-x')}<span>AI chưa đọc được trang này: ${esc(ERR[key].message)}</span><button type="button" class="btn sm" data-bt="doc">${I('rotate-ccw')}Thử lại</button></div><p class="small muted">Trang đề vẫn xem được bên cạnh.${m.audios.length ? '' : ' Bạn có thể làm ra giấy trước.'}</p>`;
+      return ngoai + `<div class="bt-cho"><p><span class="spinner sm"></span> <b>AI đang dựng ô trả lời cho trang ${part[0] === part[1] ? part[0] : part[0] + '–' + part[1]}</b> <span class="muted" data-bt-dem>${RUN[key] ? waitText(RUN[key].t) : ''}</span></p>
         <p class="small muted">Lần đầu mất khoảng 1–3 phút vì AI đọc cả trang đề lẫn trang đáp án. Lần sau mở là có ngay. Trong lúc chờ, bạn đọc đề trước.</p></div>`;
     }
     // Tới hạn ôn: giấu bài và đáp án lần trước, làm lại từ đầu mới tính là ôn
     if (stale(m, v.page) && !v.xem) return `<div class="banner">${I('rotate-ccw')}<span>Unit này tới hạn ôn. Đáp án lần trước đang được giấu để bạn làm lại từ đầu.</span></div><div class="row"><button type="button" class="btn primary" data-bt="lai-het">Làm lại từ đầu</button><button type="button" class="btn ghost" data-bt="xem">Xem bài lần trước</button></div>`;
-    const bs = blocksOf(m, v.page), reread = `<button type="button" class="ie-link small" data-bt="doc-lai">Ô trả lời không khớp đề? Cho AI đọc lại</button>`;
-    if (!bs.length) return `<p>Trang này để đọc, không có câu cần trả lời.</p><div class="row">${goNext('primary')}</div><p>${reread}</p>`;
-    const w = work(m, v.page), sc = C.btScore(bs, w), busy = Object.values(w.open).some(x => x.busy);
-    const loi = bs.some(b => b.track) && m.loi;
+    const bs = blocksOf(m, v.page), act = activeOf(m, v.page, bs), kinds = kindsOf(m, v.page, bs), reread = `<button type="button" class="ie-link small" data-bt="doc-lai">Ô trả lời không khớp đề? Cho AI đọc lại</button>`;
+    if (!bs.length) return ngoai + `<p>Trang này để đọc, không có câu cần trả lời.</p><div class="row">${goNext('primary')}</div><p>${reread}</p>`;
+    const w = work(m, v.page), sc = C.btScore(bs, w, act), busy = Object.keys(w.open).some(q => w.open[q].busy && act.includes(Number(q.split('.')[0])));
+    const loi = act.some(i => bs[i].track) && m.loi;
     let foot;
     if (sc.done && !busy) {
-      const ws = pagesWith(m), sum = ws && C.btUnitSum(runOf(m), ws), all = sum && sum.all;
+      const ws = main && pagesWith(m), sum = ws && C.btUnitSum(runOf(m), ws, m.need), all = sum && sum.all;
       // Đáp án gốc và lời thoại là của cả đề, nên chấm hết các trang mới hiện
       const links = !all ? [] : (m.links || []).concat(loi ? [{ label: 'Xem lời thoại', pdf: m.pdf, page: m.loi }] : []);
-      foot = `<div class="bt-done"><p><b class="bt-diem">${sc.n ? num(sc.ok) + '/' + sc.n : 'Xong'}</b> ${sc.n ? 'câu đúng ở trang này' : 'trang này'}${all && sum.pages > 1 && sum.n ? `. Cả bài: ${num(sum.ok)}/${sum.n} câu, ${C.btPct(sum)}%` : ''}.${all && !m.mau ? dueText(m) : ''}</p>
+      foot = `<div class="bt-done"><p><b class="bt-diem">${sc.n ? num(sc.ok) + '/' + sc.n : 'Xong'}</b> ${sc.n ? 'câu đúng ở trang này' : 'trang này'}${main ? '' : ', không tính vào bài học'}${all && sum.pages > 1 && sum.n ? `. Cả bài: ${num(sum.ok)}/${sum.n} câu, ${C.btPct(sum)}%` : ''}.${all && !m.mau ? dueText(m) : ''}</p>
         <div class="row">${goNext('primary')}<button type="button" class="btn" data-bt="lai">${I('rotate-ccw')}Làm lại trang này</button>${links.map(l => `<a class="btn ghost" href="${esc(K.fileUrl(l.pdf, l.page, 0, true))}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('')}</div></div>`;
     } else {
       foot = `<div class="row bt-foot"><button type="button" class="btn primary" data-bt-cham="het" ${busy ? 'disabled' : ''}>${I('check')}${v.warn === 'het' ? 'Chấm luôn, câu trống tính sai' : 'Chấm trang này'}</button>${goNext('ghost')}<span class="small muted" role="status">${v.msg ? esc(v.msg) : ''}</span></div>`;
     }
     const due = stale(m, v.page) ? `<div class="banner">${I('rotate-ccw')}<span>Đây là bài lần trước. Unit tới hạn ôn, làm lại từ đầu để đẩy lên hộp.</span><button type="button" class="btn sm" data-bt="lai-het">Làm lại từ đầu</button></div>` : '';
-    const last = !w.g.length && w.done && w.n ? `<p class="small muted">Lần trước đúng ${num(w.ok)}/${w.n} câu (${esc(viDate(w.day))}).</p>` : '';
-    const why = whysOf(m, v.page, bs, w, sc.per);
-    return due + last + bs.map((b, i) => blockHtml(m, b, i, w, sc, why)).join('') + foot + `<p>${reread}</p>`;
+    const cu = C.btPageRes(w, m.need), last = main && !act.some(i => w.g.includes(i)) && cu.done && cu.n ? `<p class="small muted">Lần trước đúng ${num(cu.ok)}/${cu.n} câu (${esc(viDate(cu.day))}).</p>` : '';
+    const why = whysOf(m, v.page, bs, w, sc.per), draw = i => blockHtml(m, bs[i], i, w, sc, why);
+    return ngoai + bang + due + last + act.map(draw).join('') + foot + themHtml(m, v, bs, act, kinds, draw) + `<p>${reread}</p>`;
+  }
+  // Bài của phần khác in chung trang với bài học: gập lại ở cuối trang, không tính điểm
+  function themHtml(m, v, bs, act, kinds, draw) {
+    const xs = bs.map((b, i) => i).filter(i => !act.includes(i));
+    if (!xs.length) return '';
+    const ks = Object.keys(NHOM).filter(k => xs.some(i => kinds[i] === k)), on = !!(v.them || {})[v.page];
+    return `<details class="bt-gap"${on ? ' open' : ''}><summary data-bt-gap>${ten(ks)} của sách ở trang này, không bắt buộc (${xs.length} bài)</summary>
+      ${ks.includes('nghe') && noTape(m) ? `<p class="small muted">${tapeHtml(m)}</p>` : ''}${on ? xs.map(draw).join('') : ''}</details>`;
   }
   // Trang đã chấm từ lượt trước của một unit đang tới hạn ôn
-  function stale(m, page) { const e = !m.mau && K.unitDue(m.id) && K.unit(m.id), r = e && runOf(m)[page]; return !!(r && r.done && r.day <= e.day); }
+  function stale(m, page) { const e = !m.mau && K.unitDue(m.id) && K.unit(m.id), r = e && isMain(m, page) && resOf(m, page); return !!(r && r.done && r.day <= e.day); }
   function dueText(m) { const e = K.unit(m.id); return e ? ` Hộp ${e.box}, ôn lại ${esc(viDate(e.due))}.` : ''; }
   function drawForm(el) {
     const box = el.querySelector('.bt-right');
@@ -282,16 +339,40 @@ window.TramBaiTap = function (K) {
     el.btErr = null;
     try { await open(m); } catch (e) { el.btErr = e; }
     if (!el.btOn) return;
-    if (m.ready) Object.keys(runOf(m)).map(Number).forEach(p => { const bs = blocksOf(m, p); if (!bs || !bs.length) return; const w = work(m, p); if (w.g.length && !w.done && C.btScore(bs, w).done) settle(m, p); });
-    if (m.ready && !v.page) {
-      // Đang làm dở trang nào thì mở lại trang đó, trang đó xong rồi thì sang trang kế
-      const run = runOf(m), ps = Object.keys(run).map(Number).filter(p => p >= m.from && p <= m.to).sort((a, b) => (run[b].t || 0) - (run[a].t || 0));
-      const last = ps[0], w = pagesWith(m) || range(m.from, m.to), left = w.filter(p => !(run[p] && run[p].done));
-      v.page = !last ? Math.min(m.to, Math.max(m.from, m.page || m.from)) : !run[last].done ? last : left.find(p => p > last) || left[0] || last;
-      drawImg(el);
-    }
+    if (m.ready) splitOld(m);
+    if (m.ready) Object.keys(runOf(m)).map(Number).forEach(p => {
+      const bs = blocksOf(m, p);
+      if (!bs || !bs.length) return;
+      const w = work(m, p);
+      if (w.g.length && !C.btPageRes(w, m.need).done && isMain(m, p) && C.btScore(bs, w, activeOf(m, p, bs)).done) settle(m, p, []);
+    });
+    if (m.ready && !v.page) { v.page = firstPage(m); drawImg(el); }
     drawHead(el); drawForm(el);
     if (m.ready) ask(el);
+  }
+  // Trang chấm từ trước khi có bảng loại phần: ghi thêm điểm từng phần vào bản đã lưu. Không đi qua work/keep, vì chỗ đó đổi giờ làm
+  // và bỏ câu trả lời khi AI đã đọc lại trang; ở đây câu trả lời, điểm, ngày đều phải còn nguyên.
+  function splitOld(m) {
+    if (!m.phan) return;
+    let ie = null;
+    Object.keys(runOf(m)).map(Number).forEach(p => {
+      const old = runOf(m)[p], bs = blocksOf(m, p), it = itemOf(m, partOf(m, p) || [0, 0]);
+      if (!old || !bs || !bs.length) return;
+      const ks = kindsOf(m, p, bs), nw = new Set(ks).size === 1 || old.v === it.t ? C.btSplit(old, bs, ks) : null;
+      if (!nw) return;
+      ie = C.btSave(ie || K.state(), m.id, p, nw);
+      const w = WORK[m.id + '#' + p];
+      if (w) w.k = JSON.parse(JSON.stringify(nw.k));
+    });
+    if (ie) K.put(ie);
+  }
+  // Trang nên mở: đang làm dở trang nào thì trang đó, trang đó xong rồi thì trang kế; chưa làm gì thì trang đầu tiên thuộc bài học
+  function firstPage(m) {
+    const run = runOf(m), all = mainPages(m), ps = all.filter(p => run[p] && (Object.keys(run[p].ans || {}).length || (run[p].skip || []).length || resOf(m, p).done)).sort((a, b) => (run[b].t || 0) - (run[a].t || 0));
+    const last = ps[0], w = pagesWith(m) || all, left = w.filter(p => !resOf(m, p).done);
+    if (last) return !resOf(m, last).done ? last : left.find(p => p > last) || left[0] || last;
+    const at = Math.min(m.to, Math.max(m.from, m.page || m.from));
+    return all.find(p => p >= at) || all[0] || at;
   }
   // Gọi AI đọc trang đang mở (nếu chưa có). Chỉ gọi khi người học đã dừng ở khối bài tập, để lướt qua trang không tốn lượt.
   function ask(el) {
@@ -312,15 +393,15 @@ window.TramBaiTap = function (K) {
     if (s && s.getBoundingClientRect().top < 0) s.scrollIntoView({ block: 'start' });
     el.btSeen = true;
     ask(el);
-    readNext(m, page);
+    if (isMain(m, page)) readNext(m, page);
   }
   async function grade(el, which) {
-    const m = el.btM, v = VIEW[m.id], page = v.page, bs = blocksOf(m, page), w = work(m, page);
-    const todo = (which === 'het' ? bs.map((b, i) => i) : [Number(which)]).filter(i => !w.g.includes(i) && !w.skip.includes(i));
+    const m = el.btM, v = VIEW[m.id], page = v.page, bs = blocksOf(m, page), w = work(m, page), act = activeOf(m, page, bs);
+    const todo = (which === 'het' ? act : [Number(which)]).filter(i => !w.g.includes(i) && !w.skip.includes(i));
     const blanks = i => bs[i].items.filter((x, j) => C.btBlank(w.ans[i + '.' + j])).length;
     const has = todo.filter(i => blanks(i) < bs[i].items.length);
     const rest = n => 'Còn ' + n + ' bài chưa làm. Làm tiếp hoặc bấm Bỏ qua ở bài đó.';
-    if (!has.length) { v.msg = which !== 'het' ? '' : todo.length < bs.length ? rest(todo.length) : 'Bạn chưa trả lời câu nào ở trang này.'; if (which !== 'het') toast('Bạn chưa trả lời câu nào của bài này.', 'bad'); return drawForm(el); }
+    if (!has.length) { v.msg = which !== 'het' ? '' : todo.length < act.length ? rest(todo.length) : 'Bạn chưa trả lời câu nào ở trang này.'; if (which !== 'het') toast('Bạn chưa trả lời câu nào của bài này.', 'bad'); return drawForm(el); }
     const empty = has.reduce((s, i) => s + blanks(i), 0);
     if (empty && v.warn !== which) { v.warn = which; v.msg = 'Còn ' + empty + ' câu trống.'; if (which !== 'het') toast(v.msg + ' Bấm lần nữa để chấm luôn.'); return drawForm(el); }
     v.warn = ''; v.msg = '';
@@ -333,10 +414,10 @@ window.TramBaiTap = function (K) {
       w.open[k] = { busy: 1 };
       opens.push({ k, i, q: x.q, key: (x.a || [])[0] || '', user: String(w.ans[k]) });
     }));
-    const left = bs.map((b, i) => i).filter(i => !w.g.includes(i) && !w.skip.includes(i));
+    const left = act.filter(i => !w.g.includes(i) && !w.skip.includes(i));
     if (which === 'het' && left.length) v.msg = rest(left.length);
     await askOpen(m, page, bs, w, opens, has);
-    settle(m, page);
+    settle(m, page, has);
   }
   // Nhờ AI chấm các câu tự viết, gom theo từng bài; g: các bài của lần bấm chấm này.
   // Lượt cuối xong thì settle vẽ, vẽ thêm ở đây là dựng khối giải thích hai lần.
@@ -368,29 +449,25 @@ window.TramBaiTap = function (K) {
     });
     if (!opens.length) return;
     await askOpen(m, page, bs, w, opens, [i]);
-    settle(m, page);
+    settle(m, page, [i]);
   }
   // Tính lại điểm trang; đủ mọi trang có bài thì ghi unit vào hộp ôn (hoặc đánh dấu đề mẫu đã làm)
-  // edit: chỉ sửa kết quả của bài đã chấm (Tính đúng, Bỏ qua) nên giữ ngày làm cũ, không tính là một lượt ôn
-  function settle(m, page, edit) {
-    const w = work(m, page), bs = blocksOf(m, page), sc = C.btScore(bs, w);
+  // touch: các bài vừa chấm. edit: chỉ sửa kết quả của bài đã chấm (Tính đúng, Bỏ qua) nên giữ ngày làm cũ, không tính là một lượt ôn
+  // Bài thuộc phần không bắt buộc vẫn được chấm và lưu, nhưng không cộng điểm, không làm trang hay unit thành đã làm.
+  function settle(m, page, touch, edit) {
+    const w = work(m, page), bs = blocksOf(m, page), main = isMain(m, page), sc = C.btScore(bs, w, activeOf(m, page, bs)), xong = main && sc.done;
     let xp = 0;
-    if (sc.done) {
-      Object.assign(w, { done: 1, ok: sc.ok, n: sc.n, day: edit && w.done && w.day ? w.day : today() });
-      const sk = K.skill ? K.skill() : '';
-      if (sk) w.sk = sk;   // để tính số câu đã chấm của từng kỹ năng trong tuần
-      const ks = Object.keys(sc.per), trong = ks.filter(k => C.btBlank(w.ans[k]) && !(w.over && w.over[k] === 1)).length;
-      if (trong * 2 > ks.length) w.few = 1; else delete w.few;   // bỏ trống quá nửa thì chưa tính là đã làm bài
-      if (!w.xp) { w.xp = 1; xp = Math.round(sc.ok) * 3; }
-    }
+    const nw = C.btSettle(w, bs, kindsOf(m, page, bs), { need: main ? m.need : [], day: today(), sk: K.skill ? K.skill() : '', touch, edit });
+    ['done', 'ok', 'n', 'day', 'sk', 'few', 'k'].forEach(f => { if (nw[f] === undefined) delete w[f]; else w[f] = nw[f]; });
+    if (xong && !w.xp) { w.xp = 1; xp = Math.round(sc.ok) * 3; }
     keep(m, page, true);
     if (xp) K.gain(xp, 'bài tập trong sách');
-    if (sc.done) finish(m);
+    if (xong) finish(m);
     paint(m.id);
-    if (sc.done && K.graded) K.graded(m.id);
+    if (xong && K.graded) K.graded(m.id);
     const lots = edit ? [] : whyLots(m, page, bs, w, sc.per);
     if (lots.length && K.whyPrefetch) K.whyPrefetch(lots);
-    if (sc.done) { if (lots.length) setTimeout(() => readNext(m, page), 5000); else readNext(m, page); }
+    if (xong) { if (lots.length) setTimeout(() => readNext(m, page), 5000); else readNext(m, page); }
   }
   // Các lượt hỏi AI cho câu sai của trang, mỗi lượt một spec
   function whyLots(m, page, bs, w, per) {
@@ -400,14 +477,14 @@ window.TramBaiTap = function (K) {
   function finish(m) {
     const ws = pagesWith(m);
     if (!ws) return;
-    const run = runOf(m), sum = C.btUnitSum(run, ws);
+    const sum = C.btUnitSum(runOf(m), ws, m.need);
     if (!sum.all) return;
     if (m.mau) return K.sampleDone(m.rel, m.dups || []);
     const e = K.unit(m.id), k = today();
     // Đã ghi hộp từ hôm trước: phải làm lại đủ các trang mới tính là một lượt ôn
-    if (e && e.day !== k && !ws.every(p => run[p].day > e.day)) return;
+    if (e && e.day !== k && C.ieltsUnitCovers(e, m.need) && !ws.every(p => resOf(m, p).day > e.day)) return;
     const q = C.btQuality(sum.ok, sum.n);
-    if (q) K.unitDone(m.id, q, num(sum.ok) + '/' + sum.n);
+    if (q) K.unitDone(m.id, q, num(sum.ok) + '/' + sum.n, m.need || null);
   }
   function setAns(el, k, val) {
     const m = el.btM, v = VIEW[m.id], w = work(m, v.page);
@@ -437,7 +514,13 @@ window.TramBaiTap = function (K) {
   function onClick(el, e) {
     const m = el.btM, v = VIEW[m.id], hit = s => e.target.closest(s);
     let b;
-    if ((b = hit('[data-bt-page]'))) return goto(el, Number(b.dataset.btPage));
+    if ((b = hit('[data-bt-phu]'))) { v.phuOn = !b.parentElement.open; return; }
+    if ((b = hit('[data-bt-gap]'))) { e.preventDefault(); (v.them = v.them || {})[v.page] = b.parentElement.open ? 0 : 1; return drawForm(el); }
+    if ((b = hit('[data-bt-page]'))) {
+      const p = Number(b.dataset.btPage);
+      if (b.dataset.btThem && isMain(m, p)) (v.them = v.them || {})[p] = 1;   // phần khác in chung trang với bài học: mở sẵn mục gập của trang
+      return goto(el, p);
+    }
     if ((b = hit('[data-bt-img]'))) { const d = Number(b.dataset.btImg); v.img = d ? Math.min(m.to, Math.max(m.from, (v.img || v.page) + d)) : 0; if (v.img === v.page) v.img = 0; return drawImg(el); }
     if ((b = hit('[data-bt-zoom]'))) { v.zoom = Math.min(3, Math.max(1, v.zoom + Number(b.dataset.btZoom) * 0.35)); const i = el.querySelector('.bt-img img'); if (i) i.style.width = v.zoom * 100 + '%'; return; }
     if ((b = hit('[data-bt-o]'))) {
@@ -457,12 +540,12 @@ window.TramBaiTap = function (K) {
       const i = Number(b.dataset.btSkip), w = work(m, v.page);
       w.skip = w.skip.includes(i) ? w.skip.filter(x => x !== i) : w.skip.concat(i);
       v.msg = ''; v.warn = '';
-      return settle(m, v.page, true);
+      return settle(m, v.page, [i], true);
     }
     if ((b = hit('[data-bt-over]'))) {
       const [k, x] = b.dataset.btOver.split(':'), w = work(m, v.page);
       if (x === 'x') delete w.over[k]; else w.over[k] = Number(x);
-      return settle(m, v.page, true);
+      return settle(m, v.page, [Number(k.split('.')[0])], true);
     }
     if ((b = hit('[data-bt-why]'))) {
       const k = b.dataset.btWhy, id = v.page + '#' + k, row = b.closest('.bt-it'), old = row.querySelector('.bt-why');
@@ -492,7 +575,7 @@ window.TramBaiTap = function (K) {
     }
     if (a === 'lai') {
       const w = work(m, v.page);
-      Object.assign(w, { ans: {}, g: [], skip: [], over: {}, open: {} });
+      Object.assign(w, C.btClear(w, activeOf(m, v.page, blocksOf(m, v.page))));
       Object.assign(v, { warn: '', msg: '', why: {} });
       keep(m, v.page, true);
       paint(m.id);
@@ -500,11 +583,17 @@ window.TramBaiTap = function (K) {
       return;
     }
     if (a === 'lai-het') {
+      // Chỉ xóa phần của bài học đang mở; phần khác của unit và trang làm thêm giữ nguyên
       let ie = K.state();
-      Object.keys(runOf(m)).forEach(p => { ie = C.btSave(ie, m.id, p, null); delete WORK[m.id + '#' + p]; });
+      const run = runOf(m);
+      Object.keys(run).map(Number).filter(p => isMain(m, p)).forEach(p => {
+        const bs = blocksOf(m, p), r = run[p].k && bs && bs.length ? C.btClear(run[p].v === (itemOf(m, partOf(m, p)) || {}).t ? run[p] : Object.assign({}, run[p], { ans: {}, g: [], skip: [], over: {}, open: {} }), activeOf(m, p, bs), m.need) : null;
+        ie = C.btSave(ie, m.id, p, r && (r.g.length || r.skip.length || Object.keys(r.ans).length || Object.values(r.k).some(x => x.done)) ? r : null);
+        delete WORK[m.id + '#' + p];
+      });
       K.put(ie, true);
       v.xem = false; v.why = {};
-      return goto(el, m.from);
+      return goto(el, firstPage(m));
     }
   }
 
@@ -530,7 +619,7 @@ window.TramBaiTap = function (K) {
         if (nx) nx.focus();
       };
       if (!v.open) {
-        const s = C.btRunSum(K.state(), m.id);
+        const s = C.btRunSum(K.state(), m.id, m.need);
         this.innerHTML = s.pages ? `<div class="bt-da"><span>${I('circle-check-big')}Đã làm ${viDate(s.day)}, đúng ${num(s.ok)}/${s.n} câu</span><button type="button" class="btn sm" data-bt="mo">Xem lại</button></div>`
           : `<button type="button" class="btn sm" data-bt="mo">${I('pen-line')}Làm bài tại đây</button>`;
         return;
@@ -568,7 +657,13 @@ window.TramBaiTap = function (K) {
   function html(meta, auto) {
     const old = META.get(meta.id);
     if (!old || old.pdf !== meta.pdf) META.set(meta.id, Object.assign({ audios: [], keys: [], links: [] }, meta));
-    else { if (meta.audios && meta.audios.length) old.audios = meta.audios; if (meta.page) old.page = meta.page; }
+    else {
+      if (meta.audios && meta.audios.length) old.audios = meta.audios;
+      if (meta.page) old.page = meta.page;
+      // Cùng unit nhưng mở từ bài học khác: phần phải làm khác nên chọn lại trang mở đầu
+      if (String(old.need || '') !== String(meta.need || '')) { const v = VIEW[meta.id]; if (v) Object.assign(v, { page: 0, img: 0, warn: '', msg: '', phuOn: false, them: {}, xem: false }); }
+      old.need = meta.need; old.phan = meta.phan;
+    }
     return `<bt-bai k="${esc(meta.id)}"${auto ? ' auto' : ''}></bt-bai>`;
   }
   return { html };

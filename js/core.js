@@ -2631,19 +2631,22 @@
     const name = !short || t.toLowerCase().startsWith(lead) ? t : short + ' · ' + t;
     return { name, detail, book: short };
   }
-  // Xếp bài trong sách: unit tới hạn ôn → unit chưa làm → bài chưa theo dõi được → unit đã làm, chưa tới hạn. Mục đầu là bài nên học.
+  // Xếp bài trong sách: unit tới hạn ôn → unit chưa làm → bài chưa theo dõi được → unit sách ngữ pháp, từ vựng gắn thêm vào bài kỹ năng →
+  // unit đã làm, chưa tới hạn → unit không có phần nào của bài. Mục đầu là bài nên học. g.need: phần của unit mà bài học cần (btNeed), g.phu: unit chỉ để làm thêm,
+  // g.kem: sách chính của unit khác loại với bài học.
   function ieltsGuidePick(list, units, today) {
     const u = units || {};
     const k = isDay(today) ? today : dayKey();
     const score = g => {
-      const e = g && g.unitId ? u[g.unitId] : null;
+      if (g && g.phu) return 4;
       if (!g || !g.unitId) return 2;
-      if (!e) return 1;
+      const e = u[g.unitId];
+      if (!e || (g.need && !ieltsUnitCovers(e, g.need))) return g.kem ? 2.5 : 1;   // mới làm phần khác của unit thì vẫn là chưa làm
       return e.due && e.due <= k ? 0 : 3;
     };
     return (Array.isArray(list) ? list : []).map((g, i) => ({ g, i, s: score(g) }))
       .sort((a, b) => a.s - b.s || a.i - b.i)
-      .map(x => Object.assign({}, x.g, { pickWhy: x.s === 0 ? 'den-han' : x.s === 1 ? 'chua-lam' : x.s === 3 ? 'da-lam' : '' }));
+      .map(x => Object.assign({}, x.g, { pickWhy: x.s === 0 ? 'den-han' : x.s === 1 || x.s === 2.5 ? 'chua-lam' : x.s === 3 ? 'da-lam' : '' }));
   }
   // Tên dạng câu của một file bài mẫu chính thức: "Academic Reading sample task - Matching features (2)" → "matching features"
   const IELTS_OFF_FULLWORD = ['answer', 'answers', 'selecting', 'labelling', 'completion', 'phrases', 'choice', 'information', 'headings'];
@@ -2699,7 +2702,10 @@
       || (a.key.length || a.transcript.length ? 0 : 1) - (b.key.length || b.transcript.length ? 0 : 1) || srcRank(a.src) - srcRank(b.src) || a.i - b.i);
     return { sets: out, loose };
   }
-  function ieltsUnitRecord(ielts, id, quality, today) {
+  // phan: các loại phần của unit đã làm khi làm ngay trên web; làm trên giấy (không có phan) thì tính cả unit
+  const ieltsUnitCovers = (e, need) => !!e && (!Array.isArray(e.phan) || (Array.isArray(need) && need.every(x => e.phan.includes(x))));
+  const ieltsUnitPhan = (e, phan) => (Array.isArray(phan) && !(e && !Array.isArray(e.phan)) ? btXep(phan.concat((e && e.phan) || [])) : null);
+  function ieltsUnitRecord(ielts, id, quality, today, phan) {
     const st = normalizeIelts(ielts);
     const k = isDay(today) ? today : dayKey();
     const key = String(id || '');
@@ -2708,9 +2714,16 @@
     const cur = st.units[key] || null;
     // Bấm lại trong cùng ngày là sửa mức vừa chọn: tính lại từ hộp trước đó, không lên hộp hai lần
     const base = cur && cur.day === k ? cur.prev || null : cur;
-    const next = srsRecord(base, q, k);
+    const next = srsRecord(base, q, k), ph = ieltsUnitPhan(cur, phan);
+    delete next.phan;
+    if (ph) next.phan = ph;
     if (base) { next.prev = Object.assign({}, base); delete next.prev.prev; }
     return Object.assign({}, st, { units: Object.assign({}, st.units, { [key]: next }) });
+  }
+  // Vừa làm thêm một phần khác của unit đã có trong hộp: ghi nhận phần đó, hộp và ngày ôn của phần cũ giữ nguyên
+  function ieltsUnitAddPhan(ielts, id, phan) {
+    const st = normalizeIelts(ielts), e = st.units[id], ph = e && ieltsUnitPhan(e, phan);
+    return ph ? Object.assign({}, st, { units: Object.assign({}, st.units, { [id]: Object.assign({}, e, { phan: ph }) }) }) : st;
   }
   // ---------------- Bài tập trong sách và đề mẫu, làm và chấm ngay tại bước học (22/12) ----------------
   // Ảnh trang đề do server cắt từ PDF; câu hỏi và đáp án do AI đọc từ chính trang đó và trang đáp án (task ielts_book_ex), mỗi lượt vài trang.
@@ -2790,6 +2803,92 @@
     const bk = (Array.isArray(bookUnits) ? bookUnits : []).find(b => b && b.pdf === pdf);
     const u = bk && (bk.units || []).find(x => x.to && x.page <= p && p <= x.to);
     return u ? { id: ieltsUnitId(bk.key, u.n), bk, u } : null;
+  }
+  // ----- Phần nào của unit đúng với bài học (23/12) -----
+  // Unit của sách tổng hợp trộn nhiều kỹ năng, nên bài Writing từng mở ra gặp bài nghe. server/book-parts.js ghi loại của từng trang, từng bài;
+  // ở đây chọn các loại bài học cần. Phần còn lại vẫn làm được nhưng nằm trong mục gập, không tính vào điểm, số trang hay "đã làm".
+  // phan: { mac: loại chung, trang: { số trang: 'nghe 1-3; viet 1-2' }, bai: 'nghe 1.2,1.3', bang: 0 khi máy không có file nghe }
+  const BT_LOAI = { nghe: 'nghe', doc: 'đọc', viet: 'viết', noi: 'nói', np: 'ngữ pháp', tv: 'từ vựng', pa: 'phát âm', mo: 'khởi động' };
+  const btXep = ks => Object.keys(BT_LOAI).filter(k => ks.includes(k));
+  function btSegs(spec) {
+    return String(spec || '').split(';').map(x => {
+      const m = x.trim().match(/^([a-z]+)(?:\s+(.+))?$/);
+      if (!m || !BT_LOAI[m[1]]) return null;
+      return m[2] === 'cuoi' ? { k: m[1], cuoi: true, so: null } : { k: m[1], so: m[2] ? m[2].split(',').map(y => y.trim().split('-')) : null };
+    }).filter(Boolean);
+  }
+  // Số bài in trong sách: "Exercise 04" → "4", "1.10" → "1.10", "Part 2: 1" → "1". "Questions 1–6" là số câu của đề thi, không phải số bài.
+  const btNo = no => { const s = String(no || '').replace(/\b(?:part|unit|section|task|page)\s*\d+/gi, ' '), m = /question/i.test(s) ? null : s.match(/\d+(?:\.\d+)?/); return m ? m[0].replace(/^0+(?=\d)/, '') : ''; };
+  const btSoCo = (so, n) => !!so && so.some(([a, b]) => (b ? parseInt(n, 10) >= Number(a) && parseInt(n, 10) <= Number(b) : n === a || n.startsWith(a + '.')));
+  const BT_TEN = [[/listening/i, 'nghe'], [/reading/i, 'doc'], [/writing/i, 'viet'], [/speaking/i, 'noi'], [/grammar/i, 'np'], [/vocabulary/i, 'tv'], [/pronunciation/i, 'pa']];
+  // Loại của từng bài trên một trang, blocks xếp theo thứ tự in. '' là chưa biết, coi như thuộc bài học.
+  function btKinds(phan, page, blocks) {
+    const p = phan || {}, mac = p.mac || '', bs = Array.isArray(blocks) ? blocks : [], spec = p.trang && p.trang[page];
+    if (!spec) {
+      const xs = btSegs(p.bai);
+      return bs.map(b => { const n = btNo(b.no), s = n && xs.find(x => btSoCo(x.so, n)); return s ? s.k : !n && b.track && xs.length ? 'nghe' : mac; });
+    }
+    const segs = btSegs(spec), cuoi = segs.length > 1 && segs[segs.length - 1].cuoi ? segs.pop() : null;
+    let end = bs.length;
+    if (cuoi) { const i = bs.findIndex(b => /grammar focus|focus task/i.test(b.no + ' ' + b.do_vi)); end = i >= 0 ? i : bs.length > 1 ? bs.length - 1 : bs.length; }
+    let at = 0, last = 0, name = '';
+    return bs.map((b, i) => {
+      if (i >= end) return cuoi.k;
+      const n = btNo(b.no), v = n ? parseInt(n, 10) : 0, ten = (BT_TEN.find(([re]) => re.test(b.no)) || [])[1];
+      const from = (k, f) => { for (let j = k; j < segs.length; j++) if (f(segs[j])) return j; return -1; };
+      const has = x => btSoCo(x.so, n);
+      let j = -1;
+      // Tên phần in kèm số bài ("Writing 1"), rồi số track, rồi số bài. Số nhỏ lại là đã sang phần đánh số mới.
+      if (ten) j = from(at, x => x.k === ten && (!n || !x.so || has(x)));
+      if (j < 0 && n && b.track) j = from(at, x => x.k === 'nghe' && has(x));
+      if (j < 0 && n) { const moi = v < last || (v === last && b.no !== name); j = moi ? from(at + 1, has) : -1; if (j < 0) j = from(at, has); }
+      if (j >= 0) at = j;
+      if (n) { last = v; name = b.no; }
+      return segs[at].k;
+    });
+  }
+  // Các loại có thể gặp trên một trang khi AI chưa đọc trang đó
+  function btPageKinds(phan, page) {
+    const p = phan || {}, spec = p.trang && p.trang[page];
+    return spec ? btXep(btSegs(spec).map(x => x.k)) : p.mac ? [p.mac] : [];
+  }
+  function btUnitKinds(phan, from, to) {
+    const out = btSegs(phan && phan.bai).map(x => x.k);
+    for (let p = Number(from); p <= Number(to); p++) out.push(...btPageKinds(phan, p));
+    return btXep(out);
+  }
+  // Bài học cần những loại nào của unit. null: chưa có bảng loại phần, coi cả unit là của bài. []: unit không có phần nào của bài, để làm thêm.
+  const BT_CAN = [[/^l-/, ['nghe']], [/^r-/, ['doc']], [/^(?:w\d?-|bh-w-)/, ['viet']], [/^(?:s-|bh-s-)/, ['noi', 'pa']], [/^g-/, ['np']], [/^(?:v-|bh-tv-)/, ['tv']], [/^(?:p-|bh-pa-)/, ['pa', 'nghe']]];
+  function btNeed(sid, phan, from, to) {
+    const hit = phan && BT_CAN.find(([re]) => re.test(String(sid || '')));
+    if (!hit) return null;
+    const mac = phan.mac || '', can = hit[1].slice();
+    // Sách dạy riêng một kỹ năng: từ vựng, ngữ pháp, phát âm trong đó là chất liệu của chính bài ấy. Sách ngữ pháp hay từ vựng gắn vào bài viết,
+    // bài nói cũng vậy. Unit bốn kỹ năng (mac rỗng) thì chỉ lấy đúng kỹ năng của bài.
+    if (['nghe', 'doc', 'viet', 'noi'].includes(mac) && can.includes(mac)) can.push('tv', 'np', 'pa');
+    if (mac === 'np' || mac === 'tv') can.push(mac);
+    return btUnitKinds(phan, from, to).filter(k => can.includes(k) && !(k === 'nghe' && phan.bang === 0));
+  }
+  // Sách chính của unit khác loại với bài học (sách ngữ pháp gắn vào bài Writing): học sau sách dạy đúng kỹ năng đó
+  function btKem(sid, phan) {
+    const hit = phan && phan.mac && BT_CAN.find(([re]) => re.test(String(sid || '')));
+    return !!hit && !hit[1].includes(phan.mac);
+  }
+  // Mở unit trong Tủ sách: học cả unit, chỉ trừ phần nghe khi máy không có băng (unit toàn bài nghe thì để nguyên)
+  function btNeedAll(phan, from, to) {
+    if (!phan) return null;
+    const all = btUnitKinds(phan, from, to), xs = all.filter(k => !(k === 'nghe' && phan.bang === 0));
+    return xs.length ? xs : all;
+  }
+  // Mã bài tập ghi trong tiến độ bài học: 'gfi:11|viet,np' là chỉ tính phần viết và ngữ pháp của unit
+  const btExId = (id, need) => (Array.isArray(need) && need.length ? id + '|' + need.join(',') : id);
+  function btExOf(x) { const [id, k] = String(x || '').split('|'); return { id, need: k ? k.split(',') : null }; }
+  const btIn = (need, kind) => !Array.isArray(need) || !kind || need.includes(kind);
+  // Trang có phần của bài học không. blocks: các bài AI đã đọc ở trang này, null khi chưa đọc.
+  function btPageIn(phan, need, page, blocks) {
+    if (!phan || !Array.isArray(need)) return true;
+    const ks = blocks && blocks.length ? btKinds(phan, page, blocks) : btPageKinds(phan, page);
+    return !ks.length || ks.some(k => btIn(need, k));
   }
   // Chia trang thành các lượt đọc đều nhau, tối đa BT_PART trang: 45–48 → [[45,46],[47,48]]; 10–18 → [[10,12],[13,15],[16,18]]
   function btParts(from, to) {
@@ -2886,7 +2985,8 @@
   }
   // Điểm của một trang: chỉ tính các bài đã chấm (rec.g), không tính bài bỏ qua (rec.skip).
   // rec: { ans: { 'bài.câu': trả lời }, over: { 'bài.câu': 1|0 } người học tự sửa kết quả, open: { 'bài.câu': { v: 'dung'|'gan'|'sai' } }, g: [bài], skip: [bài] }
-  function btScore(blocks, rec) {
+  // only: số thứ tự các bài được tính điểm (phần đúng với bài học). per vẫn có kết quả của mọi bài đã chấm.
+  function btScore(blocks, rec, only) {
     const r = rec || {}, ans = r.ans || {}, over = r.over || {}, open = r.open || {};
     const g = new Set(r.g || []), skip = new Set(r.skip || []);
     const per = {};
@@ -2902,13 +3002,110 @@
         if (v === null && btKindOf(b, x) === 'open') v = btBlank(ans[k]) ? false : open[k] && open[k].v ? (open[k].v === 'dung' ? true : open[k].v === 'gan' ? 0.5 : false) : null;
         if (over[k] === 1) v = true; else if (over[k] === 0) v = false;
         per[k] = v;
-        if (v === null) return;
+        if (v === null || (only && !only.includes(i))) return;
         n++;
         ok += v === true ? 1 : Number(v) || 0;
       });
     });
-    const left = (blocks || []).map((b, i) => i).filter(i => !g.has(i) && !skip.has(i));
+    const left = (blocks || []).map((b, i) => i).filter(i => (!only || only.includes(i)) && !g.has(i) && !skip.has(i));
     return { per, ok, n, left, done: !left.length };
+  }
+  // Tính lại kết quả của một trang sau khi chấm. Unit có bảng loại phần thì ghi riêng từng loại, để bài Writing và bài Reading cùng dùng một trang
+  // mà điểm không lẫn nhau: rec.k[loại] = { done, ok, n, c: số câu đã chấm, tr: số câu bỏ trống, day, sk, can: 1 khi làm vì bài học cần }.
+  // done, ok, n, day, few ở ngoài là tổng của các loại có can. kinds: loại của từng bài (btKinds), null khi unit chưa có bảng.
+  // o: { need, day: hôm nay, sk: kỹ năng đang học, touch: [bài vừa chấm], edit: chỉ sửa kết quả nên giữ ngày cũ }
+  function btSettle(rec, blocks, kinds, o) {
+    const r = rec || {}, opt = o || {}, bs = blocks || [], g = new Set(r.g || []), skip = new Set(r.skip || []), per = btScore(bs, r).per;
+    const tally = (idx, old) => {
+      if (idx.some(i => !g.has(i) && !skip.has(i))) return old && old.done ? old : { done: 0 };   // đang làm dở: giữ điểm lần trước
+      const x = { done: 1, ok: 0, n: 0, c: 0, tr: 0 };
+      idx.forEach(i => bs[i].items.forEach((it, j) => {
+        const q = i + '.' + j, v = per[q];
+        if (v === undefined) return;
+        x.c++;
+        if (btBlank((r.ans || {})[q]) && (r.over || {})[q] !== 1) x.tr++;
+        if (v === null) return;
+        x.n++; x.ok += v === true ? 1 : Number(v) || 0;
+      }));
+      const moi = !old || !old.done || !old.day || (!opt.edit && (!Array.isArray(opt.touch) || opt.touch.some(i => idx.includes(i))));
+      x.day = moi ? opt.day : old.day;
+      const sk = moi ? opt.sk : old.sk;
+      if (sk) x.sk = sk;
+      return x;
+    };
+    const out = Object.assign({}, r);
+    if (!kinds) {
+      const x = tally(bs.map((b, i) => i), r.done ? { done: 1, day: r.day, sk: r.sk } : null);
+      if (x.day && !bs.some((b, i) => !g.has(i) && !skip.has(i))) { Object.assign(out, { done: 1, ok: x.ok, n: x.n, day: x.day }); if (x.sk) out.sk = x.sk; if (x.tr * 2 > x.c) out.few = 1; else delete out.few; }
+      return out;
+    }
+    const old = r.k || {}, k = {};
+    Array.from(new Set(kinds)).forEach(kd => {
+      const x = tally(kinds.map((y, i) => (y === kd ? i : -1)).filter(i => i >= 0), old[kd]);
+      if (btIn(opt.need, kd) || (old[kd] && old[kd].can)) x.can = 1;
+      k[kd || '-'] = x;
+    });
+    Object.keys(old).forEach(kd => { if (!k[kd] && old[kd].done) k[kd] = old[kd]; });   // AI đọc lại trang, chia bài khác đi: điểm cũ vẫn giữ
+    out.k = k;
+    return btTop(out);
+  }
+  function btTop(rec) {
+    const xs = Object.values(rec.k || {}).filter(x => x.can && x.done), s = f => xs.reduce((t, x) => t + (Number(x[f]) || 0), 0), out = Object.assign({}, rec);
+    ['done', 'ok', 'n', 'day', 'sk', 'few'].forEach(f => { delete out[f]; });
+    if (!xs.length) return out;
+    const last = xs.slice().sort((a, b) => (a.day < b.day ? 1 : -1))[0];
+    Object.assign(out, { done: 1, ok: s('ok'), n: s('n'), day: last.day });
+    if (last.sk) out.sk = last.sk;
+    if (s('tr') * 2 > s('c')) out.few = 1;
+    return out;
+  }
+  // Trang chấm từ trước khi có bảng loại phần → bản ghi có điểm từng phần, hoặc null khi không tách được. Câu trả lời, tổng điểm và ngày làm giữ nguyên.
+  // Trang chỉ có một loại thì gắn luôn điểm đã lưu. Trang trộn phải chấm lại để chia; tổng mới lệch tổng đã lưu (luật chấm hay đáp án đã đổi) thì để yên bản ghi.
+  function btSplit(rec, blocks, kinds) {
+    const r = rec || {}, bs = blocks || [], ks = Array.from(new Set(kinds || []));
+    if (!r.done || r.k || !ks.length || ks.includes('')) return null;
+    const x = blocks ? btSettle(r, bs, kinds, { need: null, day: r.day, sk: r.sk }) : { k: {} };
+    if (ks.length === 1) {
+      const y = x.k[ks[0]] || { done: 0 }, n = Number(r.n) || 0;
+      return Object.assign({}, r, { k: { [ks[0]]: Object.assign({ done: 1, ok: Number(r.ok) || 0, n, c: y.done ? y.c : n, tr: r.few ? (y.done ? y.c : n) : y.done && y.tr * 2 <= y.c ? y.tr : 0, day: r.day, can: 1 }, r.sk ? { sk: r.sk } : {}) } });
+    }
+    return Object.values(x.k).every(y => y.done) && x.ok === (Number(r.ok) || 0) && x.n === (Number(r.n) || 0) ? Object.assign({}, r, { k: x.k }) : null;
+  }
+  // Lúc nạp danh sách sách: trang cũ mà bảng ghi chỉ có một loại thì gắn loại ngay, khỏi chờ mở unit (trang nghe chấm từ trước không còn tính cho bài Writing).
+  // Trang trộn chờ có bài AI đã đọc rồi mới chia (js/bai-tap.js). Trả về null khi không có gì để ghi.
+  function btSplitPages(ielts, bookUnits) {
+    const st = normalizeIelts(ielts), runs = {};
+    (Array.isArray(bookUnits) ? bookUnits : []).forEach(b => ((b && b.units) || []).forEach(u => {
+      const id = b.key + ':' + u.n, run = st.exRuns[id];
+      if (!run || !u.phan || u.phan.bai) return;
+      Object.keys(run).forEach(p => {
+        const ks = Number(p) >= u.page && Number(p) <= u.to ? btPageKinds(u.phan, p) : [], nw = ks.length === 1 ? btSplit(run[p], null, ks) : null;
+        if (nw) (runs[id] = runs[id] || Object.assign({}, run))[p] = nw;
+      });
+    }));
+    return Object.keys(runs).length ? Object.assign({}, st, { exRuns: Object.assign({}, st.exRuns, runs) }) : null;
+  }
+  // Sách mà unit nào cũng trộn bài nghe với phần khác. Server bản cũ không gửi bảng loại phần thì bài làm ở đây vẫn lưu
+  // nhưng chưa tính cho bài học không phải Listening, để trang nghe không làm bài Writing thành đã học.
+  const btChuaTach = (sid, id, phan) => phan === undefined && /^(gfi|vfi|cplt):/.test(String(id || '')) && !!sid && !/^(l-|p-|bh-pa-)/.test(sid);
+  // Kết quả của một trang, chỉ tính các loại trong need. Trang chấm từ trước khi có bảng loại phần thì tính nguyên trang.
+  function btPageRes(rec, need) {
+    const r = rec || {};
+    if (!r.k) return { done: !!r.done, ok: Number(r.ok) || 0, n: Number(r.n) || 0, day: String(r.day || ''), few: !!r.few };
+    const xs = Object.keys(r.k).filter(x => btIn(need, x === '-' ? '' : x)).map(x => r.k[x]), s = f => xs.reduce((t, x) => t + (Number(x[f]) || 0), 0);
+    if (!xs.length || xs.some(x => !x.done)) return { done: false, ok: 0, n: 0, day: '', few: false };
+    return { done: true, ok: s('ok'), n: s('n'), day: xs.map(x => String(x.day || '')).sort().pop(), few: s('tr') * 2 > s('c') };
+  }
+  // Bỏ câu trả lời của các bài idx để làm lại, bài khác trên trang giữ nguyên. kinds: xóa luôn điểm của các loại này (làm lại cả unit).
+  function btClear(rec, idx, kinds) {
+    const r = rec || {}, out = Object.assign({}, r), keep = q => !idx.includes(Number(q.split('.')[0]));
+    ['ans', 'over', 'open'].forEach(f => { out[f] = {}; Object.keys(r[f] || {}).filter(keep).forEach(q => { out[f][q] = r[f][q]; }); });
+    ['g', 'skip'].forEach(f => { out[f] = (r[f] || []).filter(i => !idx.includes(i)); });
+    if (!Array.isArray(kinds)) return out;
+    if (!r.k) { ['done', 'ok', 'n', 'day', 'sk', 'few'].forEach(f => { delete out[f]; }); return out; }
+    out.k = {};
+    Object.keys(r.k).forEach(x => { out.k[x] = btIn(kinds, x === '-' ? '' : x) ? { done: 0 } : r.k[x]; });
+    return btTop(out);
   }
   const btPct = s => (s && s.n ? Math.round((100 * s.ok) / s.n) : 0);
   // Mức vào hộp ôn theo phần câu đúng, cùng thang với ba nút tự chấm. Không có câu nào tính được thì 0 (để người học tự chọn).
@@ -2925,18 +3122,19 @@
     const all = [];
     Object.keys(runs).forEach(k => Object.keys(runs[k]).forEach(q => { if (runs[k][q] && runs[k][q].ans) all.push([k, q, Number(runs[k][q].t) || 0]); }));
     all.sort((a, b) => b[2] - a[2]).slice(BT_KEEP_ANS).forEach(([k, q]) => {
-      const { t, day, ok, n, done, xp, sk, few } = runs[k][q];
+      const { t, day, ok, n, done, xp, sk, few, k: loai } = runs[k][q];
       runs[k] = Object.assign({}, runs[k]);
-      if (done) runs[k][q] = Object.assign({ t, day, ok, n, done, xp }, sk ? { sk } : {}, few ? { few } : {}); else delete runs[k][q];
+      if (done) runs[k][q] = Object.assign({ t, day, ok, n, done, xp }, sk ? { sk } : {}, few ? { few } : {}, loai ? { k: loai } : {});
+      else if (loai && Object.values(loai).some(x => x.done)) runs[k][q] = { t, k: loai };   // chỉ mới làm phần không bắt buộc
+      else delete runs[k][q];
       if (!Object.keys(runs[k]).length) delete runs[k];
     });
     return Object.assign({}, st, { exRuns: runs });
   }
-  // Cả unit: pagesWith là các trang có bài tập (chỉ biết đủ khi AI đã đọc hết các lượt)
-  function btUnitSum(run, pagesWith) {
-    const r = run || {}, ps = pagesWith || [];
-    const done = ps.filter(p => r[p] && r[p].done);
-    return { pages: ps.length, done: done.length, all: ps.length > 0 && done.length === ps.length, ok: done.reduce((s, p) => s + (Number(r[p].ok) || 0), 0), n: done.reduce((s, p) => s + (Number(r[p].n) || 0), 0) };
+  // Cả unit: pagesWith là các trang có bài tập thuộc bài học (chỉ biết đủ khi AI đã đọc hết các lượt), need: các loại phần được tính
+  function btUnitSum(run, pagesWith, need) {
+    const ps = pagesWith || [], done = ps.map(p => btPageRes((run || {})[p], need)).filter(x => x.done);
+    return { pages: ps.length, done: done.length, all: ps.length > 0 && done.length === ps.length, ok: done.reduce((s, x) => s + x.ok, 0), n: done.reduce((s, x) => s + x.n, 0) };
   }
   // Câu mở gửi AI chấm theo từng mẻ, để prompt không quá dài
   function btOpenBatches(items) {
@@ -5856,7 +6054,7 @@
     st.attempts.filter(inW).forEach(a => { out[a.skill].n += Number(a.total) || 0; });
     st.ownRuns.filter(inW).forEach(a => { out[a.skill].n += Number(a.total) || 0; });
     st.rRuns.filter(inW).forEach(r => { out.reading.n += (Number(r.gist && r.gist.total) || 0) + (Number(r.hunt && r.hunt.total) || 0); });
-    Object.values(st.exRuns).forEach(run => Object.values(run || {}).forEach(p => { if (p && p.done && inW(p) && (p.sk === 'listening' || p.sk === 'reading')) out[p.sk].n += Number(p.n) || 0; }));
+    Object.values(st.exRuns).forEach(run => Object.values(run || {}).forEach(r => (r && r.k ? Object.values(r.k).filter(x => x.can) : [r]).forEach(p => { if (p && p.done && inW(p) && (p.sk === 'listening' || p.sk === 'reading')) out[p.sk].n += Number(p.n) || 0; })));
     // Câu sai làm lại cũng là bài đã chấm
     const skOf = new Map(st.attempts.map(a => [a.id, a.skill]));
     Object.keys(st.review).forEach(id => { const s = skOf.get(id.slice(0, id.lastIndexOf('#'))); if (s && inW(st.review[id])) out[s].n++; });
@@ -5900,20 +6098,21 @@
     return Object.assign({}, st, { lessonRun: Object.assign({}, st.lessonRun, { [id]: r }) });
   }
   // Các trang đã chấm của một bài tập trong sách hoặc đề mẫu: { pages, ok, n, day, t }. Trang bỏ qua hết câu không tính.
-  function btRunSum(ielts, id) {
-    const run = normalizeIelts(ielts).exRuns[id] || {}, ps = Object.values(run).filter(p => p && p.done && Number(p.n) > 0);
-    return { pages: ps.length, ok: ps.reduce((s, p) => s + (Number(p.ok) || 0), 0), n: ps.reduce((s, p) => s + Number(p.n), 0),
-      day: ps.map(p => String(p.day || '')).sort().pop() || '', t: Math.max(0, ...ps.map(p => Number(p.t) || 0)), few: ps.length > 0 && ps.every(p => p.few) };
+  // need: chỉ tính các loại phần này của unit, để bài nghe trong unit không làm bài Writing thành "đã làm"
+  function btRunSum(ielts, id, need) {
+    const run = normalizeIelts(ielts).exRuns[id] || {}, ps = Object.values(run).filter(Boolean).map(p => Object.assign(btPageRes(p, need), { t: Number(p.t) || 0 })).filter(p => p.done && p.n > 0);
+    return { pages: ps.length, ok: ps.reduce((s, p) => s + p.ok, 0), n: ps.reduce((s, p) => s + p.n, 0),
+      day: ps.map(p => p.day).sort().pop() || '', t: Math.max(0, ...ps.map(p => p.t)), few: ps.length > 0 && ps.every(p => p.few) };
   }
   // Bài tập đã chấm thuộc một bài học, từ ngày since, mới nhất đứng đầu.
   // kind: 'sach' (bài tập của unit), 'mau' (đề mẫu chính thức), 'de' (đề Cambridge, đề tự soạn, bài luyện đọc, bài Viết, bài Nói đã chấm)
   function lessonWork(ielts, lesson, since, exIds) {
     const st = normalizeIelts(ielts), l = lesson || {}, sk = l.skill, from = isDay(since) ? since : '0000-00-00', e = encodeURIComponent, out = [];
     const put = (kind, day, t, x) => { if (isDay(day) && day >= from) out.push(Object.assign({ kind, day, t: Number(t) || 0 }, x)); };
-    (Array.isArray(exIds) ? exIds : []).forEach(id => {
-      const s = btRunSum(st, id), u = st.units[id];
+    (Array.isArray(exIds) ? exIds : []).forEach(x => {
+      const { id, need } = btExOf(x), s = btRunSum(st, id, need), u = st.units[id];
       if (s.pages) put(/^mau:/.test(id) ? 'mau' : 'sach', s.day, s.t, Object.assign({ id, ok: s.ok, n: s.n }, s.few ? { few: 1 } : {}));
-      else if (u && isDay(u.day)) put('sach', u.day, 0, { id, giay: 1 });
+      else if (u && isDay(u.day) && !Array.isArray(u.phan)) put('sach', u.day, 0, { id, giay: 1 });   // có phan là web đã chấm phần khác của unit, không phải làm trên giấy
     });
     if (sk === 'listening' || sk === 'reading') {
       const own = ieltsMockIds(st);
@@ -16624,8 +16823,9 @@
     ieltsTestNumOf, ieltsCanonTest, ieltsKeyPages, ieltsPrintOffset, ieltsCamFiles, ieltsAutoLibrary, ieltsAttemptSections, ieltsDoneSections,
     ieltsAudioLabels, ieltsTimFile, ieltsNgheNhap, ieltsNgheNhapTiep, ieltsNotesOfPart, ieltsPartTranscript, ieltsTsPages, ieltsPracticeTests, ieltsPracticeQueue, ieltsBaselinePick, ieltsPoolStats, ieltsWSTaskName, ieltsTrackLabel, IELTS_LR_DOSE, ieltsLRDose, ieltsLRDoseText, ieltsAudioUse, ieltsBookRef, ieltsBookWSList, ieltsBookWSNext, ieltsBookWSPick, ieltsFigEntry, ieltsBookWType, ieltsBookWPlan, ieltsGuideFrames, ieltsGuideFresh, ieltsWSPlanHref, ieltsOfficialSamples, ieltsToggleOfficialDone, ieltsOfficialProgress, ieltsOfficialIsDone, ieltsDupRels, ieltsKeyNotes, ieltsMergeManifests, ieltsManifestTests, ieltsManifestKey, ieltsOfficialAudioSid,
     ieltsPageImgUrl, pdfAsImage, IELTS_SHELF_AREAS, IELTS_SHELF_ROLE, ieltsShelf, ieltsShelfSetPage,
+    BT_LOAI, btKinds, btPageKinds, btUnitKinds, btNeed, btNeedAll, btExId, btExOf, btIn, btPageIn, btSettle, btSplit, btSplitPages, btChuaTach, btPageRes, btClear, btKem,
     BT_PART, BT_KEEP_ANS, btCleanBlocks, btKindOf, btFindUnit, btParts, btCacheKey, btMauId, btTrack, btTextOk, btBlank, btItemOk, btScore, btPct, btQuality, btSave, btUnitSum, btOpenBatches,
-    IELTS_UNIT_RATES, ieltsUnitId, ieltsUnitHref, ieltsUnitFind, ieltsUnitGuide, ieltsBookShort, ieltsGuideName, ieltsGuidePick, ieltsOfficialTopic, ieltsOfficialSets, ieltsUnitRecord, ieltsUnitReviewList, ieltsUnitStats, ieltsUnitBoxes, ieltsAttemptBand, ieltsRecordAttempt, ieltsSetCause, ieltsStats, ieltsReadiness, ieltsBandNow, ieltsQuit, ieltsNextSkill, ieltsWhyKey, ieltsWhySrc, ieltsWhyClean, ieltsWhyHit, ieltsQuoteAt, ieltsSetAt, ieltsSegLines, ieltsOwnGroupFrom, ieltsWhyClip, ieltsReviewId, ieltsReviewList, ieltsReviewRecord, ieltsReviewBoxes, ieltsSpokenWhere, ieltsSpokenSegs, ieltsSpokenAlign, ieltsSpokenClip, ieltsSpokenClips, ieltsSpokenKey, ieltsSpokenSave, ieltsFixDiff, ieltsPronWhy,
+    IELTS_UNIT_RATES, ieltsUnitId, ieltsUnitHref, ieltsUnitFind, ieltsUnitGuide, ieltsBookShort, ieltsGuideName, ieltsGuidePick, ieltsOfficialTopic, ieltsOfficialSets, ieltsUnitRecord, ieltsUnitAddPhan, ieltsUnitCovers, ieltsUnitReviewList, ieltsUnitStats, ieltsUnitBoxes, ieltsAttemptBand, ieltsRecordAttempt, ieltsSetCause, ieltsStats, ieltsReadiness, ieltsBandNow, ieltsQuit, ieltsNextSkill, ieltsWhyKey, ieltsWhySrc, ieltsWhyClean, ieltsWhyHit, ieltsQuoteAt, ieltsSetAt, ieltsSegLines, ieltsOwnGroupFrom, ieltsWhyClip, ieltsReviewId, ieltsReviewList, ieltsReviewRecord, ieltsReviewBoxes, ieltsSpokenWhere, ieltsSpokenSegs, ieltsSpokenAlign, ieltsSpokenClip, ieltsSpokenClips, ieltsSpokenKey, ieltsSpokenSave, ieltsFixDiff, ieltsPronWhy,
     aiWaitText,
     BOX_DAYS, IVL_LADDER, KNOWN_PASS_IVL, dueSplit, VOCAB_MIN_DEFAULT, KNOWN_CHECK_CAP, addRecallTally, recallRate, expectedReviews, vocabBudgetPlan, vocabPlanFor, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, ALBUM_TITLE_RULES, albumTitle, levelMixLabel, wordLevelLabel, TECH_ALBUM_KEY, VOCAB_SCOPES, isTechWord, wordMatchesAlbum, normVocabScope, isTechScope, isNewWord, isLearnedWord, learnedWords, isNotNeededWord, isPendingNewWord, techOrderFromAlbums, newWordsList, notNeededList, vocabPool, isDue, dueList, review, setWordBox, wordBoxFilter, pageList, dictationOutcome, dictationQueue, dictationQueueForScope, dictationKeyAction, vocabStats, vocabStatsForScope, pickWords, pickWordsForScope, localMcq, hardWords, hardWordsForScope, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, encodeWav16, CARD_STALE_DAYS, cardStale,
     SPACES, SPACE_LABEL, SPACE_PAGE, CAREER_ROUTES, IELTS_ROUTES, normSpace, routeSpace, planStepSpace, filterPlanBySpace,

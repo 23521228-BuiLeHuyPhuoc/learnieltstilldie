@@ -7,6 +7,7 @@
 // Chỉ lưu số unit, tên unit (theo mục lục) và số trang in; nội dung sách không vào repo. Mục từ của từng unit lấy từ
 // chỉ mục cuối sách trên máy người học (scripts/build-book-units.js), lưu ở data/user/wordlists/book-unit-albums.json.
 const PV = require('./phrasal-verbs.js');
+const { unitPhan } = require('./book-parts.js');
 
 const BOOK_GROUP = 'Sách từ vựng (in Use)';
 const BOOK_PREFIX = 'Sách · ';
@@ -140,8 +141,10 @@ const BOOKS = [
     })(),
   },
   {
-    key: 'vfi', re: /Vocabulary for IELTS Advanced/i, book: 'Cambridge Vocabulary for IELTS Advanced', short: 'Vocabulary for IELTS Advanced', offset: 4,
-    pages: [8, 12, 18, 22, 28, 34, 40, 44, 48, 54, 60, 66, 72, 76, 80, 86, 90, 96, 100, 104, 112, 116, 120, 124, 128],
+    key: 'vfi', re: /Vocabulary for IELTS Advanced/i, book: 'Cambridge Vocabulary for IELTS Advanced', short: 'Vocabulary for IELTS Advanced', offset: 0,
+    // Trang trong file PDF. Bản scan thiếu hai trang in 72, 73 (đầu unit 13) nên trang PDF = trang in + 4 tới unit 12, từ unit 13 chỉ + 2.
+    pages: [12, 16, 22, 26, 32, 38, 44, 48, 52, 58, 64, 70, 76, 78, 82, 88, 92, 98, 102, 106, 114, 118, 122, 126, 130],
+    ghi: { 13: 'Bản scan trên máy thiếu hai trang đầu của unit này, nên bài đầu tiên là 4.1.' },
     titles: ['Human nature', 'Time for a change', 'No man is an island', 'Scientific discovery', 'Striving to achieve', 'Powers of persuasion', 'Ways and means',
       'State control', 'Natural history', 'Rocket science', 'Progress', 'The latest thing', 'Urban jungle', 'Tackling issues', 'This Earth', 'Energy efficient',
       'Getting down to business', 'Law enforcement', 'The media', 'A matter of taste', 'Learning vocabulary', 'IELTS Reading', 'IELTS Writing', 'IELTS Listening', 'IELTS Speaking'],
@@ -364,7 +367,7 @@ const BOOKS = [
 
 // ---------- Trang bài tập và trang đáp án của từng unit (22/12) ----------
 // Để web hiện đúng trang đề ngay trong bài học và AI đọc đúng trang đáp án. Số là trang trong file PDF, đã đối chiếu ảnh trang.
-// len: số trang tối đa của một unit (sách "in Use" mỗi unit hai trang; Vocabulary for IELTS xen bài kiểm tra giữa các unit)
+// len: số trang tối đa của một unit (sách "in Use" mỗi unit hai trang)
 // end: trang cuối của unit cuối; ends: trang cuối của unit nào không kết thúc ngay trước unit kế
 // key: trang bắt đầu đáp án của từng unit, số cuối là trang cuối phần đáp án. Đáp án một unit chạy tới trang có đáp án của unit kế.
 // loi: trang bắt đầu lời thoại của từng unit (0: unit không có bài nghe)
@@ -375,7 +378,8 @@ const UNIT_PAGES = {
     // Không có file nghe của sách này, chỉ có lời thoại in ở cuối sách
     loi: [253, 254, 254, 255, 255, 256, 256, 257, 258, 259, 259, 259, 260, 261, 262, 263, 264, 264, 265, 266, 266, 267, 267, 268, 268] },
   agiu: { len: 2, key: lap(274, [4, 4, 2, 5, 4, 4, 4, 5, 3, 4, 4, 5, 3, 4, 2, 3, 5, 4, 5, 4, 3, 3, 4, 5, 4, 4, 4]).concat(300) },
-  vfi: { len: 4, key: [136, 136, 137, 138, 139, 140, 142, 143, 143, 145, 145, 147, 148, 149, 150, 151, 152, 152, 153, 154, 155, 156, 156, 158, 159, 159],
+  // Bài kiểm tra xen giữa các unit (sau unit 5, 10, 15, 20) không thuộc unit nào
+  vfi: { end: 133, ends: { 5: 35, 10: 61, 15: 85, 20: 111 }, key: [136, 136, 137, 138, 139, 140, 142, 143, 143, 145, 145, 147, 148, 149, 150, 151, 152, 152, 153, 154, 155, 156, 156, 158, 159, 159],
     // Không có file nghe; unit 21, 22, 23, 25 không có bài nghe
     loi: [160, 160, 161, 161, 161, 162, 162, 163, 163, 163, 164, 164, 164, 165, 166, 167, 167, 168, 168, 168, 0, 0, 0, 169, 0] },
   evu: { len: 2, key: [212, 212, 213, 213, 214, 215, 215, 216, 216, 217, 218, 219, 219, 220, 220, 221, 222, 223, 223, 224, 225, 226, 226, 227, 228, 228, 229, 229, 230, 231, 231, 232, 233, 233,
@@ -437,8 +441,9 @@ function unitAlbumName(def, n) {
 }
 
 // Bảng unit của các sách có trên máy, server gửi kèm kết quả quét thư viện (/api/ielts/library):
-// [{ key, book, short, pdf, units: [{ n, title, page, sids, album }] }]. page là trang trong file PDF, sids là chỗ học
+// [{ key, book, short, pdf, units: [{ n, title, page, sids, album, phan }] }]. page là trang trong file PDF, sids là chỗ học
 // trong web, album là album từ của unit ('' khi sách không có chỉ mục từ hoặc chưa chạy scripts/build-book-units.js).
+// phan: trang nào, bài nào của unit là phần nghe, đọc, viết, nói, ngữ pháp, từ vựng (server/book-parts.js); ghi: lưu ý về bản sách trên máy.
 function bookUnitsFor(books, albumNames) {
   const rels = [];
   (Array.isArray(books) ? books : []).forEach(b => (b && Array.isArray(b.pdfs) ? b.pdfs : []).forEach(f => { if (f && f.rel) rels.push(String(f.rel)); }));
@@ -456,6 +461,7 @@ function bookUnitsFor(books, albumNames) {
           n, title, page: unitPage(def, n), to: span.to || 0, key: span.key || null, loi: span.loi || 0, cd: span.cd || 0, them: span.them || 0,
           sids: Array.from(new Set([].concat(def.all || [], (def.map && def.map[n]) || []))),
           album: albumNames && albumNames.has(name) ? name : '',
+          phan: unitPhan(def.key, n, unitPage(def, n), span.to || 0), ghi: (def.ghi && def.ghi[n]) || '',
         };
       }),
     });
