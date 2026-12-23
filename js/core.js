@@ -1961,6 +1961,8 @@
   // 22/12: trần 6 phần mỗi tuần nới thành 14 (2 phần mỗi ngày) vì kho Listening đã khoảng 200 Part. Mỗi kỹ năng trả thêm
   // finish (ngày dự kiến hết kho nếu làm đủ hạn mức, null là không kịp trước mốc) và capped (hạn mức đang bị trần chặn).
   // Đề không có đáp án (noKey) không tính vào hạn mức: làm xong không chấm được nên không biết sai chỗ nào.
+  // 23/12: đề cộng đồng (cong) xếp cuối hàng. Làm đủ trần mỗi tuần tới mốc mà vẫn không hết thì phần dư của đề cộng đồng là đề làm
+  // thêm (over): vẫn mở làm được, chỉ không chia vào lịch và không báo trễ. Đề sách và đề tự soạn không bao giờ bị bỏ khỏi lịch.
   const IELTS_LR_DOSE = { q3Weight: 0.5, max: 14, min: { listening: 20, reading: 30 }, unit: { listening: 'Part', reading: 'Passage' } };
   // Đề nghe, đọc tự soạn (data/ielts/tu-soan/muc-luc.json) cũng nằm trong hạn mức và đi trước đề sách, vì câu nào cũng có chữa.
   // Web nạp mục lục một lần lúc mở (ieltsSetOwnIndex); chưa nạp thì coi như không có đề tự soạn.
@@ -2016,10 +2018,12 @@
     ['listening', 'reading'].forEach(sk => {
       const tests = ieltsPracticeTests(st, sk).filter(x => !x.noKey);
       const units = {};   // mã phần → ngày làm lần đầu ('' = chưa làm)
+      const cong = [];    // các phần của đề cộng đồng theo thứ tự làm: [mã phần, số Part/Passage]
       tests.forEach(x => {
         const whole = sk === 'listening' && (x.audio || []).filter(Boolean).length === 1;
         const skip = Array.isArray(x.skipSecs) ? x.skipSecs : [];
-        (whole ? ['all'] : IELTS_SKILLS[sk].sections.map((_, i) => i).filter(i => !skip.includes(i))).forEach(i => { units[x.canon + '#' + i] = ''; });
+        const secs = IELTS_SKILLS[sk].sections.map((_, i) => i).filter(i => !skip.includes(i));
+        (whole ? ['all'] : secs).forEach(i => { const u = x.canon + '#' + i; units[u] = ''; if (x.cong) cong.push([u, whole ? secs.length : 1]); });
       });
       st.attempts.filter(a => a && a.skill === sk && isDay(a.day)).slice().sort((a, b) => (Number(a.t) || 0) - (Number(b.t) || 0)).forEach(a => {
         const canon = ieltsCanonTest(sk, a.name);
@@ -2028,9 +2032,15 @@
       });
       const own = ieltsOwnParts(st, sk, ownIndex), ownLeft = own.filter(x => !x.day).length;
       const days = own.map(x => x.day).concat(Object.values(units));
-      const left = days.filter(d => !d).length;
       const weekDone = days.filter(d => d && d >= ws).length;
       const before = days.filter(d => d && d >= ws && d < k).length;
+      // Chỗ trong lịch tới mốc khi làm đủ trần mỗi tuần; phần dư chỉ lấy ở đề cộng đồng, từ cuối hàng lên
+      let room = 0;
+      for (let w = ws; w <= end; w = addDays(w, 7)) { const c = wOf(w) > 0 ? IELTS_LR_DOSE.max : 0; room += w === ws ? Math.max(c, weekDone) : c; }
+      const congLeft = cong.filter(x => !units[x[0]]), all0 = days.filter(d => !d).length;
+      const extra = congLeft.slice(congLeft.length - Math.min(congLeft.length, Math.max(0, all0 + weekDone - room)));
+      const over = extra.reduce((a, x) => a + x[1], 0);
+      const left = all0 - extra.length;
       const left0 = left + weekDone;
       const need = left0 > 0 && sumW > 0 ? Math.max(1, Math.ceil(left0 * wOf(ws) / sumW)) : 0;
       let quota = need;
@@ -2046,7 +2056,7 @@
         if (rem <= 0) finish = till;
         sw -= wOf(w);
       }
-      out.skills[sk] = { total: days.length, own: { total: own.length, left: ownLeft, finish: ownFinish }, left, left0, quota, before, doneToday: days.filter(d => d === k).length, rest: Math.max(0, quota - before), finish, capped: need > IELTS_LR_DOSE.max };
+      out.skills[sk] = { total: days.length, own: { total: own.length, left: ownLeft, finish: ownFinish }, left, left0, quota, before, doneToday: days.filter(d => d === k).length, rest: Math.max(0, quota - before), finish, capped: need > IELTS_LR_DOSE.max, over };
     });
     const daysLeft = diffDays(k < start ? start : k, addDays(ws, 6)) + 1;
     const L = out.skills.listening, R = out.skills.reading;
@@ -2079,7 +2089,8 @@
     const vi = d => d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4);
     if (!L.left0 && !R.left0) return 'Đã làm hết kho luyện trong sách. Luyện tiếp bằng Ôn câu sai, Luyện đọc và Nghe chép trên audio đã làm';
     return (parts.length ? 'Tuần này ' + parts.join(', ') : 'Tuần này đã đủ phần sách') +
-      ' · kho luyện còn ' + L.left + ' Part, ' + R.left + ' Passage, chia đều tới ' + vi(dose.end) + (dose.end === dose.ready ? ' (từ Q3 thi thử mỗi tuần nên bớt một nửa)' : '');
+      ' · kho luyện còn ' + L.left + ' Part, ' + R.left + ' Passage, chia đều tới ' + vi(dose.end) + (dose.end === dose.ready ? ' (từ Q3 thi thử mỗi tuần nên bớt một nửa)' : '') +
+      (L.over || R.over ? '; thêm ' + [L.over && L.over + ' Part', R.over && R.over + ' Passage'].filter(Boolean).join(', ') + ' cộng đồng để làm thêm, ngoài lịch' : '');
   }
   // Khối lượng kho đề để chia lịch và đo tiến độ (docs/chia-viec-22-12.md): mảng { id, label, unit, total, done, minPer, href }.
   // Chỉ tính phần để luyện: Cambridge 15 trở lên giữ cho thi thử và Cambridge 1–9 không nằm trong đây. Hàng có noKey là đề
@@ -2113,9 +2124,10 @@
       });
       const d = dose.skills[sk], span = Math.max(1, diffDays(from, d.finish || dose.end) + 1);
       const share = n => Math.round(1000 * Math.max(0, n) / span) / 1000;
-      add('sach-' + (L ? 'nghe' : 'doc'), ten + ': ' + unit + ' trong sách luyện', unit, sum.key[0], sum.key[1], min, kho, { finish: d.finish, perDay: share(d.left - d.own.left) });
+      add('sach-' + (L ? 'nghe' : 'doc'), ten + ': ' + unit + ' trong sách luyện', unit, sum.key[0] - d.over, sum.key[1], min, kho, { finish: d.finish, perDay: share(d.left - d.own.left) });
       add('tu-soan-' + (L ? 'nghe' : 'doc'), ten + ': ' + unit + ' tự soạn, có chữa từng câu', unit, d.own.total, d.own.total - d.own.left, min, kho, { finish: d.own.finish, perDay: share(d.own.left) });
       add('khong-dap-an-' + (L ? 'nghe' : 'doc'), ten + ': ' + unit + ' chưa có đáp án', unit, sum.noKey[0], sum.noKey[1], min, kho, { noKey: true });
+      add('them-' + (L ? 'nghe' : 'doc'), ten + ': ' + unit + ' cộng đồng làm thêm', unit, d.over, 0, min, kho, { extra: true });
     });
     // Task 1 có hướng dẫn viết theo đề trong sách (mang book) đã nằm trong hàng đề sách, không đếm hai lần
     // Đề chỉ có một Task hay vài Part thì đếm đúng phần đó. Đề dự đoán (duDoan) là phần làm thêm, đếm riêng, không chia vào lịch.

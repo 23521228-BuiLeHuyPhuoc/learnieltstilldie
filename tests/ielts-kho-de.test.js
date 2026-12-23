@@ -618,6 +618,33 @@ t('ieltsLRDose: kho lớn thì hạn mức tăng theo, có ngày dự kiến h�
   assert.strictEqual(C.ieltsPracticeQueue(mix, 'listening').length, 8, 'vẫn nằm trong kho để tự làm');
 });
 
+t('ieltsLRDose: đề cộng đồng nhiều quá mức lịch chứa nổi thì phần dư là làm thêm, không báo trễ; đề sách thì không bao giờ bị bỏ', () => {
+  const lib = (n, m, one) => { const library = {}; for (let i = 1; i <= n + m; i++) { const cong = i > n, id = 'listening:bo-' + i; library[id] = Object.assign({ id, skill: 'listening', name: (cong ? 'Cộng đồng Test ' : 'Sách Test ') + i, book: cong ? 'Bộ cộng đồng' : 'Sách', testNum: i, audio: (one && cong ? ['a'] : ['a', 'b', 'c', 'd']).map(x => i + x + '.mp3') }, cong ? { cong: true } : {}); } return C.normalizeIelts({ library }); };
+  const k = '2027-01-04', L = (ie, day) => C.ieltsLRDose(ie, {}, day || k).skills.listening;
+  // 39 tuần tới 30/09/2027, mỗi tuần tối đa 14 Part: lịch chứa 546 Part
+  const a = L(lib(100, 60));
+  assert.deepStrictEqual([a.total, a.left, a.over, a.quota], [640, 546, 94, 14]);
+  assert.ok(a.finish && a.finish <= '2027-09-30', 'phần trong lịch xong trước mốc: ' + a.finish);
+  const w = C.ieltsBankWorkload(lib(100, 60), { today: k }), r = id => w.find(x => x.id === id);
+  assert.deepStrictEqual([r('sach-nghe').total, r('them-nghe').total, r('them-nghe').extra], [546, 94, true]);
+  const p = C.coveragePlan([{ kind: 'bank', merge: true, id: 'nghe', label: 'Đề Nghe', unit: 'Part', rows: w.filter(x => /-nghe$/.test(x.id)) }], k, {});
+  assert.deepStrictEqual([p.late, p.rows[0].total, p.extra.map(x => x.id)], [[], 546, ['them-nghe']]);
+  assert.ok(/thêm 94 Part cộng đồng để làm thêm, ngoài lịch/.test(C.ieltsLRDoseText(C.ieltsLRDose(lib(100, 60), {}, k))));
+  // Vừa sức thì không có phần dư, chữ cũng không nhắc
+  assert.deepStrictEqual([L(lib(50, 20)).over, L(lib(50, 20)).left], [0, 280]);
+  assert.ok(!/làm thêm/.test(C.ieltsLRDoseText(C.ieltsLRDose(lib(50, 20), {}, k))));
+  // Riêng đề sách đã quá sức: vẫn báo không kịp, chỉ đề cộng đồng ra ngoài lịch
+  const b = L(lib(200, 10));
+  assert.deepStrictEqual([b.over, b.left, b.finish], [40, 800, null]);
+  // Đề cộng đồng chỉ có một file nghe tính là một phần của hạn mức nhưng gồm bốn Part
+  const c = L(lib(135, 10, true));
+  assert.deepStrictEqual([c.total, c.left, c.over], [550, 546, 16]);
+  // Lỡ nhiều tuần thì phần dư tăng dần, tuần đã làm quá trần vẫn tính đủ
+  assert.ok(L(lib(100, 60), '2027-06-07').over > a.over);
+  let st = lib(1, 5); for (let i = 0; i < 20; i++) { const x = C.ieltsPracticeQueue(st, 'listening')[0]; st = C.ieltsRecordAttempt(st, { skill: 'listening', name: x.name, section: x.section, answers: { [x.section * 10 + 1]: 'a' }, key: { [x.section * 10 + 1]: 'a' }, t: i + 1, day: '2027-09-27' }).ielts; }
+  assert.deepStrictEqual([L(st, '2027-09-28').left, L(st, '2027-09-28').over], [0, 4]);
+});
+
 t('ieltsBankWorkload: khối lượng bốn kỹ năng, đếm phần đã làm, đề thi thử và đề không đáp án để riêng', () => {
   const ie = lib0();
   const index = { tests: [{ id: 'x1', skill: 'reading', parts: [{ from: 1, to: 13 }, { from: 14, to: 26 }] }] };
