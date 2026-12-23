@@ -4587,7 +4587,7 @@
     return {
       skill: sk, name: x.name, startedAt: st0, answers: Object.assign({}, x.answers), section: C.ieltsSectionSpec(sk, null).section,
       pdf: x.pdf, page: x.page, audio: p === 'l' ? x.audio.slice(0, 4) : ['', '', '', ''], libId: x.testId,
-      submittedAt: x.doneAt, seconds: Math.max(1, Math.round((x.doneAt - st0) / 1000)), fmId: run.fmId,
+      audioSec: p === 'l' ? (x.dur || []).reduce((m, d) => m + (Number(d) || 0), 0) : 0, submittedAt: x.doneAt, seconds: Math.max(1, Math.round((x.doneAt - st0) / 1000)), fmId: run.fmId,
     };
   }
   // Tự chấm một phần: đọc đáp án trong sách, ghi kết quả, gắn vào lần thi thử. Rời trang thì vẫn chấm tiếp. done() để vẽ lại trang.
@@ -6706,6 +6706,11 @@
       if (q.get('dang')) return ieltsOpenByType(skill, q.get('dang'), q.get('phan'));
       return ieltsRenderSetup(skill);
     }
+    // 23/12: bấm đề khác lúc còn đề dở thì trước đây web mở lại đề cũ mà không nói gì
+    const want = routeQuery(), wLib = want.get('lib'), wSec = want.get('sec');
+    if (wLib && a.libId && (wLib !== a.libId || String(wSec || '') !== String(a.section === null || a.section === undefined ? '' : a.section))) {
+      toast('Đang dở "' + a.name + '" nên web mở lại đề này. Nộp hoặc bấm Bỏ đề rồi mới sang đề khác được.', 'bad');
+    }
     if (!a.submittedAt) return ieltsRenderSheet(skill);
     return ieltsRenderKey(skill);
   }
@@ -6863,7 +6868,7 @@
     const a = ieltsState().active;
     const sd = C.IELTS_SKILLS[skill];
     const spec = C.ieltsSectionSpec(skill, a.section, a.secQ, a.missQ);
-    const limitMs = C.ieltsLimitMin(skill, a.section, a.audioAt) * 60000;
+    let limitMs = C.ieltsLimitMin(skill, a.section, a.audioAt, a.audioSec) * 60000;
     const audioList = Array.isArray(a.audio) ? a.audio : [];
     const hasAudio = skill === 'listening' && audioList.some(Boolean);
     const hasPdf = !!a.pdf;
@@ -6897,6 +6902,7 @@
       </div>
       <div class="small muted" id="ieAudName" style="margin:4px 0 6px">${esc((audioList[curAudioIdx] || '').split('/').pop())}</div>
       <audio id="ieAudio" controls preload="metadata" src="${esc(ieltsFileUrl(audioList[curAudioIdx]))}" style="width:100%"></audio>
+      ${!segs && !spec.isPart && new Set(audioList.filter(Boolean)).size > 1 ? '<p class="small muted" style="margin:4px 0 0">Hết Part này web phát luôn Part kế, như thi thật.</p>' : ''}
       ${segs ? `<p class="small" style="margin:4px 0 0"><b id="ieAudSeg"></b> <span class="muted" id="ieAudLong"${segs[curAudioIdx] ? '' : ' hidden'}>File này dài, gồm nhiều Part. Web mở đúng đoạn của Part đang làm${spec.isPart ? ' và dừng ở cuối đoạn' : ', hết Part này thì sang Part kế'}.</span></p>` : ''}
       <div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap">
         ${segs ? `<button type="button" class="btn sm ghost" data-aud-start>${I('rotate-ccw')}Đầu Part</button>` : ''}
@@ -6978,6 +6984,17 @@
     paint(); paintFilled();
     every(1000, paint);
     bindIeltsQuickAdd();
+    // 23/12: mỗi Part một file thì đo độ dài băng để đồng hồ không hết trước băng (có đề băng dài hơn 31 phút). Thiếu file nào thì theo chuẩn.
+    if (hasAudio && !segs && !a.audioSec) {
+      const need = spec.isPart ? [audioList[spec.section]] : sd.sections.map((x, i) => audioList[i]);
+      if (need.every(Boolean)) Promise.all(Array.from(new Set(need)).map(fmAudioDur)).then(ds => {
+        if (ds.some(d => !d)) return;
+        keepRun({ audioSec: Math.round(ds.reduce((x, y) => x + y, 0)) });
+        limitMs = C.ieltsLimitMin(skill, a.section, a.audioAt, a.audioSec) * 60000;
+        save();
+        if (timerEl.isConnected) paint();
+      });
+    }
     const setAudChip = idx => {
       curAudioIdx = idx;
       const nm = $('#ieAudName');
@@ -6993,6 +7010,15 @@
       $('#ieAudio').currentTime = segs[nx][0];
       return true;
     }) : null;
+    // Làm cả đề mà mỗi Part một file: hết Part này thì phát luôn Part kế như thi thật
+    if (hasAudio && !segs && !spec.isPart) $('#ieAudio').addEventListener('ended', () => {
+      const nx = curAudioIdx + 1, el = $('#ieAudio');
+      if (!el || !audioList[nx] || audioList[nx] === audioList[curAudioIdx]) return;
+      setAudChip(nx);
+      el.src = ieltsFileUrl(audioList[nx]);
+      el.playbackRate = curRate;
+      el.play().catch(() => {});
+    });
 
     const inputs = $$('[data-ie-q]');
     inputs.forEach((inp, i) => {
@@ -7177,7 +7203,7 @@
     while (ie.attempts.some(x => x.id === 'ie' + t.toString(36))) t++;
     const r = C.ieltsRecordAttempt(ie, {
       skill, name: a.name, answers: a.answers, key: o.key, types: o.types, section: a.section,
-      bookBand: o.bookBand === '' || o.bookBand === undefined ? null : o.bookBand, seconds: a.seconds, t, day, keyBy: o.keyBy, secQ, missQ, noKey: !!o.noKey,
+      bookBand: o.bookBand === '' || o.bookBand === undefined ? null : o.bookBand, seconds: a.seconds, audioSec: a.audioSec, t, day, keyBy: o.keyBy, secQ, missQ, noKey: !!o.noKey,
       cong: Object.values(ie.library || {}).some(x => x && x.cong && x.skill === skill && C.ieltsCanonTest(skill, x.name) === C.ieltsCanonTest(skill, a.name)),
     });
     // Nếu chỉ làm 1 Part/Passage, gộp đáp án/dạng câu vừa nhập với các phần khác đã nhớ trước đó của cùng đề
@@ -7253,7 +7279,7 @@
     // 22/12: sách không kèm đáp án (de.json noKey): nói rõ, không đoán; người học ghi là đã làm hoặc tự gõ đáp án mình có
     const noKey = !!(libItem && libItem.noKey) && !keyRel && !a.fmId;
     const selfKey = !!(libItem && libItem.selfKey) && !keyRel;   // sách không kèm đáp án, có bản tự giải
-    view.innerHTML = page(`${head('Chấm ' + sd.label + ' · ' + esc(a.name) + (spec.isPart ? ' · ' + esc(spec.label) : ''), (a.fmId ? 'Buổi thi thử, làm trong ' : 'Làm trong ') + fmtTime(used) + (used > C.ieltsLimitMin(skill, a.section, a.audioAt) * 60000 && !a.fmId ? ' (quá giờ)' : '') + (noKey ? '. Bản sách trên máy không có đáp án.' : selfKey ? '. Bản sách trên máy không có đáp án, web chấm theo đáp án tự giải.' : '. Mở phần Answer key cuối sách rồi dán hoặc gõ đáp án' + (spec.isPart ? ' cho câu ' + spec.from + '–' + spec.to : '') + '.'), 'IELTS')}
+    view.innerHTML = page(`${head('Chấm ' + sd.label + ' · ' + esc(a.name) + (spec.isPart ? ' · ' + esc(spec.label) : ''), (a.fmId ? 'Buổi thi thử, làm trong ' : 'Làm trong ') + fmtTime(used) + (used > C.ieltsLimitMin(skill, a.section, a.audioAt, a.audioSec) * 60000 && !a.fmId ? ' (quá giờ)' : '') + (noKey ? '. Bản sách trên máy không có đáp án.' : selfKey ? '. Bản sách trên máy không có đáp án, web chấm theo đáp án tự giải.' : '. Mở phần Answer key cuối sách rồi dán hoặc gõ đáp án' + (spec.isPart ? ' cho câu ' + spec.from + '–' + spec.to : '') + '.'), 'IELTS')}
       ${noKey ? `<div class="card card-pad" style="margin-bottom:12px"><b>${I('info')}Đề này chưa chấm tự động được</b>
         <p class="small muted" style="margin:6px 0 10px">Bản ${esc(libItem.book || 'sách')} trên máy không kèm đáp án, web không tự đoán đáp án. Bạn ghi là đã làm thì web giữ các câu trả lời; sau này có đáp án thì mở lại bài này trong Lịch sử, gõ vào là web chấm. Bạn có sẵn đáp án thì gõ ngay ở ô bên dưới.</p>
         <button type="button" class="btn primary" data-act="no-key">${I('check')}Ghi là đã làm</button></div>` : ''}
@@ -7464,8 +7490,8 @@
       : a.bookBand !== null && a.bookBand !== undefined
         ? `<div class="v">${C.ieltsBandText(a.bookBand)}</div><div class="s">theo bảng trong sách · ước tính ielts.org ${est === null ? 'dưới 5.0' : C.ieltsBandText(est)}</div>`
         : `<div class="v">${est === null ? '&lt; 5.0' : C.ieltsBandText(est)}</div><div class="s">ước tính theo mốc ielts.org</div>`;
-    const limMin = C.ieltsLimitMin(a.skill, null, attLib && attLib.audioAt), limTxt = String(limMin).replace('.', ',') + ' phút';
-    const over = a.total === sd.questions && a.seconds > limMin * 60;
+    const limMin = C.ieltsLimitMin(a.skill, null, attLib && attLib.audioAt, a.audioSec), limTxt = String(limMin).replace('.', ',') + ' phút';
+    const over = a.total === sd.questions && a.seconds > limMin * 60 + 5;   // tự nộp lúc hết giờ lệch 1–2 giây thì không tính là quá
     const typeStats = C.ieltsAttemptTypeStats(ie, a);
     const causes = C.ieltsCausesFor(a.skill);
     const whySpecs = (a.wrong || []).map(w => ieWhySpec(a, w.n));

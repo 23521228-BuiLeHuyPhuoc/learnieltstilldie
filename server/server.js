@@ -1270,7 +1270,7 @@ async function api(req, res, pathname, query) {
     const defaultDir = path.join(USER, 'ielts');
     const customDir = String(settings.cambridgeDir || '').trim();
     const rootDir = customDir ? path.resolve(customDir) : defaultDir;
-    const scan = Cambridge.scanLibrary(rootDir);
+    const scan = await Cambridge.scanLibraryAsync(rootDir);
     // 19/12: bảng unit của sách trong Tủ sách, web gắn vào chủ điểm ngữ pháp, chủ đề từ vựng và bài học tương ứng
     const albumNames = new Set(getWordlistCatalog().albums.filter(a => a.kind === 'book').map(a => a.album));
     return send(res, 200, Object.assign(scan, { defaultDir, customDir, bookUnits: BookUnits.bookUnitsFor(scan.books, albumNames) }));
