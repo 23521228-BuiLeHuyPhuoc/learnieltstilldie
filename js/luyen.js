@@ -1294,7 +1294,8 @@ window.TramLuyen = function (K) {
     const ie0 = said(qi);
     const tries = () => ((said(qi) || {}).tries || []);
     if (ie0 && ie0.tries.length) { const last = ie0.tries[ie0.tries.length - 1]; fb = last.fb; text = last.text; seconds = last.seconds; }
-    onCleanup(() => { if (rec) rec.stop(); stopMini(); });
+    let dead = false;   // đã rời trang: AI trả lời hay máy ngừng nghe muộn thì chỉ lưu, không vẽ đè lên trang đang xem
+    onCleanup(() => { dead = true; if (rec) rec.stop(); stopMini(); });
     const qq = list[qi];
     const sayQ = () => { if (mini) mini.close(); mini = makePlayer([{ voice: 'bf_emma', text: part === 2 ? cue.title + ' You should say: ' + cue.points.join(', ') + ', ' + cue.explain : qq.q }], {}); mini.play(); };
     const fbHtml = f => {
@@ -1308,6 +1309,7 @@ window.TramLuyen = function (K) {
         ${f.bands ? `<div class="ly-bands">${C.IELTS_S_CRITERIA.map(c => `<span title="${esc(c.label)}">${esc(c.short)} <b>${bt(f.bands[c.key])}</b></span>`).join('')}<small class="muted">AI ước lượng trên một câu trả lời, không phải band thi.</small></div>` : ''}</div>`;
     };
     function render() {
+      if (dead) return;
       const done = list.map((_, i) => !!said(i));
       const ts = tries();
       view.innerHTML = page(`${head(esc(part === 1 ? set.part1.theme : set.topic), '', 'Nói từng câu · ' + P.label)}
@@ -1363,7 +1365,11 @@ window.TramLuyen = function (K) {
           put(C.ieltsSayAdd(st(), { id: sayKey(set.id, part, qi), q: qq.q, part, text: String(text).trim(), seconds, fb, day: today() }), true);
           K.gain(5, 'nói một câu ' + P.label);
           K.progress('ielts_s', 1);
-        } catch (x) { err = (x && x.message) || 'AI chưa trả lời được'; }
+          if (dead) toast('Đã có góp ý cho câu Nói “' + qq.q + '”. Mở lại câu đó để xem', 'ok');
+        } catch (x) {
+          err = (x && x.message) || 'AI chưa trả lời được';
+          if (dead) toast('Chưa góp ý được câu Nói: ' + err, 'bad');
+        }
         busy = false;
         render();
       }

@@ -2781,6 +2781,7 @@
     if (texts.some(t => !t)) return toast('Còn câu chưa viết lại', 'bad');
     const same = texts.filter((t, i) => C.ieltsNormSent(t) === C.ieltsNormSent(mf[i].sentence)).length;
     if (same && !confirm(same + ' câu vẫn giữ nguyên như cũ. Vẫn nộp?')) return;
+    const myHash = location.hash;
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner sm"></span> AI đang chấm lại các câu…';
     try {
@@ -2790,7 +2791,8 @@
       save(true);
       gain(5 * items.length, 'viết lại câu phải sửa');
       renderSidebar();
-      viewIeltsWSAttempt(skill, a.id);
+      if (location.hash === myHash) viewIeltsWSAttempt(skill, a.id);
+      else toast('Đã chấm xong các câu viết lại. Mở lại bài đã chấm để xem', 'ok');   // đã sang trang khác thì không vẽ đè
     } catch (e) {
       btn.disabled = false;
       btn.innerHTML = I('send') + 'Nộp lại';
