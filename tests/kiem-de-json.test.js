@@ -10,6 +10,12 @@ t('đề khai đúng thì không lỗi, không nhắc', () => {
   const c = checkTest(r());
   assert.deepStrictEqual([c.errors, c.warns, c.units, c.keyed], [[], [], 3, 40]);
 });
+t('keyNotes phải là mảng chữ, mỗi câu không trống và tối đa 400 ký tự', () => {
+  const e = x => checkTest(r({ key: rKey(), keyNotes: x })).errors.filter(s => /keyNotes/.test(s)).length;
+  assert.strictEqual(e(['Câu 23–24: web chấm B và C.']), 0);
+  assert.strictEqual(e(undefined), 0);
+  ['Câu 3', [''], [5], ['x'.repeat(401)], {}].forEach(x => assert.strictEqual(e(x), 1, JSON.stringify(x).slice(0, 40)));
+});
 t('đáp án sai kiểu so với dạng câu', () => {
   const k = rKey(); k[0] = 'T'; k[13] = 'A river'; k[18] = 'bridge'; k[24] = 'TRUE';
   const e = checkTest(r({ key: k })).errors.join('\n');
@@ -29,6 +35,14 @@ t('phần sách thiếu hoặc trùng đề khác thì không đòi đáp án c�
   assert.deepStrictEqual(checkTest(r({ key: k, secPages: [1, 0, 9] })).errors, []);
   assert.deepStrictEqual(checkTest(r({ key: k, dupOf: ['', 'Vol 2 Test 1', ''] })).errors, []);
   assert.strictEqual(checkTest(r({ key: k, dupOf: ['', 'Vol 2 Test 1', ''] })).units, 2);
+});
+t('câu bản in bị mất (missQ) thì không đòi đáp án; khai mất mà vẫn có đáp án là lỗi', () => {
+  const k = rKey(); [24, 25, 26].forEach(n => { k[n - 1] = ''; });
+  const ty = rTypes.map(x => x.slice()).map(x => (x[0] <= 26 && x[1] >= 24 ? (x[0] < 24 ? [x[0], 23, x[2]] : null) : x)).filter(Boolean);
+  const c = checkTest(r({ key: k, types: ty, missQ: [24, 25, 26] }));
+  assert.deepStrictEqual([c.errors, c.need], [[], 37]);
+  assert.ok(/câu 1 khai là bản in bị mất/.test(checkTest(r({ missQ: [1] })).errors.join()));
+  assert.ok(/"missQ" phải là mảng/.test(checkTest(r({ missQ: 'câu 3' })).errors.join()));
 });
 t('đề Nghe: một file cả đề mà chưa tách Part thì nhắc, đoạn nghe quá ngắn cũng nhắc', () => {
   const L = more => Object.assign({ skill: 'listening', name: 'Vol 1 Test 1', secPages: [1, 2, 3, 4], keyPdf: 'x.pdf', audio: ['a.mp3', '', '', ''], key: Array(40).fill('word'), types: [[1, 40, 'form']] }, more);

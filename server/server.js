@@ -200,7 +200,7 @@ async function readWhy(b, cacheKey, f) {
   const lack = () => { const c = readJson(WHY.file, {})[cacheKey] || {}, old = c.items || {}, miss = c.miss || {}; return asks.filter(x => (!old[x.id] || tidyAns(old[x.id].key) !== tidyAns(x.key)) && (b.again || !miss[x.id] || miss[x.id].key !== tidyAns(x.key) || Date.now() - miss[x.id].t > 864e5)); };
   while (whyRunning.has(cacheKey)) {
     if (!b.nen) ai.promote(WHY.task, cacheKey);
-    await whyRunning.get(cacheKey).catch(() => {});
+    await whyRunning.get(cacheKey).catch(e => { if (e.code === 'het_luot' || e.code === 'missing') throw e; });   // hỏi lại cũng vậy, báo luôn
   }
   const need = b.fresh ? asks : lack();
   if (need.length) {
@@ -1325,7 +1325,7 @@ async function api(req, res, pathname, query) {
       }
       const name = 'sach-' + require('crypto').randomBytes(6).toString('hex') + '.pdf', file = path.join(ai.cwd, name);
       if (exReading.has(cacheKey)) {
-        if (!b.nen) ai.promote(BOOK_READ.ex.task);   // đang đọc trước ở nền mà người học đã mở tới thì đưa lên đầu hàng
+        if (!b.nen) ai.promote(BOOK_READ.ex.task, cacheKey);   // đang đọc trước ở nền mà người học đã mở tới thì đưa lên đầu hàng
         try { return send(res, 200, { item: await exReading.get(cacheKey) }); } catch (e) { return send(res, e.code === 'het_luot' ? 429 : 502, { error: e.message, code: e.code || 'error' }); }
       }
       const read = async () => {
@@ -1333,7 +1333,7 @@ async function api(req, res, pathname, query) {
         const cut = await PdfTrang.joinPages(parts, file);
         if (!cut.ok) throw Object.assign(new Error('Chưa cắt được trang sách: ' + cut.reason), { code: 'khong_cat' });
         const input = { file: name, name: String(b.name || '').slice(0, 120), pages: cut.counts[0], keyPages: cut.counts.slice(1).reduce((x, y) => x + y, 0) };
-        const result = await ai.enqueue({ kind: BOOK_READ[kind].task, tier: task.tier, priority: b.nen ? 'low' : 'high', toolsOk: true, prompt: task.prompt(input), validate: out => task.validate(out, input) });
+        const result = await ai.enqueue({ kind: BOOK_READ[kind].task, id: cacheKey, tier: task.tier, priority: b.nen ? 'low' : 'high', toolsOk: true, prompt: task.prompt(input), validate: out => task.validate(out, input) });
         // Trang trong file ghép đổi về trang của file sách
         const item = { t: Date.now(), pdf: f.rel, page: from, pageTo: from + cut.counts[0] - 1, key: input.keyPages > 0, count: result.count, blocks: result.blocks.map(x => Object.assign({}, x, { page: from + x.page - 1 })) };
         const fresh = readJson(cacheFile, {});

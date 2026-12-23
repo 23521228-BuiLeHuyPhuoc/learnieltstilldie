@@ -256,12 +256,12 @@ window.TramLuyen = function (K) {
   function histRows(skill, max) {
     const ie = st();
     if (!isLR(skill)) return K.wsHistory(skill);
-    const a = ie.attempts.filter(x => x.skill === skill).map(x => ({ t: x.t, href: '#/ielts/bai/' + encodeURIComponent(x.id), name: x.name + (x.section !== null && x.section !== undefined ? ' · ' + C.IELTS_SKILLS[skill].sections[x.section][0] : ''), day: x.day, raw: x.raw, total: x.total, band: C.ieltsAttemptBand(x) }));
+    const a = ie.attempts.filter(x => x.skill === skill).map(x => ({ t: x.t, href: '#/ielts/bai/' + encodeURIComponent(x.id), name: x.name + (x.section !== null && x.section !== undefined ? ' · ' + C.IELTS_SKILLS[skill].sections[x.section][0] : ''), day: x.day, raw: x.raw, total: x.total, band: C.ieltsAttemptBand(x), cong: !!x.cong }));
     const b = ie.ownRuns.filter(x => x.skill === skill).map(ownHistItem);
     return a.concat(b).sort((x, y) => y.t - x.t).slice(0, max).map(histRow).join('');
   }
   const ownHistItem = x => ({ t: x.t, href: '#/ielts/de/ket-qua/' + encodeURIComponent(x.id), name: C.ieltsRunName(x), day: x.day, raw: x.raw, total: x.total, band: null, own: true });
-  const histRow = x => `<a class="ly-row" href="${esc(x.href)}"><div class="ly-row-t"><b>${esc(x.name)}</b><span>${viDate(x.day)}${x.own ? ' · đề tự soạn' : ''}</span></div><span class="badge soft">${x.total ? x.raw + '/' + x.total : 'chưa chấm'}${x.band !== null ? ' · band ' + bt(x.band) : ''}</span><span class="chev">${I('chevron-right')}</span></a>`;
+  const histRow = x => `<a class="ly-row" href="${esc(x.href)}"><div class="ly-row-t"><b>${esc(x.name)}</b><span>${viDate(x.day)}${x.own ? ' · đề tự soạn' : ''}</span></div><span class="badge soft">${x.total ? x.raw + '/' + x.total : 'chưa chấm'}${x.band !== null ? ' · band ' + bt(x.band) + (x.cong ? ' (tham khảo)' : '') : ''}</span><span class="chev">${I('chevron-right')}</span></a>`;
   const ownHistHtml = max => st().ownRuns.slice().sort((a, b) => b.t - a.t).slice(0, max || 15).map(ownHistItem).map(histRow).join('');
 
   // ---------- Viết, Nói ----------
@@ -531,7 +531,7 @@ window.TramLuyen = function (K) {
       const name = test.name + (part === null ? '' : ' · ' + secName(test.skill, part));
       const prev = st().ownRuns.filter(r => r.set === id && (part === null ? r.part === null : r.part === part || r.part === null)).length;
       view.innerHTML = page(`${head(esc(part === null ? test.name : test.parts[part].title), '', esc(name))}
-        ${d ? `<div class="banner warn">${I('circle-alert')}<span>Bạn đang làm dở ${esc(d.name || 'một bài khác')}. Bắt đầu bài này thì phần đang dở sẽ mất.</span><a class="btn sm" href="#/ielts/de/lam/${encodeURIComponent(d.set)}${d.part === null || d.part === undefined ? '' : '?part=' + d.part}">Làm tiếp bài dở</a></div>` : ''}
+        ${d ? `<div class="banner warn" style="margin-bottom:12px">${I('circle-alert')}<span>Bạn đang làm dở ${esc(d.name || 'một bài khác')}. Bắt đầu bài này thì phần đang dở sẽ mất.</span><a class="btn sm" href="#/ielts/de/lam/${encodeURIComponent(d.set)}${d.part === null || d.part === undefined ? '' : '?part=' + d.part}">Làm tiếp bài dở</a></div>` : ''}
         ${prev ? '<div class="banner">' + I('info') + '<span>Bạn đã làm phần này rồi nên điểm lần này sẽ cao hơn thực lực.</span></div>' : ''}
         <div class="grid cols-2">
           <div class="card card-pad ly-mode"><h2>Luyện</h2><p>${L ? 'Dừng, tua lại từng câu và đổi tốc độ được. Không tính giờ.' : 'Không giới hạn giờ, đồng hồ chỉ để bạn biết mình mất bao lâu.'}</p><p class="small muted">Hợp khi học dạng câu mới hoặc khi còn sai nhiều.</p><button type="button" class="btn primary" data-mode="luyen">${I('play')}Bắt đầu luyện</button></div>

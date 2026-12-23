@@ -14,6 +14,7 @@ const MAX_PROMPT_CHARS = 26000;
 function modelTooLow(id) { return /-(none|minimal|low|medium)$/i.test(String(id || '').trim()); }
 
 function err(message, code) { return Object.assign(new Error(message), { code }); }
+const HET_LUOT = 'Tài khoản Antigravity này hết lượt. Đổi tài khoản trong Antigravity rồi bấm Thử lại.';
 
 class AiQueue {
   constructor({ getSettings, cwd }) {
@@ -21,6 +22,7 @@ class AiQueue {
     this.cwd = cwd;
     fs.mkdirSync(cwd, { recursive: true });
     this.queue = [];
+    this.wanted = new Set();   // loại|mã của việc người học đang chờ mà chưa kịp vào hàng (còn cắt trang sách)
     this.running = null;
     this.state = 'idle'; // idle | busy | het_luot | missing
     this.lastError = null;
@@ -43,10 +45,11 @@ class AiQueue {
 
   // job: { kind, tier: 'fast'|'strong', priority: 'high'|'low', prompt, validate?, json? }
   enqueue(job) {
+    if (job.id !== undefined && this.wanted.delete(job.kind + '|' + job.id)) job = Object.assign({}, job, { priority: 'high' });
     return new Promise((resolve, reject) => {
       // Lần trước không thấy agy: người dùng đang chờ thì thử lại ngay (chỉ là kiểm file có chưa), không để việc nằm im trong hàng
       if (this.state === 'missing' && job.priority === 'high') this.state = 'idle';
-      if (this.state === 'het_luot' && job.priority === 'high') return reject(err('Tài khoản Antigravity này hết lượt. Đổi tài khoản trong Antigravity rồi bấm Thử lại.', 'het_luot'));
+      if (this.state === 'het_luot' && job.priority === 'high') return reject(err(HET_LUOT, 'het_luot'));
       // Prompt đi qua dòng lệnh; Windows giới hạn khoảng 32.767 ký tự cho cả dòng lệnh (dấu " còn bị thêm \ khi truyền).
       if (String(job.prompt || '').length > MAX_PROMPT_CHARS) return reject(err('Prompt quá dài (' + job.prompt.length + ' ký tự, tối đa ' + MAX_PROMPT_CHARS + '). Bớt nội dung gửi cho AI.', 'too_long'));
       const j = Object.assign({ priority: 'low', tier: 'fast', json: true }, job, { resolve, reject, added: Date.now() });
@@ -61,12 +64,20 @@ class AiQueue {
   // Người dùng đang chờ một việc soạn nền: đưa nó lên nhóm ưu tiên cao.
   // id: chỉ đúng lượt có mã đó (nhiều lượt cùng loại đang chờ)
   promote(kind, id) {
-    const i = this.queue.findIndex(j => j.kind === kind && j.priority !== 'high' && (id === undefined || j.id === id));
-    if (i < 0) return;
+    const same = j => j && j.kind === kind && (id === undefined || j.id === id);
+    const i = this.queue.findIndex(j => same(j) && j.priority !== 'high');
+    if (i < 0) {
+      if (id !== undefined && !same(this.running) && !this.queue.some(same)) this.wanted.add(kind + '|' + id);
+      return;
+    }
     const [j] = this.queue.splice(i, 1);
     j.priority = 'high';
+    // Đã có người chờ thì xử lý như enqueue: hết lượt báo ngay, thiếu agy thì thử lại, đừng để nằm im trong hàng
+    if (this.state === 'het_luot') return j.reject(err(HET_LUOT, 'het_luot'));
+    if (this.state === 'missing') this.state = 'idle';
     const k = this.queue.findIndex(x => x.priority !== 'high');
     if (k < 0) this.queue.push(j); else this.queue.splice(k, 0, j);
+    this._pump();
   }
 
   retry() {
@@ -155,7 +166,7 @@ class AiQueue {
         }
         if (obj && obj.status === 'SUCCESS' && typeof obj.response === 'string') return resolve(obj.response);
         const all = out + '\n' + errOut;
-        if (OUT_OF_CREDITS.test(all)) return reject(err('Tài khoản Antigravity này hết lượt. Đổi tài khoản trong Antigravity rồi bấm Thử lại.', 'het_luot'));
+        if (OUT_OF_CREDITS.test(all)) return reject(err(HET_LUOT, 'het_luot'));
         reject(err('agy báo lỗi (mã ' + code + '): ' + (errOut || out || 'không có nội dung').trim().slice(0, 300), 'agy_error'));
       });
     });

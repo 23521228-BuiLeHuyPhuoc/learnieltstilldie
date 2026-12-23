@@ -37,6 +37,18 @@ t('ieltsIsBand / ieltsBandText', () => {
   assert.strictEqual(C.ieltsBandText(null), '—');
 });
 
+t('ieltsAnswerOk 23/12: một ô chứa nhiều đáp án ngăn bằng dấu phẩy ("C, E, F"; "drugs, crops") thì thứ tự nào cũng được, thiếu hay thừa là sai', () => {
+  ['C, E, F', 'F, C, E', 'c e f', 'CEF', 'E and F and C', 'C/E/F'].forEach(g => assert.ok(C.ieltsAnswerOk(g, 'C, E, F'), g));
+  ['C, E', 'C, E, F, A', 'C, E, E', 'C, E, G', 'CE'].forEach(g => assert.ok(!C.ieltsAnswerOk(g, 'C, E, F'), g));
+  ['drugs, crops', 'crops, drugs', 'drugs and crops', 'crops or drugs', 'Crops & Drugs'].forEach(g => assert.ok(C.ieltsAnswerOk(g, 'drugs, crops'), g));
+  ['drugs', 'crops', 'drugs, crops, food', 'drugs crops'].forEach(g => assert.ok(!C.ieltsAnswerOk(g, 'drugs, crops'), g));
+  assert.ok(C.ieltsAnswerOk('1995 and 1976', '1976, 1995'));
+  assert.ok(C.ieltsAnswerOk('guiding principles and rules', '(guiding) principles, rules'));
+  // dấu phẩy trong con số không phải dấu ngăn; đáp án thường có "and" thì vẫn phải đúng thứ tự
+  assert.ok(!C.ieltsAnswerOk('200, 1', '1,200'));
+  assert.ok(!C.ieltsAnswerOk('practical and aesthetic', 'aesthetic and practical'));
+  assert.ok(!C.ieltsAnswerOk('CE', 'C / E'));
+});
 t('ieltsAnswerOk: hoa thường, khoảng trắng, đáp án thay thế "/", chữ trong ngoặc không bắt buộc, gõ tắt T/F/NG', () => {
   assert.ok(C.ieltsAnswerOk(' a ', 'A'));
   assert.ok(C.ieltsAnswerOk('river', '(the) river/stream'));
@@ -503,5 +515,17 @@ t('ieltsBookNum/ieltsBookUse (Đợt 6.0): đọc số sách Cambridge, thi th�
   assert.strictEqual(C.ieltsBookUse(null), 'unknown');
   assert.strictEqual(C.IELTS_FM_MIN_BOOK, 15);
   assert.strictEqual(C.IELTS_PLAN_MIN_BOOK, 10);
+});
+// 23/12: trang làm bài cầm `active` suốt lượt làm, còn web chuẩn hóa dữ liệu liên tục (quét sách xong, vẽ lại thanh bên...)
+t('normalizeIelts: giữ nguyên đối tượng bài đang làm, giờ nộp và trang PDF ghi vào đó không mất', () => {
+  const a = C.normalizeIelts({ active: { skill: 'reading', name: 'Cambridge 10 Test 1', startedAt: 1, answers: { 1: 'A' } } });
+  const run = a.active, later = C.normalizeIelts(C.normalizeIelts(a));
+  run.submittedAt = 76000; run.seconds = 75; run.page = 12; run.answers[2] = 'B';
+  assert.strictEqual(later.active.seconds, 75);
+  assert.strictEqual(later.active.submittedAt, 76000);
+  assert.strictEqual(later.active.page, 12);
+  assert.deepStrictEqual(later.active.answers, { 1: 'A', 2: 'B' });
+  [null, undefined, [], 'x'].forEach(x => assert.deepStrictEqual(C.normalizeIelts({ active: { skill: 'reading', name: 'X', answers: x } }).active.answers, {}, String(x)));
+  assert.strictEqual(C.normalizeIelts({ active: { skill: 'la', answers: {} } }).active, null);
 });
 console.log(pass + ' test IELTS đạt');

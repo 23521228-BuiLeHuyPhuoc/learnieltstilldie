@@ -151,6 +151,7 @@ window.TramCauSai = K => {
     if (!it) {
       if (w.run && w.heard) { const x = MOC.get(mocKey(m.audio)) || {}; return `<p class="cs-cho" role="status"><span class="spinner sm"></span> Đề này không in lời thoại nên máy nghe lại cả băng trước${x.upTo ? ', đang ở phút ' + clock(x.upTo) : ''}. Mất vài phút, bạn làm câu khác rồi quay lại cũng được. <span data-cs-dem></span></p>`; }
       if (w.run) return `<p class="cs-cho" role="status"><span class="spinner sm"></span> AI đang tìm ${m.skill === 'listening' ? 'câu người nói' : m.skill === 'reading' ? 'câu trong bài' : 'chỗ'} chứa đáp án, thường mất 1–2 phút. <span data-cs-dem></span></p>`;
+      if (!w.err && !w.asked) return '<p class="cs-cho">Kéo tới câu này thì AI bắt đầu tìm.</p>';   // chưa hỏi lần nào, không phải tìm hụt
       return `<p class="cs-cho">${w.err ? 'Chưa giải thích được: ' + esc(w.err) : 'AI chưa tìm được chỗ chứa đáp án của câu này.'} <button type="button" class="btn sm" data-cs="lai">${I('rotate-ccw')}Thử lại</button></p>`;
     }
     const you = it.you && tidy(it.user) === tidy(ask.user) && tidy(ask.user);
