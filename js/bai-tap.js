@@ -9,7 +9,7 @@ window.TramBaiTap = function (K) {
   'use strict';
   const { C, esc, I, api, runAI, today, toast, viDate } = K;
   const META = new Map();   // id bài → { id, mau, name, pdf, from, to, page, keys, audios, cd, loi, rel, dups, links, phan, need, ghi }
-  const VIEW = {};          // id → { open, page, img, zoom, warn, why: { 'trang#câu' đang mở giải thích }, track: file nghe tự chọn, phuOn: mục gập cuối khối đang mở, them: { trang: 1 } mục gập của trang đang mở }, giữ khi trang vẽ lại
+  const VIEW = {};          // id → { open, page, img, zoom, tay: người học đã tự chỉnh cỡ, warn, why: { 'trang#câu' đang mở giải thích }, track: file nghe tự chọn, phuOn: mục gập cuối khối đang mở, them: { trang: 1 } mục gập của trang đang mở }, giữ khi trang vẽ lại
   const READ = {};          // id → { [mã lượt]: kết quả AI đọc }
   const RUN = {};           // mã lượt đang đọc → { t: lúc bắt đầu, p: Promise }
   const ERR = {};           // mã lượt → lỗi
@@ -18,6 +18,7 @@ window.TramBaiTap = function (K) {
   const nl2br = s => esc(s).replace(/\n/g, '<br>');
   const range = (a, b) => Array.from({ length: Math.max(0, b - a + 1) }, (_, i) => a + i);
   const num = x => String(Math.round(x * 10) / 10).replace('.', ',');
+  const hep = () => window.innerWidth < 700;
 
   // ---------- Dữ liệu ----------
   const partsOf = m => (m.to ? C.btParts(m.from, m.to) : []);
@@ -211,6 +212,7 @@ window.TramBaiTap = function (K) {
       const c = box.querySelector('.bt-cho'); if (c) c.remove();
       // Trang nằm ngang (đề mẫu chụp từ bài thi máy): cho ảnh rộng cả khối, ô trả lời xuống dưới
       el.querySelector('.bt').classList.toggle('is-ngang', img.naturalWidth > img.naturalHeight * 1.15);
+      if (!v.tay) { v.zoom = C.btZoom(img.naturalWidth, img.naturalHeight, hep()); img.style.width = v.zoom * 100 + '%'; }
     };
     img.onload = ready;
     img.onerror = () => { box.innerHTML = `<iframe class="ie-pdf-frame" src="${esc(K.fileUrl(m.pdf, p, 0, true))}" title="Trang ${p}"></iframe>`; };
@@ -522,7 +524,7 @@ window.TramBaiTap = function (K) {
       return goto(el, p);
     }
     if ((b = hit('[data-bt-img]'))) { const d = Number(b.dataset.btImg); v.img = d ? Math.min(m.to, Math.max(m.from, (v.img || v.page) + d)) : 0; if (v.img === v.page) v.img = 0; return drawImg(el); }
-    if ((b = hit('[data-bt-zoom]'))) { v.zoom = Math.min(3, Math.max(1, v.zoom + Number(b.dataset.btZoom) * 0.35)); const i = el.querySelector('.bt-img img'); if (i) i.style.width = v.zoom * 100 + '%'; return; }
+    if ((b = hit('[data-bt-zoom]'))) { v.tay = true; v.zoom = Math.min(hep() ? 5 : 3, Math.max(1, v.zoom + Number(b.dataset.btZoom) * 0.35)); const i = el.querySelector('.bt-img img'); if (i) i.style.width = v.zoom * 100 + '%'; return; }
     if ((b = hit('[data-bt-o]'))) {
       const [k, i] = b.dataset.btO.split(':'), [bi, xi] = k.split('.').map(Number), bl = blocksOf(m, v.page)[bi], x = bl.items[xi], o = (x.options || bl.options)[Number(i)], w = work(m, v.page);
       if (x.a.length > 1 && !x.alt) {
@@ -604,7 +606,7 @@ window.TramBaiTap = function (K) {
       if (!m) return;
       this.btOn = true;
       this.btM = m;
-      const v = VIEW[m.id] = VIEW[m.id] || { open: false, page: 0, img: 0, zoom: window.innerWidth < 700 ? 1.7 : 1, warn: '', msg: '' };
+      const v = VIEW[m.id] = VIEW[m.id] || { open: false, page: 0, img: 0, zoom: C.btZoom(0, 1, hep()), warn: '', msg: '' };
       if (this.hasAttribute('auto')) v.open = true;
       this.onclick = e => onClick(this, e);
       this.oninput = e => { const f = e.target.closest('[data-bt-i]'); if (f) setAns(this, f.dataset.btI, f.value); };

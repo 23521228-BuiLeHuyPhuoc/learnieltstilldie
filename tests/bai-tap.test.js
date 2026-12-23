@@ -559,6 +559,14 @@ t('why: câu liệt kê, ô sai được giải thích bằng đáp án còn thi
   const sach = [{ no: '2', kind: 'text', items: li('Animals: ___', ['owl / barn owl / toad', 'owl / barn owl / toad'], { any: '1' }) }];
   assert.deepStrictEqual(hoi(why({}, 24, sach, { '0.0': 'toad', '0.1': 'fox' }), '0.1'), [['1b', 'owl / barn owl', 'fox']]);
 });
+t('btZoom: màn hẹp mở trang nằm ngang to hơn trang đứng, màn rộng vừa khít khối', () => {
+  assert.strictEqual(C.btZoom(1800, 2546, true), 1.7);
+  assert.strictEqual(C.btZoom(1800, 799, true), 3.6);
+  assert.strictEqual(C.btZoom(1800, 1580, true), 3.6, 'đề mẫu ielts.org hơi ngang');
+  assert.strictEqual(C.btZoom(1800, 1800, true), 1.7);
+  assert.strictEqual(C.btZoom(1800, 799, false), 1);
+  assert.strictEqual(C.btZoom(0, 1, true), 1.7, 'chưa có ảnh thì coi như trang đứng');
+});
 t('why: lời giải AI trả về ghép lại đúng câu đã hỏi', () => {
   const s = why({}, 24, [{ no: '1', kind: 'text', items: [gap('1', 'like'), gap('2', 'had')] }], { '0.0': 'liked', '0.1': 'have' })['0.1'].spec;
   const got = C.ieltsWhyClean(s.asks.map(a => ({ id: a.id, lines: [], why_vi: 'Vì ' + a.key })), s.asks.map(a => a.id), true);
