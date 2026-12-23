@@ -659,11 +659,14 @@
     });
     return Array.from(out);
   }
-  // Số viết tách nhóm khác sách vẫn là một số: 0208685114 với 0208 685 114, 1,200 với 1200
+  // Số viết tách nhóm khác sách vẫn là một số: 0208685114 với 0208 685 114, 1,200 với 1200. 23/12: giờ ghi "9:30", "9.30", "9.30pm",
+  // "9:30 p.m." là một; đơn vị viết liền hay cách số ("29cm", "29 cm", "50 %") cũng là một
   function ieltsNumForm(s) {
     const d = s.replace(/[\s-]/g, '');
     if (/^\d{7,}$/.test(d)) return d;
-    return /^[£$€]?\d{1,3}(,\d{3})+$/.test(s) ? s.replace(/,/g, '') : s;
+    return s.replace(/\d{1,3}(?:,\d{3})+(?![\d,])/g, x => x.replace(/,/g, ''))
+      .replace(/^(\d{1,2}):([0-5]\d)(?!\d)/, '$1.$2').replace(/(\d\s?[ap])\.\s?m\b/g, '$1m')
+      .replace(/(\d)\s+(?=(?:[ap]m|km|cm|mm|m|kg|mg|g|ml|l|%)(?:$|\s))/g, '$1');
   }
   // 23/12: một ô chứa nhiều đáp án, sách ghi "C, E, F" hay "drugs, crops": thứ tự nào cũng được, nối bằng dấu phẩy, "and", "or", "&"
   // đều nhận, chữ cái viết liền "CEF" cũng nhận; thiếu hay thừa là sai. "1,200" (phẩy không có dấu cách) là một con số, không phải danh sách.
@@ -852,19 +855,30 @@
     const x = Object.values(st.library).find(hit) || st.attempts.find(hit);
     return x ? ieltsSecQ(skill, x.secQ) : null;
   }
+  // 23/12: câu mà bản in của đề bị mất (de.json missQ), theo tên đề. Web không hiện ô, không chấm và không tính các câu đó vào điểm.
+  function ieltsMissQOf(ielts, skill, name) {
+    const st = normalizeIelts(ielts);
+    const canon = ieltsCanonTest(skill, name);
+    const hit = x => x && x.skill === skill && x.missQ && ieltsCanonTest(skill, x.name) === canon;
+    const x = Object.values(st.library).find(hit) || st.attempts.find(hit);
+    return x ? ieltsQNums(x.missQ) : [];
+  }
   // Thông số một lượt làm L/R: cả đề (40 câu) hoặc riêng 1 Part (8 phút, 10 câu) / 1 Passage (20 phút, 13–14 câu)
-  function ieltsSectionSpec(skill, sectionIdx, secQ) {
+  // miss: câu bản in bị mất nằm trong phần này; questions không đếm các câu đó
+  function ieltsSectionSpec(skill, sectionIdx, secQ, missQ) {
     const sd = IELTS_SKILLS[skill] || IELTS_SKILLS.listening;
     const secs = ieltsSecs(skill, secQ);
     const idx = (sectionIdx === null || sectionIdx === undefined || sectionIdx === '') ? -1 : Number(sectionIdx);
     if (Number.isInteger(idx) && idx >= 0 && idx < sd.sections.length) {
       const [label, from, to] = secs[idx];
+      const miss = ieltsQNums(missQ).filter(n => n >= from && n <= to);
       return {
         section: idx,
         label,
         from,
         to,
-        questions: to - from + 1,
+        questions: to - from + 1 - miss.length,
+        miss,
         minutes: skill === 'reading' ? 20 : 8,
         sections: [[label, from, to]],
         isPart: true,
@@ -875,7 +889,8 @@
       label: 'Cả đề (' + sd.questions + ' câu)',
       from: 1,
       to: sd.questions,
-      questions: sd.questions,
+      questions: sd.questions - ieltsQNums(missQ).length,
+      miss: ieltsQNums(missQ),
       minutes: sd.minutes,
       sections: secs,
       isPart: false,
@@ -1206,7 +1221,7 @@
     if (kp >= 1 && kp <= 999) entry.keyPage = kp;
     const pt = Math.round(Number(cfg.printTest || old.printTest) || 0);
     if (pt >= 1 && pt <= 20) entry.printTest = pt;
-    if (skill === old.skill && entry.pdf === old.pdf) ['secPages', 'skipSecs', 'secPdfs', 'secQ', 'level'].forEach(k => { if (old[k]) entry[k] = old[k]; });
+    if (skill === old.skill && entry.pdf === old.pdf) ['secPages', 'skipSecs', 'secPdfs', 'secQ', 'missQ', 'level'].forEach(k => { if (old[k]) entry[k] = old[k]; });
     if (old.audioAt && JSON.stringify(old.audio) === JSON.stringify(audio)) entry.audioAt = old.audioAt;
     if (old.noKey && !entry.keyPdf) entry.noKey = true;
     if (old.selfKey && !entry.keyPdf) { entry.selfKey = true; if (old.selfDoubt) entry.selfDoubt = old.selfDoubt; }
@@ -1412,10 +1427,11 @@
   //   gồm nhiều Part (khai cùng file ở cả bốn chỗ trong "audio"); "noKey": true khi sách không kèm đáp án; "key" (mảng 40 đáp án,
   //   hoặc { "1": "A", ... }) và "types" ([[1, 5, "headings"], ...]) đã đọc sẵn từ trang sách, server trả thay cho AI đọc;
   //   "level": nhãn độ khó từng phần [{ cefr, band, why } hoặc null, ...]. "key", "types" không vào Thư viện (state.json).
-  //   "selfKey": true khi sách không kèm đáp án và "key" là đáp án tự giải (phải đủ 40 câu): web chấm được nhưng luôn ghi rõ đó
+  //   "selfKey": true khi sách không kèm đáp án và "key" là đáp án tự giải (đủ mọi câu của các phần dùng được): web chấm được nhưng luôn ghi rõ đó
   //   không phải đáp án của sách; "selfDoubt": [số câu người giải còn phân vân], hiện cạnh câu đó khi chấm.
   //   23/12: "keyNotes": ["Câu 23–24: file đáp án ghi ..., nên web chấm ...", ...] (mỗi câu tối đa 400 ký tự) khi "key" khác bản
   //   in: trang chấm và trang xem lại bài hiện các câu này. Không vào Thư viện (state.json).
+  //   23/12: "missQ": [24, 25, 26] khi chính bản in bị mất các câu đó: web không hiện ô, không chấm, không trừ điểm.
   // Tên hiện của một track audio: bỏ đuôi file; tên kiểu "MindsetIELTS_L3_07" hay "track-07" (bản tải từ nhiều nguồn) thành
   // "Track 07" để khớp số in cạnh ký hiệu tai nghe trong sách và xếp đúng thứ tự
   function ieltsTrackLabel(rel) {
@@ -1521,12 +1537,17 @@
           const at = ieltsAudioAt(t.audioAt);
           if (at) entry.audioAt = at; else errors.push(where + ': "audioAt" phải là [giây đầu, giây cuối] của từng Part');
         }
+        const missQ = ieltsQNums(t.missQ);
+        if (missQ.length) entry.missQ = missQ;
         if (t.noKey === true) entry.noKey = true;
         else if (t.selfKey === true) {
-          // Thiếu câu nào thì coi như chưa có đáp án, không chấm nửa chừng
+          // Thiếu câu nào thì coi như chưa có đáp án, không chấm nửa chừng. Phần không dùng (thiếu trang, trùng đề) và câu bản in bị mất thì không đòi
           const got = ieltsManifestKey(t.key);
           const lack = [];
-          for (let n = 1; n <= 40; n++) if (!got[n]) lack.push(n);
+          ieltsSecs(sk, entry.secQ).forEach((x, k) => {
+            if ((entry.skipSecs || []).includes(k)) return;
+            for (let n = x[1]; n <= x[2]; n++) if (!got[n] && !missQ.includes(n)) lack.push(n);
+          });
           if (lack.length) { entry.noKey = true; errors.push(where + ': đáp án tự giải ("selfKey") còn thiếu câu ' + lack.slice(0, 8).join(', ') + (lack.length > 8 ? '…' : '')); }
           else {
             entry.selfKey = true;
@@ -1709,7 +1730,7 @@
         const old = lib[oldId];
         const next = old.auto ? Object.assign({}, e, { id: oldId }) : Object.assign({}, old);
         if (!old.auto) {
-          ['keyPdf', 'keyPage', 'transcriptPdf', 'transcriptPage', 'transcriptPages', 'secPages', 'skipSecs', 'secPdfs', 'secQ', 'level', 'cong', 'dupOf'].forEach(k => { if (e[k] && !old[k]) next[k] = e[k]; });
+          ['keyPdf', 'keyPage', 'transcriptPdf', 'transcriptPage', 'transcriptPages', 'secPages', 'skipSecs', 'secPdfs', 'secQ', 'missQ', 'level', 'cong', 'dupOf'].forEach(k => { if (e[k] && !old[k]) next[k] = e[k]; });
           // Đoạn nghe chỉ đúng với đúng các file đã khai; người học chọn file khác thì không áp. Tự gắn file đáp án rồi thì hết là đề thiếu đáp án
           if (e.audioAt && !old.audioAt && JSON.stringify(e.audio) === JSON.stringify(old.audio)) next.audioAt = e.audioAt;
           if (e.noKey && !old.noKey && !old.keyPdf) next.noKey = true;
@@ -2837,6 +2858,8 @@
     if (opt.cong) att.cong = true;   // 23/12: đề cộng đồng gom lại, đáp án không ai bảo đảm: có điểm và band tham khảo, không vào band gần nhất
     const secQ = ieltsSecQ(skill, opt.secQ);
     if (secQ) att.secQ = secQ;
+    const missQ = ieltsQNums(opt.missQ);
+    if (missQ.length) att.missQ = missQ;
     if (opt.noKey && !g.total) att.noKey = true;   // sách không kèm đáp án: ghi là đã làm, chưa có điểm
     const rec = had || { id: testId, skill, name, key, types };
     if (!had) {
@@ -2852,10 +2875,11 @@
     return { ielts: Object.assign({}, st, { tests, attempts: st.attempts.concat([att]), active: null }), attempt: att };
   }
   // 19/12: tự chấm khi nộp. Lấy phần đáp án của bài đang chấm (cả đề hoặc một Part/Passage); ready khi không thiếu câu nào.
-  function ieltsKeyPart(skill, section, key, secQ) {
-    const spec = ieltsSectionSpec(skill, section, secQ);
+  function ieltsKeyPart(skill, section, key, secQ, missQ) {
+    const spec = ieltsSectionSpec(skill, section, secQ, missQ);
     const part = {}, miss = [];
     for (let n = spec.from; n <= spec.to; n++) {
+      if (spec.miss.includes(n)) continue;
       const v = key && key[n] !== undefined && key[n] !== null ? String(key[n]).trim() : '';
       if (v) part[n] = v; else miss.push(n);
     }
@@ -2863,11 +2887,11 @@
   }
   // Đáp án để chấm đề có đáp án tự giải: câu người học đã tự nhập hoặc sửa thì theo người học, còn lại theo bản tự giải mới nhất.
   // self: phần này có dùng đáp án tự giải.
-  function ieltsSelfKeyPart(skill, section, test, declared, secQ) {
+  function ieltsSelfKeyPart(skill, section, test, declared, secQ, missQ) {
     const t = test || {};
     const own = {}, auto = new Set(ieltsQNums(t.selfQ));
     Object.keys(t.key || {}).forEach(n => { if (!auto.has(Number(n))) own[n] = t.key[n]; });
-    const part = ieltsKeyPart(skill, section, Object.assign({}, declared || {}, own), secQ);
+    const part = ieltsKeyPart(skill, section, Object.assign({}, declared || {}, own), secQ, missQ);
     return Object.assign(part, { self: Object.keys(part.key).some(n => own[n] === undefined) });
   }
   // Điểm hiện ở danh sách bài đã làm
@@ -2883,7 +2907,7 @@
     const a = st.attempts.find(x => x.id === attemptId);
     if (!a) return {};
     const test = st.tests[a.testId] || {};
-    const key = ieltsKeyPart(a.skill, a.section, test.key, a.secQ).key;
+    const key = ieltsKeyPart(a.skill, a.section, test.key, a.secQ, a.missQ).key;
     (a.wrong || []).forEach(w => { key[w.n] = w.key; });
     return key;
   }
@@ -7782,7 +7806,8 @@
         for (let q = from; q <= to; q++) if (tmap[q] && !types.includes(tmap[q])) types.push(tmap[q]);
         const a = atts.find(y => ieltsAttemptSections(y).includes(i === null ? 0 : i)) || null;
         const isDone = i === null ? d.length > 0 : d.includes(i);
-        const score = a && !a.noKey ? { raw: to - from + 1 - (a.wrong || []).filter(w => w.n >= from && w.n <= to).length, total: to - from + 1, day: a.day } : null;
+        const nQ = to - from + 1 - ieltsQNums(x.missQ).filter(q => q >= from && q <= to).length;   // câu bản in bị mất thì không tính là làm đúng
+        const score = a && !a.noKey ? { raw: nQ - (a.wrong || []).filter(w => w.n >= from && w.n <= to).length, total: nQ, day: a.day } : null;
         out.push({ src: 'sach', book: x.bookNum ? 'Cambridge ' + x.bookNum : (x.book || 'Sách khác'), test: x.id, name: x.name, part: i, label: i === null ? 'Cả đề' : secs[i][0], title: '', topic: '', types, done: isDone, score, noKey: !!x.noKey, self: !!x.selfKey, cong: !!x.cong, old: !!x.old, level: (x.level && i !== null && x.level[i]) || null, from, to,
           href: '#/ielts/lam/' + sk + '?lib=' + encodeURIComponent(x.id) + (i === null ? '' : '&sec=' + i), resultHref: a ? '#/ielts/bai/' + encodeURIComponent(a.id) : '' });
       });
@@ -16369,7 +16394,7 @@
     // [kho-de]
     strayPress, IELTS_R_YNNG_LABEL, IELTS_R_WORDS, ieltsRIsGap, ieltsRWordCount, ieltsROverLimit,
     ieltsPartPages, ieltsWDraftFor, ieltsIsOldTest, ieltsOldTests, ieltsBankBooks, ieltsBankSummary, ieltsBankWSRows, ieltsSetOwnIndex, ieltsOwnParts, ieltsLRNext, ieltsLRNextHref, ieltsLRStepLabel,
-    ieltsBankWorkload, IELTS_WS_PACE, IELTS_WS_UNITS, ieltsWsHas, ieltsWsUnits, ieltsSecQ, ieltsSecs, ieltsSecQOf, ieltsAudioAt, ieltsSegPos, ieltsLimitMin, ieltsManifestReads, ieltsManifestKeyNotes, ieltsScoreText, ieltsCongNote,
+    ieltsBankWorkload, IELTS_WS_PACE, IELTS_WS_UNITS, ieltsWsHas, ieltsWsUnits, ieltsSecQ, ieltsSecs, ieltsSecQOf, ieltsMissQOf, ieltsAudioAt, ieltsSegPos, ieltsLimitMin, ieltsManifestReads, ieltsManifestKeyNotes, ieltsScoreText, ieltsCongNote,
 
     // [bai-hoc]
     IELTS_PASS_RUN, ieltsPassRate, ieltsFreshBands, ieltsLessonAim, ieltsAimText, lessonsInTraining,
