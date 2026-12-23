@@ -17,7 +17,7 @@ fs.mkdirSync(books);
 fs.writeFileSync(path.join(books, 'de.pdf'), '%PDF-1.4 file thu');
 // Tên đề và câu trả lời là dấu để biết agy đang được gọi cho việc nào
 fs.writeFileSync(agy, `const fs = require('fs'); const p = process.argv[process.argv.indexOf('-p') + 1] || '';
-const ai = ['DE-SACH-MOT', 'DE-SACH-HAI', 'DE-SACH-BA', 'DE-SACH-BON', 'DE-SACH-NAM', 'DE-SACH-SAU', 'DE-SACH-BAY', 'DE-SACH-TAM', 'CAU-TRA-LOI'].find(x => p.includes(x)) || 'khac';
+const ai = ['DE-SACH-MOT', 'DE-SACH-HAI', 'DE-SACH-BA', 'DE-SACH-BON', 'DE-SACH-NAM', 'DE-SACH-SAU', 'DE-SACH-BAY', 'DE-SACH-TAM', 'DE-SACH-MUOI', 'CAU-TRA-LOI'].find(x => p.includes(x)) || 'khac';
 if (ai !== 'khac') fs.appendFileSync(${JSON.stringify(log)}, ai + '\\n');
 const items = ['ancient', 'harbour', 'drought', 'fertile', 'migrate', 'orchard'].map(w => ({ w, s: 'The ' + w + ' text.', q: [] }));
 if (fs.existsSync(${JSON.stringify(hetLuot)})) setTimeout(() => { console.error('Your credits balance is too low'); process.exitCode = 1; }, 400);
@@ -33,7 +33,8 @@ const freePort = () => new Promise((ok, no) => { const s = net.createServer(); s
   const PORT = await freePort();
   const base = 'http://127.0.0.1:' + PORT;
   const post = (p, body) => fetch(base + p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(async r => ({ status: r.status, body: await r.json() }));
-  const docTu = (name, nen) => post('/api/ielts/book-read', { kind: 'words', cacheKey: 'w#' + name.toLowerCase() + '#1', part: 1, pdf: 'de.pdf', page: 1, pageTo: 1, skill: 'reading', testNum: 1, name, nen });
+  const than = (name, nen, fresh) => ({ kind: 'words', cacheKey: 'w#' + name.toLowerCase() + '#1', part: 1, pdf: 'de.pdf', page: 1, pageTo: 1, skill: 'reading', testNum: 1, name, nen, fresh });
+  const docTu = (name, nen, fresh) => post('/api/ielts/book-read', than(name, nen, fresh));
   const cham = () => post('/api/ai/run', { task: 'grade_cv_quick', input: { items: [{ id: 'q0', card: { id: 'c', question: 'What is a closure?', key_points: ['scope'] }, answer: 'CAU-TRA-LOI', lang: 'en' }] } });
   const dangCho = async n => { for (let i = 0; i < 200; i++) { const j = await (await fetch(base + '/api/ai/status')).json(); if (j.ai.queued.length >= n) return; await wait(20); } throw new Error('việc chưa vào hàng đợi'); };
   try {
@@ -58,6 +59,21 @@ const freePort = () => new Promise((ok, no) => { const s = net.createServer(); s
       const r = await Promise.all([docTu('DE-SACH-BA', true), docTu('DE-SACH-BA', true), docTu('DE-SACH-BA', true)]);
       assert.deepStrictEqual(r.map(x => x.status), [200, 200, 200]);
       assert.strictEqual(calls().filter(x => x === 'DE-SACH-BA').length, 1);
+    });
+    // Trang gửi X-Viec-Lau thì server trả mã 202 rồi làm tiếp (server/viec-lau.js). Đóng trang giữa chừng, mở lại: vẫn là lượt đang chạy
+    await t('tải lại trang khi đang chờ qua mã 202: không gọi AI lần hai, trang mới vẫn có kết quả', async () => {
+      const chan = docTu('DE-SACH-BA', true, true);   // giữ hàng đợi bận để lượt sau chắc chắn quá 1,5 giây
+      const chan2 = docTu('DE-SACH-HAI', true, true);
+      const gui = () => fetch(base + '/api/ielts/book-read', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Viec-Lau': '1' }, body: JSON.stringify(than('DE-SACH-MUOI', true)) });
+      const lan1 = await gui();
+      assert.strictEqual(lan1.status, 202, 'lượt đầu phải trả mã');
+      const lan2 = await gui();   // tải lại trang: trang cũ thôi hỏi, trang mới gửi lại từ đầu
+      let r = lan2;
+      for (let i = 0; i < 60 && r.status === 202; i++) { const { viec } = await r.json(); await wait(200); r = await fetch(base + '/api/viec/' + viec); }
+      assert.strictEqual(r.status, 200);
+      assert.ok((await r.json()).item, 'trang mới phải nhận được bài đọc');
+      await Promise.all([chan, chan2]);
+      assert.strictEqual(calls().filter(x => x === 'DE-SACH-MUOI').length, 1);
     });
     await t('phần đang chờ ở nền mà người học bấm đọc thì lên đầu hàng, không đọc hai lần', async () => {
       const bon = docTu('DE-SACH-BON', true);
