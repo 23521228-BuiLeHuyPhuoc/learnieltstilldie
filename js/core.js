@@ -735,9 +735,11 @@
       while (j < items.length && items[j].n === items[j - 1].n + 1 && items[j].key === items[i].key) j++;
       const letters = items[i].key.split('/').map(x => x.trim());
       // 22/12: đáp án là chữ cũng vậy ("schools / companies" cho hai câu liền nhau); có số thì thôi, "2/two" là hai cách ghi một đáp án
-      if (j - i > 1 && letters.length === j - i && letters.every(x => x && !/\d/.test(x))) {
+      // 23/12: hai nhóm liền nhau trùng đáp án (27–28 "D / E", 29–30 "D / E") thì xét từng nhóm một
+      const size = letters.length;
+      if (j - i > 1 && size > 1 && (j - i) % size === 0 && letters.every(x => x && !/\d/.test(x))) for (let g = i; g < j; g += size) {
         const seen = new Set();
-        for (let q = i; q < j; q++) {
+        for (let q = g; q < g + size; q++) {
           if (!items[q].ok) continue;
           const hit = letters.findIndex(x => ieltsAnswerOk(items[q].given, x));
           if (hit < 0) continue;
@@ -931,9 +933,9 @@
     if (!pdf) return null;
     const pg = own ? { page: Number((x.secPages || [])[k]) || 1, pageTo: 0 } : ieltsPartPages(x, skill, part);
     const aud = skill === 'listening' && Array.isArray(x.audio) ? x.audio[k] || x.audio.find(Boolean) || '' : '';
-    const seg = aud ? (ieltsAudioAt(x.audioAt) || [])[k] || null : null, ts = skill === 'listening' ? x.transcriptPdf || '' : '', tp = Number(x.transcriptPage) || 0;
+    const seg = aud ? (ieltsAudioAt(x.audioAt) || [])[k] || null : null, ts = skill === 'listening' ? x.transcriptPdf || '' : '', tp = ieltsPartTranscript(x, part);
     return { pdf, page: pg.page || 1, pageTo: pg.pageTo, testNum: x.testNum || ieltsTestNumOf(name) || 1, printTest: x.printTest || 0,
-      src: ts ? [{ pdf: ts, from: tp, to: tp ? tp + 6 : 0 }] : [], audio: aud ? { path: aud, from: seg ? seg[0] : 0, to: seg ? seg[1] : 0 } : null };
+      src: ts ? [{ pdf: ts, from: tp.page, to: tp.pageTo }] : [], audio: aud ? { path: aud, from: seg ? seg[0] : 0, to: seg ? seg[1] : 0 } : null };
   }
   // Tách câu trích thành [trước, chỗ cần tô, sau], không phân biệt hoa thường, dấu câu và khoảng trắng. Không thấy thì null.
   function ieltsWhyHit(text, hit) {
@@ -1238,7 +1240,21 @@
       if (!f || !f.fp) return;
       if (seen.has(f.fp)) dup.add(f.rel); else seen.add(f.fp);
     }));
+    // 23/12: bản m4a có bản mp3 đổi ra nằm cạnh (Whisper không đọc được m4a) thì chỉ giữ mp3: đề khai mp3, để m4a hiện ra là nghe trước được đề
+    (Array.isArray(books) ? books : []).forEach(b => {
+      const mp3 = new Set((b.audios || []).map(f => String((f && f.rel) || '').toLowerCase()).filter(r => r.endsWith('.mp3')));
+      (b.audios || []).forEach(f => { const r = String((f && f.rel) || ''); if (/\.m4a$/i.test(r) && mp3.has(r.toLowerCase().replace(/m4a$/, 'mp3'))) dup.add(r); });
+    });
     return dup;
+  }
+  // Tên hiện cho file nghe của một thư mục sách: tên bị trùng ("Test 01 Part 1.mp3" có ở cả năm cuốn Vol) thì ghi kèm thư mục con
+  function ieltsAudioLabels(audios) {
+    const list = (Array.isArray(audios) ? audios : []).map(a => String((a && a.rel) || (a && a.name) || '').split('/').slice(a && a.rel ? 1 : 0));
+    const count = {}, last = s => s[s.length - 1] || '';
+    list.forEach(s => { const n = last(s).toLowerCase(); count[n] = (count[n] || 0) + 1; });
+    let k = 0;   // bỏ các thư mục chung của mọi file
+    while (list.length && list.every(s => s.length > k + 1 && s[k] === list[0][k])) k++;
+    return list.map(s => (count[last(s).toLowerCase()] > 1 ? s.slice(k).join(' / ') : last(s)));
   }
   // File nghe là audio đề mẫu chính thức của bài chiến thuật nào (để Nghe chép gợi ý làm đề mẫu trước); không phải thì ''
   function ieltsOfficialAudioSid(samples, rel) {
@@ -1388,6 +1404,8 @@
   // de.json: { "book": "tên sách", "tests": [ { "skill": "reading"|"listening", "name", "book" (nếu khác), "testNum", "pdf", "page",
   //   "secPages": [trang Part/Passage 1, 2, ...] (0 = sách thiếu phần đó), "audio": [file Part 1..4], "keyPdf", "keyPage",
   //   "transcriptPdf", "transcriptPage", "secPdfs": [file riêng của Part/Passage 1, 2, ... hoặc ""] } ] }
+  //   "transcriptPages" (23/12): [trang lời thoại bắt đầu Part 1, 2, 3, 4]. Sách in lời thoại dài (10-20 trang một đề) thì phải khai,
+  //   không thì web chỉ đưa AI 7 trang đầu, câu sai ở Part 3, 4 không tìm thấy lời thoại.
   //   secPdfs (19/12): phần nào sách thiếu trang mà có bản bổ sung ở file khác thì khai file đó, secPages của phần đó là trang
   //   trong file bổ sung (mặc định 1).
   //   22/12: "secQ" [[1,13],[14,27],[28,40]] khi đề chia câu khác thường; "audioAt" [[giây đầu, giây cuối], ...] khi một file nghe
@@ -1508,6 +1526,11 @@
         const keyPdf = String(t.keyPdf || ''), trPdf = String(t.transcriptPdf || '');
         if (keyPdf && pdfs.has(keyPdf)) { entry.keyPdf = keyPdf; if (pg(t.keyPage)) entry.keyPage = pg(t.keyPage); }
         if (trPdf && pdfs.has(trPdf)) { entry.transcriptPdf = trPdf; if (pg(t.transcriptPage)) entry.transcriptPage = pg(t.transcriptPage); }
+        if (entry.transcriptPdf && t.transcriptPages !== undefined) {
+          const tp = ieltsTsPages(t.transcriptPages);
+          if (tp) { entry.transcriptPages = tp; if (!entry.transcriptPage) entry.transcriptPage = tp[0]; }
+          else errors.push(where + ': "transcriptPages" phải là 4 số trang tăng dần, trang lời thoại bắt đầu từng Part');
+        }
         tests.push(entry);
       });
       // Đề Writing/Speaking: { "ref": "og-t1", "name", "book", "testNum", "pdf", "page" (trang Writing; Speaking ở trang sau),
@@ -1645,7 +1668,7 @@
         const old = lib[oldId];
         const next = old.auto ? Object.assign({}, e, { id: oldId }) : Object.assign({}, old);
         if (!old.auto) {
-          ['keyPdf', 'keyPage', 'transcriptPdf', 'transcriptPage', 'secPages', 'skipSecs', 'secPdfs', 'secQ', 'level', 'cong', 'dupOf'].forEach(k => { if (e[k] && !old[k]) next[k] = e[k]; });
+          ['keyPdf', 'keyPage', 'transcriptPdf', 'transcriptPage', 'transcriptPages', 'secPages', 'skipSecs', 'secPdfs', 'secQ', 'level', 'cong', 'dupOf'].forEach(k => { if (e[k] && !old[k]) next[k] = e[k]; });
           // Đoạn nghe chỉ đúng với đúng các file đã khai; người học chọn file khác thì không áp. Tự gắn file đáp án rồi thì hết là đề thiếu đáp án
           if (e.audioAt && !old.audioAt && JSON.stringify(e.audio) === JSON.stringify(old.audio)) next.audioAt = e.audioAt;
           if (e.noKey && !old.noKey && !old.keyPdf) next.noKey = true;
@@ -1749,6 +1772,19 @@
     if (!(sp[k] > 0)) return ieltsTypesPages(x, skill);
     const next = sp.slice(k + 1).find(v => v > sp[k]);
     return { page: sp[k], pageTo: next || sp[k] + 5 };
+  }
+  // "transcriptPages" hợp lệ: 4 trang, không lùi. Không hợp lệ thì null.
+  function ieltsTsPages(v) {
+    const p = Array.isArray(v) ? v.map(x => Math.round(Number(x)) || 0) : [];
+    return p.length === 4 && p.every((x, i) => x >= 1 && x <= 999 && (!i || x >= p[i - 1])) ? p : null;
+  }
+  // Trang lời thoại của một Part (1–4): biết trang từng Part thì tới hết trang đầu của Part sau (Part 4 thêm 7 trang),
+  // chỉ biết trang đầu của đề thì `rong` trang kể từ đó. page 0: chưa biết trang nào.
+  function ieltsPartTranscript(lib, part, rong) {
+    const x = lib || {}, k = Math.max(0, Math.min(3, Math.round(Number(part) || 1) - 1)), p = ieltsTsPages(x.transcriptPages);
+    if (p) return { page: p[k], pageTo: k < 3 ? p[k + 1] : p[3] + 7 };
+    const t = Math.round(Number(x.transcriptPage)) || 0;
+    return { page: t, pageTo: t ? t + (rong || 6) : 0 };
   }
   // Mở một đề sách chọn trong Kho đề khi đang có bản nháp: 'tiep' đúng đề đó (hoặc chưa có nháp), 'doi' nháp chưa viết gì
   // thì thay bằng đề mới, 'giu' nháp đã viết hoặc đề tự chép tay thì giữ lại và báo người học.
@@ -16217,7 +16253,7 @@
     ieltsKeyPart, ieltsSelfKeyPart, ieltsAttemptKey, ieltsRegrade, ieltsRTSubmitted,
     ieltsSentReviewItems, ieltsSentReviewList, ieltsSentReviewRecord, ieltsSentReviewBoxes, IELTS_SKILLS, IELTS_BAND_ANCHORS, ieltsBandFromRaw, ieltsIsBand, ieltsBandText, ieltsOverall, IELTS_TYPES, IELTS_CAUSES, ieltsTypeLabel, ieltsCausesFor, ieltsNorm, ieltsKeyVariants, ieltsAnswerOk, ieltsParseKey, ieltsKeyText, ieltsTypesFromRanges, ieltsRangesFromTypes, ieltsTypesPages, ieltsTypeQueue, ieltsTypePick, ieltsTypeWeakSecs, ieltsRoadmapLrTask, ieltsAttemptTypeStats, ieltsGrade, ieltsTestId, normalizeIelts, ieltsSectionSpec, IELTS_FM_MIN_BOOK, IELTS_PLAN_MIN_BOOK, ieltsBookNum, ieltsBookUse, ieltsSaveLibraryItem, ieltsDeleteLibraryItem, ieltsToggleStrategyRead, ieltsGuessAudio,
     ieltsTestNumOf, ieltsCanonTest, ieltsKeyPages, ieltsPrintOffset, ieltsCamFiles, ieltsAutoLibrary, ieltsAttemptSections, ieltsDoneSections,
-    ieltsPracticeTests, ieltsPracticeQueue, ieltsBaselinePick, ieltsPoolStats, ieltsTrackLabel, IELTS_LR_DOSE, ieltsLRDose, ieltsLRDoseText, ieltsAudioUse, ieltsBookRef, ieltsBookWSList, ieltsBookWSNext, ieltsBookWSPick, ieltsFigEntry, ieltsBookWType, ieltsBookWPlan, ieltsGuideFrames, ieltsGuideFresh, ieltsWSPlanHref, ieltsOfficialSamples, ieltsToggleOfficialDone, ieltsOfficialProgress, ieltsOfficialIsDone, ieltsDupRels, ieltsKeyNotes, ieltsMergeManifests, ieltsManifestTests, ieltsManifestKey, ieltsOfficialAudioSid,
+    ieltsAudioLabels, ieltsPartTranscript, ieltsTsPages, ieltsPracticeTests, ieltsPracticeQueue, ieltsBaselinePick, ieltsPoolStats, ieltsTrackLabel, IELTS_LR_DOSE, ieltsLRDose, ieltsLRDoseText, ieltsAudioUse, ieltsBookRef, ieltsBookWSList, ieltsBookWSNext, ieltsBookWSPick, ieltsFigEntry, ieltsBookWType, ieltsBookWPlan, ieltsGuideFrames, ieltsGuideFresh, ieltsWSPlanHref, ieltsOfficialSamples, ieltsToggleOfficialDone, ieltsOfficialProgress, ieltsOfficialIsDone, ieltsDupRels, ieltsKeyNotes, ieltsMergeManifests, ieltsManifestTests, ieltsManifestKey, ieltsOfficialAudioSid,
     IELTS_SHELF_AREAS, IELTS_SHELF_ROLE, ieltsShelf, ieltsShelfSetPage,
     BT_PART, BT_KEEP_ANS, btCleanBlocks, btKindOf, btFindUnit, btParts, btCacheKey, btMauId, btTrack, btTextOk, btBlank, btItemOk, btScore, btPct, btQuality, btSave, btUnitSum, btOpenBatches,
     IELTS_UNIT_RATES, ieltsUnitId, ieltsUnitHref, ieltsUnitFind, ieltsUnitGuide, ieltsBookShort, ieltsGuideName, ieltsGuidePick, ieltsOfficialTopic, ieltsOfficialSets, ieltsUnitRecord, ieltsUnitReviewList, ieltsUnitStats, ieltsUnitBoxes, ieltsAttemptBand, ieltsRecordAttempt, ieltsSetCause, ieltsStats, ieltsReadiness, ieltsBandNow, ieltsQuit, ieltsNextSkill, ieltsWhyKey, ieltsWhySrc, ieltsWhyClean, ieltsWhyHit, ieltsQuoteAt, ieltsSetAt, ieltsSegLines, ieltsOwnGroupFrom, ieltsWhyClip, ieltsReviewId, ieltsReviewList, ieltsReviewRecord, ieltsReviewBoxes, ieltsSpokenWhere, ieltsSpokenSegs, ieltsSpokenAlign, ieltsSpokenClip, ieltsSpokenClips, ieltsSpokenKey, ieltsSpokenSave, ieltsFixDiff, ieltsPronWhy,

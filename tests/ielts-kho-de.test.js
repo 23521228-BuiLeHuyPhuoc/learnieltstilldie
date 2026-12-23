@@ -293,6 +293,13 @@ t('de.json: đề sách ngoài bộ Cambridge vào kho luyện sau Cambridge 10�
   const l1 = m.tests.find(x => x.skill === 'listening');
   assert.strictEqual(l1.book, 'Sách luyện');
   assert.strictEqual(l1.transcriptPage, 338);
+  assert.strictEqual(l1.transcriptPages, undefined);
+  // 23/12: trang lời thoại từng Part vào Thư viện; khai lùi trang thì báo lỗi mà đề vẫn dùng được
+  const ts = v => C.ieltsManifestTests([Object.assign({}, books[1], { manifest: { tests: [Object.assign({}, books[1].manifest.tests[1], { transcriptPage: undefined, transcriptPages: v })] } })]);
+  assert.deepStrictEqual(ts([338, 341, 344, 348]).tests[0].transcriptPages, [338, 341, 344, 348]);
+  assert.strictEqual(ts([338, 341, 344, 348]).tests[0].transcriptPage, 338);
+  assert.strictEqual(ts([338, 341, 340, 348]).tests[0].transcriptPages, undefined);
+  assert.strictEqual(ts([338, 341, 340, 348]).errors.length, 1);
   // Vào Thư viện; hàng luyện bỏ Passage 2 của Test 6, đề Cambridge vẫn đứng trước
   let ie = C.normalizeIelts({});
   ie = C.ieltsSaveLibraryItem(ie, 'reading:c14', { skill: 'reading', name: 'Cambridge 14 Test 1', book: 'Cambridge 14 Academic', testNum: 1, pdf: 'Cambridge 14 Academic/Test 1 - Reading.pdf' });
@@ -378,6 +385,15 @@ t('Bài mẫu trùng từng byte (Cambridge English và IDP) chỉ đưa một l
   assert.deepStrictEqual(ie.offDone, { [keep.rel]: '2026-12-19' });
   // Danh sách nghe: bản gặp sau là bản trùng
   assert.deepStrictEqual([...C.ieltsDupRels(books)], [books[0].pdfs[1].rel, books[0].audios[1].rel]);
+});
+
+t('Nghe chép: m4a đã có bản mp3 bên cạnh thì ẩn; tên file trùng nhau thì ghi kèm thư mục con', () => {
+  const f = r => ({ rel: 'Bo Vol/Listening/' + r, name: r.split('/').pop(), size: 1 });
+  const audios = [f('Vol 1/Test 01 Part 1.mp3'), f('Vol 3/Test 01 Part 1.m4a'), f('Vol 3/Test 01 Part 1.mp3'), f('Vol 4/Le.m4a'), f('Vol 7/Test 1/Part 1.mp3')];
+  assert.deepStrictEqual([...C.ieltsDupRels([{ name: 'Bo Vol', pdfs: [], audios }])], ['Bo Vol/Listening/Vol 3/Test 01 Part 1.m4a']);
+  assert.deepStrictEqual(C.ieltsAudioLabels(audios.filter(a => !/Vol 3.*m4a/.test(a.rel))), ['Vol 1 / Test 01 Part 1.mp3', 'Vol 3 / Test 01 Part 1.mp3', 'Le.m4a', 'Part 1.mp3']);
+  assert.deepStrictEqual(C.ieltsAudioLabels([{ rel: 'Nghe TED/Bai noi.mp3', name: 'Bai noi.mp3' }]), ['Bai noi.mp3']);
+  assert.deepStrictEqual(C.ieltsAudioLabels(), []);
 });
 
 t('Tủ sách: bỏ chương mẫu khi đã có cả cuốn; sách khai de.json ghi số đề đã vào kho luyện', () => {

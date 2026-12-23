@@ -68,6 +68,14 @@ t('nguồn của một Part: trang đề, lời thoại, file nghe và đoạn t
   const one = C.ieltsWhySrc({ pdf: 'b.pdf', transcriptPdf: 'b.pdf', transcriptPage: 90, audio: ['ca-de.mp3'], audioAt: [[0, 300], [300, 700.5], [700, 1000], [1000, 1400]] }, 'listening', 'B Test 1', 2);
   assert.deepStrictEqual(one.audio, { path: 'ca-de.mp3', from: 300, to: 700.5 });
   assert.deepStrictEqual(one.src, [{ pdf: 'b.pdf', from: 90, to: 96 }]);
+  // 23/12: sách in lời thoại 10–20 trang một đề, khai trang bắt đầu từng Part thì câu sai Part 4 đọc đúng trang Part 4
+  const vol = { pdf: 'v.pdf', transcriptPdf: 'v.pdf', transcriptPage: 58, transcriptPages: [58, 63, 67, 73], audio: ['1.mp3', '2.mp3', '3.mp3', '4.mp3'] };
+  assert.deepStrictEqual([1, 2, 3, 4].map(k => C.ieltsWhySrc(vol, 'listening', 'V Test 1', k).src[0]), [[58, 63], [63, 67], [67, 73], [73, 80]].map(x => ({ pdf: 'v.pdf', from: x[0], to: x[1] })));
+  assert.deepStrictEqual(C.ieltsPartTranscript(vol, 3, 10), { page: 67, pageTo: 73 });
+  assert.deepStrictEqual(C.ieltsPartTranscript({ transcriptPage: 90 }, 3, 10), { page: 90, pageTo: 100 });
+  assert.deepStrictEqual(C.ieltsPartTranscript({}, 2), { page: 0, pageTo: 0 });
+  assert.strictEqual(C.ieltsTsPages([58, 63, 60, 73]), null, 'trang lùi là khai nhầm');
+  assert.strictEqual(C.ieltsTsPages([58, 63, 67]), null);
   const rd = C.ieltsWhySrc({ pdf: 'r.pdf', audio: ['x.mp3'] }, 'reading', 'B Test 1', 1);
   assert.strictEqual(rd.audio, null); assert.deepStrictEqual(rd.src, []);
   assert.strictEqual(C.ieltsWhySrc({}, 'reading', 'B Test 1', 1), null);
