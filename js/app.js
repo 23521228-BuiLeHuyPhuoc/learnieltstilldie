@@ -6643,7 +6643,7 @@
       if (line) line.textContent = p ? 'Đoạn này: ' + fmtTime(p.pos * 1000) + ' / ' + fmtTime(p.len * 1000) : '';
     };
     const seek = t => { if (el.readyState >= 1) { want = null; el.currentTime = t; paint(); } else want = t; };
-    const go = play => { const s = cur(); if (s) seek(s[0]); if (play) el.play().catch(() => {}); };
+    const go = play => { const s = cur(); if (s) seek(s[0]); else if (play) seek(0); if (play) el.play().catch(() => {}); };   // Part có file riêng: đầu Part là đầu file
     el.addEventListener('loadedmetadata', () => { if (want !== null) { const t = want; want = null; el.currentTime = t; } paint(); });
     el.addEventListener('play', () => { const s = cur(), p = C.ieltsSegPos(s, el.currentTime); if (p && (p.over || p.before) && want === null) el.currentTime = s[0]; });
     el.addEventListener('timeupdate', () => {
@@ -6697,7 +6697,7 @@
       </div>
       <div class="small muted" id="ieAudName" style="margin:4px 0 6px">${esc((audioList[curAudioIdx] || '').split('/').pop())}</div>
       <audio id="ieAudio" controls preload="metadata" src="${esc(ieltsFileUrl(audioList[curAudioIdx]))}" style="width:100%"></audio>
-      ${segs ? `<p class="small" style="margin:4px 0 0"><b id="ieAudSeg"></b> <span class="muted">File này dài, gồm nhiều Part. Web mở đúng đoạn của Part đang làm${spec.isPart ? ' và dừng ở cuối đoạn' : ', hết Part này thì sang Part kế'}.</span></p>` : ''}
+      ${segs ? `<p class="small" style="margin:4px 0 0"><b id="ieAudSeg"></b> <span class="muted" id="ieAudLong"${segs[curAudioIdx] ? '' : ' hidden'}>File này dài, gồm nhiều Part. Web mở đúng đoạn của Part đang làm${spec.isPart ? ' và dừng ở cuối đoạn' : ', hết Part này thì sang Part kế'}.</span></p>` : ''}
       <div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap">
         ${segs ? `<button type="button" class="btn sm ghost" data-aud-start>${I('rotate-ccw')}Đầu Part</button>` : ''}
         <button type="button" class="btn sm ghost" data-aud-seek="-5">-5 giây</button>
@@ -6782,6 +6782,8 @@
       curAudioIdx = idx;
       const nm = $('#ieAudName');
       if (nm) nm.textContent = audioList[idx].split('/').pop();
+      const lg = $('#ieAudLong');
+      if (lg) lg.hidden = !segs[idx];   // đề có Part nằm chung file, có Part file riêng
       $$('[data-aud-idx]').forEach(b => b.classList.toggle('active', Number(b.dataset.audIdx) === idx));
     };
     const segPlay = segs ? ieSegPlayer($('#ieAudio'), $('#ieAudSeg'), () => segs[curAudioIdx], () => {

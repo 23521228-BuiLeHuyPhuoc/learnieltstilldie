@@ -627,8 +627,20 @@
   // Đáp án trong sách: "/" ngăn các đáp án đều đúng, chữ trong ngoặc không bắt buộc: "(the) river/stream"
   // "/" trong sách Cambridge thường chỉ thay một từ: "4/four sides" là "4 sides" hoặc "four sides". Web nhận cả cách đọc
   // theo từng từ lẫn cách tách cả cụm ("south east/SE" là "south east" hoặc "SE").
+  // 23/12: "/" nằm trong ngoặc là các chữ thêm vào được, chọn một hoặc bỏ hết: "(get / wear) good shoes" nhận "get good shoes",
+  // "wear good shoes", "good shoes". Mở ngoặc trước rồi mới tách "/", nếu không thì câu đúng cũng bị chấm sai.
+  function ieltsOpenSlash(key) {
+    let out = [String(key == null ? '' : key)];
+    for (let i = 0; i < 3 && out.some(k => /\([^()]*\/[^()]*\)/.test(k)); i++) out = [].concat(...out.map(k => {
+      const m = k.match(/\(([^()]*\/[^()]*)\)/);
+      return m ? [''].concat(m[1].split('/')).map(v => k.replace(m[0], () => v.trim())) : [k];
+    })).slice(0, 64);
+    return out;
+  }
   function ieltsKeyAlts(key) {
-    const raw = String(key == null ? '' : key);
+    return Array.from(new Set([].concat(...ieltsOpenSlash(key).map(ieltsSlashAlts))));
+  }
+  function ieltsSlashAlts(raw) {
     const alts = new Set(raw.split('/'));
     const toks = raw.trim().split(/\s+/);
     if (toks.length > 1 && toks.some(t => /[^/]\/[^/]/.test(t))) {
@@ -2692,12 +2704,8 @@
     });
     return out.map(x => btNums(x.replace(/[.,;:!?"()-]/g, ' ').replace(/\s+/g, ' ').trim())).filter(Boolean);
   }
-  // "(the / a) river" → "river", "the river", "a river" (dấu / trong ngoặc là các cách điền của riêng chỗ đó)
-  function btKeys(key) {
-    let out = [String(key === null || key === undefined ? '' : key)];
-    for (let i = 0; i < 3 && out.some(k => /\([^()]*\/[^()]*\)/.test(k)); i++) out = [].concat(...out.map(k => { const m = k.match(/\(([^()]*\/[^()]*)\)/); return m ? [''].concat(m[1].split('/')).map(v => k.replace(m[0], v.trim())) : [k]; })).slice(0, 24);
-    return out;
-  }
+  // "(the / a) river" → "river", "the river", "a river": cùng một cách đọc với đề Nghe, Đọc
+  const btKeys = ieltsOpenSlash;
   // Đáp án là một danh sách ("run, jump"): viết theo thứ tự nào, ngăn bằng dấu phẩy, "and" hay "/" cũng được, miễn đủ và không thừa
   function btListOk(given, key) {
     const ks = String(key).split(/\s*[,;]\s+(?:and\s+)?/).filter(Boolean);
