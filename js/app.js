@@ -6149,11 +6149,11 @@
     if (!k) return false;
     const at = C.ieltsSNextAt(k.answers);
     view.innerHTML = page(`${head('Còn một buổi nói đang dở', esc(ieSLabelOf(k)), 'IELTS Speaking')}
-      <div class="card card-pad"><p style="margin-top:0">Bạn đã nói ${at.said}/${at.total} câu, ${at.done ? 'chỉ còn soát lại rồi nộp' : 'dừng ở ' + esc(C.IELTS_S_PARTS[k.blocks[at.bi].part].label)}. Bản ghi vẫn còn trong tab này.</p>
+      <div class="card card-pad"><p style="margin-top:0">${at.said ? `Bạn đã nói ${at.said}/${at.total} câu` : 'Bạn chưa nói câu nào, mới có ghi chú'}, ${at.done ? 'chỉ còn soát lại rồi nộp' : 'dừng ở ' + esc(C.IELTS_S_PARTS[k.blocks[at.bi].part].label)}. ${at.said ? 'Bản ghi' : 'Ghi chú'} vẫn còn trong tab này.</p>
         <div class="row"><button class="btn primary" data-act="keep-go">${I('play')}${at.done ? 'Soát lại và nộp' : 'Nói tiếp'}</button><button class="btn ghost" data-act="keep-drop">${I('trash-2')}Bỏ, vào buổi mới</button></div></div>`);
     view.onclick = e => {
       if (e.target.closest('[data-act="keep-go"]')) { IE_S_KEEP = null; ieltsSpeakingSession(Object.assign({}, k.o, { resume: k })); return; }
-      if (e.target.closest('[data-act="keep-drop"]') && confirm('Bỏ ' + at.said + ' câu đã nói của buổi dở?')) { ieSKeepDrop(); route(); }
+      if (e.target.closest('[data-act="keep-drop"]') && confirm(at.said ? 'Bỏ ' + at.said + ' câu đã nói của buổi dở?' : 'Bỏ ghi chú của buổi dở?')) { ieSKeepDrop(); route(); }
     };
     return true;
   }
@@ -6168,7 +6168,7 @@
     const answers = back ? back.answers : [];
     if (!back) blocks.forEach((b, bi) => b.questions.forEach(question => answers.push({ blk: bi, question, seconds: 0, transcript: '', status: '', blob: null, url: '' })));
     let bi = 0, qi = 0, phase = multi ? 'intro' : 'ready', rec = null, endAt = 0, startAt = 0, notes = back ? back.notes : '', dead = false, tick = null, sent = false;
-    const live = { unsent: () => !sent && answers.some(a => a.seconds > 0), paint: () => { if (!dead && phase === 'review') renderReview(); } };
+    const live = { unsent: () => !sent && (answers.some(a => a.seconds > 0) || Boolean(notes.trim())), paint: () => { if (!dead && phase === 'review') renderReview(); } };
     ieSKeepDrop();
     IE_S_LIVE = live;
     onCleanup(() => {
