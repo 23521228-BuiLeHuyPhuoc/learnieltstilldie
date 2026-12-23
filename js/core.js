@@ -5066,6 +5066,14 @@
     if (!dose.none && dose.today) return dose.today.skill;
     return focus || ieltsNextSkill(state && state.ielts);
   }
+  // Kỹ năng mà nút "Làm" của bước đề Nghe, Đọc hôm nay mở: theo đúng bước đã ghi trong kế hoạch. Tính lại giữa ngày có thể ra kỹ
+  // năng khác, vì kỹ năng tập trung của tuần đổi theo điểm bài vừa làm (23/12: ghi "Listening: làm 4 Part" mà từ phần 2 mở bài Đọc).
+  function ieltsTodaySkill(state, set, today) {
+    const k = toDayKey(today === undefined ? dayKey() : today);
+    const d = state && state.days && state.days[k];
+    const q = d && Array.isArray(d.quests) ? d.quests.find(x => x && x.id === 'ielts' && IELTS_SKILLS[x.suggestedKind]) : null;
+    return q && (q.unit === 'đề' || ieltsLRNext(state.ielts, q.suggestedKind)) ? q.suggestedKind : ieltsMainSkill(state, set, k);
+  }
   // ---------- Đợt 6b: điểm xuất phát, điểm yếu sau thi thử, lộ trình tới lần thi thử sau ----------
   const IELTS_SK4 = ['listening', 'reading', 'writing', 'speaking'];
   // Điểm xuất phát để tính mốc quý (chốt 18/12): lần thi thử đủ 4 kỹ năng đầu tiên. Chưa có lần nào đủ 4 thì mỗi kỹ năng
@@ -16394,7 +16402,7 @@
     IELTS_R_TFNG_LABEL, ieltsRSplit, ieltsRFindSents, ieltsRFromAI, ieltsRSents, ieltsRWpm, ieltsRHuntCheck, ieltsRQuality, ieltsRSaveSet, ieltsRRecordRun, ieltsRReviewList, ieltsRReviewRecord, ieltsRBoxes, ieltsRStats,
     IELTS_FM_SLOTS, ieltsFMFilled, ieltsFMFind, ieltsFMOpen, ieltsFMStart, ieltsFMAttach, ieltsFMResult, ieltsFMDue,
     IELTS_RT, ieltsRTValid, ieltsRTPhases, ieltsRTCandidates, ieltsRTPick, ieltsRTStart, ieltsRTAudioEnd, ieltsRTDeadline, ieltsRTAudioPos, ieltsRTWTab, ieltsRTSubmit, ieltsRTAdvance, ieltsRTBlank, ieltsRTTrim, ieltsRTStop, ieltsRTWCandidates, ieltsRTPickW, ieltsRTToGrade, ieltsRTWritingAtts, ieltsFMReport,
-    ieltsBandHistory, ieltsExpectedBand, IELTS_TRACK_WARN, ieltsSkillTrack, IELTS_WEEK_MIN, IELTS_FLOOR_IDS, ieltsWeekReport, ieltsWeekMoveHint, ieltsWeekFocus, ieltsFocusNote, IELTS_SKILL_VI, ieltsMainSkill,
+    ieltsBandHistory, ieltsExpectedBand, IELTS_TRACK_WARN, ieltsSkillTrack, IELTS_WEEK_MIN, IELTS_FLOOR_IDS, ieltsWeekReport, ieltsWeekMoveHint, ieltsWeekFocus, ieltsFocusNote, IELTS_SKILL_VI, ieltsMainSkill, ieltsTodaySkill,
     ieltsCoachLevel, ieltsAim, IELTS_R_FOCUS, IELTS_R_HUNT_LABEL, ieltsRFocusOk, ieltsBufKey, dedupeByKey, ieltsRGapOk, ieltsRFocusPlan, ieltsBaseline, IELTS_ERR_CRIT, IELTS_WK, ieltsWeaknesses, ieltsWeakLinks, IELTS_RM_WEEKS, IELTS_RM_WEEK_TASKS, STUDY_SKILLS, STUDY_IDLE, STUDY_IDLE_PDF, studyActive, studySkillOf, studyTimeAdd, studyWeek, studyTimeText, lessonNeedSec, lessonRunOpen, lessonRunAdd, lessonRunState, lessonWork, lessonMark, lessonsReady, btRunSum, ieltsMockIds, ieltsRoadmapKind, ieltsRoadmapOnPool, ieltsRoadmapBy, ieltsRoadmapHand, ieltsRoadmapOpen, ieltsRoadmapTaskState, ieltsRoadmapSync, ieltsRoadmapFinish, ieltsRoadmapDoneInfo, ieltsRoadmapTasks, ieltsRoadmapDraft, ieltsRoadmapValid, vocabDeOrder, vocabLemmaCands, vocabDeLevel, vocabSentences, vocabDeScan, vocabDeFromBook, vocabDeMerge, vocabDeAlbum, VOCAB_DE_PREFIX, VOCAB_DE_LEVELS, VOCAB_DE_SHARE, ieltsRoadmapApply, ieltsRoadmapAutoKeep, ieltsRoadmapPerDay, IELTS_RM_MIN_PER, ieltsRoadmapToggle, ieltsRoadmapFixRedo, ieltsRoadmapNow, ieltsRoadmapProgress, ieltsRoadmapWritingMatch,
     IELTS_DEFAULT_DATE, ieltsExamDate, IELTS_TARGET, IELTS_READY_DEFAULT, IELTS_WARMUP, ieltsReadyDate, ieltsInWarmup, IELTS_DIAG_ORDER, IELTS_DIAG_STEP, ieltsDiagnostic, ieltsDiagStepHit, IELTS_FAR_GAP, monthEndBefore, ieltsMilestones, ieltsCurrentQuarter,
     IELTS_ERR_CATS, IELTS_ERR_KEYS, IELTS_ERR_LESSONS, ieltsErrCat, ieltsErrPieces, IELTS_ERR_WINDOW, ieltsErrorLog, ieltsErrRecurring, ieltsErrPracticeRecord,
