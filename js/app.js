@@ -9714,7 +9714,7 @@
       // Viết và Nói: kế hoạch giao mỗi ngày một bài từ 01/01/2027, trừ ngày thi thử (Chủ nhật), nên tính 6 bài mỗi tuần
       const from = C.addDays(C.IELTS_WARMUP.end, 1);
       [['nghe', 'Đề Nghe', 'Part', /-nghe$/], ['doc', 'Đề Đọc', 'Passage', /-doc$/], ['viet', 'Đề Viết', 'bài', /-viet(-\d)?$/], ['noi', 'Đề Nói', 'bộ', /-noi$/]].forEach(([id, label, unit, re], i) => {
-        out.push(Object.assign({ kind: 'bank', merge: true, id, label, unit, href: '#/ielts/ky-nang/' + id + '?tab=kho', rows: bank.filter(r => re.test(r.id)) }, i > 1 ? { rate: 6 / 7, from } : {}));
+        out.push(Object.assign({ kind: 'bank', merge: true, id, label, unit, href: '#/ielts/ky-nang/' + id + '?tab=kho', rows: bank.filter(r => re.test(r.id)) }, i > 1 ? { rate: C.IELTS_WS_PACE, from } : {}));
       });
     }
     return out;

@@ -1517,6 +1517,9 @@
         const ky = String(t.duDoan || m.duDoan || '').trim().slice(0, 20);
         if (ky) e.duDoan = ky;
         if ((t.src || m.src) === 'cong-dong') e.cong = true;
+        // "hang" 1–9: đề cùng loại thì số nhỏ được giao trước (đề mới trước đề cũ, đề chính trước đề biến thể). Không khai là 0
+        const hang = Math.max(0, Math.min(9, Math.round(Number(t.hang) || 0)));
+        if (hang) e.hang = hang;
         if (ieltsIsOldTest(name)) e.old = true;
         // 22/12: sách in Task 1, Task 2, Speaking ở các trang rời nhau thì khai thêm "t2Page", "spPage", "pageTo" (trang cuối của phần Speaking)
         ['t2Page', 'spPage', 'pageTo'].forEach(k => { const v = pg(t[k]); if (v > e.wsPage) e[k] = v; });
@@ -1948,6 +1951,7 @@
   // đúng nhịp chung, tính từ nay hoặc từ 01/01/2027).
   // ctx: { today, settings, index: tu-soan/muc-luc.json, ws: tu-soan/viet-noi.json, books: lần quét thư mục sách }, thiếu mục nào
   // thì bỏ hàng của mục đó. Phút: Part, Passage theo hạn mức tuần; Writing gồm 10 phút xem lại như kế hoạch ngày.
+  const IELTS_WS_PACE = 6 / 7;   // Viết, Nói: bài mỗi ngày theo kế hoạch (nghỉ ngày thi thử)
   function ieltsBankWorkload(ielts, ctx) {
     const st = normalizeIelts(ielts);
     const c = ctx || {};
@@ -1979,20 +1983,32 @@
     // Task 1 có hướng dẫn viết theo đề trong sách (mang book) đã nằm trong hàng đề sách, không đếm hai lần
     // Đề chỉ có một Task hay vài Part thì đếm đúng phần đó. Đề dự đoán (duDoan) là phần làm thêm, đếm riêng, không chia vào lịch.
     const allW = ieltsBookWSList(st, 'writing', c.books).filter(x => x.use === 'practice'), allS = ieltsBookWSList(st, 'speaking', c.books).filter(x => x.use === 'practice');
+    // Viết mỗi ngày một bài, Nói mỗi ngày đủ Part 1, 2, 3 (IELTS_WS_PACE, trừ ngày thi thử), nên từ nay tới mốc sẵn sàng chỉ còn
+    // chừng này chỗ. Đề chính thức và bài có hướng dẫn xếp trước, đề cộng đồng lấp phần còn lại. Số còn dư ra hàng "làm thêm" (extra):
+    // vẫn mở làm được, chỉ không bắt lịch báo trễ vì một kho không ai làm hết.
+    const ready = ieltsReadyDate(c.settings || {}), room = Math.floor(Math.max(0, diffDays(from, ready) + 1) * IELTS_WS_PACE);
+    const ownW = new Set(st.writing.map(a => a.own).filter(Boolean)), ws = ((c.ws && c.ws.writing) || []).filter(x => !x.book);
+    const said = new Set(st.sOne.map(x => String(x.id))), ss = (c.ws && c.ws.speaking) || [];
+    const wsDone = ws.filter(x => ownW.has(x.id)).length, ssDone = ss.filter(x => [1, 2, 3].every(p => said.has(x.id + ':' + p + ':0'))).length;
+    const cnt = (xs, u, f) => xs.filter(x => !x.duDoan && x.units.includes(u) && (!f || f(x))).length;
+    const W = [1, 2].map(t => ({ t, done: cnt(allW, t, x => x.done[t]), must: cnt(allW, t, x => !x.done[t] && !x.cong), more: cnt(allW, t, x => !x.done[t] && x.cong) }));
+    const more = W[0].more + W[1].more, take = Math.min(more, Math.max(0, room - W[0].must - W[1].must - (ws.length - wsDone)));
+    W[0].take = more ? Math.min(W[0].more, Math.round(take * W[0].more / more)) : 0;
+    W[1].take = take - W[0].take;
+    W.forEach(w => add('sach-viet-' + w.t, 'Viết: đề ' + IELTS_W_TASKS[w.t].label + ' trong sách', 'bài', w.done + w.must + w.take, w.done, IELTS_W_TASKS[w.t].minutes + 10, '#/ielts/ky-nang/viet?tab=kho'));
+    // Nói: đề chỉ có Part 1 đi cùng thẻ Part 2 và Part 3 của đề khác trong một buổi, nên số buổi còn lại = Part còn nhiều đề nhất
+    const top = f => Math.max(0, ...[1, 2, 3].map(p => cnt(allS, p, f && (x => f(x, p)))));
+    const sAll = top(), sLeft = top((x, p) => !x.done[p]), sTake = Math.min(sLeft, Math.max(top((x, p) => !x.done[p] && !x.cong), room - (ss.length - ssDone)));
+    add('sach-noi', 'Nói: bộ câu hỏi trong sách', 'bộ', sAll - sLeft + sTake, sAll - sLeft, 20, '#/ielts/ky-nang/noi?tab=kho');
+    add('them-viet', 'Viết: đề cộng đồng làm thêm', 'bài', more - take, 0, 45, '#/ielts/ky-nang/viet?tab=kho', { extra: true });
+    add('them-noi', 'Nói: bộ câu hỏi cộng đồng làm thêm', 'bộ', sLeft - sTake, 0, 20, '#/ielts/ky-nang/noi?tab=kho', { extra: true });
     const whole = x => x.units.every(u => x.done[u]);
-    [1, 2].forEach(t => {
-      const W = allW.filter(x => !x.duDoan && x.units.includes(t));
-      add('sach-viet-' + t, 'Viết: đề ' + IELTS_W_TASKS[t].label + ' trong sách', 'bài', W.length, W.filter(x => x.done[t]).length, IELTS_W_TASKS[t].minutes + 10, '#/ielts/ky-nang/viet?tab=kho');
-    });
-    const S = allS.filter(x => !x.duDoan), fcW = allW.filter(x => x.duDoan), fcS = allS.filter(x => x.duDoan);
-    add('sach-noi', 'Nói: bộ câu hỏi trong sách', 'bộ', S.length, S.filter(whole).length, 20, '#/ielts/ky-nang/noi?tab=kho');
+    const fcW = allW.filter(x => x.duDoan), fcS = allS.filter(x => x.duDoan);
     const nU = (xs, f) => xs.reduce((a, x) => a + x.units.filter(u => !f || x.done[u]).length, 0);
     add('du-doan-viet', 'Viết: đề dự đoán 2026', 'bài', nU(fcW), nU(fcW, true), 45, '#/ielts/ky-nang/viet?tab=kho', { extra: true });
     add('du-doan-noi', 'Nói: bộ câu hỏi dự đoán 2026', 'bộ', fcS.length, fcS.filter(whole).length, 12, '#/ielts/ky-nang/noi?tab=kho', { extra: true });
-    const ownW = new Set(st.writing.map(a => a.own).filter(Boolean)), ws = ((c.ws && c.ws.writing) || []).filter(x => !x.book);
-    add('tu-soan-viet', 'Viết: bài có hướng dẫn', 'bài', ws.length, ws.filter(x => ownW.has(x.id)).length, 50, '#/ielts/ky-nang/viet?tab=kho');
-    const said = new Set(st.sOne.map(x => String(x.id))), ss = (c.ws && c.ws.speaking) || [];
-    add('tu-soan-noi', 'Nói: bộ luyện từng câu', 'bộ', ss.length, ss.filter(x => [1, 2, 3].every(p => said.has(x.id + ':' + p + ':0'))).length, 20, '#/ielts/ky-nang/noi?tab=kho');
+    add('tu-soan-viet', 'Viết: bài có hướng dẫn', 'bài', ws.length, wsDone, 50, '#/ielts/ky-nang/viet?tab=kho');
+    add('tu-soan-noi', 'Nói: bộ luyện từng câu', 'bộ', ss.length, ssDone, 20, '#/ielts/ky-nang/noi?tab=kho');
     return out;
   }
   // File nghe của đề Cambridge dùng cho Nghe chép được không. Nghe chép trước khi làm như đề là mất đề:
@@ -2068,7 +2084,7 @@
       const d = Object.assign({}, done[x.ref] || {});
       if (sk === 'writing' && mockR.has(rc)) { d[1] = true; d[2] = true; }
       return Object.assign({}, x, { use, reserved: sk === 'writing' && use === 'mock' && (!usedR.has(rc) || (mockWait.has(rc) && !mockR.has(rc))), done: d, inMock: sk === 'writing' && mockR.has(rc) });
-    }).sort((a, b) => ((a.use === 'old') - (b.use === 'old')) || (a.reserved - b.reserved) || ((a.use === 'mock') - (b.use === 'mock')) || (!!a.duDoan - !!b.duDoan) || (!!a.cong - !!b.cong) || (!!a.ext - !!b.ext) || a.bookNum - b.bookNum || wsKy(b) - wsKy(a) || String(a.book).localeCompare(String(b.book)) || a.testNum - b.testNum);
+    }).sort((a, b) => ((a.use === 'old') - (b.use === 'old')) || (a.reserved - b.reserved) || ((a.use === 'mock') - (b.use === 'mock')) || (!!a.duDoan - !!b.duDoan) || (!!a.cong - !!b.cong) || (!!a.ext - !!b.ext) || (a.hang || 0) - (b.hang || 0) || a.bookNum - b.bookNum || wsKy(b) - wsKy(a) || String(a.book).localeCompare(String(b.book)) || a.testNum - b.testNum);
   }
   // Đề kế tiếp chưa làm phần này (Task 1|2 hoặc Part 1|2|3), bỏ đề đang giữ cho thi thử
   function ieltsBookWSNext(ielts, kind, unit, books) {
@@ -16275,7 +16291,7 @@
     // [kho-de]
     strayPress, IELTS_R_YNNG_LABEL, IELTS_R_WORDS, ieltsRIsGap, ieltsRWordCount, ieltsROverLimit,
     ieltsPartPages, ieltsWDraftFor, ieltsIsOldTest, ieltsOldTests, ieltsBankBooks, ieltsBankSummary, ieltsBankWSRows, ieltsSetOwnIndex, ieltsOwnParts, ieltsLRNext, ieltsLRNextHref, ieltsLRStepLabel,
-    ieltsBankWorkload, IELTS_WS_UNITS, ieltsWsHas, ieltsWsUnits, ieltsSecQ, ieltsSecs, ieltsSecQOf, ieltsAudioAt, ieltsSegPos, ieltsLimitMin, ieltsManifestReads, ieltsScoreText,
+    ieltsBankWorkload, IELTS_WS_PACE, IELTS_WS_UNITS, ieltsWsHas, ieltsWsUnits, ieltsSecQ, ieltsSecs, ieltsSecQOf, ieltsAudioAt, ieltsSegPos, ieltsLimitMin, ieltsManifestReads, ieltsScoreText,
 
     // [bai-hoc]
     IELTS_PASS_RUN, ieltsPassRate, ieltsFreshBands, ieltsLessonAim, ieltsAimText, lessonsInTraining,

@@ -64,17 +64,40 @@ t('đề kế tiếp chỉ lấy đề có đúng Task hoặc Part đang cần',
   assert.strictEqual(C.ieltsBookWSNext(het, 'writing', 2, books()).ref, 'd-q3');
   assert.strictEqual(C.ieltsBookWSPick(het, 'writing', 2, books(), 'dau-vao'), null);
 });
+t('"hang": đề cộng đồng xếp theo hạng, số nhỏ giao trước; vẫn đứng sau đề chính thức', () => {
+  const b = books(), ws = b[1].manifest.ws;
+  ws.push({ ref: 'cu-w2', name: 'Đề cũ', book: 'A cũ', src: 'cong-dong', hang: 4, testNum: 1, pdf: 'Vol/viet.pdf', page: 1, has: ['w2'] });
+  assert.deepStrictEqual(refs(C.ieltsBookWSList(base(), 'writing', b)), ['cam14-t1', 'v-w1', 'v-w2', 'cu-w2', 'd-q3', 'd-q1']);
+  ws.find(x => x.ref === 'v-w2').hang = 5;
+  assert.deepStrictEqual(refs(C.ieltsBookWSList(base(), 'writing', b)).slice(0, 4), ['cam14-t1', 'v-w1', 'cu-w2', 'v-w2']);
+  assert.strictEqual('hang' in C.ieltsManifestTests(books()).ws[0], false);
+});
 t('khối lượng: đếm theo phần đề có, đề dự đoán để riêng và không vào lịch', () => {
   const w = C.ieltsBankWorkload(base(), { today: '2027-01-04', books: books() }), r = id => w.find(x => x.id === id);
-  assert.deepStrictEqual([r('sach-viet-1').total, r('sach-viet-2').total, r('sach-noi').total], [2, 2, 3]);
+  assert.deepStrictEqual([r('sach-viet-1').total, r('sach-viet-2').total, r('sach-noi').total], [2, 2, 2]);
   assert.deepStrictEqual([r('du-doan-viet').total, r('du-doan-noi').total, r('du-doan-noi').extra], [2, 2, true]);
   const p = C.coveragePlan([{ kind: 'bank', merge: true, id: 'noi', label: 'Đề Nói', unit: 'bộ', rate: 6 / 7, rows: w.filter(x => /-noi$/.test(x.id)) }], '2027-01-04', {});
-  assert.strictEqual(p.rows[0].total, 3);
+  assert.strictEqual(p.rows[0].total, 2);
   assert.deepStrictEqual(p.extra.map(x => x.id), ['du-doan-noi']);
   const s = C.ieltsBankSummary(base(), 'speaking', { today: '2027-01-04', books: books() });
-  assert.deepStrictEqual([s.total, s.extra.total, s.rows.length], [3, 2, 1]);
-  const xong = Object.assign({}, base(), { speaking: [{ id: 'x', t: 1, part: 1, bookRef: 'v-s1' }] });
-  assert.strictEqual(C.ieltsBankWorkload(xong, { today: '2027-01-04', books: books() }).find(x => x.id === 'sach-noi').done, 1, 'bộ chỉ có Part 1 thì nói xong Part 1 là xong bộ');
+  assert.deepStrictEqual([s.total, s.extra.total, s.rows.length], [2, 2, 1]);
+  // Một buổi nói đủ ba Part, nên đề chỉ có Part 1 ghép với đề chỉ có Part 2 và 3: còn bao nhiêu buổi là theo Part còn nhiều đề nhất
+  const noi = parts => C.ieltsBankWorkload(Object.assign({}, base(), { speaking: parts.map(([p, ref], i) => ({ id: 'x' + i, t: 1, part: p, bookRef: ref })) }), { today: '2027-01-04', books: books() }).find(x => x.id === 'sach-noi').done;
+  assert.deepStrictEqual([noi([[1, 'v-s1']]), noi([[1, 'v-s1'], [2, 'v-s23'], [3, 'v-s23']])], [0, 1]);
+});
+t('khối lượng: kho nhiều hơn số ngày còn lại thì đề cộng đồng dư ra để làm thêm, lịch không báo trễ', () => {
+  const b = books(), today = '2027-09-17';   // còn 14 ngày tới mốc 30/09/2027, tức 12 bài viết, 12 buổi nói
+  for (let i = 0; i < 30; i++) b[1].manifest.ws.push({ ref: 'm-w' + i, name: 'Đề ' + i, book: 'Vol Writing', testNum: 100 + i, pdf: 'Vol/viet.pdf', page: 1, has: i % 3 ? ['w2', 's1'] : ['w1'] });
+  const w = C.ieltsBankWorkload(base(), { today, books: b }), r = id => w.find(x => x.id === id);
+  assert.deepStrictEqual([r('sach-viet-1').total + r('sach-viet-2').total, r('sach-noi').total], [12, 12]);
+  assert.deepStrictEqual([r('them-viet').total, r('them-noi').total, r('them-viet').extra], [34 - 12, 22 - 12, true]);
+  const p = id => C.coveragePlan([{ kind: 'bank', merge: true, id, rate: C.IELTS_WS_PACE, rows: w.filter(x => (id === 'noi' ? /-noi$/ : /-viet(-\d)?$/).test(x.id)) }], today, {});
+  assert.deepStrictEqual([p('viet').late, p('noi').late], [[], []]);
+  // đề chính thức thì không bao giờ bị đẩy ra ngoài lịch, thiếu ngày vẫn báo trễ
+  b[1].manifest.src = '';
+  const c = C.ieltsBankWorkload(base(), { today, books: b });
+  assert.strictEqual(c.some(x => /^them-/.test(x.id)), false);
+  assert.strictEqual(c.find(x => x.id === 'sach-noi').total, 22);
 });
 t('Kho đề: mỗi đề chỉ có nút của phần nó có, mang nhãn nguồn', () => {
   const cache = Cambridge.manifestReads ? C.ieltsManifestReads([books()[1].manifest]).ws : {};
