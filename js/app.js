@@ -6207,16 +6207,6 @@
       if (part === 2) return ieltsSpeakingSession(Object.assign(base, { topic: item.s2.title, cue: item.s2, questions: [item.s2.title] }));
       return ieltsSpeakingSession(Object.assign(base, { topic: (item.s3.topics || [])[0] || (item.s2 && item.s2.title) || x.name, questions: item.s3.questions.slice(0, 6) }));
     }
-    if (de && list.some(x => x.ref === de)) openRef(de);   // bấm từ Kho đề: mở đúng bộ đó
-    else if (de === 'tiep' || de === 'dau-vao') {
-      const pick = C.ieltsBookWSPick(ieltsState(), 'speaking', part, scanBooks, de);
-      if (pick) openRef(pick.ref);
-      else {
-        toast('Hết câu hỏi ' + C.IELTS_S_PARTS[part].label + ' trong sách luyện, chuyển sang bộ câu hỏi AI soạn');
-        location.replace('#/ielts/speaking/lam?part=' + part + '&nguon=ai');
-        return;
-      }
-    }
     view.onclick = e => {
       const sb = e.target.closest('[data-sb]');
       if (sb) { openRef(sb.dataset.sb); return; }
@@ -6231,6 +6221,17 @@
       }
       ieltsSpeakingSession({ part, source: 'book', topic, cue: null, questions: lines.slice(0, 6) });
     };
+    // Mở thẳng một bộ thì phải đứng sau cùng: câu hỏi đã có sẵn là phòng nói hiện ngay trong lệnh này, đứng trước thì view.onclick của
+    // trang danh sách đè lên phòng nói và mọi nút đều liệt (lỗi tìm ra 23/12)
+    if (de && list.some(x => x.ref === de)) openRef(de);   // bấm từ Kho đề: mở đúng bộ đó
+    else if (de === 'tiep' || de === 'dau-vao') {
+      const pick = C.ieltsBookWSPick(ieltsState(), 'speaking', part, scanBooks, de);
+      if (pick) openRef(pick.ref);
+      else {
+        toast('Hết câu hỏi ' + C.IELTS_S_PARTS[part].label + ' trong sách luyện, chuyển sang bộ câu hỏi AI soạn');
+        location.replace('#/ielts/speaking/lam?part=' + part + '&nguon=ai');
+      }
+    }
   }
   // Buổi luyện: từng câu nghe câu hỏi → nói (ghi âm, có giới hạn giờ) → máy chép lại chạy nền; xong hết thì soát bản chữ rồi nộp chấm.
   // Đợt 4a: một buổi có thể gồm nhiều Part liên tiếp (o.blocks): Nói hằng ngày (Part 1 + Part 2) và Giám khảo thử (Part 1–3).
