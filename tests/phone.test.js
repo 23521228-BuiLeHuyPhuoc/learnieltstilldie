@@ -84,6 +84,16 @@ t('lanUrls: IPv4 thật, bỏ card ảo, Wi-Fi đứng đầu', () => {
   assert.deepStrictEqual(P.lanUrls({}, 8787), []);
 });
 
+t('cookie hay nội dung có dấu % hỏng (ứng dụng khác trên cùng máy đặt) thì bỏ qua, không làm lỗi trang', () => {
+  const cfg = { on: true, pin: '482913', secret: 'cd'.repeat(24) };
+  const value = P.cookieHeader(cfg).split(';')[0];
+  assert.strictEqual(P.hasValidCookie('a=%; b=50%zz; ' + value, cfg), true);
+  assert.strictEqual(P.hasValidCookie(P.COOKIE + '=%', cfg), false);
+  assert.strictEqual(P.parseCookies('a=%; c=x%20y').a, '%');
+  assert.strictEqual(P.parseCookies('a=%; c=x%20y').c, 'x y');
+  assert.strictEqual(P.parseLoginBody('pin=%').pin, '');
+});
+
 t('parseLoginBody + loginPageHtml: đọc PIN từ form hoặc JSON, trang đăng nhập có ô PIN và thông báo lỗi', () => {
   assert.strictEqual(P.parseLoginBody('pin=123456').pin, '123456');
   assert.strictEqual(P.parseLoginBody('x=1&pin=12+34%2056').pin, '123456');
