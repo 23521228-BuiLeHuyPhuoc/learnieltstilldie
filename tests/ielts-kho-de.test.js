@@ -948,6 +948,28 @@ t('đề đã nạp vào kho rồi mới khai trùng cả ba bài: chưa làm th
   const sua = Object.assign({}, ie, { library: Object.assign({}, ie.library, { [id]: Object.assign({}, ie.library[id], { auto: false }) }) });
   assert.ok(C.ieltsAutoLibrary(sua, volBooks()).ielts.library[id]);
 });
+t('keyNotes trong de.json: lấy ghi chú của đúng đề, đúng kỹ năng; bỏ dòng trống, mỗi câu tối đa 400 ký tự', () => {
+  const books = [{ name: 'Không khai đề' }, { name: 'Bộ A', manifest: { tests: [
+    { skill: 'reading', name: 'Bộ A Vol 2 Test 1', keyNotes: [' Câu 23–24: file đáp án ghi C và D, web chấm B và C. ', '', 5, 'x'.repeat(500)] },
+    { skill: 'listening', name: 'Bộ A Vol 2 Test 1', keyNotes: ['ghi chú bài nghe'] },
+    { skill: 'reading', name: 'Bộ A Vol 2 Test 2' }, null, { skill: 'reading', name: 'Bộ A Vol 2 Test 3', keyNotes: 'không phải mảng' }] } }];
+  assert.deepStrictEqual(C.ieltsManifestKeyNotes(books, 'reading', 'bộ a vol 2 test 1'), ['Câu 23–24: file đáp án ghi C và D, web chấm B và C.', 'x'.repeat(400)]);
+  assert.deepStrictEqual(C.ieltsManifestKeyNotes(books, 'listening', 'Bộ A Vol 2 Test 1'), ['ghi chú bài nghe']);
+  assert.deepStrictEqual(C.ieltsManifestKeyNotes(books, 'reading', 'Bộ A Vol 2 Test 2'), []);
+  assert.deepStrictEqual(C.ieltsManifestKeyNotes(books, 'reading', 'Bộ A Vol 2 Test 3'), []);
+  assert.deepStrictEqual(C.ieltsManifestKeyNotes(null, 'reading', 'Bộ A Vol 2 Test 1'), []);
+});
+t('đề cộng đồng: trang kết quả nhắc band chỉ để tham khảo, danh sách bài đã làm ghi rõ', () => {
+  const a = { skill: 'reading', raw: 30, total: 40, band: 7, bookBand: null, cong: true };
+  assert.ok(/tham khảo, không tính vào band gần nhất/.test(C.ieltsCongNote(a)));
+  assert.ok(C.ieltsCongNote(Object.assign({}, a, { raw: 3, band: null })), 'dưới mốc band 5 trang vẫn ghi "< 5.0" nên vẫn phải nhắc');
+  assert.strictEqual(C.ieltsCongNote(Object.assign({}, a, { cong: undefined })), '');
+  assert.strictEqual(C.ieltsCongNote(Object.assign({}, a, { raw: 10, total: 13, band: null })), '', 'luyện một phần thì chưa có band để nhắc');
+  assert.strictEqual(C.ieltsCongNote(Object.assign({}, a, { noKey: true })), '');
+  assert.strictEqual(C.ieltsScoreText(a), '30/40 câu đúng · band tham khảo');
+  assert.strictEqual(C.ieltsScoreText(Object.assign({}, a, { cong: undefined })), '30/40 câu đúng');
+  assert.strictEqual(C.ieltsScoreText(Object.assign({}, a, { raw: 10, total: 13, band: null })), '10/13 câu đúng');
+});
 t('làm trọn đề cộng đồng: có điểm, có band tham khảo, nhưng không thành band gần nhất hay bài đầu vào', () => {
   const all = n => Object.fromEntries(Array.from({ length: 40 }, (_, i) => [i + 1, i < n ? 'A' : 'B']));
   const key = all(40);

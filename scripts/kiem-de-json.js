@@ -32,6 +32,7 @@ function checkTest(t) {
   if (asc.some((p, i) => i && p < asc[i - 1])) errors.push('"secPages" không tăng dần: ' + sp.join(', '));
   if (L && (t.audio || []).filter(Boolean).length === 1 && !t.audioAt && live.length > 1) warns.push('một file nghe cho cả đề mà chưa khai "audioAt": không tách Part được');
   if (L && Array.isArray(t.audioAt)) t.audioAt.forEach((a, i) => { if (live.includes(i) && !(Array.isArray(a) && a[1] - a[0] >= 120 && a[1] - a[0] <= 900)) warns.push('Part ' + (i + 1) + ': đoạn nghe ' + JSON.stringify(a) + ' ngắn hoặc dài bất thường'); });
+  if (t.keyNotes !== undefined && !(Array.isArray(t.keyNotes) && t.keyNotes.every(x => typeof x === 'string' && x.trim() && x.length <= 400))) errors.push('"keyNotes" phải là mảng các câu chữ, mỗi câu không trống và tối đa 400 ký tự');
   const key = Core.ieltsManifestKey(t.key);
   const ty = Core.ieltsTypesFromRanges((Array.isArray(t.types) ? t.types : []).map(r => (Array.isArray(r) ? { from: r[0], to: r[1], type: r[2] } : r)), sk);
   const okType = new Set(Core.IELTS_TYPES[sk].map(x => x.id));

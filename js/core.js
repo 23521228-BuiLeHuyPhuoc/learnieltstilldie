@@ -1336,6 +1336,19 @@
     });
     return out;
   }
+  // 23/12: "keyNotes" khai ngay ở đề trong de*.json (bộ không có file ghi chú nguồn): câu nào web chấm khác bản in và vì sao
+  function ieltsManifestKeyNotes(books, skill, name) {
+    const canon = ieltsCanonTest(skill, name), out = [];
+    (Array.isArray(books) ? books : []).forEach(b => {
+      const tests = b && b.manifest && b.manifest.tests;
+      (Array.isArray(tests) ? tests : []).forEach(t => {
+        if (!t || t.skill !== skill || !Array.isArray(t.keyNotes)) return;
+        if (ieltsCanonTest(skill, String(t.name || '').replace(/\s+/g, ' ').trim().slice(0, 80)) !== canon) return;
+        t.keyNotes.forEach(x => { const s = typeof x === 'string' ? x.trim().slice(0, 400) : ''; if (s) out.push(s); });
+      });
+    });
+    return out;
+  }
   // Ghi chú nguồn của thư mục ("Nguon va huong dan.txt"): "Test 1 • Đáp án Listening trang 1, Reading trang 2."
   function ieltsKeyPages(note) {
     const out = {};
@@ -1383,6 +1396,8 @@
   //   "level": nhãn độ khó từng phần [{ cefr, band, why } hoặc null, ...]. "key", "types" không vào Thư viện (state.json).
   //   "selfKey": true khi sách không kèm đáp án và "key" là đáp án tự giải (phải đủ 40 câu): web chấm được nhưng luôn ghi rõ đó
   //   không phải đáp án của sách; "selfDoubt": [số câu người giải còn phân vân], hiện cạnh câu đó khi chấm.
+  //   23/12: "keyNotes": ["Câu 23–24: file đáp án ghi ..., nên web chấm ...", ...] (mỗi câu tối đa 400 ký tự) khi "key" khác bản
+  //   in: trang chấm và trang xem lại bài hiện các câu này. Không vào Thư viện (state.json).
   // Tên hiện của một track audio: bỏ đuôi file; tên kiểu "MindsetIELTS_L3_07" hay "track-07" (bản tải từ nhiều nguồn) thành
   // "Track 07" để khớp số in cạnh ký hiệu tai nghe trong sách và xếp đúng thứ tự
   function ieltsTrackLabel(rel) {
@@ -2750,7 +2765,12 @@
     return Object.assign(part, { self: Object.keys(part.key).some(n => own[n] === undefined) });
   }
   // Điểm hiện ở danh sách bài đã làm
-  function ieltsScoreText(a) { return !a || a.noKey || !a.total ? 'đã làm, chưa chấm' : a.raw + '/' + a.total + ' câu đúng'; }
+  function ieltsScoreText(a) { return !a || a.noKey || !a.total ? 'đã làm, chưa chấm' : a.raw + '/' + a.total + ' câu đúng' + (a.cong && ieltsAttemptBand(a) !== null ? ' · band tham khảo' : ''); }
+  // Đề cộng đồng làm trọn thì trang kết quả có hiện band (kể cả "< 5.0"), nên phải nói rõ band đó không tính
+  function ieltsCongNote(a) {
+    const sd = a && IELTS_SKILLS[a.skill];
+    return sd && a.cong && !a.noKey && a.total >= sd.questions ? 'Đề cộng đồng, đáp án không có bên nào bảo đảm: band này chỉ để tham khảo, không tính vào band gần nhất.' : '';
+  }
   // Đáp án của một lượt đã chấm (để soát, sửa): đáp án nhớ theo đề, câu sai thì theo đúng đáp án lúc chấm
   function ieltsAttemptKey(ielts, attemptId) {
     const st = normalizeIelts(ielts);
@@ -16242,7 +16262,7 @@
     // [kho-de]
     strayPress, IELTS_R_YNNG_LABEL, IELTS_R_WORDS, ieltsRIsGap, ieltsRWordCount, ieltsROverLimit,
     ieltsPartPages, ieltsWDraftFor, ieltsIsOldTest, ieltsOldTests, ieltsBankBooks, ieltsBankSummary, ieltsBankWSRows, ieltsSetOwnIndex, ieltsOwnParts, ieltsLRNext, ieltsLRNextHref, ieltsLRStepLabel,
-    ieltsBankWorkload, ieltsSecQ, ieltsSecs, ieltsSecQOf, ieltsAudioAt, ieltsSegPos, ieltsLimitMin, ieltsManifestReads, ieltsScoreText,
+    ieltsBankWorkload, ieltsSecQ, ieltsSecs, ieltsSecQOf, ieltsAudioAt, ieltsSegPos, ieltsLimitMin, ieltsManifestReads, ieltsManifestKeyNotes, ieltsScoreText, ieltsCongNote,
 
     // [bai-hoc]
     IELTS_PASS_RUN, ieltsPassRate, ieltsFreshBands, ieltsLessonAim, ieltsAimText, lessonsInTraining,

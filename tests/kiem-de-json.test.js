@@ -10,6 +10,12 @@ t('đề khai đúng thì không lỗi, không nhắc', () => {
   const c = checkTest(r());
   assert.deepStrictEqual([c.errors, c.warns, c.units, c.keyed], [[], [], 3, 40]);
 });
+t('keyNotes phải là mảng chữ, mỗi câu không trống và tối đa 400 ký tự', () => {
+  const e = x => checkTest(r({ key: rKey(), keyNotes: x })).errors.filter(s => /keyNotes/.test(s)).length;
+  assert.strictEqual(e(['Câu 23–24: web chấm B và C.']), 0);
+  assert.strictEqual(e(undefined), 0);
+  ['Câu 3', [''], [5], ['x'.repeat(401)], {}].forEach(x => assert.strictEqual(e(x), 1, JSON.stringify(x).slice(0, 40)));
+});
 t('đáp án sai kiểu so với dạng câu', () => {
   const k = rKey(); k[0] = 'T'; k[13] = 'A river'; k[18] = 'bridge'; k[24] = 'TRUE';
   const e = checkTest(r({ key: k })).errors.join('\n');
