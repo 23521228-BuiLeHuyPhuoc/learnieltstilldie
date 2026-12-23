@@ -11974,7 +11974,9 @@
     const diff = String(o.difficulty || '').trim().toLowerCase();
     const tag = String(o.tag || '').trim();
     const status = String(o.status || '').trim();
-    const q = stripDiacritics(o.query || '').trim();
+    // Dấu câu, dấu gạch coi như dấu cách: gõ "two sum" ra bài có mã "two-sum" hay hàm "twoSum"
+    const norm = x => stripDiacritics(x).replace(/[^a-z0-9]+/g, ' ').trim();
+    const q = norm(o.query);
     return list.filter(p => {
       if (!p || !p.id) return false;
       if (diff && p.difficulty !== diff) return false;
@@ -11983,7 +11985,7 @@
       if (status && st !== status) return false;
       if (q) {
         const tagText = (p.tags || []).map(t => t + ' ' + (DSA_TAG_LABELS[t] || '')).join(' ');
-        const hay = stripDiacritics([p.id, p.title, p.fn, tagText, p.statement].join(' '));
+        const hay = norm([p.id, p.title, p.fn, String(p.fn || '').replace(/([a-z0-9])([A-Z])/g, '$1 $2'), tagText, p.statement].join(' '));
         if (!hay.includes(q)) return false;
       }
       return true;

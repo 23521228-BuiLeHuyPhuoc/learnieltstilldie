@@ -140,6 +140,10 @@ t('lọc danh sách bài và thống kê theo tag / trạng thái', () => {
   assert.deepStrictEqual(C.filterDsaProblems(probs, { status: 'attempted', dsaMap }).map(p => p.id), ['p2']);
   assert.deepStrictEqual(C.filterDsaProblems(probs, { status: 'todo', dsaMap }).map(p => p.id), ['p3']);
   assert.deepStrictEqual(C.filterDsaProblems(probs, { query: 'dao nguoc', dsaMap }).map(p => p.id), ['p2']);
+  // Tên tiếng Anh quen thuộc: mã bài viết liền gạch, tên hàm viết liền chữ hoa, người học gõ cách ra
+  const anh = [{ id: 'two-sum', title: 'Tìm cặp số', fn: 'twoSum', tags: ['array-hash'] }, { id: 'x2', title: 'Tổng hai số trên mảng', fn: 'validParentheses', tags: ['linked-list'] }];
+  const tim = query => C.filterDsaProblems(anh, { query }).map(p => p.id);
+  assert.deepStrictEqual(['two sum', 'Two-Sum', 'twoSum', 'valid parentheses', 'linked list', 'tổng  hai', 'zzzz'].map(tim), [['two-sum'], ['two-sum'], ['two-sum'], ['x2'], ['x2'], ['x2'], []]);
 });
 
 t('bộ đề data/dsa/problems.json đủ ~60 bài, mọi tag trong DSA_TAGS đều có bài, mỗi bài 10–15 test và solution_js đạt 100%', () => {
