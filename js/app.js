@@ -6503,13 +6503,14 @@
     const testRow = x => {
       const d = doneSec[x.canon] || [];
       const whole = skill === 'listening' && (x.audio || []).filter(Boolean).length === 1;
+      const nSec = sd.sections.length - (x.skipSecs || []).length;
+      const lone = skill === 'reading' && nSec === 1 && !(x.dupOf || []).some(Boolean);   // 23/12: nguồn chỉ có một bài đọc, không phải thiếu trang
       const chips = whole
         ? `<a class="chip${d.length ? ' ie-done' : ''}" href="#/ielts/lam/${skill}?lib=${encodeURIComponent(x.id)}">${d.length ? I('check') : ''}Cả đề (1 file nghe)</a>`
         : sd.sections.map((s, i) => (x.skipSecs || []).includes(i)
-          ? `<span class="chip ie-miss" title="${x.dupOf && x.dupOf[i] ? 'Bài này đã có ở ' + esc(x.dupOf[i]) + ', làm một lần là đủ' : skill === 'reading' ? 'File sách trên máy thiếu trang của phần này' : 'Không có file nghe của phần này'}">${esc(s[0])}: ${x.dupOf && x.dupOf[i] ? 'trùng' : 'thiếu'}</span>`
+          ? lone ? '' : `<span class="chip ie-miss" title="${x.dupOf && x.dupOf[i] ? 'Bài này đã có ở ' + esc(x.dupOf[i]) + ', làm một lần là đủ' : skill === 'reading' ? 'File sách trên máy thiếu trang của phần này' : 'Không có file nghe của phần này'}">${esc(s[0])}: ${x.dupOf && x.dupOf[i] ? 'trùng' : 'thiếu'}</span>`
           : `<a class="chip${d.includes(i) ? ' ie-done' : ''}" href="#/ielts/lam/${skill}?lib=${encodeURIComponent(x.id)}&sec=${i}" title="${d.includes(i) ? 'Đã làm. Làm lại thì điểm sẽ cao hơn thật vì đã biết đáp án.' : 'Làm riêng phần này'}">${d.includes(i) ? I('check') : ''}${esc(s[0])}</a>`).join('');
-      const nSec = sd.sections.length - (x.skipSecs || []).length;
-      return `<div class="list-row ie-test-row"><div class="title"><b>${esc(x.name)}${x.printTest ? ` <small class="muted">· Test ${x.printTest} trong sách in</small>` : ''}</b><span>${d.length ? (whole ? 'đã làm' : d.length + '/' + nSec + ' ' + unit + ' đã làm') : 'chưa làm phần nào'}${x.noKey ? ' · chưa có đáp án để chấm' : x.selfKey ? ' · chấm theo đáp án tự giải' : ''}${x.cong ? ' · đề cộng đồng' : ''}</span></div>
+      return `<div class="list-row ie-test-row"><div class="title"><b>${esc(x.name)}${x.printTest ? ` <small class="muted">· Test ${x.printTest} trong sách in</small>` : ''}</b><span>${d.length ? (whole ? 'đã làm' : d.length + '/' + nSec + ' ' + unit + ' đã làm') : 'chưa làm phần nào'}${x.noKey ? ' · chưa có đáp án để chấm' : x.selfKey ? ' · chấm theo đáp án tự giải' : ''}${lone ? ' · bài đọc lẻ' : ''}${x.cong ? ' · đề cộng đồng' : ''}</span></div>
         <div class="row ie-sec-chips">${chips}${d.length || whole || (x.skipSecs || []).length || (x.secPdfs || []).some(Boolean) ? '' : `<button type="button" class="btn sm ghost" data-lib-start="${esc(x.id)}">${I('play')}Cả đề</button>`}</div></div>`;
     };
     const byBook = {};
