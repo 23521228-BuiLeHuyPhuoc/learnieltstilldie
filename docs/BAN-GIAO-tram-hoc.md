@@ -4005,4 +4005,4 @@ Chỉ đổi giao diện, tải lại trang là dùng được.
 - Đã thử ở 375 px trên trình duyệt: 168 trang và 7 phần đề làm trọn. Chưa thử trên điện thoại thật có bàn phím ảo.
 
 ## Mỗi ngày học bao nhiêu sau khi thêm đề (đo 23/12/2026)
-Từ 04/01/2027 lịch giao 14 Part Nghe và 14 Passage mỗi tuần. Nếu từ nay không học gì thêm thì ngày thứ Hai 04/01 có 14 bước, khoảng 8 giờ 18 phút, trong đó Nghe hoặc Đọc 80 tới 120 phút. Đề tự soạn và đề sách đứng trước, đề cộng đồng sau cùng; khoảng 120 Part Nghe cộng đồng không kịp mốc nên là "làm thêm". Nếu bỏ hết đề cộng đồng khỏi lịch thì còn 7 Part và 5 Passage mỗi tuần.
+Từ 04/01/2027 lịch giao 14 Part Nghe và 14 Passage mỗi tuần. Nếu từ nay không học gì thêm thì ngày thứ Hai 04/01 có 14 bước, khoảng 8 giờ 18 phút, trong đó Nghe hoặc Đọc 80 tới 120 phút. Đề tự soạn và đề sách đứng trước, đề cộng đồng sau cùng; khoảng 120 Part Nghe cộng đồng không kịp mốc nên là "làm thêm". Nếu bỏ hết đề cộng đồng khỏi lịch thì còn 7 Part và 5 Passage mỗi tuần. **Người dùng chốt 23/12/2026: giữ đề cộng đồng trong lịch.**
