@@ -64,6 +64,11 @@ t('đề kế tiếp chỉ lấy đề có đúng Task hoặc Part đang cần',
   assert.strictEqual(C.ieltsBookWSNext(het, 'writing', 2, books()).ref, 'd-q3');
   assert.strictEqual(C.ieltsBookWSPick(het, 'writing', 2, books(), 'dau-vao'), null);
 });
+t('"guide" gắn tài liệu vào trang chủ đề từ vựng (v-<chủ đề>), kèm album từ', () => {
+  const m = C.ieltsManifestTests([{ name: 'X', pdfs: [{ rel: 'X/tu.pdf' }], audios: [], manifest: { ws: [], guide: [{ sid: 'v-health', title: 'Danh sách từ', pdf: 'X/tu.pdf', page: 1, album: 'Sách · X · Health' }, { sid: 'v-', title: 'sai', pdf: 'X/tu.pdf' }] } }]);
+  assert.deepStrictEqual(m.guide.map(g => [g.sid, g.album, g.page]), [['v-health', 'Sách · X · Health', 1]]);
+  assert.strictEqual(m.errors.length, 1);
+});
 t('"hang": đề cộng đồng xếp theo hạng, số nhỏ giao trước; vẫn đứng sau đề chính thức', () => {
   const b = books(), ws = b[1].manifest.ws;
   ws.push({ ref: 'cu-w2', name: 'Đề cũ', book: 'A cũ', src: 'cong-dong', hang: 4, testNum: 1, pdf: 'Vol/viet.pdf', page: 1, has: ['w2'] });

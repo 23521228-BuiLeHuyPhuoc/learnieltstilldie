@@ -2004,7 +2004,7 @@
       const bt = hit ? btUnitHtml(hit, g.page, g.audio, books, main && !sid.startsWith('p-')) : '';
       if (bt) return `<div class="ie-off-row${main ? ' ie-pick' : ''}"><div class="small">${tag}<b>${esc(n.name)}</b>${n.detail ? `<span class="muted"> · ${esc(n.detail)}</span>` : ''}</div>${bt}${ieUnitActsHtml(hit.id, g.album || hit.u.album, true)}</div>`;
       return `<div class="ie-off-row${main ? ' ie-pick' : ''}"><div class="small">${tag}<b>${esc(n.name)}</b>${n.detail ? `<span class="muted"> · ${esc(n.detail)}</span>` : ''}</div>
-        ${g.pdf ? `<div class="row" style="gap:6px;flex-wrap:wrap">${iePdfLinkHtml(g.pdf, g.page, g.page ? 'Mở sách ở trang ' + g.page : 'Mở sách', main)}</div>` : ''}${g.unitId ? ieUnitActsHtml(g.unitId, g.album) : ''}${(g.audio || []).length ? picker(g.audio, sid + '-' + i, g.track) : ''}</div>`;
+        ${g.pdf ? `<div class="row" style="gap:6px;flex-wrap:wrap">${iePdfLinkHtml(g.pdf, g.page, g.page ? 'Mở sách ở trang ' + g.page : 'Mở sách', main)}</div>` : ''}${g.unitId ? ieUnitActsHtml(g.unitId, g.album) : g.album ? `<div class="row" style="margin-top:6px"><button type="button" class="btn sm ghost" data-unit-learn="${esc(g.album)}">${I('sparkles')}Học từ trong danh sách này</button></div>` : ''}${(g.audio || []).length ? picker(g.audio, sid + '-' + i, g.track) : ''}</div>`;
     };
     const rest = gl.slice(1);
     return DH.step('ie-steps', I('book-open') + (o.step ? 'Bước ' + o.step + ' · Học một bài trong sách' : 'Học trong sách'), o.did, `
@@ -2284,7 +2284,7 @@
       ['Để dành thi thử (Cambridge ' + C.IELTS_FM_MIN_BOOK + '+, chưa thi Writing của Test đó)', list.filter(x => x.reserved && !x.done[task] && matchType(x))],
       ['Đề cũ (Cambridge 1–9), không vào kế hoạch', list.filter(x => x.use === 'old' && !x.done[task] && matchType(x))],
     ].filter(g => g[1].length);
-    view.innerHTML = page(`${head('Đề ' + C.IELTS_W_TASKS[task].label + ' trong sách', 'Đề trong bộ Cambridge và sách luyện chính thức (Official Guide, Trainer), chấm theo 4 tiêu chí. Mỗi đề viết một lần; viết lại đúng đề cũ thì vào từ hộp ôn hoặc bài đã chấm.', 'IELTS Writing')}
+    view.innerHTML = page(`${head('Đề ' + C.IELTS_W_TASKS[task].label + ' trong sách', 'Đề trong Cambridge, sách luyện chính thức, đề cộng đồng và đề dự đoán, mỗi đề ghi rõ nguồn, chấm theo 4 tiêu chí. Mỗi đề viết một lần; viết lại đúng đề cũ thì vào từ hộp ôn hoặc bài đã chấm.', 'IELTS Writing')}
       ${pickNext ? `<div class="card card-pad ie-next"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div style="flex:1;min-width:240px"><b>${I('sparkles')}Đề kế tiếp: ${esc(pickNext.name)} · ${C.IELTS_W_TASKS[task].label}</b><div class="small muted">${cache[pickNext.ref] ? 'Đề đã đọc sẵn, mở là viết.' : 'Lần đầu mở: AI đọc đề từ bản scan khoảng 20–40 giây, các lần sau mở ngay.'}${task === 1 ? ' Hình gốc trong sách hiện ngay dưới lời đề.' : ''}</div></div><button type="button" class="btn primary" data-wb="${esc(pickNext.ref)}">${I('pen-line')}Viết đề này</button></div></div>`
         : list.length ? `<div class="banner">${I('check')}<span>${wantType ? (task === 1 ? 'Đã viết hết đề dạng này trong sách luyện. Bỏ lọc dạng để xem các dạng khác.' : 'Không còn đề dạng này chưa viết trong các đề đã đọc. Bỏ lọc dạng để xem hết.') : 'Đã viết hết Task ' + task + ' trong sách luyện.'}</span></div>` : ''}
       <div data-wb-msg></div>
@@ -6001,7 +6001,7 @@
       ['Để dành thi thử (Cambridge ' + C.IELTS_FM_MIN_BOOK + '+)', list.filter(x => x.reserved && !x.done[part])],
       ['Đề cũ (Cambridge 1–9), không vào kế hoạch', list.filter(x => x.use === 'old' && !x.done[part])],
     ].filter(g => g[1].length);
-    view.innerHTML = page(`${head('Câu hỏi ' + C.IELTS_S_PARTS[part].label + ' trong sách', 'Câu hỏi trong bộ Cambridge và sách luyện chính thức (Official Guide, Trainer). Giám khảo AI đọc câu hỏi, bạn trả lời như phòng thi rồi được chấm theo 4 tiêu chí.', 'IELTS Speaking')}
+    view.innerHTML = page(`${head('Câu hỏi ' + C.IELTS_S_PARTS[part].label + ' trong sách', 'Câu hỏi trong Cambridge, sách luyện chính thức, đề cộng đồng và đề dự đoán, mỗi bộ ghi rõ nguồn. Giám khảo AI đọc câu hỏi, bạn trả lời như phòng thi rồi được chấm theo 4 tiêu chí.', 'IELTS Speaking')}
       ${next ? `<div class="card card-pad ie-next"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div style="flex:1;min-width:240px"><b>${I('sparkles')}Kế tiếp: ${esc(next.name)} · ${C.IELTS_S_PARTS[part].label}</b><div class="small muted">${cache[next.ref] ? esc(topicOf(next)) : 'Lần đầu mở: AI đọc câu hỏi từ bản scan khoảng 20–40 giây, các lần sau mở ngay.'}</div></div><button type="button" class="btn primary" data-sb="${esc(next.ref)}">${I('mic')}Luyện bộ này</button></div></div>` : ''}
       <div data-sb-msg></div>
       ${list.length ? groups.map(g => `<details class="card ie-book-box" ${g[0] === 'Chưa nói' ? 'open' : ''}><summary class="card-pad"><b>${esc(g[0])}</b> <span class="small muted">· ${g[1].length} bộ</span></summary>${g[1].map(row).join('')}</details>`).join('')

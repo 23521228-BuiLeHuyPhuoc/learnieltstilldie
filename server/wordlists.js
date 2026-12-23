@@ -28,6 +28,8 @@ const USER_BOOK_ALBUMS_FILE = path.join('wordlists', 'book-unit-albums.json');
 // 22/12: EVP B2–C1 và 40 động từ Writing người học đã tải (server/evp-albums.js).
 const EVP_FILE = path.join('import', 'wordlists', 'evp', 'EVP-B2-C1.json');
 const VERB_FILE = path.join('import', 'wordlists', 'ielts-verb-practice', '40-dong-tu.json');
+const C1_FILE = path.join('import', 'wordlists', 'ielts-c1-23-12', '60-tu-C1.json');
+const JACKY_FILE = path.join('import', 'wordlists', 'ielts-jacky', 'tu-vung.json');
 const CEFRJ_CSV = path.join('import', 'wordlists', 'cefrj', 'cefrj-vocabulary-profile-1.5.csv');
 
 const LICENSE_INFO = {
@@ -234,12 +236,28 @@ function loadPvAlbums(userDir) {
 // lowWords: từ có mức dưới B2 trong bảng cấp (đã biết hoặc đã hỏi ở tầng 1), không đưa vào lại.
 function loadEvpAlbums(userDir, catalogPath, wordLevels) {
   const data = userDir ? readJsonSafe(path.join(userDir, EVP_FILE)) : null;
-  if (!Array.isArray(data)) return [];
+  const have = pathHave(catalogPath, wordLevels);
+  // Từ C1 chọn cho IELTS đi trước, các album EVP sau đó không lặp lại
+  const c1 = EVP.buildC1Albums(userDir ? readJsonSafe(path.join(userDir, C1_FILE)) : null, have);
+  c1.forEach(a => a.words.forEach(w => have.add(Core.normalizeText(w))));
+  return normalizeAlbums(c1.concat(Array.isArray(data) ? EVP.buildEvpAlbums(data, have) : []));
+}
+// Chữ đã có trong lộ trình, thêm các từ dưới B1: danh sách mới không đưa lại những từ này.
+function pathHave(catalogPath, wordLevels) {
   const have = new Set();
   const p = catalogPath || {};
-  [p.ngsl, p.nawl, p.ielts, p.func, p.pv, Object.keys(p.cefr || {})].forEach(list => (list || []).forEach(k => have.add(k)));
+  [p.ngsl, p.nawl, p.ielts, p.func, p.pv, p.cum, Object.keys(p.cefr || {})].forEach(list => (list || []).forEach(k => have.add(k)));
   Object.keys(wordLevels || {}).forEach(w => { if (/^A/.test(String(wordLevels[w]))) have.add(Core.normalizeText(w)); });
-  return normalizeAlbums(EVP.buildEvpAlbums(data, have));
+  return have;
+}
+// Danh sách từ 12 chủ đề của IELTS Jacky, tách từ PDF trong máy người học. Chưa có file thì không có album nào.
+// levelMap: mức CEFR-J, từ A1, A2 (homework, sunny) thì bỏ.
+function loadTopicListAlbums(userDir, catalogPath, wordLevels, levelMap) {
+  const data = userDir ? readJsonSafe(path.join(userDir, JACKY_FILE)) : null;
+  if (!data) return [];
+  const have = pathHave(catalogPath, wordLevels);
+  if (levelMap) levelMap.forEach((lv, w) => { if (/^A/.test(String(lv))) have.add(Core.normalizeText(w)); });
+  return normalizeAlbums(IV.buildTopicListAlbums(data, have, BU.BOOK_PREFIX));
 }
 function loadVerbAlbum(userDir) {
   const data = userDir ? readJsonSafe(path.join(userDir, VERB_FILE)) : null;
@@ -386,8 +404,9 @@ function loadWordlistCatalog(rootDir, userDir) {
   const base = loadBaseCatalog(rootDir, userDir);
   const verbs = loadVerbAlbum(userDir);
   const evp = loadEvpAlbums(userDir, pathWordSets({ albums: topic.albums.concat(ielts.albums, func.albums, verbs, pv.albums, base.albums) }), topic.wordLevels);
-  const albums = topic.albums.concat(ielts.albums, func.albums, verbs, pv.albums, evp, it.albums, phrase.albums, idiom.albums, book, base.albums);
   const lv = loadLevelMap(rootDir, userDir, topic.albums);
+  const jacky = loadTopicListAlbums(userDir, pathWordSets({ albums: topic.albums.concat(ielts.albums, func.albums, verbs, pv.albums, evp, base.albums) }), topic.wordLevels, lv.map);
+  const albums = topic.albums.concat(ielts.albums, func.albums, verbs, pv.albums, evp, it.albums, phrase.albums, idiom.albums, book, jacky, base.albums);
   const upToC = Object.keys(topic.wordLevels).length > 0;
   const map = upToC ? TA.maxLevelMap(lv.map, topic.wordLevels) : lv.map;
   // Album IT là từ chuyên ngành, không chấm mức CEFR.

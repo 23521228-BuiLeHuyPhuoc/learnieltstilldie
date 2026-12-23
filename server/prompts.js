@@ -456,7 +456,7 @@ Requirements for EACH word:
 - "check_fill": {"sentence": a NEW natural IELTS Academic sentence (different from "guess_sentence") with the target word (in the right grammatical form) replaced by "____" exactly once, "options": [4 unique English strings: correct form + 3 plausible distractors of same POS], "answer": integer 0-3, "explain_vi": 1 short Vietnamese sentence}.
 - "drills": {"gap": gap, "fix": fix or null, "form": form or null}, three extra exercises the learner does later, each with a NEW sentence (different from "guess_sentence", "examples" and "check_fill"):
 ${DRILL_RULES}
-- If an item that is not a phrasal verb has "senses", teach exactly that sense (it is an English Vocabulary Profile guideword), even when the word has a more common basic meaning.
+- If an item that is not a phrasal verb has "senses", teach exactly that sense (it is an English Vocabulary Profile guideword, or the definition given by the source list), even when the word has a more common basic meaning.
 Return a JSON array of objects matching this schema (one per word).`;
 }
 

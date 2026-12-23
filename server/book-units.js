@@ -666,6 +666,7 @@ function bookImportItems(album) {
     else if (meta.kind) item.pos = 'phrase';
     if (meta.pattern && meta.pattern !== w) item.pattern = meta.pattern;
     if (Array.isArray(meta.senses) && meta.senses.length) item.senses = meta.senses.slice(0, 4).map(s => ({ def: String(s.def || ''), pct: 0 }));
+    if (meta.example_en) item.context = String(meta.example_en);   // 23/12: câu ví dụ của nguồn làm ngữ cảnh cho AI soạn thẻ
     return item;
   });
 }

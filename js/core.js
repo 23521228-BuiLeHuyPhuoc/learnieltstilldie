@@ -1534,10 +1534,13 @@
         const where = at(t, i, 'bài hướng dẫn');
         const sid = String((t && t.sid) || '');
         const pdf = String((t && t.pdf) || '');
-        // l-/r-: bài chiến thuật, w1-/w2-/s-: bài học Writing/Speaking, p-: nhóm của trang Phát âm (19/12)
-        if (!/^(([lrs]|w[12])-[a-z0-9-]{2,30}|p-[a-z0-9-]{1,30})$/.test(sid)) { errors.push(where + ': "sid" không hợp lệ'); return; }
+        // l-/r-: bài chiến thuật, w1-/w2-/s-: bài học Writing/Speaking, p-: nhóm của trang Phát âm (19/12), v-: chủ đề từ vựng IELTS (23/12)
+        if (!/^(([lrs]|w[12])-[a-z0-9-]{2,30}|p-[a-z0-9-]{1,30}|v-[a-z]{2,30})$/.test(sid)) { errors.push(where + ': "sid" không hợp lệ'); return; }
         if (!pdfs.has(pdf)) { errors.push(where + ': không thấy file ' + (pdf || '(trống)')); return; }
         const g = { sid, title: String(t.title || '').replace(/\s+/g, ' ').trim().slice(0, 120) || 'Bài hướng dẫn', book: String(t.book || m.book || b.name || '').slice(0, 80), pdf, page: pg(t.page) };
+        // "album": album từ trong Kho album đi cùng tài liệu này, trang hiện nút học từ
+        const alb = String(t.album || '').trim().slice(0, 120);
+        if (alb) g.album = alb;
         // 19/12: "audioDir": thư mục (hoặc mảng thư mục) audio riêng của sách này, lấy file nằm ngay trong thư mục đó
         const dirs = [].concat(t.audioDir || []).map(d => String(d || '').replace(/\/+$/, '')).filter(Boolean);
         if (dirs.length) {

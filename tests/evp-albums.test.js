@@ -33,6 +33,39 @@ const ENTRIES = [
   row('keep/break a promise', 'B2', 'phrase'), row('at hand', 'C1', 'phrase'), row('at hand', 'B2', 'phrase', 'NEAR'),
   row('carry out sth or carry sth out', 'B2', 'phrasal verb'), row('turn up', 'B1', 'phrase'), row('gain/lose ground', 'C1', 'phrase', 'IDIOM'),
 ];
+t('buildC1Albums: mỗi chủ đề một album mang sẵn nghĩa, bỏ từ đã có và mục thiếu nghĩa; vào tầng 6', () => {
+  const list = [
+    { word: 'feasible', level: 'C1', part_of_speech: 'adjective', meaning_vi: 'khả thi', collocation: 'a feasible plan', example: 'It is a feasible plan.', topic: 'Lập luận' },
+    { word: 'Feasible', level: 'C1', part_of_speech: 'adjective', meaning_vi: 'trùng', topic: 'Lập luận' },
+    { word: 'claim', level: 'C1', part_of_speech: 'noun', meaning_vi: 'lời khẳng định', topic: 'Lập luận' },
+    { word: 'hectic', level: 'C1', part_of_speech: 'adjective', meaning_vi: '', topic: 'Đời sống' },
+    { word: 'friction', level: 'C1', part_of_speech: 'noun', guideword: 'DISAGREEMENT', meaning_vi: 'xích mích', topic: 'Đời sống' },
+  ];
+  const al = E.buildC1Albums(list, new Set(['claim']));
+  assert.deepStrictEqual(al.map(a => [a.album, a.kind, a.level, a.words]), [
+    [C.VOCAB_EVP_PREFIX + E.C1_ALBUM + ' · Lập luận', 'evp', 'C1', ['feasible']],
+    [C.VOCAB_EVP_PREFIX + E.C1_ALBUM + ' · Đời sống', 'evp', 'C1', ['friction']],
+  ]);
+  assert.deepStrictEqual(WL.albumImportItems(al[0]), [{ word: 'feasible', pos: 'adj', cefr: 'C1', meaning: 'khả thi', collocations: [{ en: 'a feasible plan', vi: '' }], examples: [{ en: 'It is a feasible plan.', vi: '' }], context: 'It is a feasible plan.' }]);
+  assert.deepStrictEqual(WL.albumImportItems(al[1])[0].senses, [{ def: 'disagreement', pct: 0 }]);
+  assert.strictEqual(C.vocabTierOf({ word: 'feasible', album: al[0].album }, C.vocabPathSets(WL.pathWordSets({ albums: WL.normalizeAlbums(al) }))), 6);
+  assert.deepStrictEqual(E.buildC1Albums(null, null), []);
+});
+t('loadWordlistCatalog: album C1 đứng trước EVP và không lặp; danh sách theo chủ đề bỏ từ đã có trong lộ trình và từ A1, A2', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'c1-')), w = (rel, x) => { const f = path.join(dir, 'import', 'wordlists', rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, typeof x === 'string' ? x : JSON.stringify(x)); };
+  try {
+    w('evp/EVP-B2-C1.json', [row('qfeasible', 'C1', 'adjective'), row('qaustere', 'C1', 'adjective')]);
+    w('ielts-c1-23-12/60-tu-C1.json', [{ word: 'qfeasible', level: 'C1', part_of_speech: 'adjective', meaning_vi: 'khả thi', topic: 'Lập luận' }]);
+    w('cefrj/cefrj-vocabulary-profile-1.5.csv', 'headword,pos,CEFR\nhomework,noun,A1\n');
+    w('ielts-jacky/tu-vung.json', { short: 'Nguồn X', source: 'nguonx', topics: [{ id: 'health', vi: 'Sức khỏe', topic: 'health', items: [
+      { word: 'qaustere', def: 'x' }, { word: 'homework', def: 'x' }, { word: 'qill health', pattern: 'qill health / bad health', def: 'suffering from illness', example: 'He had qill health.' }] }] });
+    const cat = WL.loadWordlistCatalog(dir, dir);
+    assert.deepStrictEqual(cat.albums.filter(a => a.kind === 'evp').map(a => [a.album, a.words]), [[C.VOCAB_EVP_PREFIX + E.C1_ALBUM + ' · Lập luận', ['qfeasible']], [C.VOCAB_EVP_PREFIX + 'Từ C1', ['qaustere']]]);
+    const x = cat.albums.filter(a => a.kind === 'book');
+    assert.deepStrictEqual(x.map(a => [a.album, a.words]), [['Sách · Nguồn X · Sức khỏe', ['qill health']]]);
+    assert.deepStrictEqual(WL.albumImportItems(x[0]), [{ word: 'qill health', kind: 'phrase', pos: 'phrase', pattern: 'qill health / bad health', senses: [{ def: 'suffering from illness', pct: 0 }], context: 'He had qill health.' }]);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
 t('buildEvpAlbums: bỏ từ đã có và cách viết Anh/Mỹ của nó, bỏ phrasal verb và mức ngoài B2–C1, gộp dòng trùng chữ', () => {
   const al = E.buildEvpAlbums(ENTRIES, new Set(['kettle', 'analyze']));
   assert.deepStrictEqual(al.map(a => [a.album, a.kind, a.level, a.words]), [
