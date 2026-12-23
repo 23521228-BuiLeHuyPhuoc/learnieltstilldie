@@ -327,6 +327,11 @@ kbd { font-family: var(--mono); font-size: var(--fs-xs); min-width: 20px; height
 details > summary { cursor: pointer; color: var(--muted); font-size: var(--fs-sm); list-style: none; display: inline-flex; align-items: center; gap: 6px; }
 details > summary::-webkit-details-marker { display: none; }
 details > summary:hover { color: var(--fg); }
+/* 23/12: màn cảm ứng không có con trỏ bàn tay, nên dòng gập nào chưa có biểu tượng thì thêm mũi tên để biết là bấm được */
+@media (max-width: 900px), (pointer: coarse) {
+  details:not(.res-sec, .ie-book-box, .ie-src-box, .cvd-more) > summary:not(:has(.i, .ls-xem))::after { content: ''; flex: none; display: inline-block; width: 7px; height: 7px; margin: 0 4px 4px 4px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); opacity: .7; }
+  details:not(.res-sec, .ie-book-box, .ie-src-box, .cvd-more)[open] > summary:not(:has(.i, .ls-xem))::after { margin-bottom: -3px; transform: rotate(-135deg); }
+}
 
 /* ---------- Bài viết ---------- */
 .list { overflow: hidden; }
@@ -388,8 +393,8 @@ textarea.answer.text { font-family: var(--sans); font-size: var(--fs-base); }
 @media (max-width: 1100px) { .notes-layout { grid-template-columns: 1fr; } .toc { display: none; } }
 @media (max-width: 900px) {
   .menu-btn { display: grid; }
-  .sidebar { position: fixed; left: 0; top: 60px; z-index: 50; background: var(--surface); transform: translateX(-102%); transition: transform var(--dur-slow) var(--ease); box-shadow: var(--shadow); }
-  .sidebar.open { transform: none; }
+  .sidebar { position: fixed; left: 0; top: 60px; z-index: 50; background: var(--surface); transform: translateX(-102%); transition: transform var(--dur-slow) var(--ease); box-shadow: none; }
+  .sidebar.open { transform: none; box-shadow: var(--shadow); }   /* bóng chỉ có lúc mở: menu đang ẩn mà vẫn có bóng thì mép trái màn hình điện thoại bị xám */
   .backdrop.show { display: block; position: fixed; inset: 60px 0 0; z-index: 45; background: oklch(18.7% 0.015 266.8 / .35); animation: fade var(--dur-slow) var(--ease); }
   .view { padding: 24px 16px 96px; }
   .cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }

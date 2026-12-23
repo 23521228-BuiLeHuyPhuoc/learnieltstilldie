@@ -80,8 +80,9 @@ window.TramDoHoc = function (K) {
   const clock = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
   const day = d => viDate(d).slice(0, 5);
   const score = w => (w.few ? 'bỏ trống quá nửa, chưa tính' : w.giay ? 'làm trên giấy' : w.band !== undefined ? (w.band === null ? 'đã chấm' : 'band ' + C.ieltsBandText(w.band)) : 'đúng ' + num(w.ok) + '/' + w.n + ' câu');
+  const tone = w => (w.few || (Number(w.n) > 0 && w.ok / w.n < 0.6) ? ' is-few' : '');   // dưới 60% câu đúng thì không tô xanh, cùng mức với nhãn điểm ở bài tập
   const nameOf = (w, ex) => (w.label || (ex.find(x => C.btExOf(x.id).id === w.id) || {}).name || (w.kind === 'mau' ? 'Đề mẫu chính thức' : 'Bài tập trong sách'));
-  const workRow = (w, ex) => `<li><span><b>${esc(nameOf(w, ex))}</b> <span class="ls-sc${w.few ? ' is-few' : ''}">${score(w)}</span> · ${day(w.day)}</span>${w.href ? `<a class="btn sm ghost" href="${esc(w.href)}">Xem lại</a>` : w.giay ? '' : `<button type="button" class="btn sm ghost" data-ls-go="${esc(w.id)}">Xem lại</button>`}</li>`;
+  const workRow = (w, ex) => `<li><span><b>${esc(nameOf(w, ex))}</b> <span class="ls-sc${tone(w)}">${score(w)}</span> · ${day(w.day)}</span>${w.href ? `<a class="btn sm ghost" href="${esc(w.href)}">Xem lại</a>` : w.giay ? '' : `<button type="button" class="btn sm ghost" data-ls-go="${esc(w.id)}">Xem lại</button>`}</li>`;
   const worksHtml = (ws, ex) => (ws.length ? `<ul class="ls-did">${ws.slice(0, 3).map(w => workRow(w, ex)).join('')}</ul>${ws.length > 3 ? `<details class="ls-more"><summary class="small">Xem thêm ${ws.length - 3} bài đã làm</summary><ul class="ls-did">${ws.slice(3).map(w => workRow(w, ex)).join('')}</ul></details>` : ''}` : '');
   function panelHtml(l, s, ex, o) {
     const aim = o.aim ? o.aim() : '';
