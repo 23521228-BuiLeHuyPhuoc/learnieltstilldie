@@ -498,4 +498,69 @@ t('22/12: hai tiêu chí yếu cùng rút từ một bài thì chỉ giao viết
   assert.strictEqual(C.ieltsRoadmapFixRedo(fixed), fixed, 'không có gì để vá thì trả nguyên');
 });
 
+t('Thi lại riêng một kỹ năng: việc còn dở của ba kỹ năng kia vẫn giữ, thi tới đâu thay tới đó (23/12)', () => {
+  const { st, fm } = scenarioA();
+  let ie = C.ieltsRoadmapApply(st, C.ieltsRoadmapDraft(st, fm, {}, null, null, '2027-02-10'), '2027-02-10', at('2027-02-10', 8));
+  const src = ie.roadmaps[0];
+  const firstW = src.tasks.find(x => x.wid.startsWith('writing:'));
+  ie = C.ieltsRoadmapToggle(ie, src.id, firstW.id, '2027-02-11');
+  // Sang tuần 2 của lộ trình cũ thì mở lần thi mới, mới thi Reading
+  const s2 = C.ieltsFMStart(ie, '2027-02-18', at('2027-02-18', 8));
+  const r2 = rec(s2.ielts, 'reading', 'Cambridge 18 Test 1 Reading', '2027-02-18', 9, [1, 2, 3, 4, 21, 22, 23, 24, 27, 28, 29], R_TYPES);
+  ie = C.normalizeIelts(C.ieltsFMAttach(r2.st, s2.fm.id, 'r', r2.id));
+  const F2 = x => x.fullMocks.find(m => m.id === s2.fm.id);
+  const wk = C.ieltsWeaknesses(ie, F2(ie), {});
+  assert.deepStrictEqual(wk.skills, ['reading']);
+  const k = C.ieltsRoadmapAutoKeep(ie, wk);
+  ie = C.normalizeIelts(C.ieltsRoadmapApply(ie, C.ieltsRoadmapDraft(ie, F2(ie), {}, wk, k.keep, '2027-02-18'), '2027-02-18', at('2027-02-18', 10)));
+  const now = C.ieltsRoadmapNow(ie, '2027-02-18');
+  assert.strictEqual(now.rm.fmId, s2.fm.id);
+  const by = sk => now.rm.items.filter(i => i.skill === sk);
+  assert.ok(by('reading').length && by('reading').every(i => !i.carry), 'Reading là điểm yếu mới');
+  assert.ok(by('writing').length && by('speaking').length, now.rm.items.map(i => i.id).join(','));
+  assert.ok(by('writing').concat(by('speaking')).every(i => i.carry && i.carry.fmId === fm.id && i.carry.day === '2027-02-07'));
+  // Việc đã xong không mang theo; việc trễ dồn về tuần 1, việc tuần 3 cũ thành tuần 2
+  assert.ok(!now.rm.tasks.some(x => x.id === firstW.id));
+  const w3 = src.tasks.find(x => x.week === 3 && x.wid.startsWith('speaking:'));
+  assert.strictEqual(now.rm.tasks.find(x => x.id === w3.id).week, 2);
+  assert.ok(now.rm.tasks.every(x => x.week >= 1 && x.week <= 4) && now.done === 0);
+  assert.strictEqual(new Set(now.rm.tasks.map(x => x.id)).size, now.rm.tasks.length);
+  // Tiến bộ của mục mang sang vẫn đo từ lần thi cũ
+  let more = C.ieltsWSAdd(ie, 'writing', { id: 'giua', t: at('2027-02-15', 9), task: 2, type: 'opinion', answer: 'x', result: { band: 6.5, bands: { ta: 6, cc: 6.5, lr: 6.5, gra: 6.5 } } });
+  const wi = by('writing')[0];
+  assert.strictEqual(C.ieltsRoadmapProgress(more, now.rm)[wi.id].n, 1);
+  // Làm xong một việc Writing mang sang, rồi thi Writing của lần mới: điểm yếu Writing mới thay chỗ, không thừa hưởng dấu xong; Speaking vẫn giữ
+  const cw = now.rm.tasks.find(x => x.wid === wi.id);
+  more = C.ieltsRoadmapToggle(ie, now.rm.id, cw.id, '2027-02-19');
+  more = C.ieltsWSAdd(more, 'writing', { id: 'n1', t: at('2027-02-20', 9), task: 1, type: 'bar', answer: 'x', result: { band: 6, bands: { ta: 6, cc: 6, lr: 6, gra: 5 } } });
+  more = C.ieltsWSAdd(more, 'writing', { id: 'n2', t: at('2027-02-20', 10), task: 2, type: 'opinion', answer: 'x', result: { band: 5.5, bands: { ta: 6, cc: 6, lr: 6, gra: 5 } } });
+  more = C.normalizeIelts(C.ieltsFMAttach(C.ieltsFMAttach(more, s2.fm.id, 'w1', 'n1'), s2.fm.id, 'w2', 'n2'));
+  const wk2 = C.ieltsWeaknesses(more, F2(more), {}), k2 = C.ieltsRoadmapAutoKeep(more, wk2);
+  assert.deepStrictEqual(k2.skills, ['writing']);
+  more = C.normalizeIelts(C.ieltsRoadmapApply(more, C.ieltsRoadmapDraft(more, F2(more), {}, wk2, k2.keep, '2027-02-20'), '2027-02-20', at('2027-02-20', 11)));
+  const rm = C.ieltsRoadmapNow(more, '2027-02-20').rm;
+  assert.ok(rm.items.filter(i => i.skill === 'writing').every(i => !i.carry) && rm.tasks.filter(x => x.wid.startsWith('writing:')).every(x => !x.doneDay));
+  assert.ok(rm.items.some(i => i.skill === 'speaking' && i.carry));
+  // Áp dụng lại lộ trình của lần thi cũ thì không kéo việc của lần mới sang
+  const back = C.ieltsRoadmapApply(more, C.ieltsRoadmapDraft(more, fm, {}, null, null, '2027-02-21'), '2027-02-21', at('2027-02-21', 9));
+  assert.ok(back.roadmaps.find(r => r.fmId === fm.id).items.every(i => !i.carry));
+});
+
+t('Đề mới nhập một phần đáp án: không bị coi là dưới band 5, chưa xét điểm yếu (23/12)', () => {
+  const s = C.ieltsFMStart(C.normalizeIelts({}), '2027-02-07', at('2027-02-07', 8));
+  const r = C.ieltsRecordAttempt(s.ielts, { skill: 'listening', name: 'Cambridge 17 Test 2', answers: { 1: 'a', 2: 'a' }, key: { 1: 'a', 2: 'a' }, types: { 1: 'form', 2: 'form' }, t: at('2027-02-07', 9), day: '2027-02-07' });
+  const ie = C.normalizeIelts(C.ieltsFMAttach(r.ielts, s.fm.id, 'l', r.attempt.id));
+  const fm = ie.fullMocks[0];
+  assert.deepStrictEqual(C.ieltsFMResult(ie, fm).partial, { listening: 2, reading: 0 });
+  const wk = C.ieltsWeaknesses(ie, fm, {});
+  assert.deepStrictEqual([wk.items.length, wk.skills.length], [0, 0]);
+  assert.ok(wk.notes.some(n => n.includes('mới chấm 2 câu')) && !wk.notes.some(n => n.includes('tới đích')), wk.notes.join(' | '));
+  // Chấm đủ 40 câu mà điểm thấp thì vẫn là dưới band 5
+  const low = rec(C.normalizeIelts({}), 'listening', 'Cambridge 17 Test 3', '2027-02-07', 9, Array.from({ length: 35 }, (_, i) => i + 1), [[1, 40, 'form']]);
+  const s2 = C.ieltsFMStart(low.st, '2027-02-07', at('2027-02-07', 8));
+  const ie2 = C.normalizeIelts(C.ieltsFMAttach(s2.ielts, s2.fm.id, 'l', low.id));
+  assert.strictEqual(C.ieltsFMResult(ie2, ie2.fullMocks[0]).partial.listening, 0);
+  assert.deepStrictEqual(C.ieltsWeaknesses(ie2, ie2.fullMocks[0], {}).skills, ['listening']);
+});
+
 console.log(process.exitCode ? '' : '✓ ' + pass + ' test điểm yếu và lộ trình đều qua');
