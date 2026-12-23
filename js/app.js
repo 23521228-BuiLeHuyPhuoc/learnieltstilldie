@@ -4862,7 +4862,7 @@
       const t = de.getBoundingClientRect().bottom > window.innerHeight * 0.45 ? 'phieu' : 'de';
       if (t === toi) return;
       toi = t;
-      nut.innerHTML = t === 'phieu' ? I('chevron-down') + 'Tới phiếu' : I('file-text') + 'Xem đề';
+      nut.innerHTML = t === 'phieu' ? I('chevron-down') + (phieu.querySelector('.write-box') ? 'Tới bài viết' : 'Tới phiếu') : I('file-text') + 'Xem đề';
     };
     phieu.addEventListener('focusin', e => { if (e.target.matches('.ie-q input, textarea')) o = e.target; });
     nut.onclick = () => {
@@ -4963,7 +4963,7 @@
     const media = ph === 'l' ? audHtml + (x.pdf ? fmPdfPanel(x.pdf, pg) : '') : fmPdfPanel(x.pdf, pg);
     view.innerHTML = page(`${head('Thi thử · ' + FM_RT_LABEL[ph] + ' (' + step + '/' + run.phases.length + ')', ph === 'l' ? 'Câu hỏi ở khung PDF (hoặc sách giấy), gõ đáp án vào phiếu trả lời. True/False/Not Given gõ tắt T/F/NG cũng được.' : ph === 'r' ? 'Đề ở khung PDF, gõ đáp án vào phiếu trả lời. Hết 60 phút bài tự nộp.' : 'Đề Task 1 và Task 2 ở khung PDF. Một đồng hồ 60 phút cho cả hai Task, chuyển Task bằng hai nút trên ô viết.', 'IELTS · Buổi thi thử')}
       <div class="ie-split" id="ieSplit">${ieNhanhHtml()}<div class="ie-media-col">${media}</div><div class="ie-sheet-col">${barHtml}${mainHtml}
-        <div class="row" style="margin-top:14px"><span class="spacer"></span><button class="btn sm ghost" data-act="quit">${I('trash-2')}Bỏ buổi thi</button></div>
+        <div class="row" style="margin-top:14px;flex-wrap:wrap"><button class="btn primary ie-nop-hep" data-act="submit">${I('send')}${esc(submitLbl)}</button><span class="spacer"></span><button class="btn sm ghost" data-act="quit">${I('trash-2')}Bỏ buổi thi</button></div>
       </div></div>`, 'ie-wide');
     ieExamScrollIn();
     ieNhanhBind();
