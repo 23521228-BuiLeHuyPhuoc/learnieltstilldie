@@ -69,6 +69,24 @@ bt-bai { display: block; }
 .bt-tay summary { cursor: pointer; }
 .bt-tay .row { margin-top: 6px; }
 
+/* Phần của unit không thuộc bài học: mục gập cuối khối (.bt-phu) và mục gập cuối trang đề (.bt-gap) */
+.bt-ghi { margin: 0; flex-basis: 100%; }
+.ie-off-row > .bt-ghi { margin: 4px 0 8px; }
+.bt-phu { border-top: 1px solid var(--border); }
+.bt-phu summary, .bt-gap summary { cursor: pointer; color: var(--fg-2); font-size: var(--fs-sm); line-height: 1.5; padding: 10px 14px; }
+.bt-phu p { margin: 0; padding: 0 14px 8px; }
+.bt-phu-r { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 14px 8px; font-size: var(--fs-sm); }
+.bt-phu-r > b { min-width: 110px; font-weight: 600; }
+.bt-phu-r:last-child { padding-bottom: 14px; }
+.bt-gap { margin: 14px 0 6px; border: 1px solid var(--border); border-radius: 6px; }
+.bt-gap summary { padding: 8px 12px; }
+.bt-gap[open] summary { border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+.bt-gap > p, .bt-gap > .bt-bl { margin-left: 12px; margin-right: 12px; }
+.bt-gap > .bt-bl:last-child { border-bottom: 0; margin-bottom: 0; }
+.bt-right > .banner { margin-bottom: 12px; }
+.bt-ngoai { flex-wrap: wrap; }
+.bt-ngoai > span { flex: 1 1 100%; }
+
 @container (min-width: 720px) {
   .bt-body { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
   .bt-left { border-bottom: 0; border-right: 1px solid var(--border); position: sticky; top: 60px; align-self: start; }
@@ -86,6 +104,7 @@ bt-bai { display: block; }
 .bt-khoa .fb-fab { display: none; }
 .bt.is-full { position: fixed; inset: 0; z-index: 90; border: 0; border-radius: 0; display: flex; flex-direction: column; }
 .bt.is-full .bt-body { flex: 1; min-height: 0; overflow: auto; }
+.bt.is-full .bt-phu { max-height: 40vh; overflow: auto; flex: none; }
 @container (min-width: 720px) {
   .bt.is-full .bt-body { overflow: hidden; grid-template-rows: minmax(0, 1fr); }
   .bt.is-full .bt-left { position: static; align-self: stretch; display: flex; flex-direction: column; min-height: 0; }
@@ -98,6 +117,7 @@ bt-bai { display: block; }
   .bt-pg { min-width: 44px; height: 42px; }
   .bt-o { min-height: 42px; }
   .bt button.ie-link { padding: 10px 4px; }
+  .bt-phu summary, .bt-gap summary { padding-top: 13px; padding-bottom: 13px; }
 }
 @container (max-width: 719.98px) {
   .bt:not(.is-full) .bt-img { max-height: 48vh; }
