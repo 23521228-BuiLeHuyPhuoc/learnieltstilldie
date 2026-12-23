@@ -30,6 +30,7 @@ const BOOK_READ = {
   ex: { file: 'ielts-book-ex.json', task: 'ielts_book_ex' },
 };
 const exReading = new Map();      // mã lượt đọc đang chạy → Promise: tải lại trang thì chờ tiếp lượt đó, không gọi AI lần hai
+const partReading = new Map();    // như trên, cho từ vựng, dạng câu, đáp án, đề Writing/Speaking: loại|mã → Promise của { status, body }
 const pdfInfoCache = new Map();   // đường dẫn|cỡ|giờ sửa → { pages, keyFrom }
 const PDF_CUT_MIN = 20 * 1048576;   // file lớn hơn thì cắt trang trước khi đưa AI đọc
 const PDF_AI_MAX = 45 * 1048576;    // giới hạn an toàn dưới mức file PDF tối đa của model
@@ -137,7 +138,13 @@ function sanitizeRoadmapProjects(raw) {
   return out;
 }
 const rawSettings = readJson('settings.json', {});
-let settings = Object.assign({}, DEFAULT_SETTINGS, rawSettings);
+// Hạn nộp, mục tiêu giờ để trống hay gõ sai thì về mặc định. Trước 23/12 web lưu thành '' và 0: trang Khóa luận mất ngày, lần lưu sau bị trình duyệt chặn.
+function chinhKhoaLuan(s) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(s.thesisDate || ''))) s.thesisDate = DEFAULT_SETTINGS.thesisDate;
+  s.thesisTargetHours = Math.max(1, Math.round(Number(s.thesisTargetHours)) || DEFAULT_SETTINGS.thesisTargetHours);
+  return s;
+}
+let settings = chinhKhoaLuan(Object.assign({}, DEFAULT_SETTINGS, rawSettings));
 settings.projectDirs = Proj.normalizeProjectDirs(rawSettings.projectDirs, settings.projectDir, settings.projectFiles);
 settings.enabledTracks = Core.normalizeEnabledTracks(settings.enabledTracks);
 settings.earlyTracks = settings.earlyTracks === true;
@@ -243,7 +250,7 @@ async function askWhy(b, cacheKey, f, asks) {
       if (!cut.ok) throw Object.assign(new Error('Chưa cắt được trang sách: ' + cut.reason), { code: 'khong_cat' });
       const task = TASKS[WHY.task];
       const input = { file: name, name: String(b.name || '').slice(0, 120), skill: b.skill, testNum: Number(b.testNum) || 1, printTest: Number(b.printTest) || 0, part: Number(b.part) || 1, pages: cut.counts[0], srcPages: cut.counts.slice(1).reduce((x, y) => x + y, 0), heard, asks };
-      const out = await ai.enqueue({ kind: WHY.task, id: cacheKey, tier: task.tier, priority: b.nen ? 'low' : 'high', toolsOk: true, prompt: task.prompt(input), validate: x => task.validate(x, input) });
+      const out = await ai.enqueue({ kind: WHY.task, id: cacheKey, wait: true, tier: task.tier, priority: b.nen ? 'low' : 'high', toolsOk: true, prompt: task.prompt(input), validate: x => task.validate(x, input) });
       return Object.assign({ qPages: input.pages }, out);
     } finally { try { fs.unlinkSync(file); } catch (e) { /* đã xóa */ } }
   };
@@ -925,6 +932,7 @@ async function api(req, res, pathname, query) {
     next.dailyNewWords = Math.max(1, Math.min(50, Math.round(Number(next.dailyNewWords) || 10)));
     next.vocabMinutes = Math.max(10, Math.min(120, Math.round(Number(next.vocabMinutes) || 30)));
     next.thesisMaxSessions = Math.max(1, Math.min(8, Math.round(Number(next.thesisMaxSessions) || 4)));
+    chinhKhoaLuan(next);
     next.gppPath = String(next.gppPath || '').trim();
     next.kotlinHome = String(next.kotlinHome || '').trim();
     ['androidStudioDir', 'androidSdkDir', 'androidLabDir', 'whisperExe', 'whisperModel', 'ttsDir', 'cambridgeDir'].forEach(k => { next[k] = String(next[k] || '').trim(); });
@@ -1334,7 +1342,7 @@ async function api(req, res, pathname, query) {
         const cut = await PdfTrang.joinPages(parts, file);
         if (!cut.ok) throw Object.assign(new Error('Chưa cắt được trang sách: ' + cut.reason), { code: 'khong_cat' });
         const input = { file: name, name: String(b.name || '').slice(0, 120), pages: cut.counts[0], keyPages: cut.counts.slice(1).reduce((x, y) => x + y, 0) };
-        const result = await ai.enqueue({ kind: BOOK_READ[kind].task, id: cacheKey, tier: task.tier, priority: b.nen ? 'low' : 'high', toolsOk: true, prompt: task.prompt(input), validate: out => task.validate(out, input) });
+        const result = await ai.enqueue({ kind: BOOK_READ[kind].task, id: cacheKey, wait: true, tier: task.tier, priority: b.nen ? 'low' : 'high', toolsOk: true, prompt: task.prompt(input), validate: out => task.validate(out, input) });
         // Trang trong file ghép đổi về trang của file sách
         const item = { t: Date.now(), pdf: f.rel, page: from, pageTo: from + cut.counts[0] - 1, key: input.keyPages > 0, count: result.count, blocks: result.blocks.map(x => Object.assign({}, x, { page: from + x.page - 1 })) };
         const fresh = readJson(cacheFile, {});
@@ -1348,6 +1356,15 @@ async function api(req, res, pathname, query) {
     }
     const tmpName = 'sach-' + require('crypto').randomBytes(6).toString('hex') + '.pdf';
     const tmp = path.join(ai.cwd, tmpName);
+    const reading = kind + '|' + cacheKey;
+    if (partReading.has(reading)) {
+      if (!b.nen) ai.promote(BOOK_READ[kind].task, cacheKey);   // người học vừa bấm đúng phần đang đọc ở nền
+      const r = await partReading.get(reading);
+      return send(res, r.status, r.body);
+    }
+    let settle;
+    partReading.set(reading, new Promise(ok => { settle = ok; }));
+    const reply = (status, body) => { settle({ status, body }); return send(res, status, body); };
     try {
       fs.mkdirSync(ai.cwd, { recursive: true });
       let page = Number(b.page) || 0, cutDone = false;
@@ -1362,21 +1379,22 @@ async function api(req, res, pathname, query) {
         const w = PdfTrang.pageWindow(page, span);
         const cut = await PdfTrang.extractPages(f.file, tmp, w.from, w.to);
         if (cut.ok) { page = w.rel; cutDone = true; }
-        else if (f.size > PDF_AI_MAX) return send(res, 422, { error: 'File ' + Math.round(f.size / 1048576) + ' MB quá lớn để AI đọc, và chưa cắt được trang (' + cut.reason + '). Gõ đáp án theo trang PDF.', code: 'qua_lon' });
+        else if (f.size > PDF_AI_MAX) return reply(422, { error: 'File ' + Math.round(f.size / 1048576) + ' MB quá lớn để AI đọc, và chưa cắt được trang (' + cut.reason + '). Gõ đáp án theo trang PDF.', code: 'qua_lon' });
         else fs.copyFileSync(f.file, tmp);
       } else if (f.size > PDF_AI_MAX) {
-        return send(res, 422, { error: 'File ' + Math.round(f.size / 1048576) + ' MB quá lớn để AI đọc. Khai trang đáp án trong Thư viện để web cắt riêng trang đó.', code: 'qua_lon' });
+        return reply(422, { error: 'File ' + Math.round(f.size / 1048576) + ' MB quá lớn để AI đọc. Khai trang đáp án trong Thư viện để web cắt riêng trang đó.', code: 'qua_lon' });
       } else fs.copyFileSync(f.file, tmp);
       const input = { file: tmpName, name: String(b.name || '').slice(0, 80), skill: b.skill === 'reading' ? 'reading' : 'listening', testNum: Number(b.testNum) || 1, page: kind === 'ws' && !cutDone ? 0 : page, pageTo: wsTo && cutDone ? page + wsTo - (Number(b.page) || 0) : 0, has: kind === 'ws' && Array.isArray(b.has) ? b.has.map(String) : undefined, printTest: Number(b.printTest) || 0, part: Math.max(0, Math.min(4, Math.round(Number(b.part) || 0))) };
-      const result = await ai.enqueue({ kind: BOOK_READ[kind].task, tier: task.tier, priority: b.nen ? 'low' : 'high', toolsOk: true, prompt: task.prompt(input), validate: out => task.validate(out, input) });
+      const result = await ai.enqueue({ kind: BOOK_READ[kind].task, id: cacheKey, wait: true, tier: task.tier, priority: b.nen ? 'low' : 'high', toolsOk: true, prompt: task.prompt(input), validate: out => task.validate(out, input) });
       const item = Object.assign({ t: Date.now(), pdf: f.rel, page: Number(b.page) || 0 }, input.has ? { has: input.has } : {}, result);
       const fresh = readJson(cacheFile, {});
       fresh[cacheKey] = item;
       writeJson(cacheFile, fresh);
-      return send(res, 200, { item });
+      return reply(200, { item });
     } catch (e) {
-      return send(res, e.code === 'het_luot' ? 429 : 502, { error: e.message, code: e.code || 'error' });
+      return reply(e.code === 'het_luot' ? 429 : 502, { error: e.message, code: e.code || 'error' });
     } finally {
+      partReading.delete(reading);
       try { fs.unlinkSync(tmp); } catch (e) { /* đã xóa */ }
     }
   }

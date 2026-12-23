@@ -627,8 +627,20 @@
   // Đáp án trong sách: "/" ngăn các đáp án đều đúng, chữ trong ngoặc không bắt buộc: "(the) river/stream"
   // "/" trong sách Cambridge thường chỉ thay một từ: "4/four sides" là "4 sides" hoặc "four sides". Web nhận cả cách đọc
   // theo từng từ lẫn cách tách cả cụm ("south east/SE" là "south east" hoặc "SE").
+  // 23/12: "/" nằm trong ngoặc là các chữ thêm vào được, chọn một hoặc bỏ hết: "(get / wear) good shoes" nhận "get good shoes",
+  // "wear good shoes", "good shoes". Mở ngoặc trước rồi mới tách "/", nếu không thì câu đúng cũng bị chấm sai.
+  function ieltsOpenSlash(key) {
+    let out = [String(key == null ? '' : key)];
+    for (let i = 0; i < 3 && out.some(k => /\([^()]*\/[^()]*\)/.test(k)); i++) out = [].concat(...out.map(k => {
+      const m = k.match(/\(([^()]*\/[^()]*)\)/);
+      return m ? [''].concat(m[1].split('/')).map(v => k.replace(m[0], () => v.trim())) : [k];
+    })).slice(0, 64);
+    return out;
+  }
   function ieltsKeyAlts(key) {
-    const raw = String(key == null ? '' : key);
+    return Array.from(new Set([].concat(...ieltsOpenSlash(key).map(ieltsSlashAlts))));
+  }
+  function ieltsSlashAlts(raw) {
     const alts = new Set(raw.split('/'));
     const toks = raw.trim().split(/\s+/);
     if (toks.length > 1 && toks.some(t => /[^/]\/[^/]/.test(t))) {
@@ -1959,6 +1971,13 @@
     const sk = skill === 'reading' ? 'reading' : 'listening';
     return ieltsOwnParts(ielts, sk).find(x => !x.day) || ieltsPracticeQueue(ielts, sk)[0] || null;
   }
+  // Tên bài Nghe, Đọc đang làm dở mà nút "Làm" sẽ mở (cùng thứ tự với ieltsLRNextHref), '' = không có
+  function ieltsLROpenName(ielts) {
+    const st = normalizeIelts(ielts), a = st.active;
+    if (!a || !IELTS_SKILLS[a.skill]) return st.ownDraft ? String(st.ownDraft.name || '') : '';
+    const sec = Number.isInteger(a.section) && IELTS_SKILLS[a.skill].sections[a.section];
+    return String(a.name || '') + (sec ? ' · ' + sec[0] : '');
+  }
   // Nút "Làm" của bước IELTS: bài đang dở trước (sách rồi tự soạn), không có thì phần kế tiếp của kỹ năng
   function ieltsLRNextHref(ielts, skill) {
     const st = normalizeIelts(ielts);
@@ -2272,6 +2291,16 @@
     return '#/ielts/writing/lam?task=' + (Number(unit) === 1 ? 1 : 2) + (o.type ? '&type=' + encodeURIComponent(o.type) : '') + '&nguon=sach&de=' + (o.de || 'tiep');
   }
 
+  // Ảnh một trang PDF sách do server cắt sẵn (server/hinh-sach.js)
+  function ieltsPageImgUrl(rel, page) {
+    return rel ? '/api/ielts/hinh?ma=&pdf=' + encodeURIComponent(rel) + '&p=' + Math.max(1, Math.round(Number(page) || 1)) : '';
+  }
+  // Trình duyệt điện thoại không hiện PDF trong khung: Chrome Android chỉ cho tải về, Safari iPhone chỉ ra trang đầu.
+  // Mở từ máy khác (remote) bằng màn cảm ứng, hoặc trình duyệt báo không xem được PDF, thì khung đề dùng ảnh trang sách.
+  function pdfAsImage(o) {
+    return !!(o && o.remote && (o.coarse || o.viewer === false));
+  }
+
   // Kệ sách trên máy: vai trò từng cuốn để học không trùng (một cuốn học chính mỗi mảng, cuốn khác học phần còn thiếu
   // hoặc chỉ tra cứu). Khớp theo tên file.
   const IELTS_SHELF_AREAS = [
@@ -2288,7 +2317,7 @@
   const IELTS_SHELF_ROLE = { main: 'Học chính', next: 'Học sau', pick: 'Chọn một', ref: 'Tra cứu', extra: 'Khi cần' };
   const IELTS_SHELF_RULES = [
     // Bổ sung 19/12 (Codex tải): ghi rõ file nào đã gắn vào đề, file nào chỉ tham khảo, file nào thuộc đề để dành thi thử
-    { re: /australias? lost giants/i, area: 'test', role: 'main', note: 'Passage 2 của Official Guide Test 6, bản dàn trang lại vì file sách thiếu trang in 255–258. Web tự mở file này khi làm Passage 2 của đề đó, đáp án vẫn theo trang 390 của sách.' },
+    { re: /australias? lost giants/i, area: 'test', role: 'extra', note: 'Passage 2 của Official Guide Test 6, bản dàn trang lại vì file sách thiếu trang in 255–258. Web tự mở file này khi làm Passage 2 của đề đó, đáp án vẫn theo trang 390 của sách.' },
     { re: /mike wattie/i, area: 'other', role: 'ref', note: 'Bài mẫu Writing Cambridge 20 của một giáo viên độc lập, không phải bài mẫu chính thức nên không dùng làm mốc band. Cambridge 20 để dành thi thử: chỉ mở sau khi đã làm đề đó.' },
     { re: /robots and us/i, area: 'other', role: 'ref', note: 'Giải thích cộng đồng cho Cambridge 20 Test 3 Passage 3, ghi câu 27 A, 28 C (bản đáp án gõ lại bị lỗi số câu). Cambridge 20 để dành thi thử: chỉ mở sau khi đã làm đề đó.' },
     { re: /ieltsmaterial/i, area: 'other', role: 'ref', note: 'Câu trả lời mẫu Speaking dạng văn bản của trang cộng đồng, không có band do giám khảo xác nhận. Chỉ tham khảo cách triển khai ý.' },
@@ -2310,20 +2339,23 @@
     { re: /collocations dictionary/i, area: 'vocab', role: 'ref', note: 'Từ điển tra collocation khi viết và sửa bài.' },
     { re: /pronunciation in use/i, area: 'pron', role: 'main', note: 'Phát âm mức C1, có audio CD A–E. Các unit về âm cuối, đuôi -s/-ed, trọng âm và bảng âm gắn vào trang Phát âm.' },
   ];
-  // Mục kệ sách từ kết quả quét thư mục: thư mục không phải bộ Cambridge đánh số, không phải nguồn nghe
+  // Bộ đề cộng đồng (tải 23/12) làm ở trang Làm đề, Writing, Speaking. Không bày ở Tủ sách: hơn 600 file lẻ, có cả file đáp án.
+  const IELTS_SHELF_SKIP = /^ielts vol\b|free practice/i;
+  // Mục kệ sách từ kết quả quét thư mục: thư mục không phải bộ Cambridge đánh số, không phải nguồn nghe, không phải bộ đề cộng đồng
   function ieltsShelf(books, shelfState) {
     const sh = shelfState && typeof shelfState === 'object' ? shelfState : {};
     const areas = {};
     IELTS_SHELF_AREAS.forEach(a => { areas[a.id] = Object.assign({}, a, { items: [] }); });
     (Array.isArray(books) ? books : []).forEach(book => {
       const bn = String((book && book.name) || '');
-      if (!bn || ieltsBookNum(bn) || /^nghe\b/i.test(bn)) return;
+      if (!bn || ieltsBookNum(bn) || /^nghe\b/i.test(bn) || IELTS_SHELF_SKIP.test(bn)) return;
       (book.pdfs || []).forEach(f => {
         const file = String(f.name || String(f.rel || '').split('/').pop());
         if (/^(dap[\s_-]*an|answer)/i.test(file) && !/ielts\.org/i.test(bn)) return;
         const title = file.replace(/\.pdf$/i, '');
         const rule = IELTS_SHELF_RULES.find(x => x.re.test(String(f.rel || file)));
-        const area = rule ? rule.area : /c1 advanced/i.test(bn) ? 'c1' : /ielts\.org|chinh chu/i.test(bn) ? 'official' : 'other';
+        const area = rule ? rule.area : /c1 advanced/i.test(bn) ? 'c1' : /ielts\.org|chinh chu/i.test(bn) ? 'official'
+          : /^de luyen them/i.test(bn) ? 'test' : /ielts vocabulary/i.test(bn) ? 'vocab' : 'other';
         const segs = String(f.rel || '').split('/');
         areas[area].items.push({
           rel: f.rel, title, book: bn, folder: segs.length > 2 ? segs.slice(1, -1).join('/') : '', size: Number(f.size) || 0,
@@ -2686,12 +2718,8 @@
     });
     return out.map(x => btNums(x.replace(/[.,;:!?"()-]/g, ' ').replace(/\s+/g, ' ').trim())).filter(Boolean);
   }
-  // "(the / a) river" → "river", "the river", "a river" (dấu / trong ngoặc là các cách điền của riêng chỗ đó)
-  function btKeys(key) {
-    let out = [String(key === null || key === undefined ? '' : key)];
-    for (let i = 0; i < 3 && out.some(k => /\([^()]*\/[^()]*\)/.test(k)); i++) out = [].concat(...out.map(k => { const m = k.match(/\(([^()]*\/[^()]*)\)/); return m ? [''].concat(m[1].split('/')).map(v => k.replace(m[0], v.trim())) : [k]; })).slice(0, 24);
-    return out;
-  }
+  // "(the / a) river" → "river", "the river", "a river": cùng một cách đọc với đề Nghe, Đọc
+  const btKeys = ieltsOpenSlash;
   // Đáp án là một danh sách ("run, jump"): viết theo thứ tự nào, ngăn bằng dấu phẩy, "and" hay "/" cũng được, miễn đủ và không thừa
   function btListOk(given, key) {
     const ks = String(key).split(/\s*[,;]\s+(?:and\s+)?/).filter(Boolean);
@@ -5064,6 +5092,15 @@
     if (!dose.none && dose.today) return dose.today.skill;
     return focus || ieltsNextSkill(state && state.ielts);
   }
+  // Kỹ năng mà nút "Làm" của bước đề Nghe, Đọc hôm nay mở: theo đúng bước đã ghi trong kế hoạch. Không dùng thẳng ieltsMainSkill vì
+  // hàm đó luôn tính kỹ năng tập trung của tuần, còn kế hoạch bỏ phần này khi lộ trình sau thi thử còn việc: 23/12 bước ghi
+  // "Listening: làm 4 Part" mà nút mở bài Đọc.
+  function ieltsTodaySkill(state, set, today) {
+    const k = toDayKey(today === undefined ? dayKey() : today);
+    const d = state && state.days && state.days[k];
+    const q = d && Array.isArray(d.quests) ? d.quests.find(x => x && x.id === 'ielts' && IELTS_SKILLS[x.suggestedKind]) : null;
+    return q && (q.unit === 'đề' || ieltsLRNext(state.ielts, q.suggestedKind)) ? q.suggestedKind : ieltsMainSkill(state, set, k);
+  }
   // ---------- Đợt 6b: điểm xuất phát, điểm yếu sau thi thử, lộ trình tới lần thi thử sau ----------
   const IELTS_SK4 = ['listening', 'reading', 'writing', 'speaking'];
   // Điểm xuất phát để tính mốc quý (chốt 18/12): lần thi thử đủ 4 kỹ năng đầu tiên. Chưa có lần nào đủ 4 thì mỗi kỹ năng
@@ -6121,6 +6158,8 @@
     if ((step.kind === 'ielts' || step.id === 'ielts') && (step.unit === 'Part' || step.unit === 'Passage')) {
       const sk = IELTS_SKILLS[step.suggestedKind] ? step.suggestedKind : 'listening';
       const q = ieltsLRNext(state.ielts, sk);
+      const open = ieltsLROpenName(state.ielts);
+      if (open) return 'Đang làm dở: ' + open + ', bấm vào là làm tiếp · ' + ieltsLRDoseText(ieltsLRDose(state.ielts, set, k));
       return (q ? 'Tiếp theo: ' + q.label + ', ' + (q.src === 'tu-soan' ? 'làm xong có chữa từng câu' : sk === 'reading' ? '20 phút làm, 10 phút soát câu sai trong bài' : 'nghe một lần như thi thật, rồi 10 phút nghe lại chỗ sai, dò audioscript cuối sách') + ' · ' : '') +
         ieltsLRDoseText(ieltsLRDose(state.ielts, set, k));
     }
@@ -7958,7 +7997,7 @@
     const k = c.today || dayKey();
     const lr = skill === 'listening' || skill === 'reading';
     if (lr && st.ownDraft && st.ownDraft.skill === skill) return { kind: 'do', label: 'Làm tiếp bài đang dở', why: st.ownDraft.name || '', href: '#/ielts/de/lam/' + encodeURIComponent(st.ownDraft.set) + (st.ownDraft.part === null || st.ownDraft.part === undefined ? '' : '?part=' + st.ownDraft.part) };
-    if (lr && st.active && st.active.skill === skill) return { kind: 'do', label: 'Làm tiếp đề đang dở', why: st.active.name || '', href: '#/ielts/lam/' + skill };
+    if (lr && st.active && st.active.skill === skill) return { kind: 'do', label: 'Làm tiếp đề đang dở', why: ieltsLROpenName(st), href: '#/ielts/lam/' + skill };
     if (skill === 'writing' && st.wDraft && (st.wDraft.startedAt || String(st.wDraft.answer || '').trim())) return { kind: 'do', label: 'Viết tiếp bản nháp', why: ieltsWSLabel('writing', st.wDraft), href: '#/ielts/writing/lam' };
     if (skill === 'writing' && ieltsGuideStarted(st.wGuide)) return { kind: 'do', label: 'Viết tiếp bài có hướng dẫn', why: st.wGuide.topic || '', href: '#/ielts/viet/huong-dan/' + encodeURIComponent(st.wGuide.id) };
     // Chỉ nhắc lỗi đã gặp ở chính kỹ năng này (lỗi số nhiều ở bài Nghe không đẩy sang trang Nói)
@@ -8897,6 +8936,13 @@
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .toLowerCase();
+  }
+  // Ô tìm trong sổ từ: tìm trong từ, nghĩa, album. Gõ không dấu thì bỏ dấu cả hai bên, gõ có dấu thì phải đúng dấu.
+  function wordSearchHit(w, query, albumTitle) {
+    const q = String(query || '').normalize('NFC').toLowerCase().trim();
+    if (!q) return true;
+    const x = w || {}, fold = stripDiacritics(q) === q;
+    return [x.word, x.meaning, x.album, albumTitle].some(v => (fold ? stripDiacritics(v) : String(v || '').normalize('NFC').toLowerCase()).includes(q));
   }
 
   // Mức hiểu % trong sheet đổi sang hộp Leitner ban đầu: 100% -> hộp 3, 50% (hoặc trống) -> hộp 1.
@@ -16383,7 +16429,7 @@
     IELTS_R_TFNG_LABEL, ieltsRSplit, ieltsRFindSents, ieltsRFromAI, ieltsRSents, ieltsRWpm, ieltsRHuntCheck, ieltsRQuality, ieltsRSaveSet, ieltsRRecordRun, ieltsRReviewList, ieltsRReviewRecord, ieltsRBoxes, ieltsRStats,
     IELTS_FM_SLOTS, ieltsFMFilled, ieltsFMFind, ieltsFMOpen, ieltsFMStart, ieltsFMAttach, ieltsFMResult, ieltsFMDue,
     IELTS_RT, ieltsRTValid, ieltsRTPhases, ieltsRTCandidates, ieltsRTPick, ieltsRTStart, ieltsRTAudioEnd, ieltsRTDeadline, ieltsRTAudioPos, ieltsRTWTab, ieltsRTSubmit, ieltsRTAdvance, ieltsRTBlank, ieltsRTTrim, ieltsRTStop, ieltsRTWCandidates, ieltsRTPickW, ieltsRTToGrade, ieltsRTWritingAtts, ieltsFMReport,
-    ieltsBandHistory, ieltsExpectedBand, IELTS_TRACK_WARN, ieltsSkillTrack, IELTS_WEEK_MIN, IELTS_FLOOR_IDS, ieltsWeekReport, ieltsWeekMoveHint, ieltsWeekFocus, ieltsFocusNote, IELTS_SKILL_VI, ieltsMainSkill,
+    ieltsBandHistory, ieltsExpectedBand, IELTS_TRACK_WARN, ieltsSkillTrack, IELTS_WEEK_MIN, IELTS_FLOOR_IDS, ieltsWeekReport, ieltsWeekMoveHint, ieltsWeekFocus, ieltsFocusNote, IELTS_SKILL_VI, ieltsMainSkill, ieltsTodaySkill,
     ieltsCoachLevel, ieltsAim, IELTS_R_FOCUS, IELTS_R_HUNT_LABEL, ieltsRFocusOk, ieltsBufKey, dedupeByKey, ieltsRGapOk, ieltsRFocusPlan, ieltsBaseline, IELTS_ERR_CRIT, IELTS_WK, ieltsWeaknesses, ieltsWeakLinks, IELTS_RM_WEEKS, IELTS_RM_WEEK_TASKS, STUDY_SKILLS, STUDY_IDLE, STUDY_IDLE_PDF, studyActive, studySkillOf, studyTimeAdd, studyWeek, studyTimeText, lessonNeedSec, lessonRunOpen, lessonRunAdd, lessonRunState, lessonWork, lessonMark, lessonsReady, btRunSum, ieltsMockIds, ieltsRoadmapKind, ieltsRoadmapOnPool, ieltsRoadmapBy, ieltsRoadmapHand, ieltsRoadmapOpen, ieltsRoadmapTaskState, ieltsRoadmapSync, ieltsRoadmapFinish, ieltsRoadmapDoneInfo, ieltsRoadmapTasks, ieltsRoadmapDraft, ieltsRoadmapValid, vocabDeOrder, vocabLemmaCands, vocabDeLevel, vocabSentences, vocabDeScan, vocabDeFromBook, vocabDeMerge, vocabDeAlbum, VOCAB_DE_PREFIX, VOCAB_DE_LEVELS, VOCAB_DE_SHARE, ieltsRoadmapApply, ieltsRoadmapAutoKeep, ieltsRoadmapPerDay, IELTS_RM_MIN_PER, ieltsRoadmapToggle, ieltsRoadmapFixRedo, ieltsRoadmapNow, ieltsRoadmapProgress, ieltsRoadmapWritingMatch,
     IELTS_DEFAULT_DATE, ieltsExamDate, IELTS_TARGET, IELTS_READY_DEFAULT, IELTS_WARMUP, ieltsReadyDate, ieltsInWarmup, IELTS_DIAG_ORDER, IELTS_DIAG_STEP, ieltsDiagnostic, ieltsDiagStepHit, IELTS_FAR_GAP, monthEndBefore, ieltsMilestones, ieltsCurrentQuarter,
     IELTS_ERR_CATS, IELTS_ERR_KEYS, IELTS_ERR_LESSONS, ieltsErrCat, ieltsErrPieces, IELTS_ERR_WINDOW, ieltsErrorLog, ieltsErrRecurring, ieltsErrPracticeRecord,
@@ -16393,13 +16439,13 @@
     ieltsSentReviewItems, ieltsSentReviewList, ieltsSentReviewRecord, ieltsSentReviewBoxes, IELTS_SKILLS, IELTS_BAND_ANCHORS, ieltsBandFromRaw, ieltsIsBand, ieltsBandText, ieltsOverall, IELTS_TYPES, IELTS_CAUSES, ieltsTypeLabel, ieltsCausesFor, ieltsNorm, ieltsKeyVariants, ieltsAnswerOk, ieltsParseKey, ieltsKeyText, ieltsTypesFromRanges, ieltsRangesFromTypes, ieltsTypesPages, ieltsTypeQueue, ieltsTypePick, ieltsTypeWeakSecs, ieltsRoadmapLrTask, ieltsAttemptTypeStats, ieltsGrade, ieltsTestId, normalizeIelts, ieltsSectionSpec, IELTS_FM_MIN_BOOK, IELTS_PLAN_MIN_BOOK, ieltsBookNum, ieltsBookUse, ieltsSaveLibraryItem, ieltsDeleteLibraryItem, ieltsToggleStrategyRead, ieltsGuessAudio,
     ieltsTestNumOf, ieltsCanonTest, ieltsKeyPages, ieltsPrintOffset, ieltsCamFiles, ieltsAutoLibrary, ieltsAttemptSections, ieltsDoneSections,
     ieltsAudioLabels, ieltsTimFile, ieltsNgheNhap, ieltsNgheNhapTiep, ieltsNotesOfPart, ieltsPartTranscript, ieltsTsPages, ieltsPracticeTests, ieltsPracticeQueue, ieltsBaselinePick, ieltsPoolStats, ieltsWSTaskName, ieltsTrackLabel, IELTS_LR_DOSE, ieltsLRDose, ieltsLRDoseText, ieltsAudioUse, ieltsBookRef, ieltsBookWSList, ieltsBookWSNext, ieltsBookWSPick, ieltsFigEntry, ieltsBookWType, ieltsBookWPlan, ieltsGuideFrames, ieltsGuideFresh, ieltsWSPlanHref, ieltsOfficialSamples, ieltsToggleOfficialDone, ieltsOfficialProgress, ieltsOfficialIsDone, ieltsDupRels, ieltsKeyNotes, ieltsMergeManifests, ieltsManifestTests, ieltsManifestKey, ieltsOfficialAudioSid,
-    IELTS_SHELF_AREAS, IELTS_SHELF_ROLE, ieltsShelf, ieltsShelfSetPage,
+    ieltsPageImgUrl, pdfAsImage, IELTS_SHELF_AREAS, IELTS_SHELF_ROLE, ieltsShelf, ieltsShelfSetPage,
     BT_PART, BT_KEEP_ANS, btCleanBlocks, btKindOf, btFindUnit, btParts, btCacheKey, btMauId, btTrack, btTextOk, btBlank, btItemOk, btScore, btPct, btQuality, btSave, btUnitSum, btOpenBatches,
     IELTS_UNIT_RATES, ieltsUnitId, ieltsUnitHref, ieltsUnitFind, ieltsUnitGuide, ieltsBookShort, ieltsGuideName, ieltsGuidePick, ieltsOfficialTopic, ieltsOfficialSets, ieltsUnitRecord, ieltsUnitReviewList, ieltsUnitStats, ieltsUnitBoxes, ieltsAttemptBand, ieltsRecordAttempt, ieltsSetCause, ieltsStats, ieltsReadiness, ieltsBandNow, ieltsQuit, ieltsNextSkill, ieltsWhyKey, ieltsWhySrc, ieltsWhyClean, ieltsWhyHit, ieltsQuoteAt, ieltsSetAt, ieltsSegLines, ieltsOwnGroupFrom, ieltsWhyClip, ieltsReviewId, ieltsReviewList, ieltsReviewRecord, ieltsReviewBoxes, ieltsSpokenWhere, ieltsSpokenSegs, ieltsSpokenAlign, ieltsSpokenClip, ieltsSpokenClips, ieltsSpokenKey, ieltsSpokenSave, ieltsFixDiff, ieltsPronWhy,
     BOX_DAYS, IVL_LADDER, KNOWN_PASS_IVL, dueSplit, VOCAB_MIN_DEFAULT, KNOWN_CHECK_CAP, addRecallTally, recallRate, expectedReviews, vocabBudgetPlan, vocabPlanFor, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, ALBUM_TITLE_RULES, albumTitle, levelMixLabel, wordLevelLabel, TECH_ALBUM_KEY, VOCAB_SCOPES, isTechWord, wordMatchesAlbum, normVocabScope, isTechScope, isNewWord, isLearnedWord, learnedWords, isNotNeededWord, isPendingNewWord, techOrderFromAlbums, newWordsList, notNeededList, vocabPool, isDue, dueList, review, setWordBox, wordBoxFilter, pageList, dictationOutcome, dictationQueue, dictationQueueForScope, dictationKeyAction, vocabStats, vocabStatsForScope, pickWords, pickWordsForScope, localMcq, hardWords, hardWordsForScope, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, encodeWav16, CARD_STALE_DAYS, cardStale,
     SPACES, SPACE_LABEL, SPACE_PAGE, CAREER_ROUTES, IELTS_ROUTES, normSpace, routeSpace, planStepSpace, filterPlanBySpace,
     XP, levelInfo, touchStreak, streakNow, DAILY_TRACKS, DEFAULT_ENABLED_TRACKS, normalizeEnabledTracks, FOCUS_ORDER, FOCUS_QUESTS, enabledFocusKinds, pickFocusKind, REVIEW_CAP, JOB_ORDER, nextGrammarDueList, nextGrammarTopic, resolveNextRoute, planStepDetail, migrateDayPlanRoutes, eligibleJobKinds, rotatingJobKinds, planReviewCounts, planReviewParts, PLAN_V, ON_TAP_CAP, AHEAD_SKIP_KINDS, canWorkAhead, armWorkAhead, applyEventAhead, aheadProgressList, dailyPlan, planSummary, makeQuests, rerollQuest, upgradeDayPlan, dayPlanSig, dayPlanStale, planStepHref, syncTodayQuests, applyEvent, albumStatusInfo, blankStudyPlan, applyStudyPlan, pickInterviewCards, IV_MIX, ivReviewList, ivCountsAsReview, ivStateReviewReason, IV_BOX_DAYS, ivCardState, ivRecordAnswer, ivNoteAsked, ivNoteQuestion, ivStartStep, ivTrackSchedule, extractJson, countWords,
-    stripDiacritics, grammarInitBox, grammarEntry, initGrammarState, reviewGrammar, grammarDueList, grammarStats, grammarIsReview, grammarAnswerForms, grammarPunctMatters, grammarLessonOk, grammarLessonGrade, filterGrammarTopics, normalizeGrammarSentence, matchGrammarRewrite, matchGrammarCloze, grammarItemScore, grammarPassTarget, grammarSessionOutcome, grammarVerdictInfo, grammarSanitizeDiscuss, grammarBuildSessionRecord, LOCAL_GRAMMAR_SPOT,
+    stripDiacritics, wordSearchHit, grammarInitBox, grammarEntry, initGrammarState, reviewGrammar, grammarDueList, grammarStats, grammarIsReview, grammarAnswerForms, grammarPunctMatters, grammarLessonOk, grammarLessonGrade, filterGrammarTopics, normalizeGrammarSentence, matchGrammarRewrite, matchGrammarCloze, grammarItemScore, grammarPassTarget, grammarSessionOutcome, grammarVerdictInfo, grammarSanitizeDiscuss, grammarBuildSessionRecord, LOCAL_GRAMMAR_SPOT,
     INTERVIEW_STEPS, INTERVIEW_LEVELS, interviewLevelConfig, interviewStepInfo, nextInterviewStep,
     ivCreateSession, ivSanitizeReview, answerLang, cardQuestion, ivMarkRecorded, ivNormalizeActive, hasActiveInterview, ivRestoreSession, ivSetPending, ivSetDraft, ivApplyAsk, ivApplyCandidateAnswer, ivApplyReply, ivMarkQuestCounted, ivSetDiscussing, ivAddDiscussUser, ivSetDiscussPending, ivApplyDiscussReply, ivAdvanceQuestion, ivDetectPending, ivItemsForSummary, ivProgressInfo, ivToCompletedRecord, ivToAbandonedRecord,
     dailyNewQuota, newVocabStats, pickNewWordsForSession, VOCAB_PATH_KEY, VOCAB_TIER_IT, VOCAB_TIER_KHO, VOCAB_TIERS, VOCAB_IELTS_PREFIX, VOCAB_FUNC_PREFIX, VOCAB_PV_PREFIX, VOCAB_EVP_PREFIX, VOCAB_EVPC_PREFIX, VOCAB_CEFR_RANK, vocabNeedsQuick, vocabCefrAlbums, VOCAB_LESSON_SIZE, VOCAB_WEEK_SHARE, vocabPathSets, vocabTierOf, vocabPathStats, vocabPathWeek, vocabIsNawlAlbum, vocabPathImports, vocabPathPick, vocabQuickList, markQuickUnknown, newWordNeedsPrecheck, newWordReadyForCard, newWordPrecheckIndex, completeNewWord, hasWordMemoryGuide, applyWordMemoryGuide, markWordKnown, markWordWantLearn, markWordNotNeeded, unmarkWordNotNeeded, techKnownToNotNeeded, unmarkWordSkim, wordSkimMeaning, pickGlossBatch, applyWordGloss, buildGuessOptions, shortSense, balancedMeaningOptions, meaningPool, matchNewWordGuess, splitHighlight, buildNewWordMixQuestions,
@@ -16436,7 +16482,7 @@
 
     // [kho-de]
     strayPress, IELTS_R_YNNG_LABEL, IELTS_R_WORDS, ieltsRIsGap, ieltsRWordCount, ieltsROverLimit,
-    ieltsPartPages, ieltsWDraftFor, ieltsIsOldTest, ieltsOldTests, ieltsBankBooks, ieltsBankSummary, ieltsBankWSRows, ieltsSetOwnIndex, ieltsOwnParts, ieltsLRNext, ieltsLRNextHref, ieltsLRStepLabel,
+    ieltsPartPages, ieltsWDraftFor, ieltsIsOldTest, ieltsOldTests, ieltsBankBooks, ieltsBankSummary, ieltsBankWSRows, ieltsSetOwnIndex, ieltsOwnParts, ieltsLRNext, ieltsLROpenName, ieltsLRNextHref, ieltsLRStepLabel,
     ieltsBankWorkload, IELTS_WS_PACE, IELTS_WS_UNITS, ieltsWsHas, ieltsWsUnits, ieltsSecQ, ieltsSecs, ieltsSecQOf, ieltsMissQOf, ieltsAudioAt, ieltsSegPos, ieltsLimitMin, ieltsManifestReads, ieltsManifestKeyNotes, ieltsScoreText, ieltsCongNote,
 
     // [bai-hoc]

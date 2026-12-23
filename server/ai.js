@@ -43,13 +43,15 @@ class AiQueue {
     return (this.running && this.running.kind === kind) || this.queue.some(j => j.kind === kind);
   }
 
-  // job: { kind, tier: 'fast'|'strong', priority: 'high'|'low', prompt, validate?, json? }
+  // job: { kind, tier: 'fast'|'strong', priority: 'high'|'low', prompt, validate?, json?, wait? }
+  // wait: việc nền (low) nhưng có trang đang chờ câu trả lời. Vẫn nhường việc high; AI hết lượt hay thiếu thì báo ngay, không nằm im trong hàng.
   enqueue(job) {
     if (job.id !== undefined && this.wanted.delete(job.kind + '|' + job.id)) job = Object.assign({}, job, { priority: 'high' });
     return new Promise((resolve, reject) => {
       // Lần trước không thấy agy: người dùng đang chờ thì thử lại ngay (chỉ là kiểm file có chưa), không để việc nằm im trong hàng
-      if (this.state === 'missing' && job.priority === 'high') this.state = 'idle';
-      if (this.state === 'het_luot' && job.priority === 'high') return reject(err(HET_LUOT, 'het_luot'));
+      const waited = job.priority === 'high' || job.wait;
+      if (this.state === 'missing' && waited) this.state = 'idle';
+      if (this.state === 'het_luot' && waited) return reject(err(HET_LUOT, 'het_luot'));
       // Prompt đi qua dòng lệnh; Windows giới hạn khoảng 32.767 ký tự cho cả dòng lệnh (dấu " còn bị thêm \ khi truyền).
       if (String(job.prompt || '').length > MAX_PROMPT_CHARS) return reject(err('Prompt quá dài (' + job.prompt.length + ' ký tự, tối đa ' + MAX_PROMPT_CHARS + '). Bớt nội dung gửi cho AI.', 'too_long'));
       const j = Object.assign({ priority: 'low', tier: 'fast', json: true }, job, { resolve, reject, added: Date.now() });
@@ -116,7 +118,7 @@ class AiQueue {
       this.state = 'het_luot';
       this.lastError = e.message;
       job.reject(e);
-      this.queue = this.queue.filter(j => { if (j.priority === 'high') { j.reject(e); return false; } return true; });
+      this.queue = this.queue.filter(j => { if (j.priority === 'high' || j.wait) { j.reject(e); return false; } return true; });
       return;
     }
     if (e.code === 'missing') {
