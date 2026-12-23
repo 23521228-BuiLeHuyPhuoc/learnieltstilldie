@@ -5,8 +5,7 @@ const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const net = require('net');
-const { spawn } = require('child_process');
+const { moServer } = require('./mo-server.js');
 const { ViecLau, phanHoiGia, dungChung } = require('../server/viec-lau.js');
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -14,8 +13,11 @@ const J = { 'Content-Type': 'application/json' };
 const doc = r => ({ status: r.statusCode, body: JSON.parse(r.body().toString('utf8')) });
 const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8').replace(/\r\n/g, '\n');
 const src = app.match(/\n  async function api\(p, method, body\) \{[\s\S]*?\n  \}\n/);
-// api thật của trang, thay fetch và cho đồng hồ chạy nhanh
-const taoApi = fetch => new Function('fetch', 'location', 'setTimeout', src[0] + '\nreturn api;')(fetch, {}, (f, ms) => setTimeout(f, ms / 100));
+// api thật của trang, thay fetch và cho đồng hồ chạy nhanh. dem: phần đo thời gian chờ AI (AI_CHO, aiChoSave, Date)
+const taoApi = (fetch, dem) => {
+  const d = Object.assign({ AI_CHO: {}, aiChoSave: () => {}, Date }, dem);
+  return new Function('fetch', 'location', 'setTimeout', 'AI_CHO', 'aiChoSave', 'Date', src[0] + '\nreturn api;')(fetch, {}, (f, ms) => setTimeout(f, ms / 100), d.AI_CHO, d.aiChoSave, d.Date);
+};
 const tl = (status, j) => ({ ok: status < 400, status, json: async () => j });
 
 (async () => {
@@ -89,6 +91,13 @@ const tl = (status, j) => ({ ok: status < 400, status, json: async () => j });
     assert.strictEqual(m, 6, 'hỏi lại 5 lần rồi thôi');
   });
 
+  await t('thời gian chờ AI đo tới khi có kết quả, tính cả lúc hỏi lại qua mã 202', async () => {
+    let gio = 0;
+    const luu = [], tra = [tl(202, { viec: 'm1' }), tl(202, { viec: 'm1' }), tl(200, { item: {} })];
+    const api = taoApi(async () => { gio += 20000; return tra.shift(); }, { AI_CHO: { key: '1–2 phút' }, aiChoSave: (k, t0) => luu.push([k, gio - t0]), Date: { now: () => gio } });
+    await api('/ielts/book-read', 'POST', { kind: 'key' });
+    assert.deepStrictEqual(luu, [['key', 60000]]);
+  });
   await t('cùng một đoạn băng: đang nghe thì chờ chung, nghe xong dùng lại, hỏng thì lần sau nghe lại', async () => {
     const f = dungChung(2);
     let n = 0;
@@ -108,13 +117,8 @@ const tl = (status, j) => ({ ok: status < 400, status, json: async () => j });
   const agy = path.join(dir, 'agy-gia.js');
   fs.writeFileSync(agy, `setTimeout(() => console.log(JSON.stringify({ status: 'SUCCESS', response: '{"items":[{"id":"q0","score":7,"covered":[0],"missed":[],"feedback_vi":"ổn"}]}' })), 4000);`);
   fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ agyPath: agy }));
-  const freePort = () => new Promise((ok, no) => { const s = net.createServer(); s.on('error', no); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => ok(p)); }); });
-  const PORT = await freePort(), base = 'http://127.0.0.1:' + PORT;
-  const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server', 'server.js'), '--port', String(PORT)], { env: Object.assign({}, process.env, { TRAM_USER_DIR: dir }), stdio: 'ignore', windowsHide: true });
+  const { srv, base } = await moServer(dir);
   await t('server thật: tám lượt chờ AI cùng lúc, lượt nào cũng được trả lời ngay, lưu bài không phải đợi', async () => {
-    let up = false;
-    for (let i = 0; i < 300 && !up; i++) { try { await fetch(base + '/api/ai/status'); up = true; } catch (e) { await wait(100); } }
-    assert.ok(up, 'server không lên');
     const goi = head => { const t0 = Date.now(); return fetch(base + '/api/ai/run', { method: 'POST', headers: Object.assign({}, J, head), body: JSON.stringify({ task: 'grade_cv_quick', input: { items: [{ id: 'q0', card: { id: 'c', question: 'What is a closure?', key_points: ['scope'] }, answer: 'x', lang: 'en' }] } }) }).then(async r => ({ ms: Date.now() - t0, status: r.status, body: await r.json() })); };
     const r = await Promise.all(Array.from({ length: 8 }, () => goi({ 'X-Viec-Lau': '1' })));
     r.forEach(x => { assert.strictEqual(x.status, 202, JSON.stringify(x)); assert.ok(x.ms < 3500, 'giữ kết nối ' + x.ms + ' ms'); });

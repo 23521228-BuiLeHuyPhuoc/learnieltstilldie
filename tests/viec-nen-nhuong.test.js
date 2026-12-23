@@ -5,8 +5,7 @@ const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const net = require('net');
-const { spawn } = require('child_process');
+const { moServer } = require('./mo-server.js');
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tram-viec-nen-'));
 const log = path.join(dir, 'goi.txt');
@@ -25,25 +24,17 @@ else setTimeout(() => console.log(JSON.stringify({ status: 'SUCCESS', response: 
 fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ agyPath: agy, cambridgeDir: books }));
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const calls = () => (fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim().split('\n').filter(Boolean) : []);
-const freePort = () => new Promise((ok, no) => { const s = net.createServer(); s.on('error', no); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => ok(p)); }); });
 
 (async () => {
-  let failed = 0, srv = null;
+  let failed = 0, srv = null, base = '';
   const t = async (name, fn) => { try { await fn(); console.log('✓ ' + name); } catch (e) { failed++; console.log('✗ ' + name + '\n  ' + e.message); } };
-  const PORT = await freePort();
-  const base = 'http://127.0.0.1:' + PORT;
   const post = (p, body) => fetch(base + p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(async r => ({ status: r.status, body: await r.json() }));
   const than = (name, nen, fresh) => ({ kind: 'words', cacheKey: 'w#' + name.toLowerCase() + '#1', part: 1, pdf: 'de.pdf', page: 1, pageTo: 1, skill: 'reading', testNum: 1, name, nen, fresh });
   const docTu = (name, nen, fresh) => post('/api/ielts/book-read', than(name, nen, fresh));
   const cham = () => post('/api/ai/run', { task: 'grade_cv_quick', input: { items: [{ id: 'q0', card: { id: 'c', question: 'What is a closure?', key_points: ['scope'] }, answer: 'CAU-TRA-LOI', lang: 'en' }] } });
   const dangCho = async n => { for (let i = 0; i < 200; i++) { const j = await (await fetch(base + '/api/ai/status')).json(); if (j.ai.queued.length >= n) return; await wait(20); } throw new Error('việc chưa vào hàng đợi'); };
   try {
-    srv = spawn(process.execPath, [path.join(__dirname, '..', 'server', 'server.js'), '--port', String(PORT)], {
-      env: Object.assign({}, process.env, { TRAM_USER_DIR: dir }), stdio: 'ignore', windowsHide: true,
-    });
-    let up = false;
-    for (let i = 0; i < 300 && !up; i++) { try { await fetch(base + '/api/ai/status'); up = true; } catch (e) { await wait(100); } }
-    assert.ok(up, 'server không lên');
+    ({ srv, base } = await moServer(dir));
 
     await t('đọc từ trong đề sách ở nền thì nhường bài người học đang chờ chấm', async () => {
       const mot = docTu('DE-SACH-MOT', true);
