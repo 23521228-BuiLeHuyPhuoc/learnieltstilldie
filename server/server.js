@@ -285,6 +285,14 @@ function getWordlistCatalog() {
   if (!wordlistCatalogCache) wordlistCatalogCache = Wordlists.loadWordlistCatalog(ROOT, USER);
   return wordlistCatalogCache;
 }
+// Bản cho các API: chưa có thì nạp ở luồng riêng, trang khác không phải chờ theo
+async function khoTu() {
+  if (!wordlistCatalogCache) {
+    const c = await Wordlists.loadWordlistCatalogAsync(ROOT, USER);
+    if (!wordlistCatalogCache) wordlistCatalogCache = c;
+  }
+  return wordlistCatalogCache;
+}
 // Thứ tự học bộ Phỏng vấn IT (từ JD trước, DSA chỉ khi chọn riêng), lấy theo kho album.
 function techOrder() {
   return Core.techOrderFromAlbums(getWordlistCatalog().albums);
@@ -969,11 +977,11 @@ async function api(req, res, pathname, query) {
   }
   if (pathname === '/api/wordlists' && m === 'GET') {
     // bookWords: server biết đọc từ trong đề sách (book-read kind 'words', khổ luyện 20/12); server cũ không có cờ này
-    return send(res, 200, Object.assign(Wordlists.summarizeCatalog(getWordlistCatalog(), vocab), { bookWords: true }));
+    return send(res, 200, Object.assign(Wordlists.summarizeCatalog(await khoTu(), vocab), { bookWords: true }));
   }
   if (pathname === '/api/wordlists/album' && m === 'GET') {
     const name = String(query.get('name') || '').trim();
-    const found = (getWordlistCatalog().albums || []).find(a => a.album === name);
+    const found = ((await khoTu()).albums || []).find(a => a.album === name);
     if (!found) return send(res, 404, { error: 'Không tìm thấy album "' + name + '"' });
     return send(res, 200, found);
   }
@@ -981,7 +989,7 @@ async function api(req, res, pathname, query) {
     const b = await readBody(req);
     const groupName = String(b.group || (b.album === Core.TECH_ALBUM_KEY ? ItVocab.IT_GROUP : '') || '').trim();
     if (!groupName) return send(res, 400, { error: 'Thiếu tên nhóm album' });
-    const r = Wordlists.importGroupIntoVocab(getWordlistCatalog(), vocab, groupName, { today: Core.dayKey() });
+    const r = Wordlists.importGroupIntoVocab(await khoTu(), vocab, groupName, { today: Core.dayKey() });
     if (r.error) return send(res, 404, { error: r.error });
     if (r.added > 0) {
       vocab = r.vocab;
@@ -994,7 +1002,7 @@ async function api(req, res, pathname, query) {
     const b = await readBody(req);
     const albumName = String(b.album || '').trim();
     if (albumName === Core.TECH_ALBUM_KEY) {
-      const r = Wordlists.importGroupIntoVocab(getWordlistCatalog(), vocab, ItVocab.IT_GROUP, { today: Core.dayKey() });
+      const r = Wordlists.importGroupIntoVocab(await khoTu(), vocab, ItVocab.IT_GROUP, { today: Core.dayKey() });
       if (r.error) return send(res, 404, { error: r.error });
       if (r.added > 0) {
         vocab = r.vocab;
@@ -1006,7 +1014,7 @@ async function api(req, res, pathname, query) {
     let wordList = Array.isArray(b.words) ? b.words : null;
     let source = String(b.source || '').trim();
     if (!wordList) {
-      const found = (getWordlistCatalog().albums || []).find(a => a.album === albumName);
+      const found = ((await khoTu()).albums || []).find(a => a.album === albumName);
       if (!found) return send(res, 404, { error: 'Không tìm thấy album "' + albumName + '"' });
       wordList = Wordlists.albumImportItems(found);
       source = source || found.source;
@@ -1272,7 +1280,7 @@ async function api(req, res, pathname, query) {
     const rootDir = customDir ? path.resolve(customDir) : defaultDir;
     const scan = await Cambridge.scanLibraryAsync(rootDir);
     // 19/12: bảng unit của sách trong Tủ sách, web gắn vào chủ điểm ngữ pháp, chủ đề từ vựng và bài học tương ứng
-    const albumNames = new Set(getWordlistCatalog().albums.filter(a => a.kind === 'book').map(a => a.album));
+    const albumNames = new Set((await khoTu()).albums.filter(a => a.kind === 'book').map(a => a.album));
     return send(res, 200, Object.assign(scan, { defaultDir, customDir, bookUnits: BookUnits.bookUnitsFor(scan.books, albumNames) }));
   }
   // Đợt 7: AI đọc đề Writing/Speaking hoặc trang đáp án trong PDF sách trên máy (bản scan), lưu cache trong data/user.
@@ -1807,6 +1815,7 @@ server.listen(PORT, '127.0.0.1', () => {
   console.log('Trạm học đang chạy: http://localhost:' + PORT + '  (Ctrl+C để tắt)');
   if (argv.includes('--open')) openBrowser();
   if (phoneCfg.on) startPhoneServer();
+  khoTu().catch(() => { /* lần hỏi sau nạp lại */ });
 });
 
 module.exports = { server };

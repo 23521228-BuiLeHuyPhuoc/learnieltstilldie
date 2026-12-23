@@ -3,6 +3,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
 const Core = require('../js/core.js');
 const TA = require('./topic-albums.js');
 const PA = require('./phrase-albums.js');
@@ -978,6 +979,26 @@ function matchEtymology(entries, targetWords, maxHints) {
   return hints.slice(0, lim);
 }
 
+// Nạp kho từ ở luồng riêng: hơn chục file JSON, CSV đọc đồng bộ thì lúc ổ bận cả web đứng vài giây.
+// Nhiều nơi hỏi cùng lúc thì chung một lượt; luồng riêng hỏng thì nạp tại chỗ như trước.
+const DANG_NAP = new Map();
+function loadWordlistCatalogAsync(rootDir, userDir) {
+  const k = String(rootDir || '') + '|' + String(userDir || '');
+  if (DANG_NAP.has(k)) return DANG_NAP.get(k);
+  const p = new Promise((ok, loi) => {
+    const w = new Worker(__filename, { workerData: { napKhoTu: { rootDir, userDir } } });
+    w.once('message', m => (m.loi ? loi(new Error(m.loi)) : ok(m.kq)));
+    w.once('error', loi);
+    w.once('exit', () => loi(new Error('luồng nạp kho từ dừng giữa chừng')));   // đã có kết quả thì lời báo này không còn tác dụng
+  }).catch(() => loadWordlistCatalog(rootDir, userDir)).finally(() => DANG_NAP.delete(k));
+  DANG_NAP.set(k, p);
+  return p;
+}
+if (!isMainThread && workerData && workerData.napKhoTu) {
+  const o = workerData.napKhoTu;
+  try { parentPort.postMessage({ kq: loadWordlistCatalog(o.rootDir, o.userDir) }); } catch (e) { parentPort.postMessage({ loi: String((e && e.message) || e) }); }
+}
+
 module.exports = {
   WORDLIST_GROUPS,
   TOPIC_ALBUMS_FILE,
@@ -1000,6 +1021,7 @@ module.exports = {
   classifyAlbumGroup,
   normalizeAlbums,
   loadWordlistCatalog,
+  loadWordlistCatalogAsync,
   summarizeCatalog,
   importWordsIntoVocab,
   importGroupIntoVocab,
