@@ -1278,10 +1278,10 @@ async function api(req, res, pathname, query) {
   // Bản lưu từ trước khi sửa bộ lọc của prompt: chạy lại validate để trả cùng dạng với bản đọc mới (lỗi thì trả nguyên)
   const bookReadClean = (kind, item) => {
     if (!item || kind !== 'ws') return item;
-    try { return Object.assign({}, item, TASKS.ielts_book_ws.validate(item, {})); } catch (e) { return item; }
+    try { return Object.assign({}, item, TASKS.ielts_book_ws.validate(item, { has: item.has })); } catch (e) { return item; }
   };
-  // 22/12: đáp án và dạng câu đã khai trong de.json (soát từ ảnh trang sách) dùng thay cho bản AI đọc, không tốn lượt
-  const bookReadDeclared = kind => (kind === 'key' || kind === 'types' ? Cambridge.manifestReads(bookReadDir())[kind] : {});
+  // 22/12: đáp án và dạng câu đã khai trong de.json (soát từ ảnh trang sách) dùng thay cho bản AI đọc, không tốn lượt. 23/12: cả lời đề Viết, Nói
+  const bookReadDeclared = kind => (['key', 'types', 'ws'].includes(kind) ? Cambridge.manifestReads(bookReadDir())[kind] : {});
   // Vì sao câu này sai: câu chứa đáp án, bản dịch, giải thích. Mỗi lượt hỏi các câu sai của một Part/Passage, chỉ hỏi câu chưa có lời giải.
   if (pathname === '/api/ielts/cau-sai' && m === 'POST') {
     const b = await readBody(req), cacheKey = String(b.cacheKey || '').trim();
@@ -1373,9 +1373,9 @@ async function api(req, res, pathname, query) {
       } else if (f.size > PDF_AI_MAX) {
         return send(res, 422, { error: 'File ' + Math.round(f.size / 1048576) + ' MB quá lớn để AI đọc. Khai trang đáp án trong Thư viện để web cắt riêng trang đó.', code: 'qua_lon' });
       } else fs.copyFileSync(f.file, tmp);
-      const input = { file: tmpName, name: String(b.name || '').slice(0, 80), skill: b.skill === 'reading' ? 'reading' : 'listening', testNum: Number(b.testNum) || 1, page: kind === 'ws' && !cutDone ? 0 : page, pageTo: wsTo && cutDone ? page + wsTo - (Number(b.page) || 0) : 0, printTest: Number(b.printTest) || 0, part: Math.max(0, Math.min(4, Math.round(Number(b.part) || 0))) };
+      const input = { file: tmpName, name: String(b.name || '').slice(0, 80), skill: b.skill === 'reading' ? 'reading' : 'listening', testNum: Number(b.testNum) || 1, page: kind === 'ws' && !cutDone ? 0 : page, pageTo: wsTo && cutDone ? page + wsTo - (Number(b.page) || 0) : 0, has: kind === 'ws' && Array.isArray(b.has) ? b.has.map(String) : undefined, printTest: Number(b.printTest) || 0, part: Math.max(0, Math.min(4, Math.round(Number(b.part) || 0))) };
       const result = await ai.enqueue({ kind: BOOK_READ[kind].task, tier: task.tier, priority: b.nen ? 'low' : 'high', toolsOk: true, prompt: task.prompt(input), validate: out => task.validate(out, input) });
-      const item = Object.assign({ t: Date.now(), pdf: f.rel, page: Number(b.page) || 0 }, result);
+      const item = Object.assign({ t: Date.now(), pdf: f.rel, page: Number(b.page) || 0 }, input.has ? { has: input.has } : {}, result);
       const fresh = readJson(cacheFile, {});
       fresh[cacheKey] = item;
       writeJson(cacheFile, fresh);
@@ -1405,7 +1405,9 @@ async function api(req, res, pathname, query) {
     const root = bookReadDir();
     const real = {};
     const find = rel => real[rel] || (real[rel] = Cambridge.safeResolveFile(root, rel));
-    const fig = HinhSach.figureFor(readStaticJson('data/ielts/hinh-sach.json'), query.get('ma'), {
+    // Mã có trong hinh-sach.json thì theo file đó, không thì tìm khung khai trong de*.json của thư mục sách (23/12)
+    const index = HinhSach.withDeclared(readStaticJson('data/ielts/hinh-sach.json'), query.get('ma'), Cambridge.manifestReads(root).figs);
+    const fig = HinhSach.figureFor(index, query.get('ma'), {
       pdf: query.get('pdf'), page: query.get('p'), sizeOf: rel => { const x = find(rel); return x.ok ? x.size : 0; },
     });
     if (!fig) return send(res, 404, { error: 'Chưa biết hình này nằm ở file nào' });

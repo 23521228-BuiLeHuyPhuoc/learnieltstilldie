@@ -21,6 +21,14 @@ function entryOf(index, ma) {
   const own = (o, k) => (o && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : null);
   return own(i.rieng, ma) || own(i.w1, ma) || null;
 }
+// Khung hình khai trong de*.json (declared: { w1: { mã: { pdf, fig } } }) nằm cạnh chính file PDF nên không so cỡ file. Mã đã có trong
+// index thì giữ của index.
+function withDeclared(index, ma, declared) {
+  const id = String(ma || '');
+  const d = declared && declared.w1 && Object.prototype.hasOwnProperty.call(declared.w1, id) ? declared.w1[id] : null;
+  if (!d || entryOf(index, id)) return index;
+  return { rieng: {}, files: {}, w1: { [id]: { type: d.type, pdf: d.pdf, fig: d.fig, trust: true } } };
+}
 // Hình nào của file nào. ma: mã trong hinh-sach.json (mã đề Task 1 như "cam10-t2", hoặc mã hình riêng); pdf, page: file và
 // trang Task 1 mà Thư viện đang thấy; sizeOf(pdf): cỡ file thật. → { pdf, parts: [[trang, trái, trên, phải, dưới]], whole }.
 // Chưa có vị trí, hoặc file khác bản đã đo (vị trí có thể lệch): trả cả trang.
@@ -31,7 +39,7 @@ function figureFor(index, ma, opt) {
   if (!pdf) return null;
   const fig = e && Array.isArray(e.fig) && e.fig.length && e.fig.every(boxOk) ? e.fig : null;
   const size = Number(((index && index.files) || {})[pdf]) || 0;
-  if (fig && size && Number(o.sizeOf ? o.sizeOf(pdf) : 0) === size) return { pdf, parts: fig.map(b => b.slice()), whole: false };
+  if (fig && ((e.trust === true) || (size && Number(o.sizeOf ? o.sizeOf(pdf) : 0) === size))) return { pdf, parts: fig.map(b => b.slice()), whole: false };
   return { pdf, parts: [[pageNo(o.page) || (fig ? fig[0][0] : 1)].concat(FULL)], whole: true };
 }
 // Tên ảnh lưu lại: đổi file, đổi khung hay đổi độ nét thì ra tên khác nên không lấy nhầm ảnh cũ
@@ -96,4 +104,4 @@ function createCutter(opt) {
   };
 }
 
-module.exports = { figureFor, cacheName, boxOk, createCutter, runPython, SCRIPT, PAGE_WIDTH };
+module.exports = { figureFor, withDeclared, cacheName, boxOk, createCutter, runPython, SCRIPT, PAGE_WIDTH };

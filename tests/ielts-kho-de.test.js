@@ -309,6 +309,13 @@ t('de.json: đề sách ngoài bộ Cambridge vào kho luyện sau Cambridge 10�
   const l1 = m.tests.find(x => x.skill === 'listening');
   assert.strictEqual(l1.book, 'Sách luyện');
   assert.strictEqual(l1.transcriptPage, 338);
+  assert.strictEqual(l1.transcriptPages, undefined);
+  // 23/12: trang lời thoại từng Part vào Thư viện; khai lùi trang thì báo lỗi mà đề vẫn dùng được
+  const ts = v => C.ieltsManifestTests([Object.assign({}, books[1], { manifest: { tests: [Object.assign({}, books[1].manifest.tests[1], { transcriptPage: undefined, transcriptPages: v })] } })]);
+  assert.deepStrictEqual(ts([338, 341, 344, 348]).tests[0].transcriptPages, [338, 341, 344, 348]);
+  assert.strictEqual(ts([338, 341, 344, 348]).tests[0].transcriptPage, 338);
+  assert.strictEqual(ts([338, 341, 340, 348]).tests[0].transcriptPages, undefined);
+  assert.strictEqual(ts([338, 341, 340, 348]).errors.length, 1);
   // Vào Thư viện; hàng luyện bỏ Passage 2 của Test 6, đề Cambridge vẫn đứng trước
   let ie = C.normalizeIelts({});
   ie = C.ieltsSaveLibraryItem(ie, 'reading:c14', { skill: 'reading', name: 'Cambridge 14 Test 1', book: 'Cambridge 14 Academic', testNum: 1, pdf: 'Cambridge 14 Academic/Test 1 - Reading.pdf' });
@@ -394,6 +401,15 @@ t('Bài mẫu trùng từng byte (Cambridge English và IDP) chỉ đưa một l
   assert.deepStrictEqual(ie.offDone, { [keep.rel]: '2026-12-19' });
   // Danh sách nghe: bản gặp sau là bản trùng
   assert.deepStrictEqual([...C.ieltsDupRels(books)], [books[0].pdfs[1].rel, books[0].audios[1].rel]);
+});
+
+t('Nghe chép: m4a đã có bản mp3 bên cạnh thì ẩn; tên file trùng nhau thì ghi kèm thư mục con', () => {
+  const f = r => ({ rel: 'Bo Vol/Listening/' + r, name: r.split('/').pop(), size: 1 });
+  const audios = [f('Vol 1/Test 01 Part 1.mp3'), f('Vol 3/Test 01 Part 1.m4a'), f('Vol 3/Test 01 Part 1.mp3'), f('Vol 4/Le.m4a'), f('Vol 7/Test 1/Part 1.mp3')];
+  assert.deepStrictEqual([...C.ieltsDupRels([{ name: 'Bo Vol', pdfs: [], audios }])], ['Bo Vol/Listening/Vol 3/Test 01 Part 1.m4a']);
+  assert.deepStrictEqual(C.ieltsAudioLabels(audios.filter(a => !/Vol 3.*m4a/.test(a.rel))), ['Vol 1 / Test 01 Part 1.mp3', 'Vol 3 / Test 01 Part 1.mp3', 'Le.m4a', 'Part 1.mp3']);
+  assert.deepStrictEqual(C.ieltsAudioLabels([{ rel: 'Nghe TED/Bai noi.mp3', name: 'Bai noi.mp3' }]), ['Bai noi.mp3']);
+  assert.deepStrictEqual(C.ieltsAudioLabels(), []);
 });
 
 t('Tủ sách: bỏ chương mẫu khi đã có cả cuốn; sách khai de.json ghi số đề đã vào kho luyện', () => {
@@ -864,7 +880,7 @@ t('Sửa cấu hình Thư viện vẫn giữ trang từng phần, cách chia câ
   const rid = C.ieltsTestId('reading', 'Plus Hai Test 1');
   assert.deepStrictEqual(C.ieltsSaveLibraryItem(ie, rid, { skill: 'reading', name: 'Plus Hai Test 1', pdf: ie.library[rid].pdf, page: 16 }).library[rid].secQ, SECQ);
 });
-
+
 // 22/12: trang Kho đề bốn kỹ năng
 const khoSach = () => [
   { name: 'Cambridge 14 Academic', pdfs: ['Test 1 - Reading.pdf', 'Test 1 - Listening.pdf', 'Test 1 - Writing va Speaking.pdf'].map(f => ({ rel: 'Cambridge 14 Academic/' + f, name: f })), audios: [1, 2, 3, 4].map(k => ({ rel: 'Cambridge 14 Academic/Test 1 Part ' + k + '.mp3', name: 'Test 1 Part ' + k + '.mp3' })) },
@@ -998,6 +1014,48 @@ t('làm trọn đề cộng đồng: có điểm, có band tham khảo, nhưng k
   assert.strictEqual(C.ieltsBandHistory(ie).reading.length, 1);
   assert.strictEqual(C.ieltsDiagnostic({ attempts: [r.attempt] }).reading, null);
   assert.strictEqual(C.normalizeIelts(ie).attempts[1].cong, true);
+});
+t('giờ, đơn vị, số nghìn viết khác kiểu sách vẫn đúng; số khác thì vẫn sai', () => {
+  const ok = (g, k) => assert.ok(C.ieltsAnswerOk(g, k), g + ' với ' + k), no = (g, k) => assert.ok(!C.ieltsAnswerOk(g, k), g + ' với ' + k);
+  [['9:30', '9.30'], ['9.30', '9:30'], ['9.30pm', '9.30 pm'], ['9:30 p.m.', '9.30 (pm)'], ['29cm', '29 cm'], ['29 cm', '29cm'], ['50 %', '50%'], ['800 km', '800km'],
+    ['60000 people', '60,000 people'], ['1200', '1,200'], ['3 30', '3 30']].forEach(x => ok(x[0], x[1]));
+  [['9:30', '9.13'], ['9.30 am', '9.30 pm'], ['29 mm', '29 cm'], ['2 people', '2'], ['1,20', '120'], ['3 metres', '3 m'], ['30', '9.30']].forEach(x => no(x[0], x[1]));
+});
+// 23/12: vài đề cộng đồng có bản in bị mất câu (missQ), hoặc chỉ dùng một phần của đề (dupOf, trang 0)
+const matBooks = more => [{ name: 'Bộ A', pdfs: [{ rel: 'Bộ A/1.pdf' }], audios: [], manifest: { src: 'cong-dong', tests: [Object.assign({ skill: 'reading', name: 'A Vol 6 Test 5', testNum: 5, pdf: 'Bộ A/1.pdf',
+  secPages: [1, 5, 9], selfKey: true, key: Array.from({ length: 40 }, (_, i) => ([24, 25, 26].includes(i + 1) ? '' : 'A')), types: [[1, 23, 'mcq'], [27, 40, 'mcq']], missQ: [24, 25, 26] }, more)] } }];
+t('missQ: đề vẫn chấm được bằng đáp án tự giải, phần có câu mất chỉ tính các câu còn lại', () => {
+  const m = C.ieltsManifestTests(matBooks());
+  assert.deepStrictEqual(m.errors, []);
+  assert.deepStrictEqual([m.tests[0].selfKey, m.tests[0].noKey, m.tests[0].missQ], [true, undefined, [24, 25, 26]]);
+  assert.deepStrictEqual(C.ieltsManifestTests(matBooks({ missQ: [24, 25] })).errors.length, 1, 'còn câu trống không khai mất thì vẫn báo');
+  const s = C.ieltsSectionSpec('reading', 1, null, [24, 25, 26]), all = C.ieltsSectionSpec('reading', null, null, [24, 25, 26]);
+  assert.deepStrictEqual([s.from, s.to, s.questions, s.miss], [14, 26, 10, [24, 25, 26]]);
+  assert.deepStrictEqual([all.questions, C.ieltsSectionSpec('reading', 0, null, [24]).questions, C.ieltsSectionSpec('reading', 1).miss], [37, 13, []]);
+  const key = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [i + 14, 'A']));
+  assert.strictEqual(C.ieltsKeyPart('reading', 1, key).ready, false);
+  assert.deepStrictEqual(C.ieltsKeyPart('reading', 1, key, null, [24, 25, 26]), { key, miss: [], ready: true, count: 10 });
+  assert.strictEqual(C.ieltsSelfKeyPart('reading', 1, null, key, null, [24, 25, 26]).ready, true);
+});
+t('missQ: lưu theo bài làm, kho đề hiện đúng số câu, làm trọn đề không quy ra band', () => {
+  let ie = C.ieltsAutoLibrary(C.normalizeIelts({}), matBooks()).ielts;
+  assert.deepStrictEqual(C.ieltsMissQOf(ie, 'reading', 'a vol 6 test 5'), [24, 25, 26]);
+  assert.deepStrictEqual(C.ieltsMissQOf(ie, 'reading', 'Đề khác'), []);
+  const key = Object.fromEntries(Array.from({ length: 40 }, (_, i) => [i + 1, 'A']).filter(x => ![24, 25, 26].includes(x[0])));
+  const p2 = Object.fromEntries(Object.entries(key).filter(([n]) => n >= 14 && n <= 26));
+  const r = C.ieltsRecordAttempt(ie, { skill: 'reading', name: 'A Vol 6 Test 5', section: 1, answers: Object.assign({}, p2, { 14: 'B' }), key: p2, t: 1000, missQ: [24, 25, 26], cong: true });
+  assert.deepStrictEqual([r.attempt.raw, r.attempt.total, r.attempt.missQ], [9, 10, [24, 25, 26]]);
+  const row = C.ieltsBankRows(r.ielts, 'reading', null, {}).find(x => x.name === 'A Vol 6 Test 5' && x.part === 1);
+  assert.deepStrictEqual([row.score.raw, row.score.total], [9, 10]);
+  assert.deepStrictEqual(Object.keys(C.ieltsAttemptKey(r.ielts, r.attempt.id)).map(Number), [14, 15, 16, 17, 18, 19, 20, 21, 22, 23]);
+  const full = C.ieltsRecordAttempt(ie, { skill: 'reading', name: 'A Vol 6 Test 5', answers: key, key, t: 2000, missQ: [24, 25, 26] }).attempt;
+  assert.deepStrictEqual([full.raw, full.total, full.band, C.ieltsRecordAttempt(ie, { skill: 'reading', name: 'B', answers: {}, key: { 1: 'A' }, t: 3000 }).attempt.missQ], [37, 37, null, undefined]);
+});
+t('đáp án tự giải: phần trùng đề hay sách thiếu trang thì không đòi đáp án phần đó', () => {
+  const key = Array.from({ length: 40 }, (_, i) => (i < 13 ? 'A' : ''));
+  assert.deepStrictEqual(C.ieltsManifestTests(matBooks({ key, missQ: undefined, secPages: [1, 0, 0] })).errors, []);
+  assert.deepStrictEqual(C.ieltsManifestTests(matBooks({ key, missQ: undefined, dupOf: ['', 'B Test 1', 'B Test 2'] })).tests[0].selfKey, true);
+  assert.strictEqual(C.ieltsManifestTests(matBooks({ key, missQ: undefined, dupOf: ['', 'B Test 1', ''] })).tests[0].noKey, true);
 });
 
 console.log((process.exitCode ? '✗ ' : '✓ ') + pass + ' test kho đề IELTS');

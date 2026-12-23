@@ -36,6 +36,14 @@ t('phần sách thiếu hoặc trùng đề khác thì không đòi đáp án c�
   assert.deepStrictEqual(checkTest(r({ key: k, dupOf: ['', 'Vol 2 Test 1', ''] })).errors, []);
   assert.strictEqual(checkTest(r({ key: k, dupOf: ['', 'Vol 2 Test 1', ''] })).units, 2);
 });
+t('câu bản in bị mất (missQ) thì không đòi đáp án; khai mất mà vẫn có đáp án là lỗi', () => {
+  const k = rKey(); [24, 25, 26].forEach(n => { k[n - 1] = ''; });
+  const ty = rTypes.map(x => x.slice()).map(x => (x[0] <= 26 && x[1] >= 24 ? (x[0] < 24 ? [x[0], 23, x[2]] : null) : x)).filter(Boolean);
+  const c = checkTest(r({ key: k, types: ty, missQ: [24, 25, 26] }));
+  assert.deepStrictEqual([c.errors, c.need], [[], 37]);
+  assert.ok(/câu 1 khai là bản in bị mất/.test(checkTest(r({ missQ: [1] })).errors.join()));
+  assert.ok(/"missQ" phải là mảng/.test(checkTest(r({ missQ: 'câu 3' })).errors.join()));
+});
 t('đề Nghe: một file cả đề mà chưa tách Part thì nhắc, đoạn nghe quá ngắn cũng nhắc', () => {
   const L = more => Object.assign({ skill: 'listening', name: 'Vol 1 Test 1', secPages: [1, 2, 3, 4], keyPdf: 'x.pdf', audio: ['a.mp3', '', '', ''], key: Array(40).fill('word'), types: [[1, 40, 'form']] }, more);
   assert.ok(/chưa khai "audioAt"/.test(checkTest(L()).warns.join()));

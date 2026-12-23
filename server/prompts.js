@@ -222,6 +222,20 @@ const AUDIO_HEAD = 'Open and listen ONLY to the audio files named below. Do not 
 const NGHE_GIONG = 'You can HEAR the learner: each part below names its audio file. Open and listen to every audio file completely before rating. Judge pronunciation, intonation, stress and fluency ONLY from what you hear. The transcript was made by a machine listening to the same recording and only helps you locate words; when your ears and the transcript disagree, trust your ears.';
 const DELIVERY_TYPES = ['pronunciation', 'intonation', 'stress', 'fluency'];
 const safeAudioFile = x => (/^cham-[a-f0-9]{6,32}-\d{1,2}\.webm$/.test(String(x || '')) ? x : null);
+// Năm phần của một đề Viết, Nói trong sách: lời dặn AI chép từng phần và dạng JSON trả về (ielts_book_ws)
+const WS_UNITS = ['w1', 'w2', 's1', 's2', 's3'];
+const WS_ASK = {
+  w1: '- w1: Writing Task 1. "prompt" = only the task sentence(s) from "The chart/graph/table/map/diagram below shows ..." to "... make comparisons where relevant.", without the titles or labels printed on the visual. Leave out "You should spend about 20 minutes on this task." and "Write at least 150 words.". "type": one of line, bar, pie, table, mixed (two or more different visuals), map, process. "visual": what the visual is, in a few words, with its printed title(s). "data": every number, label, period and unit in the visual, compact (for a map or process: each stage or each change in order). This lets an examiner check accuracy without the picture.',
+  w2: '- w2: Writing Task 2. "prompt" = the topic statement and the question, without "You should spend about 40 minutes..." and without "Give reasons for your answer...". "type": one of opinion (agree/disagree, to what extent, is it positive or negative), discussion (discuss both views), problem (causes/problems and solutions), advdis (advantages and disadvantages), two-part (two different direct questions).',
+  s1: '- s1: Speaking Part 1 after the introduction: "topic" = the topic name; "questions" = every question in order, with follow-up prompts printed in brackets kept as plain text (e.g. "... weekends? Why?").',
+  s2: '- s2: Speaking Part 2 cue card: "title" = the "Describe ..." line; "points" = the "You should say:" lines; "explain" = the final "and explain ..." line.',
+  s3: '- s3: Speaking Part 3: "topics" = the discussion topic names; "questions" = every question in order.',
+};
+const WS_SHAPE = {
+  w1: '{"prompt": string, "type": string, "visual": string, "data": string}', w2: '{"prompt": string, "type": string}',
+  s1: '{"topic": string, "questions": [string]}', s2: '{"title": string, "points": [string], "explain": string}', s3: '{"topics": [string], "questions": [string]}',
+};
+const wsUnitsOf = has => { const u = Array.isArray(has) ? WS_UNITS.filter(x => has.includes(x)) : []; return u.length ? u : WS_UNITS; };
 // Đợt 7: PDF sách server chép tạm vào thư mục agy
 const safePdfFile = x => (/^sach-[a-f0-9]{6,32}\.pdf$/.test(String(x || '')) ? x : 'sach-khong-hop-le.pdf');
 // Code do AI viết sẽ được biên dịch và chạy trên máy: chặn mọi thứ đụng tới file, mạng, tiến trình, hệ thống
@@ -442,7 +456,7 @@ Requirements for EACH word:
 - "check_fill": {"sentence": a NEW natural IELTS Academic sentence (different from "guess_sentence") with the target word (in the right grammatical form) replaced by "____" exactly once, "options": [4 unique English strings: correct form + 3 plausible distractors of same POS], "answer": integer 0-3, "explain_vi": 1 short Vietnamese sentence}.
 - "drills": {"gap": gap, "fix": fix or null, "form": form or null}, three extra exercises the learner does later, each with a NEW sentence (different from "guess_sentence", "examples" and "check_fill"):
 ${DRILL_RULES}
-- If an item that is not a phrasal verb has "senses", teach exactly that sense (it is an English Vocabulary Profile guideword), even when the word has a more common basic meaning.
+- If an item that is not a phrasal verb has "senses", teach exactly that sense (it is an English Vocabulary Profile guideword, or the definition given by the source list), even when the word has a more common basic meaning.
 Return a JSON array of objects matching this schema (one per word).`;
 }
 
@@ -1269,31 +1283,39 @@ Set "heard" to false and "text" to "" ONLY if you cannot open or hear the audio 
     },
   },
   // ----- IELTS Đợt 7: đọc đề trong sách trên máy (PDF scan, máy không có công cụ đọc chữ) -----
-  // Server chép file PDF vào thư mục làm việc của agy với tên tạm sach-<hex>.pdf. Kết quả lưu cache trong data/user,
+  // Lời dặn cho từng phần (WS_ASK, WS_SHAPE) nằm ở đầu file. Server chép file PDF vào thư mục làm việc của agy với tên tạm sach-<hex>.pdf. Kết quả lưu cache trong data/user,
   // không đưa vào repo. Thử 18/12/2026: Cambridge 14 Test 1 Writing va Speaking.pdf đọc đúng cả 5 phần trong 20 giây.
   ielts_book_ws: {
     tier: 'strong',
     serverOnly: true,
     toolsOk: true,
-    prompt: ({ file, name, page, pageTo }) => {
+    // has (23/12): các phần đề này có, ví dụ ["w2"] với tập đề chỉ có Task 2. Không khai hoặc khai đủ năm phần thì như một Test trọn vẹn.
+    prompt: ({ file, name, page, pageTo, has }) => {
       const f = safePdfFile(file);
       const pg = Number(page) > 0 ? Math.round(Number(page)) : 0;
       const to = Number(pageTo) > pg ? Math.round(Number(pageTo)) : 0;
+      const units = wsUnitsOf(has);
+      if (units.length < WS_UNITS.length) {
+        const shape = '{"read": true, ' + units.map(u => '"' + u + '": ' + WS_SHAPE[u]).join(', ') + '}';
+        return `Open and read ONLY the PDF file "${f}" in the current folder. It holds IELTS Academic practice tasks${name ? ' (' + String(name).slice(0, 60) + ')' : ''}. Do not read any other file, do not run commands, do not browse the web.
+${pg ? `The task is on page ${pg}${to ? ' to page ' + to : ''} of the file; ignore the other pages. ` : ''}Copy ONLY these parts: ${units.join(', ')}. Copy the tasks WORD FOR WORD as printed (fix only obvious scanning errors). Skip model answers, tips, vocabulary notes and translations. Do not add, summarise or invent anything.
+${units.map(u => WS_ASK[u]).join('\n')}
+Reply with ONLY valid JSON (no markdown fences, no extra text):
+${shape}
+Set "read" to false and leave the rest empty ONLY if you cannot open or read the file.`;
+      }
       return `Open and read ONLY the PDF file "${f}" in the current folder. It is a scanned IELTS Academic Writing and Speaking test${name ? ' (' + String(name).slice(0, 60) + ')' : ''}. Do not read any other file, do not run commands, do not browse the web.${pg ? `
 The file is a few pages cut from a book: ${to ? `Writing Task 1, Writing Task 2 and the Speaking test of this test are on separate pages from page ${pg} to page ${to} of the file, in that order. Skip the study notes, tips and strategy boxes printed around them (they are not part of the tasks)` : `the Writing tasks of this test are on page ${pg} of the file and the Speaking test is on the next page`}. Ignore other pages (end of the Reading test, start of the next test).` : ''}
 Copy the tasks WORD FOR WORD as printed (fix only obvious scanning errors). Do not add, summarise or invent anything.
-- w1: Writing Task 1. "prompt" = only the task sentence(s) from "The chart/graph/table/map/diagram below shows ..." to "... make comparisons where relevant.", without the titles or labels printed on the visual. Leave out "You should spend about 20 minutes on this task." and "Write at least 150 words.". "type": one of line, bar, pie, table, mixed (two or more different visuals), map, process. "visual": what the visual is, in a few words, with its printed title(s). "data": every number, label, period and unit in the visual, compact (for a map or process: each stage or each change in order). This lets an examiner check accuracy without the picture.
-- w2: Writing Task 2. "prompt" = the topic statement and the question, without "You should spend about 40 minutes..." and without "Give reasons for your answer...". "type": one of opinion (agree/disagree, to what extent, is it positive or negative), discussion (discuss both views), problem (causes/problems and solutions), advdis (advantages and disadvantages), two-part (two different direct questions).
-- s1: Speaking Part 1 after the introduction: "topic" = the topic name; "questions" = every question in order, with follow-up prompts printed in brackets kept as plain text (e.g. "... weekends? Why?").
-- s2: Speaking Part 2 cue card: "title" = the "Describe ..." line; "points" = the "You should say:" lines; "explain" = the final "and explain ..." line.
-- s3: Speaking Part 3: "topics" = the discussion topic names; "questions" = every question in order.
+${WS_UNITS.map(u => WS_ASK[u]).join('\n')}
 Reply with ONLY valid JSON (no markdown fences, no extra text):
-{"read": true, "w1": {"prompt": string, "type": string, "visual": string, "data": string}, "w2": {"prompt": string, "type": string}, "s1": {"topic": string, "questions": [string]}, "s2": {"title": string, "points": [string], "explain": string}, "s3": {"topics": [string], "questions": [string]}}
+{"read": true, ${WS_UNITS.map(u => '"' + u + '": ' + WS_SHAPE[u]).join(', ')}}
 Set "read" to false and leave the rest empty ONLY if you cannot open or read the file.`;
     },
-    validate: out => {
+    validate: (out, input) => {
       need(out && typeof out === 'object', 'Kết quả đọc đề không hợp lệ');
       if (out.read === false) throw new Error('Gemini không mở được file PDF đề');
+      const units = wsUnitsOf(input && input.has), on = u => units.includes(u);
       const s = (x, max) => (isStr(x) ? x.replace(/\s+/g, ' ').trim().slice(0, max || 1500) : '');
       // Câu hỏi Speaking in kèm gợi ý trong ngoặc vuông ("[Why?]"): bỏ ngoặc để giám khảo đọc thành câu hỏi phụ
       const list = (x, max) => arr(x).filter(isStr).map(q => s(q.replace(/\[([^\]]{1,40})\]/g, '$1'), 300)).filter(Boolean).slice(0, max || 12);
@@ -1302,19 +1324,19 @@ Set "read" to false and leave the rest empty ONLY if you cannot open or read the
       // Đề Task 1 kết thúc ở "... where relevant."; chữ sau đó là tên biểu đồ bị chép lẫn, chuyển sang phần mô tả hình
       const tail = s(w1.prompt).match(/^(.*?where relevant\.)\s+(.+)$/i);
       if (tail) { w1.prompt = tail[1]; w1.visual = s(w1.visual, 160) + (s(w1.visual) ? ' · ' : '') + tail[2]; }
-      need(words(w1.prompt) >= 12, 'Đề Task 1 đọc được quá ngắn');
-      need(words(w2.prompt) >= 12, 'Đề Task 2 đọc được quá ngắn');
-      const res = {
+      need(!on('w1') || words(w1.prompt) >= 12, 'Đề Task 1 đọc được quá ngắn');
+      need(!on('w2') || words(w2.prompt) >= 12, 'Đề Task 2 đọc được quá ngắn');
+      const all = {
         w1: { prompt: s(w1.prompt), type: ['line', 'bar', 'pie', 'table', 'mixed', 'map', 'process'].includes(w1.type) ? w1.type : '', visual: s(w1.visual, 200), data: s(w1.data, 2500) },
         w2: { prompt: s(w2.prompt), type: ['opinion', 'discussion', 'problem', 'advdis', 'two-part'].includes(w2.type) ? w2.type : '' },
         s1: { topic: s(s1.topic, 80), questions: list(s1.questions, 10) },
         s2: { title: s(s2.title, 200), points: list(s2.points, 6), explain: s(s2.explain, 200) },
         s3: { topics: list(s3.topics, 4), questions: list(s3.questions, 10) },
       };
-      need(res.s1.questions.length >= 2, 'Không đọc được câu hỏi Part 1');
-      need(/^describe\b/i.test(res.s2.title) && res.s2.points.length >= 2, 'Không đọc được cue card Part 2');
-      need(res.s3.questions.length >= 2, 'Không đọc được câu hỏi Part 3');
-      return res;
+      need(!on('s1') || all.s1.questions.length >= 2, 'Không đọc được câu hỏi Part 1');
+      need(!on('s2') || (/^describe\b/i.test(all.s2.title) && all.s2.points.length >= 2), 'Không đọc được cue card Part 2');
+      need(!on('s3') || all.s3.questions.length >= 2, 'Không đọc được câu hỏi Part 3');
+      return units.reduce((o, u) => Object.assign(o, { [u]: all[u] }), {});
     },
   },
   // Đáp án L/R của một Test từ trang Answer key (scan). Người học vẫn soát lại cạnh PDF trước khi chấm.
