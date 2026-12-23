@@ -4844,15 +4844,47 @@
     if (!sp || window.innerWidth <= 980) return;
     requestAnimationFrame(() => window.scrollTo({ top: Math.max(0, sp.getBoundingClientRect().top + window.scrollY - 72) }));
   }
+  // 23/12: màn hẹp xếp đề rồi tới phiếu thành một cột dài, nên có thêm một thanh nhỏ dính dưới thanh đầu trang: luôn thấy giờ còn lại,
+  // số câu đã điền, và một nút nhảy qua lại giữa trang đề với phiếu trả lời. Màn rộng có hai cột cạnh nhau nên CSS ẩn thanh này.
+  const ieNhanhHtml = () => '<div class="ie-nhanh" id="ieNhanh"><b class="ie-timer"></b><span class="small muted"></span><span class="spacer"></span><button type="button" class="btn sm" hidden></button></div>';
+  function ieNhanhPaint(gio, dem, over) {
+    const bar = $('#ieNhanh');
+    if (!bar) return;
+    const b = bar.firstElementChild, d = b.nextElementSibling;
+    if (gio !== null) { b.textContent = gio; b.classList.toggle('over', !!over); }
+    if (dem !== null) d.textContent = dem;
+  }
+  function ieNhanhBind() {
+    const bar = $('#ieNhanh'), nut = bar && bar.querySelector('button'), de = $('#iePdfBox'), phieu = $('#ieSplit > .ie-sheet-col');
+    if (!nut || !de || !phieu) return;   // đề không có PDF thì chỉ hiện giờ và số câu
+    let o = null, toi = '';   // o: ô vừa gõ, để quay lại đúng chỗ; toi: bấm nút thì tới đâu
+    const soi = () => {
+      const t = de.getBoundingClientRect().bottom > window.innerHeight * 0.45 ? 'phieu' : 'de';
+      if (t === toi) return;
+      toi = t;
+      nut.innerHTML = t === 'phieu' ? I('chevron-down') + 'Tới phiếu' : I('file-text') + 'Xem đề';
+    };
+    phieu.addEventListener('focusin', e => { if (e.target.matches('.ie-q input, textarea')) o = e.target; });
+    nut.onclick = () => {
+      const dich = toi === 'de' ? de
+        : o || Array.from(phieu.querySelectorAll('.ie-q input')).find(i => !i.value.trim()) || phieu.querySelector('.ie-sheet, .write-box') || phieu;
+      const tren = bar.offsetHeight + 60 + (dich === de ? 10 : 56);   // thanh đầu trang cao 60px; tới phiếu thì chừa thêm vài ô phía trên
+      window.scrollTo({ top: Math.max(0, dich.getBoundingClientRect().top + window.scrollY - tren), behavior: 'instant' });
+    };
+    nut.hidden = false;
+    soi();
+    window.addEventListener('scroll', soi, { passive: true });
+    onCleanup(() => window.removeEventListener('scroll', soi));
+  }
   function fmPdfPanel(rel, pg) {
     if (!rel) return `<div class="card card-pad"><p class="small muted" style="margin:0">${I('book-open')}Đề này chưa gắn PDF: mở sách giấy tới trang của Test này.</p></div>`;
     return `<div class="card ie-pdf-box" id="iePdfBox">
       <div class="ie-pdf-bar">
         <b>${I('file-text')}${esc(rel.split('/').pop())}</b>
         <span class="spacer"></span>
-        <button type="button" class="btn sm ghost" data-pdf-step="-1" title="Trang trước">‹</button>
-        <label class="ie-pdf-pg"><span class="small muted">Trang</span><input class="input" type="number" min="1" max="999" id="iePdfPage" value="${pg}"></label>
-        <button type="button" class="btn sm ghost" data-pdf-step="1" title="Trang sau">›</button>
+        <span class="ie-pdf-nav"><button type="button" class="btn sm ghost" data-pdf-step="-1" title="Trang trước" aria-label="Trang trước">‹</button>
+          <label class="ie-pdf-pg"><span class="small muted">Trang</span><input class="input" type="number" min="1" max="999" id="iePdfPage" value="${pg}"></label>
+          <button type="button" class="btn sm ghost" data-pdf-step="1" title="Trang sau" aria-label="Trang sau">›</button></span>
         <a class="btn sm ghost" id="iePdfExt" href="${esc(ieltsFileUrl(rel, pg))}" target="_blank" rel="noopener">${I('external-link')}Tab riêng</a>
       </div>
       ${ieFrameHtml(rel, pg, { id: 'iePdfFrame', rev: 1 })}
@@ -4930,10 +4962,11 @@
       : sheetHtml();
     const media = ph === 'l' ? audHtml + (x.pdf ? fmPdfPanel(x.pdf, pg) : '') : fmPdfPanel(x.pdf, pg);
     view.innerHTML = page(`${head('Thi thử · ' + FM_RT_LABEL[ph] + ' (' + step + '/' + run.phases.length + ')', ph === 'l' ? 'Câu hỏi ở khung PDF (hoặc sách giấy), gõ đáp án vào phiếu trả lời. True/False/Not Given gõ tắt T/F/NG cũng được.' : ph === 'r' ? 'Đề ở khung PDF, gõ đáp án vào phiếu trả lời. Hết 60 phút bài tự nộp.' : 'Đề Task 1 và Task 2 ở khung PDF. Một đồng hồ 60 phút cho cả hai Task, chuyển Task bằng hai nút trên ô viết.', 'IELTS · Buổi thi thử')}
-      <div class="ie-split" id="ieSplit"><div class="ie-media-col">${media}</div><div class="ie-sheet-col">${barHtml}${mainHtml}
+      <div class="ie-split" id="ieSplit">${ieNhanhHtml()}<div class="ie-media-col">${media}</div><div class="ie-sheet-col">${barHtml}${mainHtml}
         <div class="row" style="margin-top:14px"><span class="spacer"></span><button class="btn sm ghost" data-act="quit">${I('trash-2')}Bỏ buổi thi</button></div>
       </div></div>`, 'ie-wide');
     ieExamScrollIn();
+    ieNhanhBind();
     const timerEl = $('[data-fm-timer]');
     const infoEl = $('[data-fm-info]');
     const stopBtn = $('[data-act="stop"]');
@@ -4954,6 +4987,7 @@
       }
       if (ph === 'w') infoEl.textContent = lbl + ' · Task 1: ' + C.countWords(X().t1) + ' chữ · Task 2: ' + C.countWords(X().t2) + ' chữ';
       else infoEl.textContent = lbl + ' · đã điền ' + count() + '/40';
+      ieNhanhPaint(timerEl.textContent, (ph === 'l' ? lbl + ' · ' : '') + (ph === 'w' ? 'Task ' + wTab() + ': ' + C.countWords(X()['t' + wTab()]) + ' chữ' : count() + '/40'), timerEl.classList.contains('over'));
     }
     // ----- Audio Listening: phát nối các file, không tua; mở lại trang thì nghe tiếp đúng chỗ theo giờ thật -----
     function audTotal() { return (X().dur || []).reduce((a, b) => a + Number(b), 0); }
@@ -6492,7 +6526,7 @@
     const at = (o.id ? ` id="${esc(o.id)}"` : '');
     if (!PDF_ANH) return `<iframe class="ie-pdf-frame${o.cls ? ' ' + o.cls : ''}"${at}${o.h ? ` style="height:${o.h}px"` : ''} src="${o.cho ? '' : esc(ieltsFileUrl(rel, pg, o.rev, o.fit))}" title="${esc(o.title || 'Đề Cambridge PDF')}"></iframe>`;
     return `<div class="ie-anh"${at} data-anh="${esc(rel)}" data-anh-p="${p}"${o.theo ? ` data-anh-theo="${esc(o.theo)}"` : ''}>
-      <div class="ie-anh-bar">${o.lat ? `<button type="button" class="btn sm ghost" data-anh-lat="-1" aria-label="Trang trước">${I('chevron-left')}</button><b class="small" data-anh-so>Trang ${p}</b><button type="button" class="btn sm ghost" data-anh-lat="1" aria-label="Trang sau">${I('chevron-right')}</button>` : ''}<span class="small muted">Chạm vào trang để phóng to</span></div>
+      <div class="ie-anh-bar">${o.lat ? `<button type="button" class="btn sm ghost" data-anh-lat="-1" aria-label="Trang trước">${I('chevron-left')}</button><b class="small" data-anh-so>Trang ${p}</b><button type="button" class="btn sm ghost" data-anh-lat="1" aria-label="Trang sau">${I('chevron-right')}</button>` : ''}<span class="small muted">Chạm để phóng to, hoặc xoay ngang máy</span></div>
       <div class="ie-anh-khung">${o.cho ? '' : ieAnhImg(rel, p)}</div></div>`;
   }
   // Cho khung fr mở trang pg
@@ -6528,7 +6562,11 @@
       const img = e.target, k = img && img.parentElement;
       if (!k || !k.classList || !k.classList.contains('ie-anh-khung')) return;
       const cho = k.querySelector('.ie-anh-cho');
-      if (e.type === 'load') { if (cho) cho.remove(); return; }
+      if (e.type === 'load') {
+        if (cho) cho.remove();
+        k.parentElement.classList.toggle('ngang', img.naturalWidth > img.naturalHeight * 1.15);   // trang nằm ngang (hai trang sách một tờ) thì phóng to nhiều hơn
+        return;
+      }
       if (cho) cho.textContent = 'Không lấy được ảnh trang này, có thể file đã hết trang. Lùi lại một trang, hoặc bấm Tab riêng để mở cả file.';
       img.remove();
     };
@@ -6932,7 +6970,7 @@
         <button type="button" class="btn sm ghost" data-aud-seek="-5">-5 giây</button>
         <button type="button" class="btn sm ghost" data-aud-seek="5">+5 giây</button>
         <span class="spacer"></span>
-        ${[0.85, 1, 1.15].map(r => `<button type="button" class="chip${r === 1 ? ' active' : ''}" data-aud-rate="${r}">${r}x</button>`).join('')}
+        <span class="ie-rates">${[0.85, 1, 1.15].map(r => `<button type="button" class="chip${r === 1 ? ' active' : ''}" data-aud-rate="${r}">${r}x</button>`).join('')}</span>
       </div>
     </div>` : '';
 
@@ -6940,9 +6978,9 @@
       <div class="ie-pdf-bar">
         <b>${I('file-text')}${esc(a.pdf.split('/').pop())}</b>
         <span class="spacer"></span>
-        <button type="button" class="btn sm ghost" data-pdf-step="-1" title="Trang trước">‹</button>
-        <label class="ie-pdf-pg"><span class="small muted">Trang</span><input class="input" type="number" min="1" max="999" id="iePdfPage" value="${pdfPage}"></label>
-        <button type="button" class="btn sm ghost" data-pdf-step="1" title="Trang sau">›</button>
+        <span class="ie-pdf-nav"><button type="button" class="btn sm ghost" data-pdf-step="-1" title="Trang trước" aria-label="Trang trước">‹</button>
+          <label class="ie-pdf-pg"><span class="small muted">Trang</span><input class="input" type="number" min="1" max="999" id="iePdfPage" value="${pdfPage}"></label>
+          <button type="button" class="btn sm ghost" data-pdf-step="1" title="Trang sau" aria-label="Trang sau">›</button></span>
         <a class="btn sm ghost" id="iePdfExt" href="${esc(ieltsFileUrl(a.pdf, pdfPage))}" target="_blank" rel="noopener">${I('external-link')}Tab riêng</a>
       </div>
       ${ieFrameHtml(a.pdf, pdfPage, { id: 'iePdfFrame', rev: pdfRev })}
@@ -6964,9 +7002,10 @@
 
     view.innerHTML = page(`${head(sd.label + ' · ' + esc(a.name) + (spec.isPart ? ' · ' + esc(spec.label) : ''), 'Gõ đáp án như trên phiếu thi. True/False/Not Given gõ tắt T/F/NG cũng được. Đáp án tự lưu khi gõ, tải lại trang không mất.', 'IELTS')}
       ${hasMedia
-        ? `<div class="ie-split" id="ieSplit"><div class="ie-media-col">${audioPanelHtml}${pdfPanelHtml}</div>${sheetColHtml}</div>`
+        ? `<div class="ie-split" id="ieSplit">${ieNhanhHtml()}<div class="ie-media-col">${audioPanelHtml}${pdfPanelHtml}</div>${sheetColHtml}</div>`
         : sheetColHtml}`, hasMedia ? 'ie-wide' : '');
     ieExamScrollIn();
+    ieNhanhBind();
 
     const timerEl = $('[data-ie-timer]');
     const filledEl = $('[data-ie-filled]');
@@ -6981,9 +7020,11 @@
       const left = limitMs - (Date.now() - a.startedAt);
       timerEl.textContent = left >= 0 ? 'Còn ' + fmtTime(left) : 'Quá giờ +' + fmtTime(-left);
       timerEl.classList.toggle('over', left < 0);
+      ieNhanhPaint(timerEl.textContent, null, left < 0);
     };
     const paintFilled = () => {
       filledEl.textContent = 'Đã điền ' + countFilled() + '/' + spec.questions;
+      ieNhanhPaint(null, countFilled() + '/' + spec.questions);
     };
     // 23/12: ieltsState() thay active bằng bản sao mỗi lần gọi (quét thư viện, vẽ lại menu), nên giờ nộp và trang PDF phải ghi cả vào bản
     // đang lưu. Trước đây ghi vào bản cũ thì thời gian làm bài thành 00:00. Đáp án đã gõ không mất vì hai bản chung một answers.
