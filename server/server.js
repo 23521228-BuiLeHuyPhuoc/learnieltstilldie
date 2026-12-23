@@ -41,6 +41,7 @@ const Lint = require('./lint.js');
 const KotlinRunner = require('./kotlin-runner.js');
 const AndroidLab = require('./android-lab.js');
 const Whisper = require('./whisper.js');
+const { ViecLau } = require('./viec-lau.js');
 const Tts = require('./tts.js');
 const NgheGemini = require('./nghe-gemini.js');
 const Thesis = require('./thesis.js');
@@ -1671,10 +1672,14 @@ function fromLocal(req) {
   try { return LOCAL_HOST.test(new URL(origin).host); } catch (e) { return false; } // "null" (iframe sandbox, file://) bị chặn
 }
 
+const viecLau = new ViecLau();
 function route(req, res) {
   const url = new URL(req.url, 'http://localhost');
-  if (url.pathname.startsWith('/api/')) {
-    api(req, res, url.pathname, url.searchParams).catch(e => send(res, 500, { error: e.message }));
+  if (url.pathname.startsWith('/api/viec/') && req.method === 'GET') viecLau.hoi(res, url.pathname.slice('/api/viec/'.length));
+  else if (url.pathname.startsWith('/api/')) {
+    const lam = r => api(req, r, url.pathname, url.searchParams).catch(e => send(r, 500, { error: e.message }));
+    // Việc lâu thì trả mã để trang hỏi lại, không giữ kết nối (server/viec-lau.js). Chỉ POST: lấy bài soạn sẵn (GET buffer/take) cần biết tab còn mở không
+    if (req.method === 'POST' && req.headers['x-viec-lau'] === '1') viecLau.nhan(res, lam); else lam(res);
   } else if (req.method === 'GET') serveStatic(req, res, url.pathname);
   else send(res, 405, 'Method not allowed', 'text/plain; charset=utf-8');
 }
