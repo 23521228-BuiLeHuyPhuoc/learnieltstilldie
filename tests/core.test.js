@@ -475,6 +475,18 @@ t('dictationKeyAction: Enter ô trống nghe lại, Shift+Enter nghe chậm, có
   assert.strictEqual(C.dictationKeyAction('result', '2', 'receive', false), '');
 });
 
+t('dictationQueue: từ "Đã biết rồi" tới hạn chỉ lấy tối đa 30 từ mỗi ngày, từ đang học vẫn lấy hết', () => {
+  const day = '2026-12-23', w = (id, o) => Object.assign({ id, word: id, meaning: id, status: 'learning', box: 2, due: '2026-12-20' }, o);
+  const hoc = Array.from({ length: 40 }, (_, i) => w('h' + i)), biet = Array.from({ length: 200 }, (_, i) => w('b' + i, { status: 'known', box: 4 }));
+  const q = C.dictationQueue(hoc.concat(biet), day, 10);
+  assert.deepStrictEqual([q.length, q.slice(0, 40).every(x => x.status === 'learning'), q.filter(x => x.status === 'known').length], [70, true, C.KNOWN_CHECK_CAP]);
+  // Hôm nay đã kiểm 25 từ thì còn 5; kiểm đủ 30 rồi thì chỉ còn từ đang học
+  const da = n => hoc.concat(biet.map((x, i) => (i < n ? Object.assign({}, x, { last: day, due: '2027-02-01' }) : x)));
+  assert.strictEqual(C.dictationQueue(da(25), day, 10).length, 45);
+  assert.strictEqual(C.dictationQueue(da(30), day, 10).length, 40);
+  // Hết từ đang học, đã kiểm đủ mà vẫn mở game: luyện thêm một lượt ngắn, không báo "không có từ"
+  assert.strictEqual(C.dictationQueue(da(30).slice(40), day, 10).length, 10);
+});
 t('dictationQueue: lấy hết từ đến hạn; không còn thì luyện thêm, từ đã gặp hôm nay xếp cuối', () => {
   const day = '2026-12-02';
   const mk = (id, o) => Object.assign({ id, word: id, status: 'learning', box: 2, due: day }, o);

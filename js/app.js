@@ -1531,9 +1531,9 @@
       deOwn: (run, test) => { deWordsFromOwn(run, test).catch(() => {}); },   // khổ luyện 20/12: từ B2–C1 của đề tự soạn vào sổ
       extraReview: () => {
         const k = today();
-        const sp = C.dueSplit(V, k);
+        const sp = C.dueSplit(V.filter(w => !C.isTechWord(w)), k);   // khu IELTS: từ IT ôn ở khu Sự nghiệp
         const gs = C.grammarStats(GRAMMAR.topics || [], (S && S.grammar) || {}, S && S.studyPlan, k);
-        return [{ title: 'Từ vựng', sub: 'Thẻ từ tới hạn ôn', n: sp.learn + Math.min(sp.known, C.KNOWN_CHECK_CAP), href: '#/tu-vung' }, { title: 'Ngữ pháp', sub: 'Chủ điểm đã luyện, tới hạn ôn' + (gs.fresh ? ' · ' + gs.fresh + ' chủ điểm chưa luyện' : ''), n: gs.review, href: '#/ngu-phap' }];
+        return [{ title: 'Từ vựng', sub: 'Thẻ từ tới hạn ôn', n: sp.learn + Math.min(sp.known, C.KNOWN_CHECK_CAP), href: '#/tu-vung' }, { title: 'Ngữ pháp', sub: 'Chủ điểm tới hạn ôn hoặc đang ưu tiên' + (gs.fresh ? ' · ' + gs.fresh + ' chủ điểm chưa luyện' : ''), n: gs.review, href: '#/ngu-phap' }];
       },
       // Nộp bài viết có hướng dẫn: lưu như bài Writing thường rồi chấm nền
       submitWriting: att => {

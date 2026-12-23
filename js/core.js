@@ -282,7 +282,11 @@
   function dictationQueue(vocab, today, n, rand) {
     const active = learnedWords(vocab);
     const due = shuffle(dueList(active, today), rand).sort((a, b) => isKnownWord(a) - isKnownWord(b));
-    if (due.length) return due;
+    // Từ "Đã biết rồi" chỉ kiểm lại tối đa KNOWN_CHECK_CAP từ mỗi ngày như kế hoạch ngày (trước 23/12 một lượt có lúc 994 từ,
+    // từ sai không bao giờ được gặp lại ở cuối lượt)
+    const learn = due.filter(w => !isKnownWord(w)), known = due.filter(isKnownWord);
+    const room = Math.max(0, KNOWN_CHECK_CAP - active.filter(w => isKnownWord(w) && w.last === today).length);
+    if (due.length) return learn.concat(known.slice(0, learn.length || room ? room : n || 10));
     return shuffle(active, rand).sort((a, b) => ((a.last === today) - (b.last === today)) || (a.box || 1) - (b.box || 1)).slice(0, n || 10);
   }
   // Gõ dạng chia đều đặn của từ (reassure → reassured/reassures/reassuring, study → studied, stop → stopped)
