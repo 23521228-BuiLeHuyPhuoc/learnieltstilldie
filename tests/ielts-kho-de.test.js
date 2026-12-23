@@ -387,6 +387,15 @@ t('Bài mẫu trùng từng byte (Cambridge English và IDP) chỉ đưa một l
   assert.deepStrictEqual([...C.ieltsDupRels(books)], [books[0].pdfs[1].rel, books[0].audios[1].rel]);
 });
 
+t('Nghe chép: m4a đã có bản mp3 bên cạnh thì ẩn; tên file trùng nhau thì ghi kèm thư mục con', () => {
+  const f = r => ({ rel: 'Bo Vol/Listening/' + r, name: r.split('/').pop(), size: 1 });
+  const audios = [f('Vol 1/Test 01 Part 1.mp3'), f('Vol 3/Test 01 Part 1.m4a'), f('Vol 3/Test 01 Part 1.mp3'), f('Vol 4/Le.m4a'), f('Vol 7/Test 1/Part 1.mp3')];
+  assert.deepStrictEqual([...C.ieltsDupRels([{ name: 'Bo Vol', pdfs: [], audios }])], ['Bo Vol/Listening/Vol 3/Test 01 Part 1.m4a']);
+  assert.deepStrictEqual(C.ieltsAudioLabels(audios.filter(a => !/Vol 3.*m4a/.test(a.rel))), ['Vol 1 / Test 01 Part 1.mp3', 'Vol 3 / Test 01 Part 1.mp3', 'Le.m4a', 'Part 1.mp3']);
+  assert.deepStrictEqual(C.ieltsAudioLabels([{ rel: 'Nghe TED/Bai noi.mp3', name: 'Bai noi.mp3' }]), ['Bai noi.mp3']);
+  assert.deepStrictEqual(C.ieltsAudioLabels(), []);
+});
+
 t('Tủ sách: bỏ chương mẫu khi đã có cả cuốn; sách khai de.json ghi số đề đã vào kho luyện', () => {
   const books = [
     { name: 'Tai lieu chinh chu', pdfs: [{ rel: 'Tai lieu chinh chu/Cambridge/Chuong mau/Complete IELTS.pdf' }, { rel: 'Tai lieu chinh chu/Cambridge/Chuong mau/Mindset 3 2017.pdf' }], audios: [] },

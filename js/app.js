@@ -2911,7 +2911,7 @@
       ${books.map(b => {
         const camN = C.ieltsBookNum(b.name);
         const uses = b.audios.map(a => C.ieltsAudioUse(S.ielts, a.rel));
-        const offSid = b.audios.map(a => C.ieltsOfficialAudioSid(offSamples, a.rel));
+        const offSid = b.audios.map(a => C.ieltsOfficialAudioSid(offSamples, a.rel)), names = C.ieltsAudioLabels(b.audios);
         const openN = uses.filter(u => u.use === 'free' || u.use === 'done').length;
         return `<details class="ng-book" ${books.length === 1 ? 'open' : ''}><summary><b>${esc(b.name)}</b> <span class="small muted">· ${b.audios.length} file${camN ? ' · ' + openN + ' file mở được' : ''}</span></summary>
         ${b.audios.map((a, i) => {
@@ -2922,7 +2922,7 @@
           const sPg = sid ? sPg0 : null;
           const tag = u.use === 'test-first' ? ' · <span class="badge warn">làm như đề trước</span>' : u.use === 'mock' ? ' · <span class="badge soft">để dành thi thử</span>' : u.use === 'done' ? ' · <span class="badge ok">đã làm như đề</span>'
             : sid ? ` · <a class="badge ${sPg && sPg.total && sPg.done >= sPg.total ? 'ok' : 'warn'}" href="#/ielts/chien-thuat/${encodeURIComponent(sid)}">${sPg && sPg.total && sPg.done >= sPg.total ? 'đã làm đề mẫu' : 'audio đề mẫu: làm ở bài chiến thuật trước'}</a>` : '';
-          return `<div class="list-row"><div class="title"><b>${esc(a.name)}</b><span>${(a.size / 1048576).toFixed(1)} MB${used.has(a.rel) ? ' · đã chia câu' : ''}${tag}</span></div>
+          return `<div class="list-row"><div class="title"><b>${esc(names[i])}</b><span>${(a.size / 1048576).toFixed(1)} MB${used.has(a.rel) ? ' · đã chia câu' : ''}${tag}</span></div>
           <div class="row">${locked
             ? (u.use === 'test-first' ? `<a class="btn sm primary" href="${esc(u.href)}">${I('play')}Làm ${esc(u.name.replace(/^.*?· /, ''))} như đề</a>` : '') + `<a class="btn sm ghost" data-ng-force="${esc(a.rel)}" href="#/ielts/nghe-chep/chia?f=${encodeURIComponent(a.rel)}">${I('lock')}Vẫn chép</a>`
             : `<a class="btn sm ${used.has(a.rel) ? '' : 'primary'}" href="#/ielts/nghe-chep/chia?f=${encodeURIComponent(a.rel)}">${I('sparkles')}Chia câu tự động</a><a class="btn sm ghost" href="#/ielts/nghe-chep/danh-dau?f=${encodeURIComponent(a.rel)}">${I('timer')}Tự bấm mốc</a>`}</div></div>`;
@@ -2945,7 +2945,7 @@
     const myHash = location.hash;
     let dead = false;
     onCleanup(() => { dead = true; });
-    const name = rel.split('/').pop().replace(/\.[a-z0-9]+$/i, '');
+    const name = C.ieltsAudioUse(S.ielts, rel).name || rel.split('/').pop().replace(/\.[a-z0-9]+$/i, '');   // file của đề thì gọi theo tên đề
     const show = (msg, sub) => { if (!dead) view.innerHTML = page(`${head('Chia câu · ' + esc(name), 'Whisper chép lời kèm mốc thời gian từng từ, web gom thành câu. Xong thì bạn soát lại trước khi lưu.', 'IELTS Listening')}<div class="card card-pad center-col"><div class="spinner"></div><p>${msg}</p>${sub ? `<p class="small muted">${sub}</p>` : ''}</div>`); };
     try {
       show('Đang mở file audio…');
@@ -2984,7 +2984,7 @@
     const myHash = location.hash;
     let dead = false, playing = false;
     const marks = [];
-    const name = rel.split('/').pop().replace(/\.[a-z0-9]+$/i, '');
+    const name = C.ieltsAudioUse(S.ielts, rel).name || rel.split('/').pop().replace(/\.[a-z0-9]+$/i, '');   // file của đề thì gọi theo tên đề
     view.innerHTML = page(`${head('Tự bấm mốc · ' + esc(name), '', 'IELTS Listening')}<div class="card card-pad center-col"><div class="spinner"></div><p>Đang mở file audio…</p></div>`);
     let buf;
     try { buf = await ngheLoad(rel); } catch (e) { if (location.hash === myHash) showError(e, () => route()); return; }
