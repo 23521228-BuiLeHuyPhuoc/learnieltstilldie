@@ -55,22 +55,25 @@ window.TramCauSai = K => {
   function mocOf(a) { const k = mocKey(a); if (!MOC.has(k)) MOC.set(k, { state: '', segs: [], upTo: 0, error: '', timer: 0, busy: false }); return MOC.get(k); }
   const mocTake = (x, r) => { x.state = r.state; x.segs = r.segs || []; x.upTo = r.upTo || 0; x.error = r.error || ''; };
   const paintMoc = k => { const els = all().filter(el => el.csM && el.csM.audio && mocKey(el.csM.audio) === k && el.csOpen), bars = Array.from(document.querySelectorAll('nghe-nhom')).filter(el => el.nnM && mocKey(el.nnM.audio) === k); els.forEach(paintNghe); bars.forEach(paintNhom); return { els, bars }; };
-  function askMoc(a, nen) {
+  function askMoc(a, nen, hoi) {
     const k = mocKey(a), x = mocOf(a);
     if (x.busy || x.state === 'xong' || x.state === 'loi') return x;
     clearTimeout(x.timer);
     x.busy = true;
-    K.api('/ielts/nghe-moc', 'POST', Object.assign({ nen: !!nen }, a)).then(r => mocTake(x, r), e => { x.state = 'loi'; x.error = say(e); }).then(() => {
+    K.api('/ielts/nghe-moc', 'POST', Object.assign({ nen: !!nen, hoi: !!hoi }, a)).then(r => mocTake(x, r), e => { x.state = 'loi'; x.error = say(e); }).then(() => {
       x.busy = false;
       const { els, bars } = paintMoc(k);
       // Còn chạy thì hỏi lại, chỉ khi trang còn chỗ đang chờ mốc giờ
-      if (x.state !== 'xong' && x.state !== 'loi' && (bars.length || els.some(el => itemOf(el.csM) && !clipOf(el.csM)))) x.timer = setTimeout(() => askMoc(a), 2500);
+      if (x.state !== 'xong' && x.state !== 'loi' && (bars.length || els.some(el => itemOf(el.csM) && !clipOf(el.csM)))) x.timer = setTimeout(() => askMoc(a, false, true), 2500);
     });
     return x;
   }
+  // Nghe hỏng thì trang nói lý do kèm nút này; bấm mới chạy lại
+  const MOC_LAI = 'Cho máy nghe lại';
+  function mocLai(a) { const x = mocOf(a); x.state = ''; x.error = ''; askMoc(a); paintMoc(mocKey(a)); }
   async function waitMoc(a, nen, tick) {
-    for (;;) {
-      const r = await K.api('/ielts/nghe-moc', 'POST', Object.assign({ nen: !!nen }, a)), x = mocOf(a);
+    for (let hoi = false; ; hoi = true) {
+      const r = await K.api('/ielts/nghe-moc', 'POST', Object.assign({ nen: !!nen, hoi }, a)), x = mocOf(a);
       if (x.state !== 'xong') { mocTake(x, r); paintMoc(mocKey(a)); }
       if (r.state === 'xong') return;
       if (r.state === 'loi') throw new Error('đề này không in lời thoại, máy cũng chưa nghe được băng (' + (r.error || '') + ')');
@@ -134,7 +137,7 @@ window.TramCauSai = K => {
     else {
       const wait = x.state !== 'xong' && x.state !== 'loi';
       const url = K.fileUrl(m.audio.path) + (m.audio.to ? '#t=' + m.audio.from + ',' + m.audio.to : '');
-      h = `<span class="small muted" role="status">${wait ? '<span class="spinner sm"></span> Máy đang nghe để tìm đúng đoạn' + (x.upTo ? ', tới phút ' + clock(x.upTo) : '') + '…' : x.state === 'loi' ? 'Chưa tìm được đoạn nghe: ' + esc(x.error || '') : 'Máy không nhận ra câu này trong băng.'}</span>${wait || m.noFull ? '' : `<audio controls preload="none" src="${esc(url)}"></audio>`}`;
+      h = `<span class="small muted" role="status">${wait ? '<span class="spinner sm"></span> Máy đang nghe để tìm đúng đoạn' + (x.upTo ? ', tới phút ' + clock(x.upTo) : '') + '…' : x.state === 'loi' ? 'Chưa tìm được đoạn nghe: ' + esc(x.error || '') : 'Máy không nhận ra câu này trong băng.'}</span>${x.state === 'loi' ? `<button type="button" class="btn sm" data-cs="moc-lai">${I('rotate-ccw')}${MOC_LAI}</button>` : ''}${wait || m.noFull ? '' : `<audio controls preload="none" src="${esc(url)}"></audio>`}`;
     }
     if (box.csH === h) return;   // không đổi thì để yên, khỏi mất con trỏ bàn phím
     const had = document.activeElement && box.contains(document.activeElement) ? document.activeElement.dataset.cs : '';
@@ -217,6 +220,7 @@ window.TramCauSai = K => {
         const act = b.dataset.cs;
         if (act === 'cham') { AU.slow = !AU.slow; if (AU.el) AU.el.playbackRate = AU.slow ? 0.75 : 1; all().forEach(paintNghe); return; }
         if (act === 'lai') { const w = slot(m.cacheKey); w.err = ''; w.t = Date.now(); Promise.resolve(K.retry()).catch(() => {}).then(() => load(m, false, false, true)); return; }
+        if (act === 'moc-lai') return mocLai(m.audio);
         play(this, act);
       };
       see();
@@ -244,7 +248,7 @@ window.TramCauSai = K => {
     }
     el.nnSet = s;
     const wait = x.state !== 'xong' && x.state !== 'loi', bar = el.querySelector('.cs-nhom');
-    const h = (s ? `<button type="button" class="btn sm primary" data-nn="dau">${I('play')}Nghe từ đầu ${setName(s)}</button>` : `<span class="small muted" role="status">${wait ? '<span class="spinner sm"></span> Máy đang tìm chỗ nhóm câu này bắt đầu' + (x.upTo ? ', tới phút ' + clock(x.upTo) : '') + '…' : x.state === 'loi' ? 'Chưa tìm được chỗ nhóm câu bắt đầu: ' + esc(x.error || '') : 'Băng này không có lời dẫn cho từng nhóm câu nên phát từ đầu phần.'}</span>`)
+    const h = (s ? `<button type="button" class="btn sm primary" data-nn="dau">${I('play')}Nghe từ đầu ${setName(s)}</button>` : `<span class="small muted" role="status">${wait ? '<span class="spinner sm"></span> Máy đang tìm chỗ nhóm câu này bắt đầu' + (x.upTo ? ', tới phút ' + clock(x.upTo) : '') + '…' : x.state === 'loi' ? 'Chưa tìm được chỗ nhóm câu bắt đầu: ' + esc(x.error || '') : 'Băng này không có lời dẫn cho từng nhóm câu nên phát từ đầu phần.'}</span>${x.state === 'loi' ? `<button type="button" class="btn sm" data-nn="moc-lai">${I('rotate-ccw')}${MOC_LAI}</button>` : ''}`)
       + `<button type="button" class="btn sm" data-nn="chu" aria-expanded="${!!el.nnOpen}">${I('file-text')}${el.nnOpen ? 'Ẩn lời thoại' : 'Hiện lời thoại'}</button><button type="button" class="chip${AU.slow ? ' active' : ''}" data-nn="cham" aria-pressed="${AU.slow}">Chậm 0,75×</button>`;
     if (bar.nnH !== h) { const had = bar.contains(document.activeElement) ? document.activeElement.dataset.nn : ''; bar.nnH = h; bar.innerHTML = h; if (had) { const b = bar.querySelector(`[data-nn="${had}"]`); if (b) b.focus({ preventScroll: true }); } }
     const box = el.querySelector('.cs-chu');
@@ -291,6 +295,7 @@ window.TramCauSai = K => {
         const g = e.target.closest('[data-nn-at]'), b = e.target.closest('[data-nn]');
         if (g) return jump(Number(g.dataset.nnAt));
         if (!b) return;
+        if (b.dataset.nn === 'moc-lai') return mocLai(this.nnM.audio);
         if (b.dataset.nn === 'dau' && this.nnSet) jump(this.nnSet.from);
         if (b.dataset.nn === 'cham') { AU.slow = !AU.slow; au.playbackRate = AU.slow ? 0.75 : 1; if (AU.el) AU.el.playbackRate = au.playbackRate; all().forEach(paintNghe); paintNhom(this); }
         if (b.dataset.nn === 'chu') { this.nnOpen = !this.nnOpen; paintNhom(this); }

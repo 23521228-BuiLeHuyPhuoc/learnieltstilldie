@@ -69,6 +69,25 @@ t('ieltsDictTokens và ieltsDictDiff: so từng từ, số viết chữ = số, 
   assert.strictEqual(C.ieltsDictDiff('', 'x').score, 0);
 });
 
+t('ô tìm file nghe: "vol 5" không dính "Vol 01 / test 5", không cần dấu, gõ tắt tên sách cũng ra', () => {
+  const k = (q, x) => C.ieltsTimFile(q)(x);
+  assert.ok(k('vol 5 test 01', 'Recent Actual Tests / Vol 5 / Test 01 Part 2.mp3') && k('vol 5 test 1', 'Vol 05 / Listening / Test 1 / P2.mp3'));
+  assert.ok(!k('vol 5 test 01', 'Vol 01 / test 5 / Part 3.mp3') && !k('part 2', 'Vol 2 / Part 1.mp3') && !k('vol 1', 'Vol 10 / Part 1.mp3'));
+  assert.ok(k('cam 16 test 2', 'Cambridge 16 Academic / Test 2 Part 1.mp3') && !k('cam 1', 'Cambridge 16 Academic / Test 1 Part 1.mp3'));
+  assert.ok(k('MOON', 'Nghe VOA / total-lunar-eclipse-to-turn-moon-red.mp3') && k('giọng úc', 'Nghe ABC (giong Uc) / a.mp3'));
+  assert.ok(!k('vol 3 moon', 'Vol 3 / Test 01 Part 1.mp3') && k('', 'gì cũng được'));
+});
+t('chia câu dở: đúng file, đúng số đoạn thì nghe tiếp; file đổi hoặc bản hỏng thì nghe lại từ đầu', () => {
+  const d = { rel: 'A/b.mp3', name: 'Bài b', n: 3, next: 2, words: [['Hello', 0, 400], ['there.', 400, 900], null] };
+  const r = C.ieltsNgheNhapTiep(d, 'A/b.mp3', 3);
+  assert.deepStrictEqual([r.next, r.words.length, r.words[1]], [2, 2, { w: 'there.', start: 400, end: 900 }]);
+  assert.strictEqual(C.ieltsNgheNhapTiep(d, 'A/b.mp3', 4).next, 0);
+  assert.strictEqual(C.ieltsNgheNhapTiep(d, 'A/c.mp3', 3).next, 0);
+  [null, [], 'x', {}, { rel: 'A/b.mp3' }, { rel: 'A/b.mp3', n: 3, next: 0 }].forEach(x => assert.strictEqual(C.ieltsNgheNhap(x), null));
+  const s = C.ieltsNgheNhap({ rel: 'A/b.mp3', segs: [{ id: 's1', s: 0, e: 2, text: 'Hello.' }, { id: 's2', s: 3, e: 3 }] });
+  assert.deepStrictEqual(s.segs, [{ id: 's1', s: 0, e: 2, text: 'Hello.' }]);
+  assert.strictEqual(C.ieltsNgheNhapTiep(s, 'A/b.mp3', 0).next, 0, 'đã sang bước soát thì không nghe tiếp nữa');
+});
 t('Bài nghe: lưu, chuẩn hóa, ghi lượt, hộp ôn chỉ nhận câu chưa tốt, xóa bài xóa luôn hộp', () => {
   const clip = { id: 'c1', rel: 'Cam18/test1-part1.mp3', name: 'Cam 18 T1 P1', segs: [{ id: 'a', s: 0, e: 2.5, text: 'Hello there.' }, { id: 'b', s: 2.5, e: 5, text: 'How can I help?' }, { id: 'x', s: 4, e: 3 }] };
   let ie = C.ieltsNgheSaveClip(null, clip);

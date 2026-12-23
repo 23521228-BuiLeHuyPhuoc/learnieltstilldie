@@ -30,11 +30,13 @@ function parseMocLine(line) {
 // Chạy ở mức ưu tiên thấp, 4 luồng: người học vẫn đang dùng máy trong lúc web dò mốc giờ
 function mocArgs(model, file, from, to) {
   const args = ['-m', model, '-f', file, '-l', 'en', '-t', String(Math.max(2, Math.min(4, (os.cpus() || []).length))), '-np', '-mc', '0', '-bs', '1', '-bo', '1', '-ml', '48', '-sow'];
-  if (to > from) args.push('-ot', String(Math.round(from * 1000)), '-d', String(Math.round((to - from) * 1000)));
+  if (from > 0 || to > from) args.push('-ot', String(Math.round(from * 1000)));
+  if (to > from) args.push('-d', String(Math.round((to - from) * 1000)));
   return args;
 }
 
-const IM_LANG_MS = 180000;   // 3 phút không ra chữ nào thì coi là treo
+const IM_LANG_MS = 300000;   // 5 phút không ra chữ nào thì coi là treo (máy đang kín CPU thì một khung 30 giây có khi mất vài phút)
+const NGHE_TIEP = 2;          // bị đứt giữa chừng mà đã có thêm chữ: nghe tiếp từ chỗ dừng, nhiều nhất chừng này lần
 
 class NgheMoc {
   constructor({ cacheFile, whisper, spawnFn }) {
@@ -48,12 +50,13 @@ class NgheMoc {
   static key(rel, size, from, to) { return rel + '|' + size + (to > from ? '|' + from + '-' + to : ''); }
   _cache() { try { return JSON.parse(fs.readFileSync(this.cacheFile, 'utf8')) || {}; } catch (e) { return {}; } }
   // Hỏi mốc giờ của một file (hoặc đoạn from–to giây trong file dài). Chưa có thì xếp hàng chạy; nen: việc làm trước, xếp cuối.
-  ask({ file, rel, size, from, to, nen }) {
+  // hoi: trang đang chờ hỏi lại. Lượt đó gặp file nghe hỏng thì báo lỗi, không chạy lại (trước đây cứ 3 giây lại chạy lại, trang chờ mãi).
+  ask({ file, rel, size, from, to, nen, hoi }) {
     const a = Math.max(0, Number(from) || 0), b = Math.max(0, Number(to) || 0), key = NgheMoc.key(rel, size, a, b);
     const old = this._cache()[key];
     if (old) return { state: 'xong', segs: old.segs };
     let j = this.jobs.get(key);
-    if (!j || (j.state === 'loi' && !nen)) {
+    if (!j || (j.state === 'loi' && !nen && !hoi)) {
       const w = this.whisper();
       if (!w.ok) return { state: 'loi', segs: [], error: w.error, needSetup: true };
       j = { key, file, from: a, to: b, segs: [], state: 'cho', error: '' };
@@ -63,7 +66,7 @@ class NgheMoc {
     } else if (!nen && j.state === 'cho' && this.queue[0] !== j) {
       this.queue = [j].concat(this.queue.filter(x => x !== j));
     }
-    return { state: j.state, segs: j.segs, upTo: j.segs.length ? j.segs[j.segs.length - 1][1] : a, error: j.error || undefined };
+    return { state: j.state, segs: j.segs, upTo: j.segs.length ? j.segs[j.segs.length - 1][1] : 0, error: j.error || undefined };
   }
   // Chờ tới khi xong hoặc hỏng (đề không kèm lời thoại: AI cần cả bản chữ mới giải thích được)
   async wait(o) {
@@ -77,7 +80,7 @@ class NgheMoc {
     if (this.running || !this.queue.length) return;
     const j = this.running = this.queue.shift();
     j.state = 'dang';
-    this._run(j).then(() => {
+    this._listen(j).then(() => {
       if (!j.segs.length) throw new Error('Whisper không nghe ra chữ nào trong file này');
       const c = this._cache();
       c[j.key] = { t: Date.now(), segs: j.segs };
@@ -87,7 +90,14 @@ class NgheMoc {
       this.jobs.delete(j.key);
     }).catch(e => { j.state = 'loi'; j.error = e.message; }).finally(() => { this.running = null; this._pump(); });
   }
-  _run(j) {
+  // Đứt giữa chừng (máy kín CPU, bị tắt) mà lượt vừa rồi có thêm chữ thì nghe tiếp từ chỗ dừng, khỏi bỏ mấy phút đã nghe
+  async _listen(j) {
+    for (let lan = 0; ; lan++) {
+      const n = j.segs.length;
+      try { return await this._run(j, n ? j.segs[n - 1][1] : j.from); } catch (e) { if (lan >= NGHE_TIEP || j.segs.length === n) throw e; }
+    }
+  }
+  _run(j, from) {
     const w = this.whisper();
     if (!w.ok) return Promise.reject(new Error(w.error));
     // whisper-cli trên Windows không mở được đường dẫn có dấu: chép ra tên tạm
@@ -110,7 +120,7 @@ class NgheMoc {
       };
       const kill = () => { try { child.kill(); } catch (e) { /* đã thoát */ } };
       const beat = () => { clearTimeout(timer); timer = setTimeout(() => { kill(); end(new Error('Whisper đứng yên quá lâu')); }, IM_LANG_MS); timer.unref(); };
-      try { child = this.spawn(w.exe, mocArgs(w.model, src, j.from, j.to), { windowsHide: true }); } catch (e) { return end(new Error('Không chạy được Whisper: ' + e.message)); }
+      try { child = this.spawn(w.exe, mocArgs(w.model, src, from, j.to), { windowsHide: true }); } catch (e) { return end(new Error('Không chạy được Whisper: ' + e.message)); }
       this.child = child;
       try { os.setPriority(child.pid, os.constants.priority.PRIORITY_BELOW_NORMAL); } catch (e) { /* không đổi được thì chạy thường */ }
       process.once('exit', kill);

@@ -42,7 +42,7 @@ const Lint = require('./lint.js');
 const KotlinRunner = require('./kotlin-runner.js');
 const AndroidLab = require('./android-lab.js');
 const Whisper = require('./whisper.js');
-const { ViecLau } = require('./viec-lau.js');
+const { ViecLau, dungChung } = require('./viec-lau.js');
 const Tts = require('./tts.js');
 const NgheGemini = require('./nghe-gemini.js');
 const Thesis = require('./thesis.js');
@@ -1299,7 +1299,7 @@ async function api(req, res, pathname, query) {
     const f = Cambridge.safeResolveFile(bookReadDir(), b.path);
     if (!f.ok) return send(res, f.status, { error: f.error });
     if (!/^\.(mp3|wav|ogg|flac)$/.test(f.ext)) return send(res, 400, { error: 'Chưa dò được đoạn nghe trong file ' + f.ext });
-    return send(res, 200, ngheMoc.ask({ file: f.file, rel: f.rel, size: f.size, from: b.from, to: b.to, nen: Boolean(b.nen) }));
+    return send(res, 200, ngheMoc.ask({ file: f.file, rel: f.rel, size: f.size, from: b.from, to: b.to, nen: Boolean(b.nen), hoi: Boolean(b.hoi) }));
   }
   if (pathname === '/api/ielts/book-read' && m === 'GET') {
     const kind = BOOK_READ[query.get('kind')] ? query.get('kind') : 'ws';
@@ -1590,7 +1590,8 @@ async function api(req, res, pathname, query) {
     try { b = await readBody(req, 12e6); } catch (e) { return send(res, 413, { ok: false, error: e.message }); }
     const buf = Buffer.from(String(b.wav || ''), 'base64');
     const engine = b.engine === 'whisper' ? 'whisper' : NgheGemini.pickEngine(settings, Boolean(settings.agyPath && fs.existsSync(settings.agyPath)));
-    try { return send(res, 200, await NgheGemini.transcribeBest(buf, { engine, queue: aiNghe, model: settings.modelFast, settings })); }
+    const nghe = () => NgheGemini.transcribeBest(buf, { engine, queue: aiNghe, model: settings.modelFast, settings });
+    try { return send(res, 200, await (engine === 'whisper' ? ngheMotLan(require('crypto').createHash('sha1').update(buf).digest('hex'), nghe) : nghe())); }
     catch (e) { return send(res, 500, { ok: false, error: e.message }); }
   }
   // ---------- Xưởng Kotlin Phần 2: phòng lab Android, điện thoại qua USB ----------
@@ -1690,7 +1691,7 @@ function fromLocal(req) {
   try { return LOCAL_HOST.test(new URL(origin).host); } catch (e) { return false; } // "null" (iframe sandbox, file://) bị chặn
 }
 
-const viecLau = new ViecLau();
+const viecLau = new ViecLau(), ngheMotLan = dungChung(40);
 function route(req, res) {
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname.startsWith('/api/viec/') && req.method === 'GET') viecLau.hoi(res, url.pathname.slice('/api/viec/'.length));

@@ -2878,6 +2878,10 @@
     return { text: String(r.text || '').trim(), words: (r.words || []).map(w => ({ w: w.w, start: Number(w.start) || 0, end: Number(w.end) || 0 })) };
   }
   const ngheTime = x => { const t = Math.max(0, Number(x) || 0); return Math.floor(t / 60) + ':' + (t % 60).toFixed(1).padStart(4, '0'); };
+  // Bản chia câu đang dở, mỗi trình duyệt giữ một bản (C.ieltsNgheNhap)
+  const NGHE_NHAP_KEY = 'tram.nghe-nhap';
+  const ngheNhap = () => { try { return C.ieltsNgheNhap(JSON.parse(docLS(NGHE_NHAP_KEY) || 'null')); } catch (e) { return null; } };
+  const ngheNhapGiu = x => ghiLS(NGHE_NHAP_KEY, x ? JSON.stringify(Object.assign({ t: Date.now() }, x)) : '');
   const ngheClips = ie => Object.values(ie.nghe).sort((a, b) => (b.lastT || b.t || 0) - (a.lastT || a.t || 0));
 
   // ----- Trang chính -----
@@ -2887,7 +2891,7 @@
     const myHash = location.hash;
     const st = C.ieltsNgheStats(ie, k);
     const rv = C.ieltsNgheReviewList(ie, k);
-    const clips = ngheClips(ie);
+    const clips = ngheClips(ie), nhap = ngheNhap();
     const clipRow = c => {
       const withText = c.segs.filter(s => s.text.trim()).length;
       return `<div class="list-row ng-clip"><div class="title"><b>${esc(c.name)}</b><span>${c.segs.length} câu${withText < c.segs.length ? ' · ' + (c.segs.length - withText) + ' câu chưa có chữ' : ''} · nghe chép tới câu ${Math.min(c.pos, c.segs.length)}/${c.segs.length} · nhại tới câu ${Math.min(c.shPos, c.segs.length)}</span></div>
@@ -2896,6 +2900,8 @@
     view.innerHTML = page(`${head('Nghe chép và nhại theo', 'Nghe từng câu trên audio thật rồi gõ lại, web so từng từ. Hoặc nhại theo: nghe một câu, nói lại, máy so lời bạn với bản gốc. Chủ yếu luyện bắt âm, nối âm và ngữ điệu.', 'IELTS Listening')}
       ${renderTodayHereCard('ielts_nghe')}
       <div class="card card-pad"><div class="row" style="gap:18px"><span><b>${st.today}</b> câu hôm nay</span><span>Nghe chép gần đây đúng <b>${st.dictAvg === null ? '—' : st.dictAvg + '%'}</b></span><span>${st.clips} bài nghe · ${st.segs} câu</span>${rv.length ? `<a class="btn sm primary" href="#/ielts/nghe-chep/on">${I('rotate-ccw')}Ôn ${rv.length} câu</a>` : ''}</div></div>
+      ${nhap ? `<div class="card card-pad"><div class="list-row"><div class="title"><b>Đang chia dở: ${esc(nhap.name || nhap.rel.split('/').pop())}</b><span>${nhap.segs.length ? nhap.segs.length + ' câu đã nghe xong, chưa bấm Lưu' : 'máy đã nghe ' + nhap.next + '/' + nhap.n + ' đoạn'}</span></div>
+        <div class="row"><a class="btn sm primary" href="#/ielts/nghe-chep/chia?f=${encodeURIComponent(nhap.rel)}">${I('play')}Làm tiếp</a><button class="btn sm ghost" data-nhap-bo>${I('x')}Bỏ</button></div></div></div>` : ''}
       <div class="section-title">${I('headphones')}Bài nghe đã chia câu</div>
       <div class="card">${clips.length ? clips.map(clipRow).join('') : '<div class="empty small">Chưa có bài nào. Chọn một file audio bên dưới rồi chia câu một lần.</div>'}</div>
       <div class="section-title">${I('plus')}Chuẩn bị bài nghe mới</div>
@@ -2907,6 +2913,7 @@
         empty: 'Chưa có câu nào cần nghe lại.',
       })}`);
     view.onclick = e => {
+      if (e.target.closest('[data-nhap-bo]') && confirm('Bỏ bản đang chia dở? Muốn chép file này thì phải chia câu lại từ đầu.')) { ngheNhapGiu(null); return viewNghe(); }
       const d = e.target.closest('[data-del]');
       if (d) {
         const c = S.ielts.nghe[d.dataset.del];
@@ -2935,14 +2942,21 @@
         <p class="small muted">Đặt file nghe của bạn (mp3, m4a, wav: audio sách Cambridge, bản tin VOA, bài TED…) vào <code>${esc(scan.customDir || scan.defaultDir || 'data/user/ielts')}</code>, mỗi sách một thư mục, rồi tải lại trang. Có thể đổi thư mục ở Cài đặt → thư mục sách Cambridge. Web chỉ đọc file trên máy bạn, không đưa vào repo.</p>`;
       return;
     }
-    box.innerHTML = `<p class="small muted" style="margin-top:0">Chia câu tự động: Whisper chép lời kèm mốc thời gian, mất khoảng 1 phút cho 5 phút audio, sau đó bạn soát lại. Tự bấm mốc: nghe một lượt, bấm Enter ở cuối mỗi câu. Bản chữ chỉ lưu trên máy bạn.</p>
+    // Part vừa làm như đề thì chép lại là hợp nhất: đã biết nội dung, nghe ra đúng chỗ mình sai. Tối đa 4 file, mới làm lên trước
+    const lamLuc = {};
+    (S.ielts.attempts || []).forEach(a => { if (a.skill === 'listening') { const k = C.ieltsCanonTest('listening', a.name); lamLuc[k] = Math.max(lamLuc[k] || 0, Number(a.t) || 0); } });
+    const vua = [].concat(...books.map(b => b.audios.map(a => ({ a, u: C.ieltsAudioUse(S.ielts, a.rel) })))).filter(x => x.u.use === 'done' && !used.has(x.a.rel))
+      .map(x => Object.assign(x, { t: lamLuc[C.ieltsCanonTest('listening', x.u.name.replace(/ · Part \d+$/, ''))] || 0 })).sort((x, y) => y.t - x.t).slice(0, 4);
+    const nutChia = (rel, chinh) => `<a class="btn sm ${chinh ? 'primary' : ''}" href="#/ielts/nghe-chep/chia?f=${encodeURIComponent(rel)}">${I('sparkles')}Chia câu tự động</a>`;
+    box.innerHTML = `${vua.length ? `<p style="margin-top:0"><b>Nên chép trước: Part bạn vừa làm như đề</b></p>${vua.map(x => `<div class="list-row"><div class="title"><b>${esc(x.u.name)}</b><span>${esc(x.a.rel.split('/')[0])}</span></div><div class="row">${nutChia(x.a.rel, true)}</div></div>`).join('')}` : ''}
+      <p class="small muted"${vua.length ? '' : ' style="margin-top:0"'}>Chia câu tự động: Whisper chép lời kèm mốc thời gian, mất khoảng 1 phút cho 5 phút audio, sau đó bạn soát lại. Tự bấm mốc: nghe một lượt, bấm Enter ở cuối mỗi câu. Bản chữ chỉ lưu trên máy bạn.</p>
       <p class="small muted">File nghe của đề Cambridge chỉ mở Nghe chép sau khi bạn đã làm Part đó như đề thật (nghe một lần, chấm điểm), vì chép trước là biết đáp án và mất đề luyện. Đề Cambridge ${C.IELTS_FM_MIN_BOOK}+ để dành thi thử.</p>
+      <label class="small" for="ngTim" style="display:block">Tìm file nghe</label><input class="input" id="ngTim" type="search" autocomplete="off" placeholder="Ví dụ: vol 5 test 1, ted, cambridge 16"><p class="small muted" id="ngDem" role="status"></p>
       ${books.map(b => {
-        const camN = C.ieltsBookNum(b.name);
         const uses = b.audios.map(a => C.ieltsAudioUse(S.ielts, a.rel));
         const offSid = b.audios.map(a => C.ieltsOfficialAudioSid(offSamples, a.rel)), names = C.ieltsAudioLabels(b.audios);
         const openN = uses.filter(u => u.use === 'free' || u.use === 'done').length;
-        return `<details class="ng-book" ${books.length === 1 ? 'open' : ''}><summary><b>${esc(b.name)}</b> <span class="small muted">· ${b.audios.length} file${camN ? ' · ' + openN + ' file mở được' : ''}</span></summary>
+        return `<details class="ng-book" ${books.length === 1 ? 'open' : ''}><summary><b>${esc(b.name)}</b> <span class="small muted">· ${b.audios.length} file${uses.some(u => u.use === 'test-first' || u.use === 'mock') ? ' · ' + openN + ' file chép được ngay' : ''}</span></summary>
         ${b.audios.map((a, i) => {
           const u = uses[i];
           const locked = u.use === 'test-first' || u.use === 'mock';
@@ -2958,6 +2972,21 @@
         }).join('')}
       </details>`;
       }).join('')}`;
+    // Ô tìm: khớp mọi chữ đã gõ (không cần dấu) trong tên sách và tên file; nhóm có file khớp thì mở ra
+    const nhom = Array.from(box.querySelectorAll('.ng-book')).map(d => { const ten = d.querySelector('summary b').textContent; return { d, mo: d.open, rows: Array.from(d.querySelectorAll('.list-row')).map(r => ({ r, t: ten + ' / ' + r.querySelector('.title b').textContent })) }; });
+    const tim = $('#ngTim');
+    tim.oninput = () => {
+      const q = tim.value.trim(), khop = C.ieltsTimFile(q);
+      let thay = 0;
+      nhom.forEach(g => {
+        let k = 0;
+        g.rows.forEach(x => { const ok = !q || khop(x.t); x.r.hidden = !ok; if (ok) k++; });
+        thay += k;
+        g.d.hidden = !k;
+        g.d.open = q ? k > 0 && (k <= 40 || g.d.open) : g.mo;
+      });
+      $('#ngDem').textContent = !q ? '' : thay ? thay + ' file khớp' : 'Không có file nào khớp. Thử gõ ít chữ hơn, ví dụ "vol 3" hay "ted".';
+    };
     box.onclick = e => {
       const f = e.target.closest('[data-ng-force]');
       if (!f) return;
@@ -2976,6 +3005,10 @@
     onCleanup(() => { dead = true; });
     const name = C.ieltsAudioUse(S.ielts, rel).name || rel.split('/').pop().replace(/\.[a-z0-9]+$/i, '');   // file của đề thì gọi theo tên đề
     const show = (msg, sub) => { if (!dead) view.innerHTML = page(`${head('Chia câu · ' + esc(name), 'Whisper chép lời kèm mốc thời gian từng từ, web gom thành câu. Xong thì bạn soát lại trước khi lưu.', 'IELTS Listening')}<div class="card card-pad center-col"><div class="spinner"></div><p>${msg}</p>${sub ? `<p class="small muted">${sub}</p>` : ''}</div>`); };
+    const mo = segs => { const old = Object.values(S.ielts.nghe || {}).find(c => c.rel === rel); ngheEditor({ id: old ? old.id : uid(), rel, name: old ? old.name : name, segs, src: 'whisper', pos: 0, shPos: 0 }, true); };
+    const do0 = ngheNhap();
+    if (do0 && do0.rel === rel && do0.segs.length) return mo(do0.segs);   // đã nghe xong, còn soát dở
+    if (do0 && do0.rel !== rel && !confirm('Bạn đang chia dở "' + (do0.name || do0.rel.split('/').pop()) + '". Web chỉ giữ một bản dở: chia file này thì bỏ bản đó. Vẫn chia?')) { location.replace('#/ielts/nghe-chep'); return; }
     try {
       show('Đang mở file audio…');
       const buf = await ngheLoad(rel);
@@ -2990,18 +3023,21 @@
       }
       const cuts = C.ieltsPickCuts(levels, 0.05, 110);
       const bounds = [0].concat(cuts, [buf.duration]);
-      const words = [];
+      const n = bounds.length - 1, cu = C.ieltsNgheNhapTiep(ngheNhap(), rel, n), words = cu.words;   // lần trước đang nghe dở thì nghe tiếp
       const t0 = Date.now();
-      for (let i = 0; i < bounds.length - 1; i++) {
-        show('Whisper đang chép đoạn ' + (i + 1) + '/' + (bounds.length - 1) + '…', 'Audio dài ' + ngheTime(buf.duration) + ' · đã chạy ' + Math.round((Date.now() - t0) / 1000) + ' giây. Bạn cứ để tab này mở.');
+      for (let i = cu.next; i < n; i++) {
+        show('Whisper đang chép đoạn ' + (i + 1) + '/' + n + '…', 'Audio dài ' + ngheTime(buf.duration) + ' · đã chạy ' + Math.round((Date.now() - t0) / 1000) + ' giây. Rời trang thì máy dừng, lần sau nghe tiếp từ đoạn này.');
         const r = await ngheWhisper(ngheWav(buf, bounds[i], bounds[i + 1]));
+        // Rời trang lúc máy đang chép: đoạn vừa xong vẫn giữ, trừ khi đã bỏ bản dở hoặc bắt đầu một file khác
+        const kia = ngheNhap();
+        if (dead && (kia ? kia.rel !== rel || kia.segs.length || kia.next > i : i > 0)) return;
+        r.words.forEach(w => words.push({ w: w.w, start: Math.round(w.start + bounds[i] * 1000), end: Math.round(w.end + bounds[i] * 1000) }));
+        ngheNhapGiu({ rel, name, n, next: i + 1, words: words.map(w => [w.w, w.start, w.end]) });
         if (dead || location.hash !== myHash) return;
-        r.words.forEach(w => words.push({ w: w.w, start: w.start + bounds[i] * 1000, end: w.end + bounds[i] * 1000 }));
       }
       const segs = C.ieltsSegmentWords(words).map(s => Object.assign({ id: uid() }, s));
       if (!segs.length) throw new Error('Whisper không nghe ra lời nào trong file này');
-      const old = Object.values(S.ielts.nghe || {}).find(c => c.rel === rel);
-      ngheEditor({ id: old ? old.id : uid(), rel, name: old ? old.name : name, segs, src: 'whisper', pos: 0, shPos: 0 }, true);
+      mo(segs);
     } catch (e) {
       if (dead || location.hash !== myHash) return;
       showError(e, () => route(), 'Bạn vẫn có thể tự bấm mốc từng câu: quay lại trang Nghe chép, chọn "Tự bấm mốc".');
@@ -3076,11 +3112,14 @@
     if (location.hash !== myHash) return;
     const d = Object.assign({}, draft, { segs: draft.segs.map(s => Object.assign({}, s)) });
     let busy = '';
+    // Bài mới chưa bấm Lưu: mỗi lần sửa đều giữ lại, rời trang hay tải lại thì mở tiếp từ trang Nghe chép
+    const giu = () => { if (isNew) ngheNhapGiu(d.segs.length ? { rel: d.rel, name: d.name, src: d.src, segs: d.segs } : null); };
     function render() {
+      giu();
       const empty = d.segs.filter(s => !s.text.trim()).length;
       view.innerHTML = page(`${head((isNew ? 'Soát câu · ' : 'Sửa câu · ') + esc(d.name), 'Nghe từng câu, sửa chữ cho đúng lời người nói (sách Cambridge thì đối chiếu transcript cuối sách). Câu bị cắt hụt thì nới đầu/cuối, hai câu dính nhau thì gộp.', 'IELTS Listening')}
         <div class="card card-pad"><label class="small">Tên bài <input class="input" id="ngName" value="${esc(d.name)}"></label>
-          <div class="row" style="margin-top:10px">${empty ? `<button class="btn" data-act="asr-all" ${busy ? 'disabled' : ''}>${I('sparkles')}Whisper chép ${empty} câu chưa có chữ</button>` : ''}<button class="btn primary" data-act="save" ${busy ? 'disabled' : ''}>${I('check')}Lưu ${d.segs.length} câu</button><a class="btn ghost" href="#/ielts/nghe-chep">Hủy</a>${busy ? `<span class="small muted"><span class="spinner sm"></span> ${esc(busy)}</span>` : ''}</div></div>
+          <div class="row" style="margin-top:10px">${empty ? `<button class="btn" data-act="asr-all" ${busy ? 'disabled' : ''}>${I('sparkles')}Whisper chép ${empty} câu chưa có chữ</button>` : ''}<button class="btn primary" data-act="save" ${busy ? 'disabled' : ''}>${I('check')}Lưu ${d.segs.length} câu</button><a class="btn ghost" href="#/ielts/nghe-chep">${isNew ? 'Để sau' : 'Hủy'}</a>${busy ? `<span class="small muted"><span class="spinner sm"></span> ${esc(busy)}</span>` : ''}</div></div>
         <div class="card ng-segs">${d.segs.map((s, i) => `<div class="ng-seg" data-i="${i}">
           <div class="row"><b>${i + 1}</b><span class="small muted">${ngheTime(s.s)}–${ngheTime(s.e)}</span>
             <button class="icon-btn" data-act="play" title="Nghe câu này">${I('play')}</button>
@@ -3099,6 +3138,7 @@
       const t = e.target.closest('[data-tx]');
       if (t) d.segs[Number(t.dataset.tx)].text = t.value;
       if (e.target.id === 'ngName') d.name = e.target.value;
+      giu();
     };
     view.onclick = async e => {
       const b = e.target.closest('[data-act]');
@@ -3132,6 +3172,7 @@
         const old = S.ielts.nghe && S.ielts.nghe[d.id];
         S.ielts = C.ieltsNgheSaveClip(S.ielts, Object.assign({}, old || {}, d, { name: nm, t: old ? old.t : Date.now(), pos: old ? Math.min(old.pos, d.segs.length) : 0, shPos: old ? Math.min(old.shPos, d.segs.length) : 0 }));
         save(true);
+        if (isNew) ngheNhapGiu(null);
         toast('Đã lưu ' + d.segs.length + ' câu', 'ok');
         location.hash = '#/ielts/nghe-chep';
       }
