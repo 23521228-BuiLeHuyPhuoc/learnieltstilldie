@@ -438,12 +438,12 @@ window.TramLuyen = function (K) {
   // C.listenTtsUrl: mỗi giọng đọc ở tốc độ riêng để các người nói cùng một nhịp (server cân sẵn âm lượng); rate đổi bằng playbackRate.
   function makePlayer(items, o) {
     const opt = o || {};
-    let i = 0, on = false, dead = false, audio = null, timer = null, gen = 0, rate = opt.rate || 1, left = 0, browser = false;
+    let i = 0, on = false, dead = false, audio = null, timer = null, gen = 0, rate = opt.rate || 1, left = 0, browser = false, loi = false, cho = false;
     const url = it => C.listenTtsUrl(it.voice, it.text);
     // Kokoro hỏng thì đọc bằng giọng trình duyệt: người nói đầu tiên một giọng, người còn lại giọng thứ hai
     const firstVoice = (items.find(x => x && x.voice) || {}).voice;
     const halt = () => { gen++; clearTimeout(timer); timer = null; if (audio) { try { audio.pause(); } catch (e) { /* bỏ qua */ } audio = null; } if (browser && window.speechSynthesis) speechSynthesis.cancel(); };
-    const tell = () => { if (!dead && opt.onState) opt.onState({ i, on, left, browser, item: items[i] || null }); };
+    const tell = () => { if (!dead && opt.onState) opt.onState({ i, on, left, browser, loi, cho, item: items[i] || null }); };
     const next = (g, ms) => { timer = setTimeout(() => { if (g !== gen || dead || !on) return; i++; play(); }, ms); };
     // Soạn sẵn tới AHEAD câu phía trước, lần lượt từng câu (server cũng soạn lần lượt). Lúc máy bận, soạn một câu có khi lâu hơn đọc nó,
     // nên trang làm bài gọi ngay khi mở. AHEAD nhỏ hơn 40 vì trang chỉ giữ 40 file gần nhất (kokoroFetch).
@@ -466,6 +466,7 @@ window.TramLuyen = function (K) {
       if (dead || !on) return;
       const g = ++gen;
       const it = items[i];
+      loi = false; cho = false;
       if (!it) { on = false; tell(); if (opt.onEnd) opt.onEnd(); return; }
       if (it.gap) {
         if (!(left > 0)) left = it.gap;
@@ -477,12 +478,18 @@ window.TramLuyen = function (K) {
       }
       tell();
       let src = null;
+      const hen = setTimeout(() => { if (g === gen && on) { cho = true; tell(); } }, 1500);
       try { src = await K.fetchTts(url(it)); } catch (e) { src = null; }
+      clearTimeout(hen);
       if (g !== gen || dead || !on) return;
+      if (cho) { cho = false; tell(); }
       warm();
       // File của Kokoro đã có khoảng 0,5 giây lặng ở hai đầu; giọng trình duyệt thì không
       const after = () => { if (g === gen) next(g, browser ? 400 : 150); };
-      const byBrowser = () => { if (g !== gen || dead) return; if (!browser) { browser = true; tell(); } K.speakBrowser(it.text, { lang: 'en-GB', rate, role: it.voice && it.voice !== firstVoice ? 'caller' : '' }).then(after); };
+      // Cả Kokoro lẫn giọng trình duyệt đều hỏng thì đứng lại ở câu này. Trước đây nhảy hết câu này tới câu khác không ra tiếng rồi báo đã nghe hết,
+      // thi như thật thì mất luôn lượt nghe.
+      const hong = () => { if (g !== gen || dead) return; on = false; halt(); loi = true; tell(); if (opt.onFail) opt.onFail(); else toast('Máy chưa đọc được câu này. Đợi một chút rồi bấm nghe lại.', 'bad'); };
+      const byBrowser = () => { if (g !== gen || dead) return; if (!browser) { browser = true; tell(); } K.speakBrowser(it.text, { lang: 'en-GB', rate, role: it.voice && it.voice !== firstVoice ? 'caller' : '' }).then(r => (r === false ? hong() : after())); };
       if (!src) return byBrowser();
       if (browser) { browser = false; tell(); }   // câu trước hỏng, câu này Kokoro đọc được
       audio = new Audio(src);
@@ -498,7 +505,7 @@ window.TramLuyen = function (K) {
       go(n) { const was = on; on = false; halt(); left = 0; i = Math.max(0, Math.min(items.length, n)); if (was) { on = true; play(); } else tell(); },
       rate(r) { rate = r; if (audio) audio.playbackRate = r; },
       skipGap() { if (items[i] && items[i].gap) { halt(); left = 0; i++; if (on) play(); } },
-      get index() { return i; }, get on() { return on; },
+      get index() { return i; }, get on() { return on; }, get loi() { return loi; },
       close() { dead = true; on = false; halt(); },
     };
   }
@@ -507,7 +514,7 @@ window.TramLuyen = function (K) {
   let mini = null;
   function playLines(p, idx, o) {
     if (mini) mini.close();
-    return new Promise(res => { mini = makePlayer(lineItems(p, idx), { rate: (o && o.rate) || 1, onEnd: res }); mini.play(); });
+    return new Promise(res => { mini = makePlayer(lineItems(p, idx), { rate: (o && o.rate) || 1, onEnd: res, onFail: () => { toast('Máy chưa đọc được câu này. Đợi một chút rồi bấm nghe lại.', 'bad'); res(); } }); mini.play(); });
   }
   const stopMini = () => { if (mini) { mini.close(); mini = null; } };
   // Ôn câu sai: nghe từ đầu nhóm câu chứa câu đó tới hết nhóm, không nhảy thẳng vào đúng câu
@@ -586,12 +593,12 @@ window.TramLuyen = function (K) {
       const total = items.filter(x => !x.gap).length, doneN = items.slice(0, i).filter(x => !x.gap).length;
       const fin = i >= items.length;
       const gap = it && it.gap && player && player.on;
-      const label = fin ? 'Đã nghe hết' : gap ? it.label + ': còn ' + (s && s.left ? s.left : it.gap) + ' giây' : it ? secName(skill, it.pi !== undefined ? it.pi : partNow(i)) : '';
+      const label = fin ? 'Đã nghe hết' : s && s.cho ? 'Đang chuẩn bị giọng đọc…' : gap ? it.label + ': còn ' + (s && s.left ? s.left : it.gap) + ' giây' : it ? secName(skill, it.pi !== undefined ? it.pi : partNow(i)) : '';
       el.innerHTML = `<div class="ly-audio-r">${thi
-        ? (player && (player.on || i > 0 || fin) ? '' : `<button type="button" class="btn primary" data-a="play">${I('play')}${i ? 'Nghe tiếp' : 'Bắt đầu nghe'}</button>`)
+        ? (player && (player.on || ((i > 0 || fin) && !player.loi)) ? '' : `<button type="button" class="btn primary" data-a="play">${I('play')}${i ? 'Nghe tiếp' : 'Bắt đầu nghe'}</button>`)
         : `<button type="button" class="btn primary" data-a="${player && player.on ? 'pause' : 'play'}">${I(player && player.on ? 'pause' : 'play')}${player && player.on ? 'Dừng' : fin ? 'Nghe lại' : 'Nghe'}</button><button type="button" class="btn ghost" data-a="back">${I('rotate-ccw')}Lùi một câu</button><label class="ly-rate"><span>Tốc độ</span><select class="input" data-a="rate">${[0.85, 1, 1.15].map(r => `<option value="${r}" ${r === rate ? 'selected' : ''}>${r}x</option>`).join('')}</select></label>`}
         ${gap ? `<button type="button" class="btn sm ghost" data-a="skip">Nghe luôn</button>` : ''}
-        <span class="ly-audio-l">${esc(label)}</span></div><div class="progress thin"><i style="width:${total ? Math.round(100 * doneN / total) : 0}%"></i></div>${s && s.browser ? '<p class="small muted">Máy đọc Kokoro chưa trả lời nên web đang dùng giọng của trình duyệt.</p>' : ''}`;
+        <span class="ly-audio-l">${esc(label)}</span></div><div class="progress thin"><i style="width:${total ? Math.round(100 * doneN / total) : 0}%"></i></div>${s && s.browser && !s.loi ? '<p class="small muted">Máy đọc Kokoro chưa trả lời nên web đang dùng giọng của trình duyệt.</p>' : ''}${player && player.loi ? `<p class="small bad" role="alert">Máy chưa đọc được câu này nên web dừng ở đây, chưa bỏ qua câu nào. Đợi một chút rồi bấm ${thi ? (i ? 'Nghe tiếp' : 'Bắt đầu nghe') : 'Nghe'}.</p>` : ''}`;
     }
     const qHtml = i => `<div class="ly-part-qs">${L ? `<p class="ly-ctx">${esc(test.parts[i].ctx || '')}</p>` : ''}${test.parts[i].groups.map(g => groupHtml(g, { ans })).join('')}</div>`;
     function render() {
@@ -618,6 +625,7 @@ window.TramLuyen = function (K) {
     }
     if (L) {
       player = makePlayer(items, {
+        onFail: () => {},   // trang làm bài báo ngay trong khung nghe
         onState: s => { if (thi && s.item && s.item.pi !== undefined && s.item.pi !== cur) { cur = s.item.pi; render(); } drawAudio(s); },
         onEnd: () => {
           drawAudio();

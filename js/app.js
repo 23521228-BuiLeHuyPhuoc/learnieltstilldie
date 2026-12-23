@@ -980,24 +980,26 @@
       if (urls.length > 1) kokoroFetch(urls[1]).catch(() => {});
     });
   }
+  // Trả false khi trình duyệt không đọc được chữ nào (không có giọng, bị chặn), để trang nghe dừng lại chứ không coi như đã đọc xong
   function speakBrowser(text, o, gen) {
     return new Promise(res => {
-      if (!window.speechSynthesis || !text) return res();
+      if (!window.speechSynthesis || !text) return res(!text);
       const lang = o.lang || 'en-US';
       let v = o.voice ? voices.find(x => x.name === o.voice) || null : null;
       if (!v && /^en/i.test(lang)) { const p = C.pickVoices(voices, giongChinh(), docLS(GIONG2_KEY)); v = o.role === 'caller' ? p.alt : p.main; }
       else if (!v) v = voices.find(x => x.lang === lang) || voices.find(x => x.lang && x.lang.slice(0, 2) === lang.slice(0, 2)) || null;
       const rate = o.rate || tocDoDoc();
       const chunks = C.splitSpeech(text);
-      let i = 0, done = false;
-      const fin = () => { if (!done) { done = true; res(); } };
+      let i = 0, done = false, noi = false;
+      const fin = () => { if (!done) { done = true; res(noi || gen !== speakGen); } };
       const next = () => {
         if (done) return;
         if (gen !== speakGen || i >= chunks.length) return fin();
         const u = new SpeechSynthesisUtterance(chunks[i++]);
         u.lang = v ? v.lang : lang; u.rate = rate;
         if (v) u.voice = v;
-        if (i === 1 && o.onPlay) u.onstart = () => { try { o.onPlay(); } catch (e) { /* bỏ qua */ } };
+        const dau = i === 1;
+        u.onstart = () => { noi = true; if (dau && o.onPlay) try { o.onPlay(); } catch (e) { /* bỏ qua */ } };
         let xong = false;
         const tiep = () => { if (!xong) { xong = true; clearTimeout(tm); next(); } };
         u.onend = tiep; u.onerror = tiep;
