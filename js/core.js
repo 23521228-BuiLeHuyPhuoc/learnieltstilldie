@@ -5066,8 +5066,9 @@
     if (!dose.none && dose.today) return dose.today.skill;
     return focus || ieltsNextSkill(state && state.ielts);
   }
-  // Kỹ năng mà nút "Làm" của bước đề Nghe, Đọc hôm nay mở: theo đúng bước đã ghi trong kế hoạch. Tính lại giữa ngày có thể ra kỹ
-  // năng khác, vì kỹ năng tập trung của tuần đổi theo điểm bài vừa làm (23/12: ghi "Listening: làm 4 Part" mà từ phần 2 mở bài Đọc).
+  // Kỹ năng mà nút "Làm" của bước đề Nghe, Đọc hôm nay mở: theo đúng bước đã ghi trong kế hoạch. Không dùng thẳng ieltsMainSkill vì
+  // hàm đó luôn tính kỹ năng tập trung của tuần, còn kế hoạch bỏ phần này khi lộ trình sau thi thử còn việc: 23/12 bước ghi
+  // "Listening: làm 4 Part" mà nút mở bài Đọc.
   function ieltsTodaySkill(state, set, today) {
     const k = toDayKey(today === undefined ? dayKey() : today);
     const d = state && state.days && state.days[k];
