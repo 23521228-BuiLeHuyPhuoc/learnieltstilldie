@@ -1042,4 +1042,13 @@ t('đáp án tự giải: phần trùng đề hay sách thiếu trang thì khôn
   assert.strictEqual(C.ieltsManifestTests(matBooks({ key, missQ: undefined, dupOf: ['', 'B Test 1', ''] })).tests[0].noKey, true);
 });
 
+t('ghi chú đáp án: làm riêng một Part thì chỉ hiện ghi chú của câu trong Part đó', () => {
+  const n = ['Câu 4: a', 'Câu 19–21: b', 'Câu 33, 38: c', 'File đáp án thiếu trang 2'];
+  const f = (sec, sk, q) => C.ieltsNotesOfPart(n, sk || 'listening', sec, q).map(x => n.indexOf(x));
+  assert.deepStrictEqual([f(0), f(1), f(2), f(3)], [[0, 3], [1, 3], [1, 3], [2, 3]]);
+  assert.deepStrictEqual([f(null), f(undefined), f('')], [[0, 1, 2, 3], [0, 1, 2, 3], [0, 1, 2, 3]]);
+  assert.deepStrictEqual(f(1, 'reading', [[1, 13], [14, 20], [21, 40]]), [1, 3]);
+  assert.deepStrictEqual(C.ieltsNotesOfPart(null, 'listening', 1), []);
+});
+
 console.log((process.exitCode ? '✗ ' : '✓ ') + pass + ' test kho đề IELTS');

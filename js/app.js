@@ -6978,12 +6978,14 @@
   }
   // Lỗi đã biết trong bản đáp án của đề, hiện vào box: "keyNotes" khai ở đề trong de*.json, và (chỉ khi inBook) dòng "Lưu ý đáp án
   // Test N Reading: ..." trong file ghi chú nguồn của quyển
-  function ieKeyNotes(box, lib, skill, name, inBook) {
+  function ieKeyNotes(box, lib, a, name, inBook) {
+    const skill = a.skill;
     if (!box) return;
     const show = () => {
       const books = (IE_SCAN && IE_SCAN.books) || [];
       const bk = inBook && lib ? books.find(b => b.name === lib.book) : null;
-      const notes = (bk ? C.ieltsKeyNotes(bk.note, lib.testNum || C.ieltsTestNumOf(name), skill) : []).concat(C.ieltsManifestKeyNotes(books, skill, name));
+      const all = (bk ? C.ieltsKeyNotes(bk.note, lib.testNum || C.ieltsTestNumOf(name), skill) : []).concat(C.ieltsManifestKeyNotes(books, skill, name));
+      const notes = C.ieltsNotesOfPart(all, skill, a.section, a.secQ || C.ieltsSecQOf(ieltsState(), skill, name));
       if (document.body.contains(box) && notes.length) box.innerHTML = notes.map(x => `<div class="banner bad" style="margin:8px 0">${I('triangle-alert')}<span><b>Bản đáp án này có lỗi đã biết:</b> ${esc(x)}</span></div>`).join('');
     };
     if (IE_SCAN) show(); else ieltsScan().then(show, () => {});
@@ -7053,7 +7055,7 @@
     paintInfo();
     // Đợt 7: đáp án AI đọc từ trang scan (cache theo khóa chuẩn của đề). Chỉ điền câu của phần đang chấm; người học soát lại.
     const keyAiInfo = $('[data-ie-keyai]');
-    ieKeyNotes($('[data-ie-keynote]'), libItem, skill, a.name, !!keyRel);
+    ieKeyNotes($('[data-ie-keynote]'), libItem, a, a.name, !!keyRel);
     const fillKey = (key, how) => {
       const part = {};
       Object.keys(key || {}).forEach(k => { const n = Number(k); if (n >= spec.from && n <= spec.to) part[n] = key[k]; });
@@ -7277,7 +7279,7 @@
       <p class="small muted">${esc(ieltsBandNote)}</p>
       <div class="row">${inMock ? `<a class="btn primary" href="#/ielts/thi-thu">${I('trophy')}Về Thi thử</a>` : ''}<a class="btn ${inMock ? 'ghost' : 'primary'}" href="#/ielts">${I('chevron-left')}Về IELTS</a><a class="btn" href="#/ielts/lam/${a.skill}">${I('play')}Làm đề ${sd.label} khác</a>${C.ieltsReviewList(ie, today()).length ? `<a class="btn" href="#/ielts/on">${I('rotate-ccw')}Ôn câu sai</a>` : ''}</div>`);
     bindIeltsQuickAdd();
-    ieKeyNotes($('[data-ie-keynote]'), attLib, a.skill, a.name, needCheck);
+    ieKeyNotes($('[data-ie-keynote]'), attLib, a, a.name, needCheck);
     ieAutoTypes(a.id);
     csMod().prefetch(whySpecs.filter((s, i) => s && whySpecs.findIndex(x => x && x.cacheKey === s.cacheKey) === i));
     const redraw = () => { const y = window.scrollY; animateNext = false; viewIeltsAttempt(id); window.scrollTo(0, y); };
