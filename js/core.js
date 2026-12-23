@@ -2143,7 +2143,7 @@
   const IELTS_SHELF_ROLE = { main: 'Học chính', next: 'Học sau', pick: 'Chọn một', ref: 'Tra cứu', extra: 'Khi cần' };
   const IELTS_SHELF_RULES = [
     // Bổ sung 19/12 (Codex tải): ghi rõ file nào đã gắn vào đề, file nào chỉ tham khảo, file nào thuộc đề để dành thi thử
-    { re: /australias? lost giants/i, area: 'test', role: 'main', note: 'Passage 2 của Official Guide Test 6, bản dàn trang lại vì file sách thiếu trang in 255–258. Web tự mở file này khi làm Passage 2 của đề đó, đáp án vẫn theo trang 390 của sách.' },
+    { re: /australias? lost giants/i, area: 'test', role: 'extra', note: 'Passage 2 của Official Guide Test 6, bản dàn trang lại vì file sách thiếu trang in 255–258. Web tự mở file này khi làm Passage 2 của đề đó, đáp án vẫn theo trang 390 của sách.' },
     { re: /mike wattie/i, area: 'other', role: 'ref', note: 'Bài mẫu Writing Cambridge 20 của một giáo viên độc lập, không phải bài mẫu chính thức nên không dùng làm mốc band. Cambridge 20 để dành thi thử: chỉ mở sau khi đã làm đề đó.' },
     { re: /robots and us/i, area: 'other', role: 'ref', note: 'Giải thích cộng đồng cho Cambridge 20 Test 3 Passage 3, ghi câu 27 A, 28 C (bản đáp án gõ lại bị lỗi số câu). Cambridge 20 để dành thi thử: chỉ mở sau khi đã làm đề đó.' },
     { re: /ieltsmaterial/i, area: 'other', role: 'ref', note: 'Câu trả lời mẫu Speaking dạng văn bản của trang cộng đồng, không có band do giám khảo xác nhận. Chỉ tham khảo cách triển khai ý.' },
@@ -2165,20 +2165,23 @@
     { re: /collocations dictionary/i, area: 'vocab', role: 'ref', note: 'Từ điển tra collocation khi viết và sửa bài.' },
     { re: /pronunciation in use/i, area: 'pron', role: 'main', note: 'Phát âm mức C1, có audio CD A–E. Các unit về âm cuối, đuôi -s/-ed, trọng âm và bảng âm gắn vào trang Phát âm.' },
   ];
-  // Mục kệ sách từ kết quả quét thư mục: thư mục không phải bộ Cambridge đánh số, không phải nguồn nghe
+  // Bộ đề cộng đồng (tải 23/12) làm ở trang Làm đề, Writing, Speaking. Không bày ở Tủ sách: hơn 600 file lẻ, có cả file đáp án.
+  const IELTS_SHELF_SKIP = /^ielts vol\b|free practice/i;
+  // Mục kệ sách từ kết quả quét thư mục: thư mục không phải bộ Cambridge đánh số, không phải nguồn nghe, không phải bộ đề cộng đồng
   function ieltsShelf(books, shelfState) {
     const sh = shelfState && typeof shelfState === 'object' ? shelfState : {};
     const areas = {};
     IELTS_SHELF_AREAS.forEach(a => { areas[a.id] = Object.assign({}, a, { items: [] }); });
     (Array.isArray(books) ? books : []).forEach(book => {
       const bn = String((book && book.name) || '');
-      if (!bn || ieltsBookNum(bn) || /^nghe\b/i.test(bn)) return;
+      if (!bn || ieltsBookNum(bn) || /^nghe\b/i.test(bn) || IELTS_SHELF_SKIP.test(bn)) return;
       (book.pdfs || []).forEach(f => {
         const file = String(f.name || String(f.rel || '').split('/').pop());
         if (/^(dap[\s_-]*an|answer)/i.test(file) && !/ielts\.org/i.test(bn)) return;
         const title = file.replace(/\.pdf$/i, '');
         const rule = IELTS_SHELF_RULES.find(x => x.re.test(String(f.rel || file)));
-        const area = rule ? rule.area : /c1 advanced/i.test(bn) ? 'c1' : /ielts\.org|chinh chu/i.test(bn) ? 'official' : 'other';
+        const area = rule ? rule.area : /c1 advanced/i.test(bn) ? 'c1' : /ielts\.org|chinh chu/i.test(bn) ? 'official'
+          : /^de luyen them/i.test(bn) ? 'test' : /ielts vocabulary/i.test(bn) ? 'vocab' : 'other';
         const segs = String(f.rel || '').split('/');
         areas[area].items.push({
           rel: f.rel, title, book: bn, folder: segs.length > 2 ? segs.slice(1, -1).join('/') : '', size: Number(f.size) || 0,

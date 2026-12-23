@@ -7506,7 +7506,7 @@
       }) : ''}
       ${areas.length ? `<div class="section-title">Theo mảng</div>${areas.map(a => { const m = a.items.find(x => x.role === 'main') || a.items.find(x => x.role === 'pick'); return `<details class="pg-fold sn-fold"${snAttr('sach-' + a.label)}><summary><h2>${esc(a.label)}</h2><span class="small muted">${m ? 'học chính: ' + esc(C.ieltsBookShort ? C.ieltsBookShort(m.title) : m.title) + ', ' : ''}${a.items.length} file</span>${I('chevron-down')}</summary><div class="card">${a.items.map(itemRow).join('')}</div></details>`; }).join('')}`
         : `<div class="card card-pad small muted">Chưa có sách nào ngoài bộ đề Cambridge trong thư mục <code>data/user/ielts</code>.</div>`}
-      <p class="small muted">Đề Cambridge đánh số (10–21) nằm ở trang Làm đề và Thư viện đề, không hiện ở đây. Sách có audio riêng chưa kèm trên máy: phần nghe của sách đó bỏ qua, phát âm mẫu nghe bằng từ điển Cambridge hoặc Oxford.</p>`);
+      <p class="small muted">Đề Cambridge đánh số (10–21) và các bộ đề cộng đồng nằm ở trang Làm đề, Writing, Speaking và Thư viện đề, không hiện ở đây. Sách có audio riêng chưa kèm trên máy: phần nghe của sách đó bỏ qua, phát âm mẫu nghe bằng từ điển Cambridge hoặc Oxford.</p>`);
   }
 
   // ---------------- Trang Thư viện đề Cambridge (#/ielts/thu-vien) ----------------

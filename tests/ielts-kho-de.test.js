@@ -213,6 +213,22 @@ t('ieltsShelf: xếp sách theo mảng và vai trò, bỏ bộ Cambridge đánh 
   assert.strictEqual(Object.keys(st.shelf).length, 1);
 });
 
+// 23/12: hơn 600 file của các bộ đề cộng đồng (có cả file đáp án) tràn vào "Tài liệu khác"
+t('Tủ sách: bộ đề cộng đồng không bày ở đây, từ vựng theo chủ đề vào mảng từ vựng, bài đọc bổ sung không thay sách chính', () => {
+  const p = (dir, ...files) => ({ name: dir, pdfs: files.map(x => ({ rel: dir + '/' + x, name: x.split('/').pop() })), audios: [] });
+  const sh = C.ieltsShelf([
+    p('IELTS VOL - Recent Actual Tests', 'Reading/Vol 1/Test 1.pdf', 'Listening/Vol 1/Vol 1 Test 1 key.pdf'),
+    p('IELTS VOL - Original Exams 01-09', 'Vol 05/De.pdf'),
+    p('IELTS Academic - Free practice 23-12', 'IDP/Reading 1.pdf'),
+    p('IELTS Vocabulary - C1 va chu de 23-12', '60-tu-C1.pdf', 'IELTS Jacky/Education.pdf'),
+    p('Tai lieu bo sung', 'Bo sung 19-12/Official Guide - Test 6 Reading Passage 2 - Australias Lost Giants.pdf'),
+    p('Sach hoc IELTS va C1', 'Khoa hoc/The Official Cambridge Guide to IELTS.pdf'),
+    p('De luyen them - Pearson va Macmillan', 'IELTS Practice Tests Plus 3/Plus 3 Test 1.pdf'),
+  ]);
+  assert.deepStrictEqual(sh.map(a => [a.id, a.items.length]), [['test', 3], ['vocab', 2]]);
+  assert.deepStrictEqual(sh[0].items.map(x => [x.title.slice(0, 18), x.roleLabel]), [['The Official Cambr', 'Học chính'], ['Official Guide - T', 'Khi cần'], ['Plus 3 Test 1', '']]);
+});
+
 t('Bài mẫu chính thức: khớp dạng câu theo tên file, bỏ audio sách trong thư mục chính thức, đánh dấu đã làm', () => {
   const books = [
     { name: 'Tai lieu chinh chu', pdfs: [
