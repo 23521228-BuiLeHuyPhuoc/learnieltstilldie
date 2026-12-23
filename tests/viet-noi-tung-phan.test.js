@@ -150,6 +150,14 @@ t('hình khai trong de*.json: cắt đúng khung, không cần cỡ file; mã đ
   assert.strictEqual(H.figureFor(H.withDeclared(idx, 'hong', dec), 'hong', { page: 7 }).whole, true, 'khung sai thì trả cả trang');
   assert.strictEqual(H.withDeclared(idx, '__proto__', dec), idx);
 });
+t('đề ghép Task 1 + Task 2: Task 2 gọi tên theo lời đề Task 2, Task 1 và đề Cambridge giữ tên cũ', () => {
+  const x = { name: 'Vol 1 · Test 9: Snow depth at a ski resort', ext: true, units: [1, 2] }, p = 'All natural resources are limited. It is therefore important that all companies agree.';
+  assert.strictEqual(C.ieltsWSTaskName(x, 2, p), 'Vol 1 · Test 9: All natural resources are limited. It is therefore…');
+  assert.strictEqual(C.ieltsWSTaskName(x, 1, p), x.name);
+  assert.strictEqual(C.ieltsWSTaskName(x, 2, ''), x.name, 'chưa đọc đề thì giữ tên cũ');
+  assert.strictEqual(C.ieltsWSTaskName(Object.assign({}, x, { units: [2] }), 2, p), x.name, 'bộ chỉ có Task 2 đã đặt tên đúng');
+  assert.strictEqual(C.ieltsWSTaskName({ name: 'Cambridge 10 Test 1', units: [1, 2] }, 2, p), 'Cambridge 10 Test 1');
+});
 t('ielts_book_ws: chỉ hỏi và chỉ kiểm phần đề có; đủ năm phần thì như cũ', () => {
   const T = TASKS.ielts_book_ws, p = T.prompt({ file: 'sach-abc123.pdf', page: 3, has: ['w2'] });
   assert.ok(p.includes('- w2:') && !p.includes('- w1:') && !p.includes('Speaking Part'));

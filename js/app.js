@@ -2199,6 +2199,8 @@
     if (wantRef && wantDo === 'doi') { S.ielts.wDraft = null; save(); }
     else if (wantRef && wantDo === 'giu') toast('Bạn đang viết dở ' + (ie.wDraft.topic || 'một bài khác') + '. Viết xong, hoặc bấm "Bỏ bài này", rồi mở đề mới.');
     else if (ie.wDraft && q.get('de') && q.get('nguon') === 'sach' && ieltsWDraftDisposable(ie.wDraft)) { S.ielts.wDraft = null; save(); }
+    // Mở danh sách đề (không chỉ rõ đề nào) mà nháp chưa viết gì: về danh sách để chọn đề khác, không giữ ở đề vừa bấm
+    else if (ie.wDraft && !redoId && q.get('nguon') === 'sach' && !q.get('de') && ieltsWDraftUnstarted(ie.wDraft)) { S.ielts.wDraft = null; save(); }
     // Nháp chưa bấm tính giờ, chưa viết chữ nào mà link hỏi task khác hoặc dạng khác thì không giữ người học ở đề cũ
     else if (ie.wDraft && !redoId && !wantRef && q.get('task') && ieltsWDraftUnstarted(ie.wDraft) && (Number(ie.wDraft.task) !== (Number(q.get('task')) === 1 ? 1 : 2) || (C.ieltsWType(ie.wDraft.task, q.get('type')) && ie.wDraft.type !== q.get('type')))) { S.ielts.wDraft = null; save(); }
     // Đề tự soạn (tu-soan=<id>) mà nháp đang là đề khác chưa viết gì thì đổi sang đề này
@@ -2276,13 +2278,14 @@
     const wantType = type || '';
     // Task 1 biết dạng từ hình (hinh-sach.json); Task 2 thì phải chờ AI đọc đề, chưa đọc nên vẫn hiện khi đang lọc
     const typeOf = x => C.ieltsBookWType(x.ref, task, figs, cache);
+    const nameOf = x => C.ieltsWSTaskName(x, task, ((cache[x.ref] || {}).w2 || {}).prompt);
     const matchType = x => !wantType || !typeOf(x) || typeOf(x) === wantType;
     const pickNext = wantType ? (list.find(x => x.use !== 'old' && !x.reserved && !x.done[task] && typeOf(x) === wantType) || null) : next;
     const row = x => {
       const ty = typeOf(x);
       const tyLbl = ty ? (C.ieltsWType(task, ty) || {}).label || ty : 'chưa đọc đề';
       const st = x.done[task] ? (x.inMock ? 'đã viết trong thi thử' : 'đã viết') : x.reserved ? 'để dành thi thử' : 'chưa viết';
-      return `<div class="list-row"><div class="title"><b>${esc(x.name)}</b>${ieSrcBadge(x)}<span>${esc(tyLbl)} · ${st}${x.done[task === 1 ? 2 : 1] ? ' · Task ' + (task === 1 ? 2 : 1) + ' đã viết' : ''}</span></div>
+      return `<div class="list-row"><div class="title"><b>${esc(nameOf(x))}</b>${ieSrcBadge(x)}<span>${esc(tyLbl)} · ${st}${x.done[task === 1 ? 2 : 1] ? ' · Task ' + (task === 1 ? 2 : 1) + ' đã viết' : ''}</span></div>
         <button type="button" class="btn sm ${x.done[task] || x.reserved ? 'ghost' : ''}" data-wb="${esc(x.ref)}">${I('pen-line')}${x.done[task] ? 'Viết lại' : 'Viết'}</button></div>`;
     };
     const groups = [
@@ -2293,7 +2296,7 @@
       ['Đề cũ (Cambridge 1–9), không vào kế hoạch', list.filter(x => x.use === 'old' && !x.done[task] && matchType(x))],
     ].filter(g => g[1].length);
     view.innerHTML = page(`${head('Đề ' + C.IELTS_W_TASKS[task].label + ' trong sách', 'Đề trong Cambridge, sách luyện chính thức, đề cộng đồng và đề dự đoán, mỗi đề ghi rõ nguồn, chấm theo 4 tiêu chí. Mỗi đề viết một lần; viết lại đúng đề cũ thì vào từ hộp ôn hoặc bài đã chấm.', 'IELTS Writing')}
-      ${pickNext ? `<div class="card card-pad ie-next"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div style="flex:1;min-width:240px"><b>${I('sparkles')}Đề kế tiếp: ${esc(pickNext.name)} · ${C.IELTS_W_TASKS[task].label}</b><div class="small muted">${cache[pickNext.ref] ? 'Đề đã đọc sẵn, mở là viết.' : 'Lần đầu mở: AI đọc đề từ bản scan khoảng 20–40 giây, các lần sau mở ngay.'}${task === 1 ? ' Hình gốc trong sách hiện ngay dưới lời đề.' : ''}</div></div><button type="button" class="btn primary" data-wb="${esc(pickNext.ref)}">${I('pen-line')}Viết đề này</button></div></div>`
+      ${pickNext ? `<div class="card card-pad ie-next"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div style="flex:1;min-width:240px"><b>${I('sparkles')}Đề kế tiếp: ${esc(nameOf(pickNext))} · ${C.IELTS_W_TASKS[task].label}</b><div class="small muted">${cache[pickNext.ref] ? 'Đề đã đọc sẵn, mở là viết.' : 'Lần đầu mở: AI đọc đề từ bản scan khoảng 20–40 giây, các lần sau mở ngay.'}${task === 1 ? ' Hình gốc trong sách hiện ngay dưới lời đề.' : ''}</div></div><button type="button" class="btn primary" data-wb="${esc(pickNext.ref)}">${I('pen-line')}Viết đề này</button></div></div>`
         : list.length ? `<div class="banner">${I('check')}<span>${wantType ? (task === 1 ? 'Đã viết hết đề dạng này trong sách luyện. Bỏ lọc dạng để xem các dạng khác.' : 'Không còn đề dạng này chưa viết trong các đề đã đọc. Bỏ lọc dạng để xem hết.') : 'Đã viết hết Task ' + task + ' trong sách luyện.'}</span></div>` : ''}
       <div data-wb-msg></div>
       ${list.length ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin:10px 0"><span class="small muted">Lọc dạng:</span><a class="chip${wantType ? '' : ' active'}" href="#/ielts/writing/lam?task=${task}&nguon=sach">Tất cả</a>${types.map(t => `<a class="chip${wantType === t.id ? ' active' : ''}" href="#/ielts/writing/lam?task=${task}&type=${t.id}&nguon=sach">${esc(t.label)}</a>`).join('')}</div>
@@ -2331,7 +2334,7 @@
       const w = task === 1 ? item.w1 : item.w2;
       if (!w) return toast(x.name + ' không có ' + C.IELTS_W_TASKS[task].label, 'bad');
       const dataNote = task === 1 ? [w.visual, w.data].filter(Boolean).join(': ') : '';
-      S.ielts.wDraft = { task, type: typeOf(x) || w.type || type || '', source: 'book', topic: x.name, prompt: w.prompt, charts: [], dataNote, redoOf: null, answer: '', startedAt: 0, bookRef: ref, bookPdf: x.wsPdf, bookPage: (task === 2 && x.t2Page) || x.wsPage || 0, samplePdf: x.samplePdf || '', samplePage: x.samplePage || 0 };
+      S.ielts.wDraft = { task, type: typeOf(x) || w.type || type || '', source: 'book', topic: nameOf(x), prompt: w.prompt, charts: [], dataNote, redoOf: null, answer: '', startedAt: 0, bookRef: ref, bookPdf: x.wsPdf, bookPage: (task === 2 && x.t2Page) || x.wsPage || 0, samplePdf: x.samplePdf || '', samplePage: x.samplePage || 0 };
       save(true);
       location.hash = '#/ielts/writing/lam';
     }
