@@ -4908,7 +4908,7 @@
         </div>`
       : sheetHtml();
     const media = ph === 'l' ? audHtml + (x.pdf ? fmPdfPanel(x.pdf, pg) : '') : fmPdfPanel(x.pdf, pg);
-    view.innerHTML = page(`${head('Thi thử · ' + FM_RT_LABEL[ph] + ' (' + step + '/' + run.phases.length + ')', ph === 'l' ? 'Câu hỏi trong PDF bên trái (hoặc sách giấy), gõ đáp án vào ô bên phải. True/False/Not Given gõ tắt T/F/NG cũng được.' : ph === 'r' ? 'Đề trong PDF bên trái, gõ đáp án vào ô bên phải. Hết 60 phút bài tự nộp.' : 'Đề Task 1 và Task 2 trong PDF bên trái. Một đồng hồ 60 phút cho cả hai Task, chuyển Task bằng hai nút trên ô viết.', 'IELTS · Buổi thi thử')}
+    view.innerHTML = page(`${head('Thi thử · ' + FM_RT_LABEL[ph] + ' (' + step + '/' + run.phases.length + ')', ph === 'l' ? 'Câu hỏi ở khung PDF (hoặc sách giấy), gõ đáp án vào phiếu trả lời. True/False/Not Given gõ tắt T/F/NG cũng được.' : ph === 'r' ? 'Đề ở khung PDF, gõ đáp án vào phiếu trả lời. Hết 60 phút bài tự nộp.' : 'Đề Task 1 và Task 2 ở khung PDF. Một đồng hồ 60 phút cho cả hai Task, chuyển Task bằng hai nút trên ô viết.', 'IELTS · Buổi thi thử')}
       <div class="ie-split" id="ieSplit"><div class="ie-media-col">${media}</div><div class="ie-sheet-col">${barHtml}${mainHtml}
         <div class="row" style="margin-top:14px"><span class="spacer"></span><button class="btn sm ghost" data-act="quit">${I('trash-2')}Bỏ buổi thi</button></div>
       </div></div>`, 'ie-wide');

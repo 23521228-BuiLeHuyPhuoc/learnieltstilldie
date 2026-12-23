@@ -39,6 +39,11 @@ t('Tủ sách trên điện thoại: lật tới trang nào thì ô "Đang đọ
   assert.strictEqual(String(o.value), '38', 'khung không gắn ô nào thì không đụng ô của người khác');
   assert.ok(/id="shPgSo"/.test(app) && /theo: 'shPgSo'/.test(app), 'trang đọc của Tủ sách phải gắn khung với ô số trang');
 });
+t('thi thử: lời dẫn không nói "bên trái", "bên phải", vì màn dưới 980 px đề nằm trên, phiếu trả lời nằm dưới', () => {
+  const dong = app.split('\n').filter(x => /head\('Thi thử · '/.test(x));
+  assert.ok(dong.length >= 1);
+  dong.forEach(x => assert.ok(!/bên trái|bên phải/.test(x), x.slice(0, 400)));
+});
 t('cổng điện thoại cho lấy ảnh trang sách', () => {
   assert.ok(!Phone.blockedApi('/api/ielts/hinh', 'GET'));
 });
