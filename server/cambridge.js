@@ -6,6 +6,7 @@
 const fs = require('fs');
 const crypto = require('crypto');
 const path = require('path');
+const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
 const Core = require('../js/core.js');
 
 const ALLOWED_EXT_MIME = {
@@ -114,8 +115,10 @@ function parseRangeHeader(header, fileSize) {
 
 // Đợt 7: file giống nhau từng byte (cùng bài mẫu đăng ở cả Cambridge English lẫn IDP) mang cùng "fp", để web chỉ đưa một lần.
 // Chỉ băm các file trùng kích thước, nhớ theo đường dẫn + kích thước + giờ sửa nên lần quét sau không đọc lại.
+// 23/12/2026: file lớn chỉ đọc đầu, giữa, cuối. Trước đây đọc trọn 442 MB file trùng cỡ, lần quét đầu sau khi bật máy chủ mất hơn 20 giây.
 const FP_CACHE = new Map();
-const FP_FULL_MAX = 16 * 1048576;
+const FP_FULL_MAX = 1048576;
+const FP_MAU = 131072;
 function fileFingerprint(full, size, mtime) {
   const k = full + '|' + size + '|' + mtime;
   if (FP_CACHE.has(k)) return FP_CACHE.get(k);
@@ -126,9 +129,8 @@ function fileFingerprint(full, size, mtime) {
     else {
       const fd = fs.openSync(full, 'r');
       try {
-        const n = 1048576, buf = Buffer.alloc(n);
-        fs.readSync(fd, buf, 0, n, 0); h.update(buf);
-        fs.readSync(fd, buf, 0, n, size - n); h.update(buf);
+        const buf = Buffer.alloc(FP_MAU);
+        [0, Math.floor((size - FP_MAU) / 2), size - FP_MAU].forEach(at => { fs.readSync(fd, buf, 0, FP_MAU, at); h.update(buf); });
       } finally { fs.closeSync(fd); }
       h.update(String(size));
     }
@@ -264,6 +266,26 @@ function scanLibrary(rootDir) {
   return { dir: realRoot, exists: true, books };
 }
 
+// Bản cho máy chủ web: quét ở luồng riêng, vì quét hàng nghìn file bằng lệnh đồng bộ thì mọi yêu cầu khác phải đứng chờ (máy đang bận đĩa: hơn 10 giây).
+// Hai trang hỏi cùng lúc thì chung một lượt quét. Dấu vân tay đã tính đưa sang luồng sau để khỏi đọc lại file. Không mở được luồng thì quét thẳng.
+const DANG_QUET = new Map();
+function scanLibraryAsync(rootDir) {
+  const k = String(rootDir || '');
+  if (DANG_QUET.has(k)) return DANG_QUET.get(k);
+  const p = new Promise((ok, loi) => {
+    const w = new Worker(__filename, { workerData: { quetThuVien: k, fp: Array.from(FP_CACHE) } });
+    w.once('message', m => { if (m.loi) return loi(new Error(m.loi)); m.fp.forEach(([a, b]) => FP_CACHE.set(a, b)); ok(m.kq); });
+    w.once('error', loi);
+    w.once('exit', () => loi(new Error('luồng quét dừng giữa chừng')));   // đã có kết quả thì lời báo này không còn tác dụng
+  }).catch(() => scanLibrary(rootDir)).finally(() => DANG_QUET.delete(k));
+  DANG_QUET.set(k, p);
+  return p;
+}
+if (!isMainThread && workerData && typeof workerData.quetThuVien === 'string') {
+  workerData.fp.forEach(([a, b]) => FP_CACHE.set(a, b));
+  try { const kq = scanLibrary(workerData.quetThuVien); parentPort.postMessage({ kq, fp: Array.from(FP_CACHE) }); } catch (e) { parentPort.postMessage({ loi: String((e && e.message) || e) }); }
+}
+
 module.exports = {
   MANIFEST_FILE,
   ALLOWED_EXT_MIME,
@@ -273,6 +295,7 @@ module.exports = {
   safeResolveFile,
   parseRangeHeader,
   scanLibrary,
+  scanLibraryAsync,
   manifestReads,
   guessTestAudio: Core.ieltsGuessAudio,
 };

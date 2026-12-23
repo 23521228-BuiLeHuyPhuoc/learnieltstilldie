@@ -206,4 +206,37 @@ t('23/12: một thư mục khai đề ở nhiều file de-*.json: gộp đủ đ
   }
 });
 
-console.log(pass + ' test Cambridge đạt');
+t('scanLibrary: file lớn cùng cỡ chỉ khác nhau ở giữa thì không coi là trùng', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tram-cam-lon-'));
+  try {
+    fs.mkdirSync(path.join(tmp, 'Sach'));
+    const buf = Buffer.alloc(3 * 1048576, 7);
+    fs.writeFileSync(path.join(tmp, 'Sach', 'a.mp3'), buf);
+    fs.writeFileSync(path.join(tmp, 'Sach', 'b.mp3'), buf);
+    buf[Math.floor(buf.length / 2)] = 9;
+    fs.writeFileSync(path.join(tmp, 'Sach', 'c.mp3'), buf);
+    const au = Object.fromEntries(Cambridge.scanLibrary(tmp).books[0].audios.map(f => [f.name, f.fp]));
+    assert.ok(au['a.mp3'] && au['a.mp3'] === au['b.mp3']);
+    assert.strictEqual(au['c.mp3'], undefined);
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+});
+
+// Quét ở luồng riêng: cùng kết quả với bản đồng bộ, hai nơi hỏi cùng lúc thì chung một lượt, thư mục không có vẫn trả lời được
+(async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tram-cam-luong-'));
+  try {
+    fs.mkdirSync(path.join(tmp, 'Sach'));
+    fs.writeFileSync(path.join(tmp, 'Sach', 'a.pdf'), '%PDF-1 cung noi dung');
+    fs.writeFileSync(path.join(tmp, 'Sach', 'b.pdf'), '%PDF-1 cung noi dung');
+    fs.writeFileSync(path.join(tmp, 'Sach', 'de.json'), JSON.stringify({ tests: [{ skill: 'reading', name: 'Sach Test 1', pdf: 'Sach/a.pdf' }] }));
+    const [x, y] = await Promise.all([Cambridge.scanLibraryAsync(tmp), Cambridge.scanLibraryAsync(tmp)]);
+    const none = await Cambridge.scanLibraryAsync(path.join(tmp, 'khong-co'));
+    t('scanLibraryAsync: quét ở luồng riêng cho kết quả y như bản đồng bộ, hỏi trùng lúc thì chung một lượt', () => {
+      assert.strictEqual(x, y);
+      assert.deepStrictEqual(JSON.parse(JSON.stringify(x)), JSON.parse(JSON.stringify(Cambridge.scanLibrary(tmp))));
+      assert.ok(x.books[0].pdfs[0].fp);
+      assert.strictEqual(none.exists, false);
+    });
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+  console.log(pass + ' test Cambridge đạt');
+})().catch(e => { console.error('✗ scanLibraryAsync', e); process.exitCode = 1; });

@@ -671,7 +671,15 @@ t('ieltsLimitMin: đồng hồ không hết trước khi băng hết', () => {
   const at = [[3346, 3871], [3871, 4335], [4335, 4801], [4801, 5220]];
   assert.strictEqual(C.ieltsLimitMin('listening', 0, at), 9.5, 'Part 8 phút 45 cộng 30 giây, tròn lên nửa phút');
   assert.strictEqual(C.ieltsLimitMin('listening', 3, at), 8);
-  assert.strictEqual(C.ieltsLimitMin('listening', null, at), 32);
+  assert.strictEqual(C.ieltsLimitMin('listening', null, at), 33.5, 'cả đề: 31 phút 14 giây băng cộng 2 phút soát');
+  // Mỗi Part một file: trang đo độ dài băng rồi truyền vào
+  assert.strictEqual(C.ieltsLimitMin('listening', null, null, 31.4 * 60), 33.5);
+  assert.strictEqual(C.ieltsLimitMin('listening', null, null, 26 * 60), 30, 'băng ngắn thì vẫn 30 phút');
+  assert.deepStrictEqual([C.ieltsLimitMin('listening', 3, null, 522), C.ieltsLimitMin('listening', 0, null, NaN), C.ieltsLimitMin('reading', null, null, 9999)], [9.5, 8, 60]);
+  assert.strictEqual(C.ieltsLimitMin('listening', 0, null, 1800), 8, 'làm một Part mà file là cả đề thì theo chuẩn');
+  const r = C.ieltsRecordAttempt(C.normalizeIelts({}), { skill: 'listening', name: 'Đề X', key: { 1: 'a' }, answers: {}, audioSec: 1884.4 });
+  assert.strictEqual(r.attempt.audioSec, 1884);
+  assert.strictEqual('audioSec' in C.ieltsRecordAttempt(C.normalizeIelts({}), { skill: 'listening', name: 'Đề X', key: { 1: 'a' } }).attempt, false);
   assert.strictEqual(C.ieltsLimitMin('listening', null, null), 30);
   assert.strictEqual(C.ieltsLimitMin('listening', 1, [at[0], null, null, null]), 8, 'thiếu đoạn thì theo chuẩn');
   assert.deepStrictEqual([C.ieltsLimitMin('reading', 1, at), C.ieltsLimitMin('reading', null)], [20, 60]);
