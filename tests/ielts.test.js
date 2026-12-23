@@ -49,6 +49,37 @@ t('ieltsAnswerOk 23/12: một ô chứa nhiều đáp án ngăn bằng dấu ph�
   assert.ok(!C.ieltsAnswerOk('practical and aesthetic', 'aesthetic and practical'));
   assert.ok(!C.ieltsAnswerOk('CE', 'C / E'));
 });
+t('ieltsAnswerOk 23/12: khác cách viết mà cùng đáp án thì đúng (số bằng chữ, Anh/Mỹ, gạch nối, tiền, phần trăm, ngày, giờ tròn)', () => {
+  const ok = (key, gs) => gs.forEach(g => assert.ok(C.ieltsAnswerOk(g, key), g + ' phải được nhận khi sách ghi ' + key));
+  ok('14', ['fourteen', 'Fourteen']); ok('fourteen', ['14']); ok('3 months', ['three months']); ok('three months', ['3 months']);
+  ok('21', ['twenty-one', 'twenty one']); ok('150', ['one hundred and fifty', 'a hundred and fifty', 'one hundred fifty']);
+  ok('1,800', ['1800', 'one thousand eight hundred']); ok('2 million', ['2,000,000', 'two million', '2000000']); ok('1.5 million', ['1,500,000']);
+  ok('510,000', ['five hundred and ten thousand']); ok('1st', ['first']); ok('third floor', ['3rd floor']); ok('21st', ['twenty-first', 'twenty first']);
+  ok('theatre', ['theater']); ok('colour', ['color']); ok('neighbourhood', ['neighborhood']); ok('organisation', ['organization']); ok('recognize', ['recognise']);
+  ok('analyse', ['analyze']); ok('programme', ['program']); ok('driving licence', ['driving license']); ok('grey', ['gray']); ok('sports centre', ['sports center']);
+  ok('travelling', ['traveling']); ok('labelled folder', ['labeled folder']); ok('jewellery', ['jewelry']); ok('cheque', ['check']); ok('100 metres', ['100 meters']); ok('100 meters', ['100 metres', 'one hundred metres']);
+  ok('catalogue', ['catalog']); ok('defence', ['defense']); ok('two-storey', ['two-story', '2-storey']);
+  ok('cost-effective', ['cost effective']); ok('cost effective', ['cost-effective']); ok('co-operative', ['cooperative']); ok('cooperative', ['co-operative']); ok('e-mail', ['email']); ok('pre-school', ['preschool', 'pre school']);
+  ok('one-year', ['one year', '1-year', '1 year']); ok('well-being', ['wellbeing']);
+  ok('$400', ['400 dollars', 'four hundred dollars', '$400.00']); ok('£45', ['45 pounds']); ok('400', ['$400', '£400']); ok('£1.50', ['1.50 pounds']);
+  ok('50%', ['50 percent', '50 per cent', 'fifty percent', '50 %']); ok('50 percent', ['50%']);
+  ok('5 May', ['5th May', 'May 5', 'May 5th', '5th of May', 'the 5th of May', 'fifth of May', '5 may']); ok('June 1st', ['1 June', '1st of June']); ok('30 March 1988', ['March 30, 1988', '30th March 1988']); ok('18th July', ['18 July', 'July 18']);
+  ok('8 am', ['8.00 am', '8:00 a.m.', '8am', 'eight am']); ok('8:00', ['8', '8.00', "8 o'clock"]);
+  ok('internet café', ['internet cafe']); ok('thirty, forty-five', ['45, 30']);
+});
+t('ieltsAnswerOk 23/12: nới cách viết không nới nghĩa, đáp án sai gần giống vẫn là sai', () => {
+  const no = (key, gs) => gs.forEach(g => assert.ok(!C.ieltsAnswerOk(g, key), g + ' không được nhận khi sách ghi ' + key));
+  no('15', ['50', 'fifty', '5', '15th', '115']); no('50', ['15', 'fifteen']); no('fifteen', ['50', 'fifty']); no('7.15', ['7.50', '7:50', '17.15', '7.5']); no('7.50', ['7.15']); no('4.30', ['4.30 pm', '4.3', '430', '4.03']); no('8.00', ['80', '800', '8.10']);
+  no('ticket', ['tickets']); no('tickets', ['ticket']); no('3 months', ['3 month', 'three month']); no('three months', ['30 months', 'thirteen months']); no('15-year', ['15 years', '50-year']);
+  no('A / C', ['B', 'AC', 'A C', 'one']); no('A', ['an', 'one', '1']); no('B', ['8', 'bee']); no('TRUE', ['yes', '1']);
+  no('river', ['a river', 'the river']); no('sports centre', ['centre', 'sport centre']);
+  no('exercise', ['exercize']); no('advertise', ['advertize']); no('prize', ['prise']); no('size', ['sise']); no('surprise', ['surprize']); no('licensed', ['licenced']);
+  no('check', ['cheque']); no('story', ['storey']); no('practice', ['practise']); no('parking meter', ['parking metre']); no('four', ['for', 'flour']); no('hour', ['hor']); no('flour', ['flor']);
+  no('$400', ['400', '£400', '$40', '$4000', '40 dollars']); no('400', ['$40', '€4000']); no('£45', ['45', '$45', '£54']); no('50%', ['50', '15%', '5%']); no('50', ['50%']);
+  no('5 May', ['5 March', '6 May', '15 May', '5', 'May', 'May 1985']); no('30 March', ['30 March 1988', '13 March']); no('30 March 1988', ['30 March 1989', '30 March']); no('1st', ['1', 'one']); no('first', ['one']);
+  no('part-time', ['parttime', 'part']); no('4 5', ['45', 'forty five', 'forty-five']); no('45', ['4 5', 'four five']); no('two thousand and five', ['2500', '205']); no('1990-1995', ['1990-1996', '1990', '1995']);
+  no('thirty, forty', ['30', '30, 14', '30, 40, 50']);
+});
 t('ieltsAnswerOk: hoa thường, khoảng trắng, đáp án thay thế "/", chữ trong ngoặc không bắt buộc, gõ tắt T/F/NG', () => {
   assert.ok(C.ieltsAnswerOk(' a ', 'A'));
   assert.ok(C.ieltsAnswerOk('river', '(the) river/stream'));

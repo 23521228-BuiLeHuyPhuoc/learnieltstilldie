@@ -691,13 +691,112 @@
       : cut(given, want.some(x => x.includes(',')) ? ',\\s+' : '\\s*,\\s*');
     return got.length === want.length && got.every((x, i) => x === want[i]);
   }
+  // 23/12: cùng một đáp án, khác cách viết. Số ghi bằng chữ hay bằng số đều được (ielts.org), chính tả Anh hay Mỹ đều được (British Council),
+  // thêm gạch nối, ký hiệu tiền, phần trăm, cách ghi ngày và giờ tròn. Chỉ nới cách viết: số ít số nhiều, thiếu chữ, thừa a/the vẫn là sai.
+  const IELTS_NUM = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
+  const IELTS_TENS = ' ten twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
+  const IELTS_ORD = 'zeroth first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth'.split(' ');
+  const IELTS_SCALE = { hundred: 100, thousand: 1000, million: 1e6, billion: 1e9 };
+  const IELTS_MON = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+  // "twenty-one" → 21, "one hundred and fifty" → 150, "2 million" → 2000000, "twenty-first" → 21st. Số đứng rời nhau thì để rời: "four five" → "4 5"
+  function ieltsNumWords(s) {
+    const w = s.split(' ');
+    const unit = x => { const i = IELTS_NUM.indexOf(x); return i > 0 ? i : 0; };
+    const nth = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+    const out = [];
+    let i = 0;
+    // một nhóm dưới 100 bắt đầu ở vị trí j: [giá trị, vị trí sau nó, có phải số thứ tự]
+    const small = j => {
+      const x = w[j] || '';
+      const o = IELTS_ORD.indexOf(x);
+      if (o > 0) return [o, j + 1, true];
+      if (unit(x)) return [unit(x), j + 1, false];
+      const t = IELTS_TENS.indexOf(x);
+      if (t > 1) {
+        const y = w[j + 1] || '', u = unit(y), oy = IELTS_ORD.indexOf(y);
+        if (u && u < 10) return [t * 10 + u, j + 2, false];
+        if (oy > 0 && oy < 10) return [t * 10 + oy, j + 2, true];
+        return [t * 10, j + 1, false];
+      }
+      const to = IELTS_TENS.findIndex((v, k) => k > 1 && v.replace(/y$/, 'ieth') === x);
+      return to > 1 ? [to * 10, j + 1, true] : null;
+    };
+    while (i < w.length) {
+      if (w[i] === 'zero') { out.push('0'); i++; continue; }
+      const digits = /^\d+(?:\.\d+)?$/.test(w[i]) && IELTS_SCALE[w[i + 1]];
+      let one = digits ? [Number(w[i]), i + 1, false] : w[i] === 'a' && IELTS_SCALE[w[i + 1]] ? [1, i + 1, false] : small(i);
+      if (!one) { out.push(w[i]); i++; continue; }
+      let total = 0, cur = one[0], ord = one[2], j = one[1];
+      while (!ord && IELTS_SCALE[w[j]]) {
+        const sc = IELTS_SCALE[w[j]];
+        if (sc === 100) cur *= 100; else { total += cur * sc; cur = 0; }
+        j++;
+        const nx = small(w[j] === 'and' ? j + 1 : j);
+        if (!nx) continue;
+        // "two thousand three hundred": nhóm sau phải nhỏ hơn bậc vừa đọc
+        cur += nx[0]; j = nx[1]; ord = nx[2];
+      }
+      const v = Math.round((total + cur) * 1000) / 1000;
+      out.push(ord ? nth(v) : String(v));
+      i = j;
+    }
+    return out.join(' ');
+  }
+  // Chính tả Anh → Mỹ, chỉ các gốc từ có trong bảng: "advertize", "exercize" vẫn là sai chính tả
+  const IELTS_US = [
+    [/\b(col|fav|flav|neighb|lab|harb|hon|hum|rum|behavi|od|vap|parl|arm|endeav|savi|sav|tum|vig|cand|splend)our(?=(?:s|ed|ing|ful|fully|less|able|ably|ite|ites|al|er|ers|hood|hoods|y|ies)?\b)/g, '$1or'],
+    [/\b(cent|theat|lit|fib|calib|somb|spect|lust|meag|sab|amphitheat)re(?=s?\b)/g, '$1er'],
+    [/\b(kilo|centi|milli|nano)?metre(?=s?\b)/g, '$1meter'],
+    [/\b((?:re|de|un|dis|over|im|mis|under)?(?:organ|real|recogn|emphas|special|general|final|minim|maxim|normal|util|standard|summar|priorit|modern|industrial|commercial|apolog|character|critic|civil|colon|computer|custom|digit|econom|energ|fertil|global|harmon|hospital|immun|legal|local|mechan|memor|mobil|monopol|neutral|optim|patron|personal|popular|privat|public|random|revolution|steril|subsid|symbol|sympath|synthes|terror|urban|vandal|victim|visual|vocal|author|categor|central|social|stabil|familiar|crystall|equal|ideal|initial|internal|international|liberal|moral|national|natural|oxid|pasteur|polar|rational|serial|western|capital|hypothes|scrutin|agon|item|penal|pressur|fossil|motor|metabol))is(?=(?:e|es|ed|er|ers|ing|ation|ations|ational|able)\b)/g, '$1iz'],
+    [/\b(anal|paral|catal|breathal|dial)ys(?=(?:e|es|ed|er|ers|ing)\b)/g, '$1yz'],
+    [/\b(travel|cancel|model|label|counsel|fuel|signal|channel|dial|level|marvel|total|tunnel|equal|pedal|rival|shovel|initial|panel)l(?=(?:ed|er|ers|ing|ings|or|ors|ous)\b)/g, '$1'],
+    [/\b(catal|dial|anal|monol|travel)ogue(?=s?\b)/g, '$1og'],
+    [/\b(def|off|lic|pret)ence(?=s?\b)/g, '$1ense'],
+    [/\bpaed(?=iatric)/g, 'ped'], [/\banaesth/g, 'anesth'], [/\barchaeo/g, 'archeo'], [/\bencyclopaed/g, 'encycloped'], [/\bmediaeval/g, 'medieval'], [/\borthopaed/g, 'orthoped'],
+    [/\boestrogen/g, 'estrogen'], [/\bfoetus/g, 'fetus'], [/\bdiarrhoea/g, 'diarrhea'], [/\banaemi/g, 'anemi'], [/\bleukaemi/g, 'leukemi'], [/\bhaemo/g, 'hemo'], [/\bmanoeuvre/g, 'maneuver'],
+    [/\bgrey(?=(?:s|ish|ing|er)?\b)/g, 'gray'], [/\baluminium\b/g, 'aluminum'], [/\bplough/g, 'plow'], [/\bmould(?=(?:s|y|ed|ing|ings)?\b)/g, 'mold'], [/\bpyjamas\b/g, 'pajamas'], [/\bsceptic/g, 'skeptic'],
+    [/\bsulph/g, 'sulf'], [/\bageing\b/g, 'aging'], [/\bartefact/g, 'artifact'], [/\bcosy\b/g, 'cozy'], [/\bmoustache/g, 'mustache'], [/\bprogramme(?=s?\b)/g, 'program'], [/\bjewellery\b/g, 'jewelry'],
+    [/\bjewell(?=ers?\b)/g, 'jewel'], [/\bwoollen/g, 'woolen'], [/\benrol(?=(?:s|ment|ments)?\b)/g, 'enroll'], [/\bfulfil(?=(?:s|ment)?\b)/g, 'fulfill'], [/\binstalment/g, 'installment'], [/\bskilful/g, 'skillful'],
+    [/\bjudgement/g, 'judgment'], [/\backnowledgement/g, 'acknowledgment'], [/\byoghurt/g, 'yogurt'], [/\bdoughnut/g, 'donut'], [/\blearnt\b/g, 'learned'], [/\bburnt\b/g, 'burned'], [/\bspoilt\b/g, 'spoiled'], [/\bdreamt\b/g, 'dreamed'],
+    [/\bcheque(?=s?\b)/g, 'check'], [/\b(multi |single |two |three |2 |3 )?storey(?=s?\b)/g, '$1story'], [/\btyre(?=s?\b)/g, 'tire'], [/\bkerb(?=s?\b)/g, 'curb'], [/\bpractis(?=(?:e|es|ed|ing)\b)/g, 'practic'],
+  ];
+  // Các cặp mà chữ Mỹ cũng là một từ khác của người Anh: sách ghi "cheque" thì "check" là chính tả Mỹ, còn sách ghi "check" thì "cheque" là từ khác
+  const IELTS_ONE_WAY = [[/\bcheques?\b/, /\bchecks?\b/], [/\bstoreys?\b/, /\bstor(?:y|ies)\b/], [/\btyres?\b/, /\btires?\b/], [/\bkerbs?\b/, /\bcurbs?\b/], [/\bpractises?\b/, /\bpractices?\b/], [/\bmetres?\b/, /(?:^|[a-z] )meters?\b/]];
+  const IELTS_MONEY = { '$': 'dollars', '£': 'pounds', '€': 'euros' };
+  function ieltsSpell(v) {
+    let s = v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[–—−]/g, '-')
+      .replace(/\d{1,3}(?:,\d{3})+(?![\d,])/g, x => x.replace(/,/g, ''))
+      .replace(/\b(co|re|pre|non|anti|semi|multi|e)-(?=[a-z])/g, '$1').replace(/\b(co|pre|non|anti|semi|multi) (?=[a-z])/g, '$1')
+      .replace(/\bwell-being\b/g, 'wellbeing').replace(/\b(on|off)-line\b/g, '$1line').replace(/\bworld-wide\b/g, 'worldwide').replace(/\bby-product/g, 'byproduct')
+      .replace(/(\d)\s*-\s*(?=\d)/g, '$1-').replace(/([a-z])-(?=[a-z\d])/g, '$1 ').replace(/(\d)-(?=[a-z])/g, '$1 ');
+    s = ieltsNumWords(s);
+    s = s.replace(/(\d)\s*(?:per ?cent\b|%)/g, '$1%')
+      .replace(/([$£€])\s?(\d+(?:\.\d+)?)/g, (m, c, n) => n + ' ' + IELTS_MONEY[c]).replace(/\b(\d+)\.00(?!\d)/g, '$1').replace(/^(\d{1,2}):00(?!\d)/, '$1')
+      .replace(/\b1 (dollar|pound|euro)\b/g, '1 $1s').replace(/\b(\d{1,2}) o'? ?clock\b/g, '$1');
+    IELTS_US.forEach(r => { s = s.replace(r[0], r[1]); });
+    // Ngày: "5th May", "May 5", "the 5th of May" là một; phải có cả số ngày và tên tháng thì mới xét
+    const mon = m => IELTS_MON.findIndex(x => x === m || (m.length >= 3 && (x.slice(0, 3) === m || m === 'sept' && x === 'september')));
+    const d = s.match(/^(?:the )?(\d{1,2})(?:st|nd|rd|th)?(?: of)? ([a-z]{3,9})\.?(?:,? (\d{4}))?$/) || (s.match(/^([a-z]{3,9})\.? (?:the )?(\d{1,2})(?:st|nd|rd|th)?(?:,? (\d{4}))?$/) || []).map((x, i, a) => a[[0, 2, 1, 3][i]]);
+    if (d.length && mon(d[2]) >= 0 && Number(d[1]) >= 1 && Number(d[1]) <= 31) return Number(d[1]) + ' ' + IELTS_MON[mon(d[2])] + (d[3] ? ' ' + d[3] : '');
+    return ieltsNumForm(s);
+  }
+  // g, v đều đã qua ieltsNorm
+  function ieltsSameSpell(g, v) {
+    if (/^[a-z]?$/.test(v) || IELTS_ONE_WAY.some(p => p[0].test(g) && !p[0].test(v) && p[1].test(ieltsNumWords(v)))) return false;
+    const a = ieltsSpell(g), b = ieltsSpell(v);
+    const each = x => x.split(/,\s+/).map(ieltsSpell).join(', ');
+    if (a === b || ieltsSameList(each(g), each(v))) return true;
+    // Đề in sẵn "£ ___", sách chỉ ghi số: người học chép thêm ký hiệu tiền vẫn là đúng. Ngược lại sách ghi "£45" mà chỉ ghi "45" là thiếu.
+    return /^\d+(?:\.\d+)?$/.test(b) && /^[$£€]/.test(g) && ieltsSpell(g.replace(/^[$£€]\s?/, '')) === b;
+  }
   // Không phân biệt hoa thường; gõ tắt T/F/NG, Y/N/NG chỉ được tính khi đáp án là TRUE/FALSE/NOT GIVEN/YES/NO
-  function ieltsAnswerOk(given, key) {
+  // strict: không nới cách viết, dùng cho bài tập ngữ pháp (bộ chấm đó có luật nới riêng, và có câu hỏi đúng về gạch nối, số thứ tự)
+  function ieltsAnswerOk(given, key, strict) {
     let g = ieltsNorm(given);
     if (!g) return false;
     const vs = ieltsKeyVariants(key);
     if (IELTS_SHORT[g] && vs.includes(IELTS_SHORT[g])) g = IELTS_SHORT[g];
-    return vs.includes(g) || (/\d/.test(g) && vs.some(v => ieltsNumForm(v) === ieltsNumForm(g))) || vs.some(v => ieltsSameList(g, v));
+    return vs.includes(g) || (/\d/.test(g) && vs.some(v => ieltsNumForm(v) === ieltsNumForm(g))) || vs.some(v => ieltsSameList(g, v)) || (!strict && vs.some(v => ieltsSameSpell(g, v)));
   }
   // Dán đáp án từ sách, mỗi dòng một câu: "1 A", "2. NOT GIVEN", "3) (the) river/stream"; dòng trống bỏ qua
   function ieltsParseKey(text) {
@@ -2740,7 +2839,7 @@
     if (btListOk(given, key)) return true;
     const g = btLoose(given), tight = x => x.replace(/\s+/g, '');
     return btKeys(String(key === null || key === undefined ? '' : key).replace(/[–—−]/g, '-')).some(k => {
-      if (ieltsNorm(k) === g0 || ieltsAnswerOk(g0, k)) return true;
+      if (ieltsNorm(k) === g0 || ieltsAnswerOk(g0, k, true)) return true;
       // Mã số, giờ, số đo viết liền hay cách đều được: AB123 = AB 123, 3.5m = 3.5 m
       return ieltsKeyVariants(k).concat(k).some(v => btLoose(v).some(x => g.some(y => x === y || (/\d/.test(x) && tight(x) === tight(y)))));
     });
