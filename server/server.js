@@ -1367,7 +1367,7 @@ async function api(req, res, pathname, query) {
         return send(res, 422, { error: 'File ' + Math.round(f.size / 1048576) + ' MB quá lớn để AI đọc. Khai trang đáp án trong Thư viện để web cắt riêng trang đó.', code: 'qua_lon' });
       } else fs.copyFileSync(f.file, tmp);
       const input = { file: tmpName, name: String(b.name || '').slice(0, 80), skill: b.skill === 'reading' ? 'reading' : 'listening', testNum: Number(b.testNum) || 1, page: kind === 'ws' && !cutDone ? 0 : page, pageTo: wsTo && cutDone ? page + wsTo - (Number(b.page) || 0) : 0, printTest: Number(b.printTest) || 0, part: Math.max(0, Math.min(4, Math.round(Number(b.part) || 0))) };
-      const result = await ai.enqueue({ kind: BOOK_READ[kind].task, tier: task.tier, priority: 'high', toolsOk: true, prompt: task.prompt(input), validate: out => task.validate(out, input) });
+      const result = await ai.enqueue({ kind: BOOK_READ[kind].task, tier: task.tier, priority: b.nen ? 'low' : 'high', toolsOk: true, prompt: task.prompt(input), validate: out => task.validate(out, input) });
       const item = Object.assign({ t: Date.now(), pdf: f.rel, page: Number(b.page) || 0 }, result);
       const fresh = readJson(cacheFile, {});
       fresh[cacheKey] = item;

@@ -35,7 +35,10 @@
 
   // ---------------- API ----------------
   async function api(p, method, body) {
-    const r = await fetch('/api' + p, { method: method || 'GET', headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined });
+    let r;
+    // Server tắt hay rớt mạng: trình duyệt chỉ nói "Failed to fetch", người học không hiểu
+    try { r = await fetch('/api' + p, { method: method || 'GET', headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined }); }
+    catch (e) { throw Object.assign(new Error('Mất kết nối với Trạm học. Xem cửa sổ start.bat còn chạy không rồi thử lại'), { code: 'mat_ket_noi' }); }
     let j = {};
     try { j = await r.json(); } catch (e) { /* không có JSON */ }
     // Điện thoại hết phiên (đổi mã PIN, cookie hết hạn): quay lại trang nhập PIN
@@ -5552,7 +5555,7 @@
         const pg = rd ? C.ieltsPartPages(lib, 'reading', part) : { page: Number(lib.transcriptPage) || 0, pageTo: (Number(lib.transcriptPage) || 0) + 10 };
         try {
           const res = await api('/ielts/book-read', 'POST', { kind: 'words', cacheKey: 'w#' + canon + '#' + part, part, pdf, page: pg.page, pageTo: pg.pageTo, skill: a.skill,
-            testNum: lib.testNum || C.ieltsTestNumOf(a.name) || 1, printTest: lib.printTest || 0, name: a.name, fresh: !!opt.fresh });
+            testNum: lib.testNum || C.ieltsTestNumOf(a.name) || 1, printTest: lib.printTest || 0, name: a.name, fresh: !!opt.fresh, nen: !opt.force });
           if (!res.item || !Array.isArray(res.item.items)) throw new Error('kết quả đọc từ không đúng dạng');
           const words = C.vocabDeFromBook(res.item.items, sets, { parts: [part], wrongQs });
           const r = deAdd(words, { key: pk, album, skill: a.skill, ref: a.id, label: a.name + ' ' + secName, quiet: true });
