@@ -57,6 +57,12 @@ t('ieltsAnswerOk: hoa thường, khoảng trắng, đáp án thay thế "/", ch�
   assert.ok(C.ieltsAnswerOk('four sides', '4/four sides'));
   assert.ok(!C.ieltsAnswerOk('five sides', '4/four sides'));
   assert.ok(C.ieltsAnswerOk('the stream', '(the) river/stream'));
+  // 23/12: "/" nằm trong ngoặc là các chữ thêm vào được, bỏ hết cũng đúng
+  ['good shoes', 'get good shoes', 'Wear good shoes', 'buy good shoes'].forEach(g => assert.ok(C.ieltsAnswerOk(g, '(get / wear / buy) good shoes'), g));
+  ['get', 'get wear good shoes', 'new good shoes', 'shoes'].forEach(g => assert.ok(!C.ieltsAnswerOk(g, '(get / wear / buy) good shoes'), g));
+  ['time', 'a lack of time', 'short of time'].forEach(g => assert.ok(C.ieltsAnswerOk(g, '(a lack of / short of) time'), g));
+  ['medication', 'medications', 'any medication', 'your medications'].forEach(g => assert.ok(C.ieltsAnswerOk(g, '(any/your) medication(s)'), g));
+  ['spine', 'the spine', 'his back', 'back'].forEach(g => assert.ok(C.ieltsAnswerOk(g, '(his / the) back / (the) spine'), g));
   assert.ok(C.ieltsAnswerOk('SE', 'south east/SE'));
   assert.ok(C.ieltsAnswerOk('The  River', '(the) river/stream'));
   assert.ok(C.ieltsAnswerOk('stream', '(the) river/stream'));

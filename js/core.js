@@ -627,8 +627,20 @@
   // Đáp án trong sách: "/" ngăn các đáp án đều đúng, chữ trong ngoặc không bắt buộc: "(the) river/stream"
   // "/" trong sách Cambridge thường chỉ thay một từ: "4/four sides" là "4 sides" hoặc "four sides". Web nhận cả cách đọc
   // theo từng từ lẫn cách tách cả cụm ("south east/SE" là "south east" hoặc "SE").
+  // 23/12: "/" nằm trong ngoặc là các chữ thêm vào được, chọn một hoặc bỏ hết: "(get / wear) good shoes" nhận "get good shoes",
+  // "wear good shoes", "good shoes". Mở ngoặc trước rồi mới tách "/", nếu không thì câu đúng cũng bị chấm sai.
+  function ieltsOpenSlash(key) {
+    let out = [String(key == null ? '' : key)];
+    for (let i = 0; i < 3 && out.some(k => /\([^()]*\/[^()]*\)/.test(k)); i++) out = [].concat(...out.map(k => {
+      const m = k.match(/\(([^()]*\/[^()]*)\)/);
+      return m ? [''].concat(m[1].split('/')).map(v => k.replace(m[0], () => v.trim())) : [k];
+    })).slice(0, 64);
+    return out;
+  }
   function ieltsKeyAlts(key) {
-    const raw = String(key == null ? '' : key);
+    return Array.from(new Set([].concat(...ieltsOpenSlash(key).map(ieltsSlashAlts))));
+  }
+  function ieltsSlashAlts(raw) {
     const alts = new Set(raw.split('/'));
     const toks = raw.trim().split(/\s+/);
     if (toks.length > 1 && toks.some(t => /[^/]\/[^/]/.test(t))) {
@@ -1380,6 +1392,17 @@
     });
     return out;
   }
+  // Làm riêng một phần thì chỉ hiện ghi chú của câu trong phần đó ("Câu 33: ...", "Câu 23–24: ...", "Câu 18, 23: ..."), khỏi lộ đáp án
+  // của phần chưa làm. Ghi chú không mở đầu bằng số câu nói về cả đề nên luôn hiện. section trống: làm cả đề, hiện hết.
+  function ieltsNotesOfPart(notes, skill, section, secQ) {
+    const list = Array.isArray(notes) ? notes : [];
+    const r = section === null || section === undefined || section === '' ? null : ieltsSecs(skill, secQ)[Number(section)];
+    if (!r) return list;
+    return list.filter(x => {
+      const m = /^\s*câu\s+(\d[\d\s,–—-]*)/i.exec(String(x)), n = m ? (m[1].match(/\d+/g) || []).map(Number) : [];
+      return !n.length || (Math.min(...n) <= r[2] && Math.max(...n) >= r[1]);
+    });
+  }
   // Ghi chú nguồn của thư mục ("Nguon va huong dan.txt"): "Test 1 • Đáp án Listening trang 1, Reading trang 2."
   function ieltsKeyPages(note) {
     const out = {};
@@ -1946,6 +1969,13 @@
   function ieltsLRNext(ielts, skill) {
     const sk = skill === 'reading' ? 'reading' : 'listening';
     return ieltsOwnParts(ielts, sk).find(x => !x.day) || ieltsPracticeQueue(ielts, sk)[0] || null;
+  }
+  // Tên bài Nghe, Đọc đang làm dở mà nút "Làm" sẽ mở (cùng thứ tự với ieltsLRNextHref), '' = không có
+  function ieltsLROpenName(ielts) {
+    const st = normalizeIelts(ielts), a = st.active;
+    if (!a || !IELTS_SKILLS[a.skill]) return st.ownDraft ? String(st.ownDraft.name || '') : '';
+    const sec = Number.isInteger(a.section) && IELTS_SKILLS[a.skill].sections[a.section];
+    return String(a.name || '') + (sec ? ' · ' + sec[0] : '');
   }
   // Nút "Làm" của bước IELTS: bài đang dở trước (sách rồi tự soạn), không có thì phần kế tiếp của kỹ năng
   function ieltsLRNextHref(ielts, skill) {
@@ -2687,12 +2717,8 @@
     });
     return out.map(x => btNums(x.replace(/[.,;:!?"()-]/g, ' ').replace(/\s+/g, ' ').trim())).filter(Boolean);
   }
-  // "(the / a) river" → "river", "the river", "a river" (dấu / trong ngoặc là các cách điền của riêng chỗ đó)
-  function btKeys(key) {
-    let out = [String(key === null || key === undefined ? '' : key)];
-    for (let i = 0; i < 3 && out.some(k => /\([^()]*\/[^()]*\)/.test(k)); i++) out = [].concat(...out.map(k => { const m = k.match(/\(([^()]*\/[^()]*)\)/); return m ? [''].concat(m[1].split('/')).map(v => k.replace(m[0], v.trim())) : [k]; })).slice(0, 24);
-    return out;
-  }
+  // "(the / a) river" → "river", "the river", "a river": cùng một cách đọc với đề Nghe, Đọc
+  const btKeys = ieltsOpenSlash;
   // Đáp án là một danh sách ("run, jump"): viết theo thứ tự nào, ngăn bằng dấu phẩy, "and" hay "/" cũng được, miễn đủ và không thừa
   function btListOk(given, key) {
     const ks = String(key).split(/\s*[,;]\s+(?:and\s+)?/).filter(Boolean);
@@ -6097,6 +6123,8 @@
     if ((step.kind === 'ielts' || step.id === 'ielts') && (step.unit === 'Part' || step.unit === 'Passage')) {
       const sk = IELTS_SKILLS[step.suggestedKind] ? step.suggestedKind : 'listening';
       const q = ieltsLRNext(state.ielts, sk);
+      const open = ieltsLROpenName(state.ielts);
+      if (open) return 'Đang làm dở: ' + open + ', bấm vào là làm tiếp · ' + ieltsLRDoseText(ieltsLRDose(state.ielts, set, k));
       return (q ? 'Tiếp theo: ' + q.label + ', ' + (q.src === 'tu-soan' ? 'làm xong có chữa từng câu' : sk === 'reading' ? '20 phút làm, 10 phút soát câu sai trong bài' : 'nghe một lần như thi thật, rồi 10 phút nghe lại chỗ sai, dò audioscript cuối sách') + ' · ' : '') +
         ieltsLRDoseText(ieltsLRDose(state.ielts, set, k));
     }
@@ -7934,7 +7962,7 @@
     const k = c.today || dayKey();
     const lr = skill === 'listening' || skill === 'reading';
     if (lr && st.ownDraft && st.ownDraft.skill === skill) return { kind: 'do', label: 'Làm tiếp bài đang dở', why: st.ownDraft.name || '', href: '#/ielts/de/lam/' + encodeURIComponent(st.ownDraft.set) + (st.ownDraft.part === null || st.ownDraft.part === undefined ? '' : '?part=' + st.ownDraft.part) };
-    if (lr && st.active && st.active.skill === skill) return { kind: 'do', label: 'Làm tiếp đề đang dở', why: st.active.name || '', href: '#/ielts/lam/' + skill };
+    if (lr && st.active && st.active.skill === skill) return { kind: 'do', label: 'Làm tiếp đề đang dở', why: ieltsLROpenName(st), href: '#/ielts/lam/' + skill };
     if (skill === 'writing' && st.wDraft && (st.wDraft.startedAt || String(st.wDraft.answer || '').trim())) return { kind: 'do', label: 'Viết tiếp bản nháp', why: ieltsWSLabel('writing', st.wDraft), href: '#/ielts/writing/lam' };
     if (skill === 'writing' && ieltsGuideStarted(st.wGuide)) return { kind: 'do', label: 'Viết tiếp bài có hướng dẫn', why: st.wGuide.topic || '', href: '#/ielts/viet/huong-dan/' + encodeURIComponent(st.wGuide.id) };
     // Chỉ nhắc lỗi đã gặp ở chính kỹ năng này (lỗi số nhiều ở bài Nghe không đẩy sang trang Nói)
@@ -16375,7 +16403,7 @@
     ieltsKeyPart, ieltsSelfKeyPart, ieltsAttemptKey, ieltsRegrade, ieltsRTSubmitted,
     ieltsSentReviewItems, ieltsSentReviewList, ieltsSentReviewRecord, ieltsSentReviewBoxes, IELTS_SKILLS, IELTS_BAND_ANCHORS, ieltsBandFromRaw, ieltsIsBand, ieltsBandText, ieltsOverall, IELTS_TYPES, IELTS_CAUSES, ieltsTypeLabel, ieltsCausesFor, ieltsNorm, ieltsKeyVariants, ieltsAnswerOk, ieltsParseKey, ieltsKeyText, ieltsTypesFromRanges, ieltsRangesFromTypes, ieltsTypesPages, ieltsTypeQueue, ieltsTypePick, ieltsTypeWeakSecs, ieltsRoadmapLrTask, ieltsAttemptTypeStats, ieltsGrade, ieltsTestId, normalizeIelts, ieltsSectionSpec, IELTS_FM_MIN_BOOK, IELTS_PLAN_MIN_BOOK, ieltsBookNum, ieltsBookUse, ieltsSaveLibraryItem, ieltsDeleteLibraryItem, ieltsToggleStrategyRead, ieltsGuessAudio,
     ieltsTestNumOf, ieltsCanonTest, ieltsKeyPages, ieltsPrintOffset, ieltsCamFiles, ieltsAutoLibrary, ieltsAttemptSections, ieltsDoneSections,
-    ieltsAudioLabels, ieltsPartTranscript, ieltsTsPages, ieltsPracticeTests, ieltsPracticeQueue, ieltsBaselinePick, ieltsPoolStats, ieltsWSTaskName, ieltsTrackLabel, IELTS_LR_DOSE, ieltsLRDose, ieltsLRDoseText, ieltsAudioUse, ieltsBookRef, ieltsBookWSList, ieltsBookWSNext, ieltsBookWSPick, ieltsFigEntry, ieltsBookWType, ieltsBookWPlan, ieltsGuideFrames, ieltsGuideFresh, ieltsWSPlanHref, ieltsOfficialSamples, ieltsToggleOfficialDone, ieltsOfficialProgress, ieltsOfficialIsDone, ieltsDupRels, ieltsKeyNotes, ieltsMergeManifests, ieltsManifestTests, ieltsManifestKey, ieltsOfficialAudioSid,
+    ieltsAudioLabels, ieltsNotesOfPart, ieltsPartTranscript, ieltsTsPages, ieltsPracticeTests, ieltsPracticeQueue, ieltsBaselinePick, ieltsPoolStats, ieltsWSTaskName, ieltsTrackLabel, IELTS_LR_DOSE, ieltsLRDose, ieltsLRDoseText, ieltsAudioUse, ieltsBookRef, ieltsBookWSList, ieltsBookWSNext, ieltsBookWSPick, ieltsFigEntry, ieltsBookWType, ieltsBookWPlan, ieltsGuideFrames, ieltsGuideFresh, ieltsWSPlanHref, ieltsOfficialSamples, ieltsToggleOfficialDone, ieltsOfficialProgress, ieltsOfficialIsDone, ieltsDupRels, ieltsKeyNotes, ieltsMergeManifests, ieltsManifestTests, ieltsManifestKey, ieltsOfficialAudioSid,
     ieltsPageImgUrl, pdfAsImage, IELTS_SHELF_AREAS, IELTS_SHELF_ROLE, ieltsShelf, ieltsShelfSetPage,
     BT_PART, BT_KEEP_ANS, btCleanBlocks, btKindOf, btFindUnit, btParts, btCacheKey, btMauId, btTrack, btTextOk, btBlank, btItemOk, btScore, btPct, btQuality, btSave, btUnitSum, btOpenBatches,
     IELTS_UNIT_RATES, ieltsUnitId, ieltsUnitHref, ieltsUnitFind, ieltsUnitGuide, ieltsBookShort, ieltsGuideName, ieltsGuidePick, ieltsOfficialTopic, ieltsOfficialSets, ieltsUnitRecord, ieltsUnitReviewList, ieltsUnitStats, ieltsUnitBoxes, ieltsAttemptBand, ieltsRecordAttempt, ieltsSetCause, ieltsStats, ieltsReadiness, ieltsBandNow, ieltsQuit, ieltsNextSkill, ieltsWhyKey, ieltsWhySrc, ieltsWhyClean, ieltsWhyHit, ieltsQuoteAt, ieltsSetAt, ieltsSegLines, ieltsOwnGroupFrom, ieltsWhyClip, ieltsReviewId, ieltsReviewList, ieltsReviewRecord, ieltsReviewBoxes, ieltsSpokenWhere, ieltsSpokenSegs, ieltsSpokenAlign, ieltsSpokenClip, ieltsSpokenClips, ieltsSpokenKey, ieltsSpokenSave, ieltsFixDiff, ieltsPronWhy,
@@ -16419,7 +16447,7 @@
 
     // [kho-de]
     strayPress, IELTS_R_YNNG_LABEL, IELTS_R_WORDS, ieltsRIsGap, ieltsRWordCount, ieltsROverLimit,
-    ieltsPartPages, ieltsWDraftFor, ieltsIsOldTest, ieltsOldTests, ieltsBankBooks, ieltsBankSummary, ieltsBankWSRows, ieltsSetOwnIndex, ieltsOwnParts, ieltsLRNext, ieltsLRNextHref, ieltsLRStepLabel,
+    ieltsPartPages, ieltsWDraftFor, ieltsIsOldTest, ieltsOldTests, ieltsBankBooks, ieltsBankSummary, ieltsBankWSRows, ieltsSetOwnIndex, ieltsOwnParts, ieltsLRNext, ieltsLROpenName, ieltsLRNextHref, ieltsLRStepLabel,
     ieltsBankWorkload, IELTS_WS_PACE, IELTS_WS_UNITS, ieltsWsHas, ieltsWsUnits, ieltsSecQ, ieltsSecs, ieltsSecQOf, ieltsMissQOf, ieltsAudioAt, ieltsSegPos, ieltsLimitMin, ieltsManifestReads, ieltsManifestKeyNotes, ieltsScoreText, ieltsCongNote,
 
     // [bai-hoc]

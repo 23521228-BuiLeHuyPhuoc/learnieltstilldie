@@ -6714,7 +6714,7 @@
       if (line) line.textContent = p ? 'Đoạn này: ' + fmtTime(p.pos * 1000) + ' / ' + fmtTime(p.len * 1000) : '';
     };
     const seek = t => { if (el.readyState >= 1) { want = null; el.currentTime = t; paint(); } else want = t; };
-    const go = play => { const s = cur(); if (s) seek(s[0]); if (play) el.play().catch(() => {}); };
+    const go = play => { const s = cur(); if (s) seek(s[0]); else if (play) seek(0); if (play) el.play().catch(() => {}); };   // Part có file riêng: đầu Part là đầu file
     el.addEventListener('loadedmetadata', () => { if (want !== null) { const t = want; want = null; el.currentTime = t; } paint(); });
     el.addEventListener('play', () => { const s = cur(), p = C.ieltsSegPos(s, el.currentTime); if (p && (p.over || p.before) && want === null) el.currentTime = s[0]; });
     el.addEventListener('timeupdate', () => {
@@ -6768,7 +6768,7 @@
       </div>
       <div class="small muted" id="ieAudName" style="margin:4px 0 6px">${esc((audioList[curAudioIdx] || '').split('/').pop())}</div>
       <audio id="ieAudio" controls preload="metadata" src="${esc(ieltsFileUrl(audioList[curAudioIdx]))}" style="width:100%"></audio>
-      ${segs ? `<p class="small" style="margin:4px 0 0"><b id="ieAudSeg"></b> <span class="muted">File này dài, gồm nhiều Part. Web mở đúng đoạn của Part đang làm${spec.isPart ? ' và dừng ở cuối đoạn' : ', hết Part này thì sang Part kế'}.</span></p>` : ''}
+      ${segs ? `<p class="small" style="margin:4px 0 0"><b id="ieAudSeg"></b> <span class="muted" id="ieAudLong"${segs[curAudioIdx] ? '' : ' hidden'}>File này dài, gồm nhiều Part. Web mở đúng đoạn của Part đang làm${spec.isPart ? ' và dừng ở cuối đoạn' : ', hết Part này thì sang Part kế'}.</span></p>` : ''}
       <div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap">
         ${segs ? `<button type="button" class="btn sm ghost" data-aud-start>${I('rotate-ccw')}Đầu Part</button>` : ''}
         <button type="button" class="btn sm ghost" data-aud-seek="-5">-5 giây</button>
@@ -6853,6 +6853,8 @@
       curAudioIdx = idx;
       const nm = $('#ieAudName');
       if (nm) nm.textContent = audioList[idx].split('/').pop();
+      const lg = $('#ieAudLong');
+      if (lg) lg.hidden = !segs[idx];   // đề có Part nằm chung file, có Part file riêng
       $$('[data-aud-idx]').forEach(b => b.classList.toggle('active', Number(b.dataset.audIdx) === idx));
     };
     const segPlay = segs ? ieSegPlayer($('#ieAudio'), $('#ieAudSeg'), () => segs[curAudioIdx], () => {
@@ -7074,12 +7076,14 @@
   }
   // Lỗi đã biết trong bản đáp án của đề, hiện vào box: "keyNotes" khai ở đề trong de*.json, và (chỉ khi inBook) dòng "Lưu ý đáp án
   // Test N Reading: ..." trong file ghi chú nguồn của quyển
-  function ieKeyNotes(box, lib, skill, name, inBook) {
+  function ieKeyNotes(box, lib, a, name, inBook) {
+    const skill = a.skill;
     if (!box) return;
     const show = () => {
       const books = (IE_SCAN && IE_SCAN.books) || [];
       const bk = inBook && lib ? books.find(b => b.name === lib.book) : null;
-      const notes = (bk ? C.ieltsKeyNotes(bk.note, lib.testNum || C.ieltsTestNumOf(name), skill) : []).concat(C.ieltsManifestKeyNotes(books, skill, name));
+      const all = (bk ? C.ieltsKeyNotes(bk.note, lib.testNum || C.ieltsTestNumOf(name), skill) : []).concat(C.ieltsManifestKeyNotes(books, skill, name));
+      const notes = C.ieltsNotesOfPart(all, skill, a.section, a.secQ || C.ieltsSecQOf(ieltsState(), skill, name));
       if (document.body.contains(box) && notes.length) box.innerHTML = notes.map(x => `<div class="banner bad" style="margin:8px 0">${I('triangle-alert')}<span><b>Bản đáp án này có lỗi đã biết:</b> ${esc(x)}</span></div>`).join('');
     };
     if (IE_SCAN) show(); else ieltsScan().then(show, () => {});
@@ -7149,7 +7153,7 @@
     paintInfo();
     // Đợt 7: đáp án AI đọc từ trang scan (cache theo khóa chuẩn của đề). Chỉ điền câu của phần đang chấm; người học soát lại.
     const keyAiInfo = $('[data-ie-keyai]');
-    ieKeyNotes($('[data-ie-keynote]'), libItem, skill, a.name, !!keyRel);
+    ieKeyNotes($('[data-ie-keynote]'), libItem, a, a.name, !!keyRel);
     const fillKey = (key, how) => {
       const part = {};
       Object.keys(key || {}).forEach(k => { const n = Number(k); if (n >= spec.from && n <= spec.to) part[n] = key[k]; });
@@ -7383,7 +7387,7 @@
       <div class="row">${inMock ? `<a class="btn primary" href="#/ielts/thi-thu">${I('trophy')}Về Thi thử</a>` : ''}<a class="btn ${inMock ? 'ghost' : 'primary'}" href="#/ielts">${I('chevron-left')}Về IELTS</a><a class="btn" href="#/ielts/lam/${a.skill}">${I('play')}Làm đề ${sd.label} khác</a>${C.ieltsReviewList(ie, today()).length ? `<a class="btn" href="#/ielts/on">${I('rotate-ccw')}Ôn câu sai</a>` : ''}</div>`);
     iePdfReopen(moSan);
     bindIeltsQuickAdd();
-    ieKeyNotes($('[data-ie-keynote]'), attLib, a.skill, a.name, needCheck);
+    ieKeyNotes($('[data-ie-keynote]'), attLib, a, a.name, needCheck);
     ieAutoTypes(a.id);
     csMod().prefetch(whySpecs.filter((s, i) => s && whySpecs.findIndex(x => x && x.cacheKey === s.cacheKey) === i));
     const redraw = () => { const y = window.scrollY; animateNext = false; viewIeltsAttempt(id); window.scrollTo(0, y); };
