@@ -122,6 +122,14 @@ test('coveragePlan: đã học quá tổng (kho bị bớt) không ra số âm',
   assert.deepStrictEqual([p.rows[0].done, p.rows[0].left, p.rows[0].perDay, p.rows[0].finish], [5, 0, 0, '']);
   assert.strictEqual(p.finish, '');
 });
+test('coveragePlan: sát mốc mà còn cả kho thì báo over, không chia ra 40 giờ mỗi ngày như thật', () => {
+  // nhịp Nghe, Đọc do ieltsBankWorkload tính sẵn (perDay): còn 211 Part trong 4 ngày
+  const g = perDay => [{ kind: 'bank', merge: true, id: 'nghe', label: 'Đề Nghe', unit: 'Part', rows: [{ id: 'sach-nghe', total: 212, done: 1, minPer: 20, perDay }] }];
+  const gan = C.coveragePlan(g(211 / 4), '2027-09-27', SET), xa = C.coveragePlan(g(2), START, SET);
+  assert.ok(gan.minPerDay > 16 * 60, 'mỗi ngày ' + gan.minPerDay + ' phút');
+  assert.deepStrictEqual([gan.over, xa.over], [true, false]);
+  assert.strictEqual(C.coveragePlan([], START, SET).over, false);
+});
 test('grammarQueue: bài mới tách khỏi bài ôn; ưu tiên vì lỗi đứng trước, rồi theo cấp', () => {
   const topics = topicsOf(6);
   topics[0].lv = { cefr: 'C1' }; topics[1].lv = { cefr: 'B1' }; topics[2].lv = { cefr: 'A2' };

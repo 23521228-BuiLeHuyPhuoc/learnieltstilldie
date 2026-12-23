@@ -10077,31 +10077,32 @@
     const last = kinds => p.rows.filter(r => r.left > 0 && kinds.includes(r.kind)).map(r => r.finish).filter(Boolean).sort().pop() || '';
     const kn = last(['vocab', 'grammar', 'bai']), bk = last(['bank']);
     if (!kn && !bk) return 'Đã học hết kho. Từ giờ ôn và thi thử.';
+    if (p.over) return 'Không kịp học hết kho trước ' + viDM(p.ready) + ': chia đều thì mỗi ngày phải học hơn 16 giờ. Cứ làm theo kế hoạch từng ngày, hoặc dời mốc sẵn sàng trong Cài đặt.';
     if (p.late.length) return 'Theo nhịp này còn ' + p.late.length + ' phần chưa kịp mốc ' + viDM(p.ready) + ', xem dòng ghi "trễ".';
     return [kn ? 'Kiến thức học xong ' + viDM(kn) : 'Kiến thức đã học xong', bk ? 'đề luyện rải tới ' + viDM(bk) : ''].filter(Boolean).join(', ') + '. Mốc sẵn sàng ' + viDate(p.ready) + '.';
   }
   const coverNum = n => Number(n).toLocaleString('vi-VN');
   const coverPct = r => (r.total ? Math.max(r.done ? 1 : 0, Math.round(100 * r.done / r.total)) : 0);
-  const coverEnd = r => (!r.left ? 'đã xong' : (r.late ? 'trễ, ' : '') + (r.finish ? 'xong ' + viDM(r.finish) : 'chưa kịp mốc'));
+  const coverEnd = (r, over) => (!r.left ? 'đã xong' : over ? 'còn ' + coverNum(r.left) : (r.late ? 'trễ, ' : '') + (r.finish ? 'xong ' + viDM(r.finish) : 'chưa kịp mốc'));
   function roadSideHtml(k) {
     const p = coverNow(k);
     if (!p.rows.length) return '';
     return `<section class="td-road"><h2>Đường tới 7.5</h2><p>${esc(coverLead(p))}</p>
-      <ul>${p.rows.map(r => `<li><a href="${esc(r.href || '#/tien-do')}"><span class="td-road-n">${esc(r.label)}</span><span class="td-road-c">${coverNum(r.done)}/${coverNum(r.total)}</span><i class="progress thin"><i style="width:${coverPct(r)}%"></i></i><small${r.late ? ' class="td-late"' : ''}>${esc(coverEnd(r))}</small></a></li>`).join('')}</ul>
+      <ul>${p.rows.map(r => `<li><a href="${esc(r.href || '#/tien-do')}"><span class="td-road-n">${esc(r.label)}</span><span class="td-road-c">${coverNum(r.done)}/${coverNum(r.total)}</span><i class="progress thin"><i style="width:${coverPct(r)}%"></i></i><small${r.late ? ' class="td-late"' : ''}>${esc(coverEnd(r, p.over))}</small></a></li>`).join('')}</ul>
       <a class="td-link" href="#/tien-do">Xem lịch học hết kho${I('arrow-right')}</a></section>`;
   }
   // Bảng đầy đủ ở đầu trang Tiến độ
   function coverTableHtml(k) {
     const p = coverNow(k);
     if (!p.rows.length) return '';
-    const week = r => (r.left ? coverNum(r.perWeek) + ' ' + r.unit + '/tuần' : '');
-    const cells = r => `<span class="cv-n">${esc(r.label)}</span><span class="cv-c">${coverNum(r.done)}/${coverNum(r.total)} ${esc(r.unit)}</span><i class="progress thin"><i style="width:${coverPct(r)}%"></i></i><span class="cv-w">${esc(week(r))}</span><span class="cv-m">${r.left && r.minPerDay ? minText(r.minPerDay) + '/ngày' : ''}</span><span class="cv-e${r.late ? ' td-late' : ''}">${esc(coverEnd(r))}</span>`;
+    const week = r => (r.left && !p.over ? coverNum(r.perWeek) + ' ' + r.unit + '/tuần' : '');
+    const cells = r => `<span class="cv-n">${esc(r.label)}</span><span class="cv-c">${coverNum(r.done)}/${coverNum(r.total)} ${esc(r.unit)}</span><i class="progress thin"><i style="width:${coverPct(r)}%"></i></i><span class="cv-w">${esc(week(r))}</span><span class="cv-m">${r.left && r.minPerDay && !p.over ? minText(r.minPerDay) + '/ngày' : ''}</span><span class="cv-e${r.late ? ' td-late' : ''}">${esc(coverEnd(r, p.over))}</span>`;
     const row = r => (r.parts && r.parts.length > 1
       ? `<li><details><summary class="cv-row">${cells(r)}${I('chevron-down')}</summary><ul class="cv-parts">${r.parts.map(x => `<li><a href="${esc(x.href)}">${esc(x.label)}</a><span>${coverNum(x.done)}/${coverNum(x.total)}</span></li>`).join('')}</ul></details></li>`
       : `<li><a class="cv-row" href="${esc(r.href)}">${cells(r)}${I('chevron-right')}</a></li>`);
     const rev = p.daily.filter(r => r.total > 0);
     return `<section class="cv" aria-label="Lịch học hết kho"><h2>Học hết kho</h2>
-      <p>${esc(coverLead(p))} Phần mới chiếm khoảng <b>${minText(p.minPerDay)}</b> mỗi ngày${p.dailyMinutes ? `, ôn từ hôm nay thêm ${minText(p.dailyMinutes)}` : ''}. Kho có thêm bài thì nhịp mỗi ngày tự tăng theo.</p>
+      <p>${esc(coverLead(p))}${p.over ? '' : ` Phần mới chiếm khoảng <b>${minText(p.minPerDay)}</b> mỗi ngày${p.dailyMinutes ? `, ôn từ hôm nay thêm ${minText(p.dailyMinutes)}` : ''}. Kho có thêm bài thì nhịp mỗi ngày tự tăng theo.`}</p>
       <ul class="cv-list">${p.rows.map(row).join('')}</ul>
       ${rev.length ? `<p class="small muted">Ôn hôm nay: ${rev.map(r => `<a href="${esc(r.href)}">${esc(r.label.toLowerCase())} ${coverNum(r.done)}/${coverNum(r.total)}</a>`).join(' · ')}</p>` : ''}
       ${[['Không chia vào lịch vì sách không kèm đáp án', p.extra.filter(r => !r.extra)], ['Làm thêm, không chia vào lịch', p.extra.filter(r => r.extra)]].map(([t, xs]) => (xs.length ? `<p class="small muted">${t}: ${xs.map(r => `<a href="${esc(r.href)}">${esc(r.label)} (${coverNum(r.total)})</a>`).join(', ')}.</p>` : '')).join('')}

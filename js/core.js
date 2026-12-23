@@ -7037,6 +7037,7 @@
   // from: ngày bắt đầu tính nhịp đó. Dòng tự mang perDay/finish thì giữ số của nó (finish null = không kịp mốc).
   // daily: việc ôn của riêng hôm nay, chỉ cộng vào số phút. noKey: đề không có đáp án, extra: đề dự đoán để làm thêm; cả hai để riêng,
   // không chia vào lịch.
+  const COVER_DAY_MAX = 16 * 60;   // phần mới chia đều mà quá 16 giờ mỗi ngày thì không ai học nổi: số ngày còn lại không đủ (over)
   function coveragePlan(groups, today, set) {
     const k = today || dayKey();
     const num = v => Math.max(0, Math.round(Number(v) || 0));
@@ -7081,10 +7082,10 @@
       }
       rows.push(row);
     });
-    const open = rows.filter(r => r.left > 0);
+    const open = rows.filter(r => r.left > 0), minPerDay = Math.round(open.reduce((a, r) => a + r.minPerDay, 0));
     return {
-      rows, daily, extra, ready,
-      minPerDay: Math.round(open.reduce((a, r) => a + r.minPerDay, 0)),
+      rows, daily, extra, ready, minPerDay,
+      over: minPerDay > COVER_DAY_MAX,
       dailyMinutes: Math.round(daily.reduce((a, r) => a + r.minutes, 0)),
       finish: open.map(r => r.finish).sort().pop() || '',
       late: open.filter(r => r.late).map(r => r.id),
