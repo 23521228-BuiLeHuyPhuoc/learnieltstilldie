@@ -2253,6 +2253,14 @@
   const ieSrcBadge = x => (x.duDoan ? ` <span class="badge warn">dự đoán ${esc(x.duDoan)}</span>` : x.cong ? ' <span class="badge soft">đề cộng đồng</span>' : '');
   // Đợt 7: đề Writing trong sách Cambridge trên máy. Web chọn đề chưa viết Task này (Cambridge 10–14 trước, đề 15+ giữ cho
   // thi thử tới khi Reading cùng Test đã làm), AI đọc đề từ bản scan một lần rồi lưu lại; hình Task 1 mở ngay cạnh khung viết.
+  // Nhóm nhiều đề (kho có hơn 200 đề mỗi Task) thì gom theo nguồn, mỗi nguồn một ngăn gập, ngăn đầu mở sẵn. Trả về HTML các dòng.
+  function ieRowsBySource(list, row, unit) {
+    if (list.length <= 24) return list.map(row).join('');
+    const by = new Map();
+    list.forEach(x => { const k = x.bookNum ? 'Cambridge' : x.old ? 'Cambridge 1–9' : x.book || 'Sách khác'; if (!by.has(k)) by.set(k, []); by.get(k).push(x); });
+    if (by.size < 2) return list.map(row).join('');
+    return Array.from(by).map(([k, xs], i) => `<details class="ie-src-box"${i ? '' : ' open'}><summary class="card-pad">${esc(k)} <span class="small muted">· ${xs.length} ${unit}</span></summary>${xs.map(row).join('')}</details>`).join('');
+  }
   async function ieltsWritingBookForm(task, type, de) {
     const myHash = location.hash;
     view.innerHTML = page(`${head('Đề ' + C.IELTS_W_TASKS[task].label + ' trong sách', 'Đang đọc Thư viện…', 'IELTS Writing')}<div class="card card-pad center-col"><div class="spinner"></div></div>`);
@@ -2289,7 +2297,7 @@
         : list.length ? `<div class="banner">${I('check')}<span>${wantType ? (task === 1 ? 'Đã viết hết đề dạng này trong sách luyện. Bỏ lọc dạng để xem các dạng khác.' : 'Không còn đề dạng này chưa viết trong các đề đã đọc. Bỏ lọc dạng để xem hết.') : 'Đã viết hết Task ' + task + ' trong sách luyện.'}</span></div>` : ''}
       <div data-wb-msg></div>
       ${list.length ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin:10px 0"><span class="small muted">Lọc dạng:</span><a class="chip${wantType ? '' : ' active'}" href="#/ielts/writing/lam?task=${task}&nguon=sach">Tất cả</a>${types.map(t => `<a class="chip${wantType === t.id ? ' active' : ''}" href="#/ielts/writing/lam?task=${task}&type=${t.id}&nguon=sach">${esc(t.label)}</a>`).join('')}</div>
-        ${groups.map(g => `<details class="card ie-book-box" ${g[0] === 'Chưa viết' ? 'open' : ''}><summary class="card-pad"><b>${esc(g[0])}</b> <span class="small muted">· ${g[1].length} đề</span></summary>${g[1].map(row).join('')}</details>`).join('')}`
+        ${groups.map(g => `<details class="card ie-book-box" ${g[0] === 'Chưa viết' ? 'open' : ''}><summary class="card-pad"><b>${esc(g[0])}</b> <span class="small muted">· ${g[1].length} đề</span></summary>${ieRowsBySource(g[1], row, 'đề')}</details>`).join('')}`
         : `<div class="banner">${I('file-text')}<span>Chưa thấy file "Test N - Writing va Speaking.pdf" nào trong Thư viện.</span><a class="btn sm" href="#/ielts/thu-vien">Mở Thư viện</a></div>`}
       <details class="card card-pad" style="margin-top:12px"><summary><b>Chép tay đề từ sách khác</b> <span class="small muted">(sách giấy, sách chưa khai trong de.json)</span></summary>
         <label class="small" style="display:block;margin-top:10px">Dạng đề <select class="input" id="ieType">${types.map(t => `<option value="${t.id}" ${t.id === type ? 'selected' : ''}>${esc(t.label)}</option>`).join('')}</select></label>
@@ -6004,7 +6012,7 @@
     view.innerHTML = page(`${head('Câu hỏi ' + C.IELTS_S_PARTS[part].label + ' trong sách', 'Câu hỏi trong Cambridge, sách luyện chính thức, đề cộng đồng và đề dự đoán, mỗi bộ ghi rõ nguồn. Giám khảo AI đọc câu hỏi, bạn trả lời như phòng thi rồi được chấm theo 4 tiêu chí.', 'IELTS Speaking')}
       ${next ? `<div class="card card-pad ie-next"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div style="flex:1;min-width:240px"><b>${I('sparkles')}Kế tiếp: ${esc(next.name)} · ${C.IELTS_S_PARTS[part].label}</b><div class="small muted">${cache[next.ref] ? esc(topicOf(next)) : 'Lần đầu mở: AI đọc câu hỏi từ bản scan khoảng 20–40 giây, các lần sau mở ngay.'}</div></div><button type="button" class="btn primary" data-sb="${esc(next.ref)}">${I('mic')}Luyện bộ này</button></div></div>` : ''}
       <div data-sb-msg></div>
-      ${list.length ? groups.map(g => `<details class="card ie-book-box" ${g[0] === 'Chưa nói' ? 'open' : ''}><summary class="card-pad"><b>${esc(g[0])}</b> <span class="small muted">· ${g[1].length} bộ</span></summary>${g[1].map(row).join('')}</details>`).join('')
+      ${list.length ? groups.map(g => `<details class="card ie-book-box" ${g[0] === 'Chưa nói' ? 'open' : ''}><summary class="card-pad"><b>${esc(g[0])}</b> <span class="small muted">· ${g[1].length} bộ</span></summary>${ieRowsBySource(g[1], row, 'bộ')}</details>`).join('')
         : `<div class="banner">${I('file-text')}<span>Chưa thấy file "Test N - Writing va Speaking.pdf" nào trong Thư viện.</span><a class="btn sm" href="#/ielts/thu-vien">Mở Thư viện</a></div>`}
       <details class="card card-pad" style="margin-top:12px"><summary><b>Gõ câu hỏi từ sách khác</b></summary>
         <label class="small" style="display:block;margin-top:10px">Chủ đề <input class="input" id="ieTopic" placeholder="Ví dụ: IELTS Trainer 2 Test 1 · Neighbours"></label>
