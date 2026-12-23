@@ -35,10 +35,19 @@
 
   // ---------------- API ----------------
   async function api(p, method, body) {
-    let r;
     // Server tắt hay rớt mạng: trình duyệt chỉ nói "Failed to fetch", người học không hiểu
-    try { r = await fetch('/api' + p, { method: method || 'GET', headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined }); }
-    catch (e) { throw Object.assign(new Error('Mất kết nối với Trạm học. Xem cửa sổ start.bat còn chạy không rồi thử lại'), { code: 'mat_ket_noi' }); }
+    const goi = async (url, o) => { try { return await fetch(url, o); } catch (e) { throw Object.assign(new Error('Mất kết nối với Trạm học. Xem cửa sổ start.bat còn chạy không rồi thử lại'), { code: 'mat_ket_noi' }); } };
+    const head = Object.assign({}, body ? { 'Content-Type': 'application/json' } : {}, method === 'POST' ? { 'X-Viec-Lau': '1' } : {});
+    let r = await goi('/api' + p, { method: method || 'GET', headers: head, body: body ? JSON.stringify(body) : undefined });
+    // 23/12: việc lâu (AI chấm, đọc trang sách) thì server trả 202 kèm mã rồi làm tiếp, trang hỏi lại tới khi xong. Giữ kết nối mà chờ thì
+    // nộp ba bài liền là hết 6 kết nối trình duyệt cho phép: không nạp được file nghe, không lưu được bài (server/viec-lau.js)
+    for (let n = 0; r.status === 202; n++) {
+      const { viec } = await r.json();
+      for (let rot = 0; ; rot++) {
+        await new Promise(z => setTimeout(z, n < 15 ? 1000 : 2000));
+        try { r = await goi('/api/viec/' + viec); break; } catch (e) { if (rot >= 4) throw e; }   // rớt mạng một lúc thì hỏi lại, đừng bỏ bài đang chấm
+      }
+    }
     let j = {};
     try { j = await r.json(); } catch (e) { /* không có JSON */ }
     // Điện thoại hết phiên (đổi mã PIN, cookie hết hạn): quay lại trang nhập PIN
