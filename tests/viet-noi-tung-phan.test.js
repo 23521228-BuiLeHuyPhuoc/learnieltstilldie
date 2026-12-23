@@ -85,7 +85,7 @@ t('khối lượng: đếm theo phần đề có, đề dự đoán để riêng
   assert.strictEqual(p.rows[0].total, 2);
   assert.deepStrictEqual(p.extra.map(x => x.id), ['du-doan-noi']);
   const s = C.ieltsBankSummary(base(), 'speaking', { today: '2027-01-04', books: books() });
-  assert.deepStrictEqual([s.total, s.extra.total, s.rows.length], [2, 2, 1]);
+  assert.deepStrictEqual([s.total, s.extra.total, s.extra.duDoan, s.extra.cong, s.rows.length], [2, 2, 2, 0, 1]);
   // Một buổi nói đủ ba Part, nên đề chỉ có Part 1 ghép với đề chỉ có Part 2 và 3: còn bao nhiêu buổi là theo Part còn nhiều đề nhất
   const noi = parts => C.ieltsBankWorkload(Object.assign({}, base(), { speaking: parts.map(([p, ref], i) => ({ id: 'x' + i, t: 1, part: p, bookRef: ref })) }), { today: '2027-01-04', books: books() }).find(x => x.id === 'sach-noi').done;
   assert.deepStrictEqual([noi([[1, 'v-s1']]), noi([[1, 'v-s1'], [2, 'v-s23'], [3, 'v-s23']])], [0, 1]);

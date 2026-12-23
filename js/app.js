@@ -1851,7 +1851,7 @@
     const wh = HS_SEEN[src];
     return `<figure class="hs${wh ? ' is-in' : ''}" data-hs="${esc(o.ma || '')}" data-hs-pdf="${esc(o.pdf || '')}" data-hs-page="${Number(o.page) || 0}"${o.note ? ' data-hs-own' : ''}>
       <button type="button" class="hs-pic" data-hs-zoom title="Phóng to hình"><span class="hs-wait">Đang lấy hình từ sách…</span><img src="${esc(src)}" alt="${esc(o.alt || 'Hình trong đề')}"${wh ? ` width="${wh[0]}" height="${wh[1]}"` : ''}></button>
-      <figcaption>${I('zoom-in')}<span>${o.cap ? 'Hình gốc: ' + esc(o.cap) + '. ' : ''}${o.note ? esc(o.note) + ' ' : ''}Bấm vào hình để phóng to.</span></figcaption></figure>`;
+      <figcaption>${I('zoom-in')}<span>${o.cap ? 'Hình gốc: ' + esc(String(o.cap).replace(/\.+$/, '')) + '. ' : ''}${o.note ? esc(o.note) + ' ' : ''}Bấm vào hình để phóng to.</span></figcaption></figure>`;
   }
   async function ieFigFallback(fig) {
     if (fig.dataset.hsFail) return;

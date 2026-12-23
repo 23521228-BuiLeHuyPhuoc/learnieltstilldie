@@ -7748,7 +7748,7 @@
     const re = { listening: /-nghe$/, reading: /-doc$/, writing: /-viet(-\d)?$/, speaking: /-noi$/ }[skill] || /-nghe$/;
     const every = ieltsBankWorkload(st, c).filter(r => re.test(r.id)), rows = every.filter(r => !r.extra), more = every.filter(r => r.extra);
     const sum = (k, xs) => (xs || rows).reduce((a, r) => a + r[k], 0);
-    const out = { unit: rows.length ? rows[0].unit : '', total: sum('total'), done: sum('done'), rows, extra: { total: sum('total', more), done: sum('done', more) }, mock: { total: 0, left: 0 }, old: { total: 0, done: 0 } };
+    const out = { unit: rows.length ? rows[0].unit : '', total: sum('total'), done: sum('done'), rows, extra: { total: sum('total', more), done: sum('done', more), cong: sum('total', more.filter(r => /^them-/.test(r.id))), duDoan: sum('total', more.filter(r => /^du-doan-/.test(r.id))) }, mock: { total: 0, left: 0 }, old: { total: 0, done: 0 } };
     if (skill === 'writing' || skill === 'speaking') {
       const list = ieltsBookWSList(st, skill, c.books);
       const mock = list.filter(x => x.use === 'mock'), old = list.filter(x => x.use === 'old');
