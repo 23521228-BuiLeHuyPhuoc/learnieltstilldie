@@ -100,6 +100,8 @@ const tl = (status, j) => ({ ok: status < 400, status, json: async () => j });
     await assert.rejects(f('b', loi), /Whisper lỗi/);
     await assert.rejects(f('b', loi), /Whisper lỗi/);
     assert.strictEqual(hong, 2);
+    const g = dungChung(5, r => r.ok);
+    assert.deepStrictEqual([await g('x', () => ({ ok: false })), await g('x', () => ({ ok: true, lan: 2 })), await g('x', () => ({ ok: true, lan: 3 }))], [{ ok: false }, { ok: true, lan: 2 }, { ok: true, lan: 2 }]);
     await f('a', cham); await f('c', cham); await f('d', cham);
     assert.strictEqual(await f('a', cham), 4, 'chỉ giữ hai kết quả mới dùng nhất');
   });

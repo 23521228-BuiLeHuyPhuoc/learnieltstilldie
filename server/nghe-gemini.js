@@ -55,7 +55,7 @@ async function transcribeBest(wav, o) {
   if (opts.engine === 'gemini' && opts.queue) {
     try { return await transcribeGemini(wav, opts); } catch (e) { fallback = e.message || String(e); }
   }
-  const r = await whisper.transcribe(wav, opts.settings || {}, {});
+  const r = await whisper.transcribe(wav, opts.settings || {}, { nhanh: Boolean(opts.nhanh) });
   r.engine = 'whisper';
   if (fallback) {
     r.fallback = fallback;

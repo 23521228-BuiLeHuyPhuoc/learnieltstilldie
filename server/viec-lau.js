@@ -72,12 +72,13 @@ class ViecLau {
 
 // Cùng một việc (cùng khóa) thì chỉ chạy một lần: đang chạy thì chờ chung, xong thì dùng lại kết quả; hỏng thì bỏ để lần sau chạy lại.
 // Dùng cho máy nghe từng đoạn băng: tải lại trang lúc đang chia câu thì đoạn đang nghe không phải nghe lại, máy cũng không chạy hai Whisper cho một đoạn.
-function dungChung(max) {
+// dung(r): kết quả này có đáng giữ không (hàm báo lỗi bằng { ok: false } chứ không ném lỗi)
+function dungChung(max, dung) {
   const kho = new Map();
   return (khoa, chay) => {
     let p = kho.get(khoa);
     if (p) kho.delete(khoa);
-    else { p = Promise.resolve().then(chay); p.catch(() => { if (kho.get(khoa) === p) kho.delete(khoa); }); }
+    else { p = Promise.resolve().then(chay); const bo = () => { if (kho.get(khoa) === p) kho.delete(khoa); }; p.then(r => { if (dung && !dung(r)) bo(); }, bo); }
     kho.set(khoa, p);
     while (kho.size > max) kho.delete(kho.keys().next().value);
     return p;
