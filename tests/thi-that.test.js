@@ -389,4 +389,29 @@ t('phần đã nộp, chưa chấm: có ngay khi buổi thi còn chạy; phần 
   assert.deepStrictEqual(C.ieltsRTSubmitted(C.normalizeIelts({})), []);
 });
 
+t('Buổi thi bỏ trống một Task: web tự ghi band 0, không chờ AI, band Writing tính được (23/12)', () => {
+  const run = { fmId: 'fm1', w: { name: 'Cambridge 17 Test 2', t1: 'The chart shows sales.', t2: '  ', sec: { 1: 900, 2: 0 } } };
+  const [a1, a2] = C.ieltsRTWritingAtts(run, { ids: ['x1', 'x2'], t: 1000, day: '2027-02-07', task1: { type: 'bar', prompt: 'p' }, task2: { type: 'opinion', prompt: 'q' } });
+  assert.strictEqual(a1.result, null);
+  assert.ok(a2.result && a2.result.blank && a2.result.band === 0);
+  assert.deepStrictEqual(C.IELTS_W_CRITERIA.map(c => a2.result.bands[c.key]), [0, 0, 0, 0]);
+  let ie = C.normalizeIelts({ fullMocks: [{ id: 'fm1', t: 900, day: '2027-02-07' }] });
+  [a1, a2].forEach(a => { ie = C.ieltsWSAdd(ie, 'writing', a); ie = C.ieltsFMAttach(ie, 'fm1', 'w' + a.task, a.id); });
+  assert.deepStrictEqual(C.ieltsFMResult(ie, ie.fullMocks[0]).pending, ['writing']);
+  ie = C.ieltsWSUpdate(ie, 'writing', 'x1', { result: { band: 6, bands: { ta: 6, cc: 6, lr: 6, gra: 6 } } });
+  const r = C.ieltsFMResult(ie, ie.fullMocks[0]);
+  assert.deepStrictEqual([r.pending.length, r.bands.writing], [0, 2]);
+  // Task để trống không có đề để viết lại: lộ trình giao bài Task 2 mới, không giao viết lại
+  const fm = ie.fullMocks[0], d = C.ieltsRoadmapDraft(ie, fm, {}, null, null, '2027-02-08');
+  assert.ok(d.tasks.length && d.tasks.every(x => !/\/lai\/x2/.test(x.href || '')), d.tasks.map(x => x.href).join(' '));
+});
+
+t('Buổi nói dở dang: tìm đúng câu kế tiếp chưa nói (23/12)', () => {
+  const A = secs => secs.map(([blk, seconds]) => ({ blk, seconds }));
+  assert.deepStrictEqual(C.ieltsSNextAt(A([[0, 5], [0, 0], [1, 0]])), { bi: 0, qi: 1, said: 1, total: 3, done: false });
+  assert.deepStrictEqual(C.ieltsSNextAt(A([[0, 5], [0, 7], [1, 0], [2, 0]])), { bi: 1, qi: 0, said: 2, total: 4, done: false });
+  assert.deepStrictEqual(C.ieltsSNextAt(A([[0, 5], [1, 60], [2, 9]])), { bi: 2, qi: 0, said: 3, total: 3, done: true });
+  assert.strictEqual(C.ieltsSNextAt([]).done, false);
+});
+
 console.log(pass + ' test thi thử như thật đạt');

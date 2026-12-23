@@ -475,6 +475,27 @@ t('dictationKeyAction: Enter ô trống nghe lại, Shift+Enter nghe chậm, có
   assert.strictEqual(C.dictationKeyAction('result', '2', 'receive', false), '');
 });
 
+t('aiWaitText: báo thời gian chờ AI theo các lần đo trên máy, chưa đo thì để trống', () => {
+  assert.strictEqual(C.aiWaitText([]), '');
+  assert.strictEqual(C.aiWaitText(undefined), '');
+  assert.strictEqual(C.aiWaitText([1, 2, 5000]), '');                                        // lấy sẵn trong kho, hoặc số hỏng
+  assert.strictEqual(C.aiWaitText([75]), 'khoảng 80 giây như mấy lần trước');
+  assert.strictEqual(C.aiWaitText([27, 24, 75]), 'khoảng 30 giây như mấy lần trước');      // số giữa, một lần chậm không kéo lên
+  assert.strictEqual(C.aiWaitText([200, 200, 200, 30, 30, 30, 30, 30]), 'khoảng 30 giây như mấy lần trước');   // chỉ 5 lần gần nhất
+  assert.strictEqual(C.aiWaitText([130, 110, 100]), 'khoảng 2 phút như mấy lần trước');
+});
+t('dictationQueue: từ "Đã biết rồi" tới hạn chỉ lấy tối đa 30 từ mỗi ngày, từ đang học vẫn lấy hết', () => {
+  const day = '2026-12-23', w = (id, o) => Object.assign({ id, word: id, meaning: id, status: 'learning', box: 2, due: '2026-12-20' }, o);
+  const hoc = Array.from({ length: 40 }, (_, i) => w('h' + i)), biet = Array.from({ length: 200 }, (_, i) => w('b' + i, { status: 'known', box: 4 }));
+  const q = C.dictationQueue(hoc.concat(biet), day, 10);
+  assert.deepStrictEqual([q.length, q.slice(0, 40).every(x => x.status === 'learning'), q.filter(x => x.status === 'known').length], [70, true, C.KNOWN_CHECK_CAP]);
+  // Hôm nay đã kiểm 25 từ thì còn 5; kiểm đủ 30 rồi thì chỉ còn từ đang học
+  const da = n => hoc.concat(biet.map((x, i) => (i < n ? Object.assign({}, x, { last: day, due: '2027-02-01' }) : x)));
+  assert.strictEqual(C.dictationQueue(da(25), day, 10).length, 45);
+  assert.strictEqual(C.dictationQueue(da(30), day, 10).length, 40);
+  // Hết từ đang học, đã kiểm đủ mà vẫn mở game: luyện thêm một lượt ngắn, không báo "không có từ"
+  assert.strictEqual(C.dictationQueue(da(30).slice(40), day, 10).length, 10);
+});
 t('dictationQueue: lấy hết từ đến hạn; không còn thì luyện thêm, từ đã gặp hôm nay xếp cuối', () => {
   const day = '2026-12-02';
   const mk = (id, o) => Object.assign({ id, word: id, status: 'learning', box: 2, due: day }, o);

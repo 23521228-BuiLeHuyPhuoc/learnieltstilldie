@@ -4,9 +4,9 @@
 const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
-const net = require('net');
 const path = require('path');
-const { spawn, spawnSync } = require('child_process');
+const { spawnSync } = require('child_process');
+const { moServer } = require('./mo-server.js');
 const H = require('../server/hinh-sach');
 const INDEX = require('../data/ielts/hinh-sach.json');
 
@@ -201,13 +201,9 @@ real('GET /api/ielts/hinh: ra ảnh, nhớ ảnh cũ, chặn file ngoài thư m�
   fs.writeFileSync(path.join(books, 'Bo A', 'nghe.mp3'), 'x');
   fs.copyFileSync(PDF, path.join(tmp, 'ngoai.pdf'));
   fs.writeFileSync(path.join(user, 'settings.json'), JSON.stringify({ cambridgeDir: books, agyPath: path.join(tmp, 'khong-co.exe') }));
-  const port = await new Promise((ok, no) => { const s = net.createServer(); s.on('error', no); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => ok(p)); }); });
-  const base = 'http://127.0.0.1:' + port + '/api/ielts/hinh?';
-  const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server', 'server.js'), '--port', String(port)], { env: Object.assign({}, process.env, { TRAM_USER_DIR: user }), stdio: 'ignore', windowsHide: true });
+  const mo = await moServer(user), srv = mo.srv;
+  const base = mo.base + '/api/ielts/hinh?';
   try {
-    let up = false;
-    for (let i = 0; i < 300 && !up; i++) { try { await fetch('http://127.0.0.1:' + port + '/api/ai/status'); up = true; } catch (e) { await wait(100); } }
-    assert.ok(up, 'server không lên');
     const url = base + 'ma=chua-co&p=2&pdf=' + encodeURIComponent('Bo A/de.pdf');
     const r = await fetch(url);
     assert.strictEqual(r.status, 200, r.status === 200 ? '' : await r.text());

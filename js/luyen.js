@@ -323,7 +323,7 @@ window.TramLuyen = function (K) {
         ${list.length ? `<div class="ly-filter"><label><span>Nguồn</span><select class="input" data-f="book">${bookOptions(books, f.book)}</select></label>
           ${types.length ? `<label><span>Dạng đề</span><select class="input" data-f="type"><option value="">Tất cả</option>${types.map(([t, xs]) => `<optgroup label="Task ${t}">${xs.map(x => `<option value="${t}:${x.id}" ${f.type === t + ':' + x.id ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</optgroup>`).join('')}</select></label>` : ''}
           <label class="ly-check"><input type="checkbox" data-f="all" ${f.all ? 'checked' : ''}> Hiện cả đề đã làm hết</label></div>
-        <p class="ly-note">Đề cộng đồng và đề dự đoán có sẵn lời đề nên mở được ngay. Đề Cambridge và sách luyện mở lần đầu thì AI đọc từ bản scan khoảng 40 giây rồi nhớ luôn.${types.some(x => x[0] === 2) ? ' Lọc theo dạng Task 2 chỉ thấy những đề đã có lời.' : ''}</p>
+        <p class="ly-note">Đề cộng đồng và đề dự đoán có sẵn lời đề nên mở được ngay. Đề Cambridge và sách luyện mở lần đầu thì AI đọc từ bản scan ${K.aiCho('ws')}, rồi nhớ luôn.${types.some(x => x[0] === 2) ? ' Lọc theo dạng Task 2 chỉ thấy những đề đã có lời.' : ''}</p>
         <div class="small muted ly-count">${rows.length} ${W ? 'đề' : 'bộ'}${f.all ? '' : ' còn ' + (W ? 'bài chưa viết' : 'phần chưa nói')}</div>
         <div class="card">${rows.slice(0, f.max).map(r => { const nt = r.units.filter(u => u.note).map(u => u.label + ': ' + u.note).join(' · ');
           return `<div class="ly-row"><div class="ly-row-t"><b>${esc(r.name)}</b>${nt ? `<span>${esc(nt)}</span>` : ''}</div>${r.level ? K.lvHtml(r.level) : ''}${r.old ? '<span class="badge soft">đề cũ</span>' : ''}${r.duDoan ? `<span class="badge warn">dự đoán ${esc(r.duDoan)}</span>` : r.cong ? '<span class="badge soft">đề cộng đồng</span>' : ''}<div class="ly-units">${r.units.map(un).join('')}</div></div>`; }).join('') || '<div class="empty small">Không có đề nào khớp bộ lọc.</div>'}</div>
@@ -1144,7 +1144,7 @@ window.TramLuyen = function (K) {
     let it = (await wsRead())[p.book];
     if (gone()) return null;
     if (!it || !it.w1) {
-      wait('AI đang đọc lời đề từ trang sách, khoảng 20–40 giây. Lần sau mở là có ngay.');
+      wait('AI đang đọc lời đề từ trang sách, ' + K.aiCho('ws') + '. Lần sau mở là có ngay.');
       try {
         it = (await api('/ielts/book-read', 'POST', { kind: 'ws', cacheKey: x.ref, pdf: x.wsPdf, page: x.wsPage || 0, pageTo: x.pageTo || 0, name: x.name, has: x.has })).item;
         if (!it || !it.w1) throw new Error('trang này không có đề Task 1');

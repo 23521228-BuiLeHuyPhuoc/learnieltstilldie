@@ -219,6 +219,14 @@
     return (Array.isArray(vocab) ? vocab : []).filter(w => isDue(w, today))
       .sort((a, b) => (isKnownWord(a) - isKnownWord(b)) || a.box - b.box || (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
   }
+  // Câu báo thời gian chờ AI theo số giây của những lần trước trên chính máy này (23/12: câu cố định "20–40 giây" sai gấp đôi
+  // so với đo thật). Lấy số giữa của 5 lần gần nhất, làm tròn lên. Chưa có lần nào thì '' để nơi gọi dùng câu mặc định.
+  function aiWaitText(list) {
+    const a = (Array.isArray(list) ? list : []).map(Number).filter(x => x >= 3 && x <= 900).slice(-5).sort((x, y) => x - y);
+    if (!a.length) return '';
+    const m = a[Math.floor(a.length / 2)];
+    return m <= 95 ? 'khoảng ' + Math.ceil(m / 10) * 10 + ' giây như mấy lần trước' : 'khoảng ' + Math.ceil(m / 60) + ' phút như mấy lần trước';
+  }
   function dueSplit(vocab, today) {
     let learn = 0, known = 0;
     (Array.isArray(vocab) ? vocab : []).forEach(w => { if (isDue(w, today)) { if (isKnownWord(w)) known++; else learn++; } });
@@ -282,7 +290,11 @@
   function dictationQueue(vocab, today, n, rand) {
     const active = learnedWords(vocab);
     const due = shuffle(dueList(active, today), rand).sort((a, b) => isKnownWord(a) - isKnownWord(b));
-    if (due.length) return due;
+    // Từ "Đã biết rồi" chỉ kiểm lại tối đa KNOWN_CHECK_CAP từ mỗi ngày như kế hoạch ngày (trước 23/12 một lượt có lúc 994 từ,
+    // từ sai không bao giờ được gặp lại ở cuối lượt)
+    const learn = due.filter(w => !isKnownWord(w)), known = due.filter(isKnownWord);
+    const room = Math.max(0, KNOWN_CHECK_CAP - active.filter(w => isKnownWord(w) && w.last === today).length);
+    if (due.length) return learn.concat(known.slice(0, learn.length || room ? room : n || 10));
     return shuffle(active, rand).sort((a, b) => ((a.last === today) - (b.last === today)) || (a.box || 1) - (b.box || 1)).slice(0, n || 10);
   }
   // Gõ dạng chia đều đặn của từ (reassure → reassured/reassures/reassuring, study → studied, stop → stopped)
@@ -3757,6 +3769,14 @@
     }
     return { parts, graded: graded.length, total: parts.length, bands, band };
   }
+  // Buổi nói dở dang: câu kế tiếp chưa nói. answers: [{ blk, seconds }] theo thứ tự hỏi; seconds > 0 là đã nói.
+  // Trả { bi, qi, said, total, done }: bi là Part thứ mấy của buổi, qi là câu thứ mấy trong Part đó
+  function ieltsSNextAt(answers) {
+    const xs = Array.isArray(answers) ? answers : [], i = xs.findIndex(a => !(Number(a && a.seconds) > 0));
+    const said = xs.filter(a => Number(a && a.seconds) > 0).length;
+    if (i < 0) return { bi: xs.length ? xs[xs.length - 1].blk : 0, qi: 0, said, total: xs.length, done: xs.length > 0 };
+    return { bi: xs[i].blk, qi: xs.slice(0, i).filter(a => a.blk === xs[i].blk).length, said, total: xs.length, done: false };
+  }
   // Giám khảo thử của tuần (thứ Hai tới Chủ nhật) chứa ngày today, nếu đã làm
   function ieltsSMockThisWeek(ielts, today) {
     const wk = weekKey(toDayKey(today === undefined ? dayKey() : today));
@@ -4631,8 +4651,13 @@
       parts: skills.filter(sk => done[sk]).length,
       // Chỉ Writing, Speaking chờ AI chấm. Listening, Reading chấm xong ngay; band trống là điểm chưa tới mốc band 5
       pending: skills.filter(sk => done[sk] && bands[sk] === null && (sk === 'writing' || sk === 'speaking')),
+      // Đề mới có đáp án của một phần số câu nên không quy đổi được band: số câu đã chấm, 0 là chấm đủ
+      partial: { listening: lrPartial(la), reading: lrPartial(ra) },
       overall: ieltsOverall(skills.map(sk => bands[sk])),
     };
+  }
+  function lrPartial(a) {
+    return a && ieltsAttemptBand(a) === null && Number(a.total) < IELTS_SKILLS[a.skill].questions ? Math.max(1, Number(a.total) || 0) : 0;
   }
   // Có cần thi thử không: trước Q3 mỗi tháng một lần, từ sau mốc Q2 mỗi tuần một lần
   function ieltsFMDue(ielts, set, today) {
@@ -4878,6 +4903,15 @@
     return fm ? ieltsRTPhases(fm).filter(p => run.phases.includes(p)) : [];
   }
   // Hai bài Writing của buổi thi, lưu như luồng thường (chấm, sổ lỗi, hộp ôn không đổi); đề chép từ sách sau giờ thi
+  // Task để trống trong buổi thi: thang điểm chính thức (Writing band descriptors, ielts.org) cho band 0 khi không làm bài. Web tự ghi, không gửi AI.
+  function ieltsWBlankResult(task) {
+    const same = v => IELTS_W_CRITERIA.reduce((o, c) => Object.assign(o, { [c.key]: v }), {});
+    return {
+      bands: same(0), band: 0, criteria_vi: same(''), blank: true, words: 0, aim: null,
+      summary_vi: 'Bạn để trống Task ' + (Number(task) === 1 ? 1 : 2) + ' nên phần này band 0, như thi thật. Web tự ghi, không dùng AI.',
+      structure: [], issues: [], upgrades: [], collocations: [], improved: '', tips_vi: [], recurring: [], must_fix: [], next_band: same(''),
+    };
+  }
   function ieltsRTWritingAtts(run, o) {
     const w = run && run.w;
     const opt = o || {};
@@ -4892,6 +4926,7 @@
         task, type: ieltsWType(task, d.type) ? d.type : '', source: 'book', topic: w.name || '',
         prompt: String(d.prompt || '').trim(), charts: [], dataNote: task === 1 ? String(d.dataNote || '').trim() : '',
         answer: String(w['t' + task] || ''), seconds: Math.max(60, Math.round(Number(sec[task]) || 0)), redoOf: null, fm: run.fmId,
+        result: String(w['t' + task] || '').trim() ? null : ieltsWBlankResult(task),
       };
     });
   }
@@ -5191,9 +5226,10 @@
     const notes = [];
     const log = ieltsErrorLog(st);
     const sk = rep.skills;
-    const ready = IELTS_SK4.filter(s => rep.res.done[s] && !rep.res.pending.includes(s));
+    const ready = IELTS_SK4.filter(s => rep.res.done[s] && !rep.res.pending.includes(s) && !rep.res.partial[s]);
     IELTS_SK4.filter(s => !rep.res.done[s]).forEach(s => notes.push(IELTS_SKILL_VI[s] + ' chưa làm trong lần thi thử này nên chưa xét.'));
     rep.res.pending.forEach(s => notes.push(IELTS_SKILL_VI[s] + ' đang chờ chấm.'));
+    IELTS_SK4.filter(s => rep.res.partial[s]).forEach(s => notes.push(IELTS_SKILL_VI[s] + ' mới chấm ' + rep.res.partial[s] + ' câu nên chưa xét. Mở bài đó, nhập đủ đáp án rồi chấm lại.'));
     // 1. Thứ tự kỹ năng: chậm mốc nhiều nhất trước, rồi còn xa đích nhất (L/R dưới mốc band 5 coi là xa nhất)
     const under5 = s => (s === 'listening' || s === 'reading') && rep.res.bands[s] === null;
     const behind = ready.filter(s => sk[s].behind !== null && sk[s].behind > 0).sort((a, b) => sk[b].behind - sk[a].behind);
@@ -5258,7 +5294,7 @@
           const value = both ? (v[1] + 2 * v[2]) / 3 : v[ts[0]];
           const task = both ? (v[1] < v[2] ? 1 : 2) : ts[0];
           const wa = ws.find(w => w.task === task);
-          const att = wa ? ieltsWSFind(st, 'writing', wa.id) : null;
+          const att0 = wa ? ieltsWSFind(st, 'writing', wa.id) : null, att = att0 && att0.result && att0.result.blank ? null : att0;   // Task để trống thì không có gì để viết lại
           return { skill: s, kind: 'crit', key: cr.key, label: cr.label, short: cr.short, value, tasks: v, task, wtype: att && ieltsWType(task, att.type) ? att.type : '', attemptId: att ? att.id : '', rec: ieltsWeakErrRec(log, cr.key) };
         }).filter(Boolean);
       } else {
@@ -5456,21 +5492,53 @@
   function ieltsRoadmapValid(r) {
     return !!(r && typeof r === 'object' && r.id && r.fmId && isDay(r.start) && Array.isArray(r.items) && Array.isArray(r.tasks) && [1, 4].includes(Number(r.weeks)));
   }
+  // Kỹ năng chưa thi lại trong lần này thì việc còn dở của lộ trình trước vẫn giữ, cùng luật với band (chưa thi lại thì band cũ vẫn còn).
+  // Mục mang sang có carry { fmId, day, since, start } của lần thi cũ; thi lại kỹ năng đó xong thì nhường chỗ cho điểm yếu mới.
+  function rmCarry(st, draft, old, k) {
+    const none = { items: [], tasks: [] };
+    const seen = new Set((Array.isArray(draft.skills) ? draft.skills : []).concat(draft.items.map(i => i.skill)));
+    if (old) {
+      const items = old.items.filter(i => i.carry && !seen.has(i.skill)), ids = items.map(i => i.id);
+      return { items, tasks: old.tasks.filter(x => ids.includes(x.wid)) };
+    }
+    const now = ieltsRoadmapNow(st, k);
+    if (!now || !now.active || now.rm.fmDay > draft.fmDay) return none;
+    const src = now.rm, left = src.tasks.filter(x => !x.doneDay && x.week - now.week < draft.weeks);
+    const items = src.items.filter(i => !seen.has(i.skill) && left.some(x => x.wid === i.id))
+      .map(i => (i.carry ? i : Object.assign({}, i, { carry: { fmId: src.fmId, day: src.fmDay, since: Number(src.since) || Number(src.t) || 0, start: src.start } })));
+    const ids = items.map(i => i.id);
+    return { items, tasks: left.filter(x => ids.includes(x.wid)).map(x => Object.assign({}, x, { week: Math.max(1, x.week - now.week + 1) })) };
+  }
+  // Mốc để đo một điểm yếu: của chính lộ trình, hoặc của lần thi cũ nếu mục đó mang sang
+  function rmBase(rm, it) {
+    return (it && it.carry) || { fmId: rm.fmId, day: rm.fmDay, since: Number(rm.since) || Number(rm.t) || 0, start: rm.start };
+  }
   // Áp dụng lộ trình: lưu vào state.ielts.roadmaps (mới nhất ở cuối). Áp dụng lại cho cùng lần thi thử thì thay bản cũ, giữ việc đã đánh dấu xong.
   function ieltsRoadmapApply(ielts, draft, today, t) {
     const st = normalizeIelts(ielts);
     if (!draft || !draft.tasks || !draft.tasks.length) return st;
     const k = toDayKey(today === undefined ? dayKey() : today);
     const old = st.roadmaps.find(r => r.fmId === draft.fmId) || null;
+    const cr = rmCarry(st, draft, old, k);
+    const wasCarry = new Set((old ? old.items : []).filter(i => i.carry).map(i => i.id));
     const doneOld = {};
-    (old ? old.tasks : []).forEach(x => { if (x.doneDay) doneOld[x.id] = x.by ? { doneDay: x.doneDay, by: x.by } : { doneDay: x.doneDay }; });
+    (old ? old.tasks : []).forEach(x => { if (x.doneDay && !wasCarry.has(x.wid)) doneOld[x.id] = x.by ? { doneDay: x.doneDay, by: x.by } : { doneDay: x.doneDay }; });
+    const fresh = draft.tasks.map(x => Object.assign({}, x, doneOld[x.id] || { doneDay: '' }));
+    // Trong một tuần, việc mới và việc mang sang xen kẽ nhau
+    const tasks = [];
+    if (cr.tasks.length) {
+      for (let w = 1; w <= draft.weeks; w++) {
+        const a = fresh.filter(x => x.week === w), b = cr.tasks.filter(x => x.week === w);
+        for (let i = 0; i < Math.max(a.length, b.length); i++) { if (a[i]) tasks.push(a[i]); if (b[i]) tasks.push(b[i]); }
+      }
+    } else tasks.push(...fresh);
     const rm = {
       id: old ? old.id : 'rm' + (Number(t) || Date.now()).toString(36), fmId: draft.fmId, fmDay: draft.fmDay, t: Number(t) || Date.now(),
       // Mốc tính tiến bộ: lúc áp dụng lần đầu (áp dụng lại không đếm lại từ đầu)
       since: old ? (Number(old.since) || Number(old.t)) : (Number(t) || Date.now()),
-      day: k, start: old ? old.start : k, weeks: draft.weeks, weekly: !!draft.weekly, items: draft.items, dropped: draft.dropped || [],
+      day: k, start: old ? old.start : k, weeks: draft.weeks, weekly: !!draft.weekly, items: draft.items.concat(cr.items), dropped: draft.dropped || [],
       skills: Array.isArray(draft.skills) ? draft.skills.slice() : [],
-      tasks: draft.tasks.map(x => Object.assign({}, x, doneOld[x.id] || { doneDay: '' })),
+      tasks,
     };
     return Object.assign({}, st, { roadmaps: st.roadmaps.filter(r => r.fmId !== draft.fmId).concat([rm]) });
   }
@@ -5587,13 +5655,15 @@
   function ieltsRoadmapProgress(ielts, rm) {
     const st = normalizeIelts(ielts);
     if (!rm) return {};
-    const since = Number(rm.since) || Number(rm.t) || 0;
     // Lộ trình tự áp dụng khi mới xong một kỹ năng (20/12), nên các kỹ năng thi sau của cùng lần đó có giờ nộp sau mốc: phải loại ra theo id
-    const fm = st.fullMocks.find(m => m.id === rm.fmId) || {};
-    const sm = fm.s ? ieltsSMockFind(st, fm.s) : null;
-    const own = new Set([fm.l, fm.r, fm.w1, fm.w2].concat(sm && Array.isArray(sm.ids) ? sm.ids : []).filter(Boolean));
+    const ownOf = id => {
+      const fm = st.fullMocks.find(m => m.id === id) || {};
+      const sm = fm.s ? ieltsSMockFind(st, fm.s) : null;
+      return new Set([fm.l, fm.r, fm.w1, fm.w2].concat(sm && Array.isArray(sm.ids) ? sm.ids : []).filter(Boolean));
+    };
     const out = {};
     rm.items.forEach(it => {
+      const base = rmBase(rm, it), since = base.since, own = ownOf(base.fmId);
       if (it.kind === 'type') {
         let total = 0, wrong = 0;
         st.attempts.filter(a => a.skill === it.skill && Number(a.t) > since && !own.has(a.id)).forEach(a => {
@@ -5823,11 +5893,11 @@
   function ieltsRoadmapOnPool(ielts, rm, task, today) {
     const st = normalizeIelts(ielts), it = rm && (rm.items || []).find(x => x.id === (task && task.wid));
     if (!it || it.kind !== 'type') return [];
-    const k = toDayKey(today === undefined ? dayKey() : today), fm = st.fullMocks.find(m => m.id === rm.fmId) || {}, own = [fm.l, fm.r].filter(Boolean), since = Number(rm.since) || Number(rm.t) || 0;
+    const k = toDayKey(today === undefined ? dayKey() : today), base = rmBase(rm, it), fm = st.fullMocks.find(m => m.id === base.fmId) || {}, own = [fm.l, fm.r].filter(Boolean), since = base.since;
     const list = f => [].concat(...st.attempts.filter(a => a.skill === it.skill && f(a)).map(a => (a.wrong || []).filter(w => w.type === it.key).map(w => ({ id: ieltsReviewId(a.id, w.n), n: Number(w.n) }))));
     const mock = list(a => own.includes(a.id)), after = list(a => !own.includes(a.id) && Number(a.t) > since);
     const pool = Number(task.week) === 1 ? (mock.length ? mock : list(a => !own.includes(a.id) && Number(a.t) <= since && Number(a.t) > since - 28 * 86400000)) : after.length ? after : mock;
-    return pool.map(x => { const r = st.review[x.id]; return Object.assign(x, { ok: !!(r && (r.day >= rm.start || r.due > k)), right: !!(r && Number(r.last) >= 4) }); });
+    return pool.map(x => { const r = st.review[x.id]; return Object.assign(x, { ok: !!(r && (r.day >= base.start || r.due > k)), right: !!(r && Number(r.last) >= 4) }); });
   }
   // Bài đã chấm ứng với một việc Viết, Nói của lộ trình, mới nhất đứng cuối. fromDay: chỉ lấy bài từ ngày đó
   function rmWorkList(st, rm, task, kind) {
@@ -16423,7 +16493,7 @@
 
   const Core = {
     dayKey, parseDay, addDays, diffDays, weekKey, hashStr, rng, shuffle,
-    IELTS_TOPICS, IELTS_W_TASKS, IELTS_W_CRITERIA, IELTS_S_CRITERIA, IELTS_S_PARTS, ieltsTopic, ieltsWType, ieltsCriteriaBand, ieltsWritingBand, ieltsWordCheck, ieltsWSQuality, ieltsWSList, ieltsWSFind, ieltsWSAdd, ieltsWSUpdate, ieltsWSSetResult, ieltsWSLabel, ieltsWSReviewList, ieltsWSReviewBoxes, ieltsWSStats, ieltsNextWritingTask, ieltsNextSpeakingPart, ieltsSpeechTotals, ieltsSpeechTrend, IELTS_S_MUST_FIX, ieltsClipAround, ieltsSpeakingMustFix, ieltsSpeakingUpgrade, IELTS_S_SESSIONS, ieltsSMockAdd, ieltsSMockFind, ieltsSMockResult, ieltsSMockThisWeek, IELTS_NGHE_MODES, IELTS_NGHE_DAILY, IELTS_NGHE_BATCH, IELTS_SENT_DAILY, ieltsRedoPick, ieltsNgheNormClip, ieltsSegmentWords, ieltsPickCuts, ieltsDictTokens, ieltsSpellKey, ieltsDictDiff, ieltsNgheQuality, ieltsNgheSaveClip, ieltsNgheRemoveClip, ieltsNgheRecord, ieltsNgheReviewList, ieltsNgheBoxes, ieltsNgheStats, IELTS_PRON_ENDINGS, ieltsPronEndingRule, ieltsPronRecord, ieltsPronReviewList, ieltsPronBoxes, ieltsPronPick, ieltsPronStats,
+    IELTS_TOPICS, IELTS_W_TASKS, IELTS_W_CRITERIA, IELTS_S_CRITERIA, IELTS_S_PARTS, ieltsTopic, ieltsWType, ieltsCriteriaBand, ieltsWritingBand, ieltsWordCheck, ieltsWSQuality, ieltsWSList, ieltsWSFind, ieltsWSAdd, ieltsWSUpdate, ieltsWSSetResult, ieltsWSLabel, ieltsWSReviewList, ieltsWSReviewBoxes, ieltsWSStats, ieltsNextWritingTask, ieltsNextSpeakingPart, ieltsSpeechTotals, ieltsSpeechTrend, IELTS_S_MUST_FIX, ieltsClipAround, ieltsSpeakingMustFix, ieltsSpeakingUpgrade, IELTS_S_SESSIONS, ieltsSMockAdd, ieltsSMockFind, ieltsSMockResult, ieltsSMockThisWeek, ieltsSNextAt, ieltsWBlankResult, IELTS_NGHE_MODES, IELTS_NGHE_DAILY, IELTS_NGHE_BATCH, IELTS_SENT_DAILY, ieltsRedoPick, ieltsNgheNormClip, ieltsSegmentWords, ieltsPickCuts, ieltsDictTokens, ieltsSpellKey, ieltsDictDiff, ieltsNgheQuality, ieltsNgheSaveClip, ieltsNgheRemoveClip, ieltsNgheRecord, ieltsNgheReviewList, ieltsNgheBoxes, ieltsNgheStats, IELTS_PRON_ENDINGS, ieltsPronEndingRule, ieltsPronRecord, ieltsPronReviewList, ieltsPronBoxes, ieltsPronPick, ieltsPronStats,
     IELTS_R_TFNG_LABEL, ieltsRSplit, ieltsRFindSents, ieltsRFromAI, ieltsRSents, ieltsRWpm, ieltsRHuntCheck, ieltsRQuality, ieltsRSaveSet, ieltsRRecordRun, ieltsRReviewList, ieltsRReviewRecord, ieltsRBoxes, ieltsRStats,
     IELTS_FM_SLOTS, ieltsFMFilled, ieltsFMFind, ieltsFMOpen, ieltsFMStart, ieltsFMAttach, ieltsFMResult, ieltsFMDue,
     IELTS_RT, ieltsRTValid, ieltsRTPhases, ieltsRTCandidates, ieltsRTPick, ieltsRTStart, ieltsRTAudioEnd, ieltsRTDeadline, ieltsRTAudioPos, ieltsRTWTab, ieltsRTSubmit, ieltsRTAdvance, ieltsRTBlank, ieltsRTTrim, ieltsRTStop, ieltsRTWCandidates, ieltsRTPickW, ieltsRTToGrade, ieltsRTWritingAtts, ieltsFMReport,
@@ -16440,6 +16510,7 @@
     ieltsPageImgUrl, pdfAsImage, IELTS_SHELF_AREAS, IELTS_SHELF_ROLE, ieltsShelf, ieltsShelfSetPage,
     BT_PART, BT_KEEP_ANS, btCleanBlocks, btKindOf, btFindUnit, btParts, btCacheKey, btMauId, btTrack, btTextOk, btBlank, btItemOk, btScore, btPct, btQuality, btSave, btUnitSum, btOpenBatches,
     IELTS_UNIT_RATES, ieltsUnitId, ieltsUnitHref, ieltsUnitFind, ieltsUnitGuide, ieltsBookShort, ieltsGuideName, ieltsGuidePick, ieltsOfficialTopic, ieltsOfficialSets, ieltsUnitRecord, ieltsUnitReviewList, ieltsUnitStats, ieltsUnitBoxes, ieltsAttemptBand, ieltsRecordAttempt, ieltsSetCause, ieltsStats, ieltsReadiness, ieltsBandNow, ieltsQuit, ieltsNextSkill, ieltsWhyKey, ieltsWhySrc, ieltsWhyClean, ieltsWhyHit, ieltsQuoteAt, ieltsSetAt, ieltsSegLines, ieltsOwnGroupFrom, ieltsWhyClip, ieltsReviewId, ieltsReviewList, ieltsReviewRecord, ieltsReviewBoxes, ieltsSpokenWhere, ieltsSpokenSegs, ieltsSpokenAlign, ieltsSpokenClip, ieltsSpokenClips, ieltsSpokenKey, ieltsSpokenSave, ieltsFixDiff, ieltsPronWhy,
+    aiWaitText,
     BOX_DAYS, IVL_LADDER, KNOWN_PASS_IVL, dueSplit, VOCAB_MIN_DEFAULT, KNOWN_CHECK_CAP, addRecallTally, recallRate, expectedReviews, vocabBudgetPlan, vocabPlanFor, LEVEL_BOX, parseSheetWord, normPos, wordId, importSheet, ALBUM_TITLE_RULES, albumTitle, levelMixLabel, wordLevelLabel, TECH_ALBUM_KEY, VOCAB_SCOPES, isTechWord, wordMatchesAlbum, normVocabScope, isTechScope, isNewWord, isLearnedWord, learnedWords, isNotNeededWord, isPendingNewWord, techOrderFromAlbums, newWordsList, notNeededList, vocabPool, isDue, dueList, review, setWordBox, wordBoxFilter, pageList, dictationOutcome, dictationQueue, dictationQueueForScope, dictationKeyAction, vocabStats, vocabStatsForScope, pickWords, pickWordsForScope, localMcq, hardWords, hardWordsForScope, bossHit, normalizeText, parseSelectionWord, extractContextSentence, findInVocab, encodeWav16, CARD_STALE_DAYS, cardStale,
     SPACES, SPACE_LABEL, SPACE_PAGE, CAREER_ROUTES, IELTS_ROUTES, normSpace, routeSpace, planStepSpace, filterPlanBySpace,
     XP, levelInfo, touchStreak, streakNow, DAILY_TRACKS, DEFAULT_ENABLED_TRACKS, normalizeEnabledTracks, FOCUS_ORDER, FOCUS_QUESTS, enabledFocusKinds, pickFocusKind, REVIEW_CAP, JOB_ORDER, nextGrammarDueList, nextGrammarTopic, resolveNextRoute, planStepDetail, migrateDayPlanRoutes, eligibleJobKinds, rotatingJobKinds, planReviewCounts, planReviewParts, PLAN_V, ON_TAP_CAP, AHEAD_SKIP_KINDS, canWorkAhead, armWorkAhead, applyEventAhead, aheadProgressList, dailyPlan, planSummary, makeQuests, rerollQuest, upgradeDayPlan, dayPlanSig, dayPlanStale, planStepHref, syncTodayQuests, applyEvent, albumStatusInfo, blankStudyPlan, applyStudyPlan, pickInterviewCards, IV_MIX, ivReviewList, ivCountsAsReview, ivStateReviewReason, IV_BOX_DAYS, ivCardState, ivRecordAnswer, ivNoteAsked, ivNoteQuestion, ivStartStep, ivTrackSchedule, extractJson, countWords,

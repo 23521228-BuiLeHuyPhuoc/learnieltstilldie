@@ -5,8 +5,7 @@ const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const net = require('net');
-const { spawn } = require('child_process');
+const { moServer } = require('./mo-server.js');
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tram-dong-tab-'));
 const log = path.join(dir, 'goi.txt');
@@ -23,20 +22,10 @@ const calls = () => (fs.existsSync(log) ? fs.readFileSync(log, 'utf8').length : 
 let base = '';
 const kho = async () => { const j = await (await fetch(base + '/api/buffer/status')).json(); return ((j.buffer || j).ielts_r_set || {}).count || 0; };
 
-// Cổng do máy cấp nên hai lượt test chạy cùng lúc không giẫm nhau
-const freePort = () => new Promise((ok, no) => { const s = net.createServer(); s.on('error', no); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => ok(p)); }); });
-
 (async () => {
   let failed = 0, srv = null;
   try {
-    const PORT = await freePort();
-    base = 'http://127.0.0.1:' + PORT;
-    srv = spawn(process.execPath, [path.join(__dirname, '..', 'server', 'server.js'), '--port', String(PORT)], {
-      env: Object.assign({}, process.env, { TRAM_USER_DIR: dir }), stdio: 'ignore', windowsHide: true,
-    });
-    let up = false;
-    for (let i = 0; i < 300 && !up; i++) { try { await fetch(base + '/api/ai/status'); up = true; } catch (e) { await wait(100); } }
-    assert.ok(up, 'server không lên');
+    ({ srv, base } = await moServer(dir));
     const url = base + '/api/buffer/take?kind=ielts_r_set&n=1&wait=1&type=endings';
     const ac = new AbortController();
     const gone = fetch(url, { signal: ac.signal }).then(() => false, () => true);

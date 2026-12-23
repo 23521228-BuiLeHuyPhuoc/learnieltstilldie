@@ -5,14 +5,10 @@ const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { spawn } = require('child_process');
+const { moServer } = require('./mo-server.js');
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tram-sync-'));
-const PORT = 18700 + Math.floor(Math.random() * 500);
-const base = 'http://127.0.0.1:' + PORT;
-const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server', 'server.js'), '--port', String(PORT)], {
-  env: Object.assign({}, process.env, { TRAM_USER_DIR: dir }), stdio: ['ignore', 'pipe', 'pipe'],
-});
+let base = '', srv = null;
 
 const req = async (p, method, body) => {
   const r = await fetch(base + p, { method: method || 'GET', headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined });
@@ -21,17 +17,10 @@ const req = async (p, method, body) => {
   return { status: r.status, j };
 };
 
-async function waitUp() {
-  for (let i = 0; i < 50; i++) {
-    try { await fetch(base + '/api/state'); return; } catch (e) { await new Promise(r => setTimeout(r, 100)); }
-  }
-  throw new Error('server không lên');
-}
-
 (async () => {
   let failed = 0;
   try {
-    await waitUp();
+    ({ srv, base } = await moServer(dir));
     const g = await req('/api/state');
     assert.strictEqual(typeof g.j.stateRev, 'number');
     assert.strictEqual(typeof g.j.vocabRev, 'number');
@@ -139,7 +128,7 @@ async function waitUp() {
     failed++;
     console.log('✗ lưu có số phiên bản\n  ' + (e && e.message));
   } finally {
-    srv.kill();
+    if (srv) srv.kill();
     try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) { /* bỏ qua */ }
   }
   console.log(failed ? '0/2 test đồng bộ đạt' : '2 test đồng bộ đạt');
