@@ -6334,13 +6334,14 @@
   }
   // Khung xem trang sách. Máy tính: trình xem PDF. Điện thoại: ảnh từng trang, chạm vào trang để phóng to.
   // o: id, cls, h (chiều cao), title, rev, fit; cho: chưa nạp, chờ ieFrameGo lúc mở; lat: thêm nút lật trang (chỗ chưa có sẵn nút)
+  // theo: id ô số trang đổi theo trang đang xem (chỉ khi hiện bằng ảnh, trình xem PDF không báo trang)
   const PDF_ANH = C.pdfAsImage({ remote: REMOTE, coarse: !!(window.matchMedia && matchMedia('(pointer: coarse)').matches), viewer: navigator.pdfViewerEnabled });
   const ieAnhImg = (rel, p) => `<p class="small muted ie-anh-cho">Đang lấy trang ${p}…</p><img alt="Trang ${p}" src="${esc(C.ieltsPageImgUrl(rel, p))}">`;
   function ieFrameHtml(rel, pg, opt) {
     const o = opt || {}, p = Math.max(1, Math.round(Number(pg) || 1));
     const at = (o.id ? ` id="${esc(o.id)}"` : '');
     if (!PDF_ANH) return `<iframe class="ie-pdf-frame${o.cls ? ' ' + o.cls : ''}"${at}${o.h ? ` style="height:${o.h}px"` : ''} src="${o.cho ? '' : esc(ieltsFileUrl(rel, pg, o.rev, o.fit))}" title="${esc(o.title || 'Đề Cambridge PDF')}"></iframe>`;
-    return `<div class="ie-anh"${at} data-anh="${esc(rel)}" data-anh-p="${p}">
+    return `<div class="ie-anh"${at} data-anh="${esc(rel)}" data-anh-p="${p}"${o.theo ? ` data-anh-theo="${esc(o.theo)}"` : ''}>
       <div class="ie-anh-bar">${o.lat ? `<button type="button" class="btn sm ghost" data-anh-lat="-1" aria-label="Trang trước">${I('chevron-left')}</button><b class="small" data-anh-so>Trang ${p}</b><button type="button" class="btn sm ghost" data-anh-lat="1" aria-label="Trang sau">${I('chevron-right')}</button>` : ''}<span class="small muted">Chạm vào trang để phóng to</span></div>
       <div class="ie-anh-khung">${o.cho ? '' : ieAnhImg(rel, p)}</div></div>`;
   }
@@ -6351,6 +6352,8 @@
     const p = Math.max(1, Math.round(Number(pg) || 1)), k = fr.querySelector('.ie-anh-khung'), so = fr.querySelector('[data-anh-so]');
     fr.dataset.anh = rel; fr.dataset.anhP = p;
     if (so) so.textContent = 'Trang ' + p;
+    const o = fr.dataset.anhTheo && document.getElementById(fr.dataset.anhTheo);
+    if (o) o.value = p;
     k.innerHTML = ieAnhImg(rel, p);
     k.scrollTop = 0; k.scrollLeft = 0;
   }
@@ -7583,14 +7586,14 @@
       }
       view.innerHTML = page(`${head(esc(it.title), (it.roleLabel ? it.roleLabel + '. ' : '') + (it.note || 'Tài liệu trong thư mục ' + it.book + '.'), 'Tủ sách')}
         <div class="card card-pad"><form class="row" id="shPg" style="gap:8px;flex-wrap:wrap;align-items:flex-end">
-          <label class="small">Đang đọc tới trang <input class="input" name="p" type="number" min="1" max="20000" value="${pg}" style="width:110px"></label>
+          <label class="small">Đang đọc tới trang <input class="input" id="shPgSo" name="p" type="number" min="1" max="20000" value="${pg}" style="width:110px"></label>
           <button class="btn sm primary" type="submit">${I('bookmark')}Lưu trang</button>
           <a class="btn sm ghost" href="${esc(ieltsFileUrl(it.rel, pg))}" target="_blank" rel="noopener">${I('external-link')}Mở tab riêng</a>
           <a class="btn sm ghost" href="#/ielts/sach">${I('chevron-left')}Về Tủ sách</a>
-          <span class="small muted">${it.day ? 'Lưu lần cuối ' + viDate(it.day) + '.' : 'Trình xem PDF không báo trang đang mở, nên đọc xong thì gõ số trang rồi bấm Lưu.'}</span>
+          <span class="small muted">${it.day ? 'Lưu lần cuối ' + viDate(it.day) + '.' : PDF_ANH ? 'Lật tới đâu ô số trang đổi theo tới đó, đọc xong bấm Lưu.' : 'Trình xem PDF không báo trang đang mở, nên đọc xong thì gõ số trang rồi bấm Lưu.'}</span>
         </form></div>
         ${unitHtml}
-        ${ieFrameHtml(it.rel, pg, { cls: 'ie-shelf-frame', title: it.title, lat: true })}`);
+        ${ieFrameHtml(it.rel, pg, { id: 'shKhung', cls: 'ie-shelf-frame', title: it.title, lat: true, theo: 'shPgSo' })}`);
       view.onclick = e => {
         if (!ieUnitClick(e) || !e.target.closest('[data-unit-rate]')) return;
         const list = $('#shUnits');
@@ -7603,6 +7606,8 @@
         S.ielts = C.ieltsShelfSetPage(ieltsState(), it.rel, p, today());
         save(true);
         toast('Đã lưu trang ' + p, 'ok');
+        const fr = $('#shKhung');
+        if (PDF_ANH && Number(fr.dataset.anhP) !== p) ieFrameGo(fr, it.rel, p);   // gõ thẳng số trang rồi lưu thì mở luôn trang đó
       };
       return;
     }

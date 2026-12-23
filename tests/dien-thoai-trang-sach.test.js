@@ -28,6 +28,17 @@ t('khung PDF nào trong trang cũng đi qua ieFrameHtml', () => {
   const khung = app.split(/\r?\n/).filter(l => /<iframe class="ie-pdf-frame/.test(l));
   assert.strictEqual(khung.length, 2, 'chỉ hàm ieFrameHtml và chỗ dự phòng khi không cắt được hình; đang có ' + khung.length);
 });
+t('Tủ sách trên điện thoại: lật tới trang nào thì ô "Đang đọc tới trang" đổi theo, bấm Lưu là đúng trang đang xem', () => {
+  const nguon = app.replace(/\r\n/g, '\n').match(/\n  function ieFrameGo\([\s\S]*?\n  \}\n/)[0];
+  const o = { value: '37' }, khung = {}, fr = { tagName: 'DIV', dataset: { anh: 'a.pdf', anhP: '37', anhTheo: 'shPgSo' }, querySelector: q => (q === '.ie-anh-khung' ? khung : null) };
+  const go = new Function('document', 'ieAnhImg', 'ieltsFileUrl', nguon + 'return ieFrameGo;')({ getElementById: id => (id === 'shPgSo' ? o : null) }, (rel, p) => rel + '|' + p, () => '');
+  go(fr, 'a.pdf', 38);
+  assert.deepStrictEqual([String(o.value), khung.innerHTML], ['38', 'a.pdf|38']);
+  delete fr.dataset.anhTheo;
+  go(fr, 'a.pdf', 39);
+  assert.strictEqual(String(o.value), '38', 'khung không gắn ô nào thì không đụng ô của người khác');
+  assert.ok(/id="shPgSo"/.test(app) && /theo: 'shPgSo'/.test(app), 'trang đọc của Tủ sách phải gắn khung với ô số trang');
+});
 t('cổng điện thoại cho lấy ảnh trang sách', () => {
   assert.ok(!Phone.blockedApi('/api/ielts/hinh', 'GET'));
 });
