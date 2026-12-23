@@ -11202,10 +11202,9 @@
       const el = $('#wordList');
       if (!el || !el.closest('details').open) return;   // sổ đang gập thì chưa dựng 50 dòng
       const scope = currentVocabScope();
-      const n = String(reviewQ || '').toLowerCase().trim();
       const list = C.vocabPool(V, scope)
         .filter(w => C.wordBoxFilter(w, reviewBox, k))
-        .filter(w => !n || w.word.toLowerCase().includes(n) || String(w.meaning || '').toLowerCase().includes(n) || String(w.album || '').toLowerCase().includes(n) || albumTitleOf(w.album).toLowerCase().includes(n));
+        .filter(w => C.wordSearchHit(w, reviewQ, albumTitleOf(w.album)));
       const pg = C.pageList(list, reviewPage, WORDS_PER_PAGE);
       reviewPage = pg.page;
       el.innerHTML = pg.items.length
@@ -11222,10 +11221,9 @@
     function renderNewWordList() {
       const el = $('#newWordList');
       if (!el) return;
-      const n = String(newQ || '').toLowerCase().trim();
       const nnMode = newAlbFilter === '__notneeded__';
       const base = (nnMode ? C.notNeededList(V) : C.newWordsList(V, newAlbFilter || (itMode ? C.TECH_ALBUM_KEY : '__all__'))).filter(inView);
-      const list = base.filter(w => !n || w.word.toLowerCase().includes(n) || String(w.meaning || '').toLowerCase().includes(n) || String(w.album || '').toLowerCase().includes(n) || albumTitleOf(w.album).toLowerCase().includes(n));
+      const list = base.filter(w => C.wordSearchHit(w, newQ, albumTitleOf(w.album)));
       const pg = C.pageList(list, newPage, WORDS_PER_PAGE);
       newPage = pg.page;
       // Từ IT không có nút "Đã biết" (dễ hiểu nhầm thành vào hộp 4 rồi bị ôn lại): chỉ "Không cần học".
@@ -11983,8 +11981,7 @@
     if (wordListRefresh) return wordListRefresh();
     const el = $('#wordList');
     if (!el) return;
-    const n = String(q || '').toLowerCase().trim();
-    const list = C.learnedWords(V).filter(w => !n || w.word.toLowerCase().includes(n) || String(w.meaning || '').toLowerCase().includes(n));
+    const list = C.learnedWords(V).filter(w => C.wordSearchHit(w, q));
     const k = today();
     const shown = list.slice(0, 60);
     el.innerHTML = shown.length

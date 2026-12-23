@@ -5,6 +5,13 @@ const C = require('../js/core.js');
 let pass = 0;
 function t(name, fn) { try { fn(); pass++; } catch (e) { console.error('✗', name, '\n ', e.message); process.exitCode = 1; } }
 
+t('wordSearchHit: gõ không dấu vẫn ra, gõ có dấu thì đúng dấu; tìm trong từ, nghĩa, album', () => {
+  const w = { word: 'habitat', meaning: 'môi trường sống', album: 'Environment' };
+  const hit = q => C.wordSearchHit(w, q, 'Động vật · Animals');
+  ['', '  ', 'HABI', 'môi trường', 'moi truong', 'environ', 'dong vat', 'động vật'].forEach(q => assert.strictEqual(hit(q), true, 'phải ra: ' + q));
+  ['mỗi trường', 'zzz', 'a*b(', '<b>'].forEach(q => assert.strictEqual(hit(q), false, 'không được ra: ' + q));
+  assert.strictEqual(C.wordSearchHit({ word: 'x' }, 'moi', undefined), false, 'từ thiếu nghĩa và album không làm hỏng ô tìm');
+});
 t('tỉ lệ nhớ: một ngày ôn dồn không kéo sập, lượt quá hạn lâu đếm riêng', () => {
   // Đúng số liệu thật 14–21/12: 21/12 ôn dồn 176 lượt, đúng 108
   const days = { '2026-12-14': { rv: { n: 3, ok: 2 } }, '2026-12-19': { rv: { n: 11, ok: 7 } }, '2026-12-21': { rv: { n: 176, ok: 108 } } };
