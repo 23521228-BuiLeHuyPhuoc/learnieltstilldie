@@ -784,6 +784,27 @@ t('de.json mới: secQ, audioAt, noKey, level vào Thư viện; đáp án và d�
   assert.deepStrictEqual([ty.count, ty.types[27], ty.types[28], ty.ranges.length], [40, 'headings', 'mcq', 3]);
 });
 
+t('Đề khai lại cách chia câu: chấm đúng theo phiếu đã hiện, không lấy cách chia cũ trong bài đã làm', () => {
+  const name = 'Plus Hai Test 1', run = (section, x) => Object.assign({ skill: 'reading', name, section }, x);
+  // Passage 1 làm lúc đề còn chia lệch, sau đó đề khai lại về cách chia chuẩn
+  const ie = C.ieltsRecordAttempt(plusLib(), run(0, { answers: { 1: 'a' }, key: { 1: 'a' }, secQ: SECQ, missQ: [3], t: 5, day: '2027-01-04' })).ielts;
+  assert.deepStrictEqual(C.ieltsSecQOf(ie, 'reading', name), SECQ);
+  const id = Object.keys(ie.library).find(k => ie.library[k].skill === 'reading' && ie.library[k].name === name);
+  const item = Object.assign({}, ie.library[id]);
+  delete item.secQ;
+  const std = Object.assign({}, ie, { library: Object.assign({}, ie.library, { [id]: item }) });
+  assert.strictEqual(C.ieltsSecQOf(std, 'reading', name), null);
+  assert.deepStrictEqual(C.ieltsMissQOf(std, 'reading', name), []);
+  assert.deepStrictEqual(C.ieltsSplitOf(std, run(2)), { secQ: null, missQ: [] });
+  // Phiếu mở trước khi đề khai lại thì chấm theo đúng phiếu đó, cả hai chiều
+  assert.deepStrictEqual(C.ieltsSplitOf(std, run(1, { secQ: SECQ, missQ: [20] })), { secQ: SECQ, missQ: [20] });
+  assert.deepStrictEqual(C.ieltsSplitOf(ie, run(1)), { secQ: null, missQ: [] });
+  assert.deepStrictEqual(C.ieltsSplitOf(ie, run(null)).secQ, SECQ);
+  // Đề đã gỡ khỏi Thư viện thì mới theo bài đã làm
+  const gone = Object.assign({}, ie, { library: {} });
+  assert.deepStrictEqual([C.ieltsSecQOf(gone, 'reading', name), C.ieltsMissQOf(gone, 'reading', name)], [SECQ, [3]]);
+});
+
 t('Đề chia câu lệch: làm Passage 2 có câu 27, kho đếm đúng, làm lại không đụng Passage 3', () => {
   const ie = plusLib();
   const name = 'Plus Hai Test 1';

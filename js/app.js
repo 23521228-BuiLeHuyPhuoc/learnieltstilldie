@@ -7191,15 +7191,16 @@
   }
   // Bấm thử lại: mở lại hàng đợi AI đã dừng vì hết lượt (người học vừa đổi tài khoản) rồi mới đọc
   const ieAiRetry = () => api('/ai/retry', 'POST').catch(() => {});
-  function ieSavedKey(skill, name, section) {
-    const t = ieltsState().tests[C.ieltsTestId(skill, name)];
-    return C.ieltsKeyPart(skill, section, t && t.key, C.ieltsSecQOf(ieltsState(), skill, name), C.ieltsMissQOf(ieltsState(), skill, name));
+  // run: lượt đang chấm (mang cách chia câu của phiếu đã hiện); không có thì theo Thư viện
+  function ieSavedKey(skill, name, section, run) {
+    const t = ieltsState().tests[C.ieltsTestId(skill, name)], sp = C.ieltsSplitOf(ieltsState(), run || { skill, name });
+    return C.ieltsKeyPart(skill, section, t && t.key, sp.secQ, sp.missQ);
   }
   // Đáp án của bài đang chấm: đã nhớ từ lần trước thì dùng luôn, chưa có thì đọc từ sách. Dạng câu chỉ lấy bản đã đọc sẵn.
-  async function ieAutoKey(skill, name, libId, section) {
+  async function ieAutoKey(skill, name, libId, section, run) {
     const cached = await api('/ielts/book-read?kind=types').catch(() => null);
     const ty = cached && cached.cache && cached.cache[C.ieltsCanonTest(skill, name)];
-    const secQ = C.ieltsSecQOf(ieltsState(), skill, name), missQ = C.ieltsMissQOf(ieltsState(), skill, name);
+    const { secQ, missQ } = C.ieltsSplitOf(ieltsState(), run || { skill, name });
     const types = C.ieltsKeyPart(skill, section, ty && ty.types, secQ, missQ).key;
     if (ieKeySrc(skill, name, libId).self) {
       // Sách không kèm đáp án, web dùng bản tự giải khai trong de.json (server trả ngay, không tốn lượt AI)
@@ -7207,7 +7208,7 @@
       const k = C.ieltsSelfKeyPart(skill, section, ieltsState().tests[C.ieltsTestId(skill, name)], d.item && d.item.key, secQ, missQ);
       return Object.assign(k, { types, by: k.self ? 'self' : '' });
     }
-    const own = ieSavedKey(skill, name, section);
+    const own = ieSavedKey(skill, name, section, run);
     if (own.ready) return Object.assign(own, { types, by: '' });
     const r = await ieReadKey(skill, name, libId);
     // 23/12: đáp án khai sẵn trong de.json là người soát đã gõ, không phải AI vừa đọc: không bắt người học soát lại
@@ -7218,7 +7219,7 @@
   function ieFinishGrade(a, o) {
     const ie = ieltsState();
     const skill = a.skill;
-    const secQ = a.secQ || C.ieltsSecQOf(ie, skill, a.name), missQ = a.missQ || C.ieltsMissQOf(ie, skill, a.name);
+    const { secQ, missQ } = C.ieltsSplitOf(ie, a);
     const spec = C.ieltsSectionSpec(skill, a.section, secQ, missQ);
     const testId = C.ieltsTestId(skill, a.name);
     const saved = ie.tests[testId] || null;
@@ -7263,7 +7264,7 @@
       const books = (IE_SCAN && IE_SCAN.books) || [];
       const bk = inBook && lib ? books.find(b => b.name === lib.book) : null;
       const all = (bk ? C.ieltsKeyNotes(bk.note, lib.testNum || C.ieltsTestNumOf(name), skill) : []).concat(C.ieltsManifestKeyNotes(books, skill, name));
-      const notes = C.ieltsNotesOfPart(all, skill, a.section, a.secQ || C.ieltsSecQOf(ieltsState(), skill, name));
+      const notes = C.ieltsNotesOfPart(all, skill, a.section, C.ieltsSplitOf(ieltsState(), a).secQ);
       if (document.body.contains(box) && notes.length) box.innerHTML = notes.map(x => `<div class="banner bad" style="margin:8px 0">${I('triangle-alert')}<span><b>Bản đáp án này có lỗi đã biết:</b> ${esc(x)}</span></div>`).join('');
     };
     if (IE_SCAN) show(); else ieltsScan().then(show, () => {});
@@ -7397,12 +7398,12 @@
     }
     // Nộp xong là tự chấm: đáp án đủ câu thì ghi kết quả và mở trang điểm. Gõ tay vào ô trong lúc chờ thì thôi tự chấm.
     let typed = false;
-    if (!a.fmId && !IE_KEY_FAIL.has(keyCacheId) && (keyRel || selfKey || ieSavedKey(skill, a.name, a.section).ready)) {
+    if (!a.fmId && !IE_KEY_FAIL.has(keyCacheId) && (keyRel || selfKey || ieSavedKey(skill, a.name, a.section, a).ready)) {
       const sub0 = a.submittedAt;
       const box = keyAiInfo || info;
       ta.addEventListener('input', () => { if (!typed && keyAiInfo) keyAiInfo.textContent = 'Bạn đang tự nhập đáp án. Xong thì bấm Chấm bài.'; typed = true; });
       box.innerHTML = '<span class="spinner sm"></span> ' + (selfKey ? 'Web đang chấm…' : 'Web đang đọc trang đáp án trong sách rồi tự chấm (' + aiCho('key') + ', đề đã đọc rồi thì có ngay)…');
-      ieAutoKey(skill, a.name, a.libId, a.section).then(k => {
+      ieAutoKey(skill, a.name, a.libId, a.section, a).then(k => {
         const cur = ieltsState().active;
         if (typed || !document.body.contains(ta) || !cur || cur.submittedAt !== sub0 || cur.name !== a.name) return;
         if (!k.ready) {
@@ -7605,7 +7606,7 @@
       const sg = e.target.closest('[data-act="self-grade"]');
       if (sg) {
         sg.disabled = true;
-        ieAutoKey(a.skill, a.name, '', a.section).then(k => {
+        ieAutoKey(a.skill, a.name, '', a.section, a).then(k => {
           if (!k.ready) throw new Error(ieKeyLack(k));
           const r = C.ieltsRegrade(ieltsState(), a.id, { key: k.key, types: k.types, keyBy: k.by });
           S.ielts = r.ielts;

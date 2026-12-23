@@ -977,21 +977,29 @@
     const q = ieltsSecQ(skill, secQ);
     return q ? sd.sections.map((x, i) => [x[0], q[i][0], q[i][1]]) : sd.sections;
   }
-  // secQ của một đề theo tên: Thư viện trước, rồi lượt đã làm của đề đó
-  function ieltsSecQOf(ielts, skill, name) {
+  // Khai báo riêng (secQ, missQ) của một đề theo tên. Đề còn trong Thư viện thì chỉ theo Thư viện, kể cả khi ở đó không khai gì: 23/12 đề đổi về
+  // cách chia chuẩn mà web vẫn lấy cách chia cũ trong bài đã làm, nên phiếu 14 câu bị chấm thành 15. Đề đã gỡ khỏi Thư viện thì theo lượt đã làm.
+  function ieltsDeclOf(ielts, skill, name, k) {
     const st = normalizeIelts(ielts);
     const canon = ieltsCanonTest(skill, name);
-    const hit = x => x && x.skill === skill && x.secQ && ieltsCanonTest(skill, x.name) === canon;
-    const x = Object.values(st.library).find(hit) || st.attempts.find(hit);
-    return x ? ieltsSecQ(skill, x.secQ) : null;
+    const hit = x => x && x.skill === skill && ieltsCanonTest(skill, x.name) === canon;
+    const x = Object.values(st.library).find(hit) || st.attempts.find(a => a && a[k] && hit(a));
+    return x ? x[k] : null;
   }
+  function ieltsSecQOf(ielts, skill, name) { return ieltsSecQ(skill, ieltsDeclOf(ielts, skill, name, 'secQ')); }
   // 23/12: câu mà bản in của đề bị mất (de.json missQ), theo tên đề. Web không hiện ô, không chấm và không tính các câu đó vào điểm.
   function ieltsMissQOf(ielts, skill, name) {
-    const st = normalizeIelts(ielts);
-    const canon = ieltsCanonTest(skill, name);
-    const hit = x => x && x.skill === skill && x.missQ && ieltsCanonTest(skill, x.name) === canon;
-    const x = Object.values(st.library).find(hit) || st.attempts.find(hit);
-    return x ? ieltsQNums(x.missQ) : [];
+    const q = ieltsDeclOf(ielts, skill, name, 'missQ');
+    return q ? ieltsQNums(q) : [];
+  }
+  // Cách chia câu để chấm một lượt: bài lẻ từng Part, Passage thì đúng như phiếu đã hiện cho người học, dù khai báo của đề vừa đổi giữa chừng;
+  // cả đề thì theo Thư viện khi lượt đó không ghi riêng.
+  function ieltsSplitOf(ielts, a) {
+    const x = a || {}, part = x.section !== null && x.section !== undefined && x.section !== '';
+    return {
+      secQ: ieltsSecQ(x.skill, x.secQ) || (part ? null : ieltsSecQOf(ielts, x.skill, x.name)),
+      missQ: Array.isArray(x.missQ) && x.missQ.length ? ieltsQNums(x.missQ) : part ? [] : ieltsMissQOf(ielts, x.skill, x.name),
+    };
   }
   // Thông số một lượt làm L/R: cả đề (40 câu) hoặc riêng 1 Part (8 phút, 10 câu) / 1 Passage (20 phút, 13–14 câu)
   // miss: câu bản in bị mất nằm trong phần này; questions không đếm các câu đó
@@ -16875,7 +16883,7 @@
     // [kho-de]
     strayPress, IELTS_R_YNNG_LABEL, IELTS_R_WORDS, ieltsRIsGap, ieltsRWordCount, ieltsROverLimit,
     ieltsPartPages, ieltsWDraftFor, ieltsIsOldTest, ieltsOldTests, ieltsBankBooks, ieltsBankSummary, ieltsBankWSRows, ieltsSetOwnIndex, ieltsOwnParts, ieltsLRNext, ieltsLROpenName, ieltsLRNextHref, ieltsLRStepLabel,
-    ieltsBankWorkload, IELTS_WS_PACE, IELTS_WS_UNITS, ieltsWsHas, ieltsWsUnits, ieltsSecQ, ieltsSecs, ieltsSecQOf, ieltsMissQOf, ieltsAudioAt, ieltsSegPos, ieltsLimitMin, ieltsManifestReads, ieltsManifestKeyNotes, ieltsScoreText, ieltsCongNote,
+    ieltsBankWorkload, IELTS_WS_PACE, IELTS_WS_UNITS, ieltsWsHas, ieltsWsUnits, ieltsSecQ, ieltsSecs, ieltsSecQOf, ieltsMissQOf, ieltsSplitOf, ieltsAudioAt, ieltsSegPos, ieltsLimitMin, ieltsManifestReads, ieltsManifestKeyNotes, ieltsScoreText, ieltsCongNote,
 
     // [bai-hoc]
     IELTS_PASS_RUN, ieltsPassRate, ieltsFreshBands, ieltsLessonAim, ieltsAimText, lessonsInTraining,
