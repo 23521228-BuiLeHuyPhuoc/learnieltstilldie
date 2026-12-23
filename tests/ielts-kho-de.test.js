@@ -1072,6 +1072,15 @@ t('làm trọn đề cộng đồng: có điểm, có band tham khảo, nhưng k
   assert.strictEqual(C.ieltsDiagnostic({ attempts: [r.attempt] }).reading, null);
   assert.strictEqual(C.normalizeIelts(ie).attempts[1].cong, true);
 });
+t('Đáp án có phân số: "2 1/2 hours" là hai tiếng rưỡi, dấu / của phân số không tách thành hai đáp án (23/12)', () => {
+  const k = '2½ hours / 2.5 hours / two and a half hours / 2 1/2 hours';
+  ['2 1/2 hours', '2½ hours', '2 ½ hours', '2.5 hours', 'two and a half hours'].forEach(g => assert.ok(C.ieltsAnswerOk(g, k), g));
+  ['2 hours', '2 1', '2 2 hours', '1/2 hours', '1/2'].forEach(g => assert.ok(!C.ieltsAnswerOk(g, k), 'nhận nhầm ' + g));
+  assert.ok(C.ieltsAnswerOk('1/4', 'a quarter / ¼') && C.ieltsAnswerOk('¼', '1/4') && !C.ieltsAnswerOk('4', '1/4') && !C.ieltsAnswerOk('1', '1/4'));
+  assert.ok(C.ieltsAnswerOk('24/7', '24/7') && !C.ieltsAnswerOk('24', '24/7'));
+  // dấu / ngăn các đáp án vẫn như cũ
+  assert.ok(C.ieltsAnswerOk('9:30', '9.30/9:30') && C.ieltsAnswerOk('4 sides', '4/four sides') && C.ieltsAnswerOk('four sides', '4/four sides') && C.ieltsAnswerOk('B', 'B/D'));
+});
 t('giờ, đơn vị, số nghìn viết khác kiểu sách vẫn đúng; số khác thì vẫn sai', () => {
   const ok = (g, k) => assert.ok(C.ieltsAnswerOk(g, k), g + ' với ' + k), no = (g, k) => assert.ok(!C.ieltsAnswerOk(g, k), g + ' với ' + k);
   [['9:30', '9.30'], ['9.30', '9:30'], ['9.30pm', '9.30 pm'], ['9:30 p.m.', '9.30 (pm)'], ['29cm', '29 cm'], ['29 cm', '29cm'], ['50 %', '50%'], ['800 km', '800km'],

@@ -641,8 +641,15 @@
   // theo từng từ lẫn cách tách cả cụm ("south east/SE" là "south east" hoặc "SE").
   // 23/12: "/" nằm trong ngoặc là các chữ thêm vào được, chọn một hoặc bỏ hết: "(get / wear) good shoes" nhận "get good shoes",
   // "wear good shoes", "good shoes". Mở ngoặc trước rồi mới tách "/", nếu không thì câu đúng cũng bị chấm sai.
+  // 23/12: phân số có dấu "/" của riêng nó: "2 1/2 hours" là hai tiếng rưỡi, không phải "2 1" hay "2 hours". Đổi sang một ký hiệu trước khi
+  // tách "/"; bài làm gõ "2 1/2" hay "2½" cũng về một dạng. "24/7" giữ nguyên cụm.
+  const IELTS_FRAC = { '1/2': '½', '1/3': '⅓', '2/3': '⅔', '1/4': '¼', '3/4': '¾', '24/7': '24∕7' };
+  function ieltsFrac(s) {
+    return String(s == null ? '' : s).replace(/(^|[^\d/.,])(\d{1,2}\/\d)(?![\d/])/g, (m, c, x) => (IELTS_FRAC[x] ? c + IELTS_FRAC[x] : m))
+      .replace(/(\d)\s+(?=[½⅓⅔¼¾])/g, '$1');
+  }
   function ieltsOpenSlash(key) {
-    let out = [String(key == null ? '' : key)];
+    let out = [ieltsFrac(key)];
     for (let i = 0; i < 3 && out.some(k => /\([^()]*\/[^()]*\)/.test(k)); i++) out = [].concat(...out.map(k => {
       const m = k.match(/\(([^()]*\/[^()]*)\)/);
       return m ? [''].concat(m[1].split('/')).map(v => k.replace(m[0], () => v.trim())) : [k];
@@ -804,7 +811,7 @@
   // Không phân biệt hoa thường; gõ tắt T/F/NG, Y/N/NG chỉ được tính khi đáp án là TRUE/FALSE/NOT GIVEN/YES/NO
   // strict: không nới cách viết, dùng cho bài tập ngữ pháp (bộ chấm đó có luật nới riêng, và có câu hỏi đúng về gạch nối, số thứ tự)
   function ieltsAnswerOk(given, key, strict) {
-    let g = ieltsNorm(given);
+    let g = ieltsNorm(ieltsFrac(given));
     if (!g) return false;
     const vs = ieltsKeyVariants(key);
     if (IELTS_SHORT[g] && vs.includes(IELTS_SHORT[g])) g = IELTS_SHORT[g];
