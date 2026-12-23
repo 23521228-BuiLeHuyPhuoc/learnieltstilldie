@@ -32,7 +32,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     const the = theTu('a1'), khac = theTu('a2');
     let veLai = 0;
     const moi = new Function('document', 'ieltsState', 'route', 'deAttSum', 'deWordsBookJob', 'ieAttWordsHtml', 'window', 'location', '$',
-      'let animateNext; const DE_JOBS = new Map(), DE_FAIL = new Map();' + lay('ieAttWordsPaint') + lay('deWordsFromAttempt') + 'return deWordsFromAttempt;')(
+      'let animateNext; const DE_JOBS = new Map(), DE_FAIL = new Map(), deWordsSrc = () => ({ pdf: "de.pdf", why: "" });' + lay('ieAttWordsPaint') + lay('deWordsFromAttempt') + 'return deWordsFromAttempt;')(
       trang([the, khac]), () => ({ attempts: [{ id: 'a1' }, { id: 'a2' }] }), () => { veLai++; }, () => ({ all: false }),
       async (id, key, opt) => { await wait(5); opt.onPart(); await wait(5); return { n: 3 }; }, a => 'thẻ ' + a.id, { scrollY: 0, scrollTo() {} }, { hash: '#/ielts/bai/a1' }, () => null);
     await moi('a1');
@@ -86,6 +86,27 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     const xem = lay('viewIeltsAttempt');
     assert.ok(/iePdfOpenNow\(\)/.test(xem) && /iePdfReopen\(/.test(xem));
     assert.ok(/dataset\.ieTu === id \? iePdfOpenNow\(\) : \[\]/.test(xem), 'mở bài khác cùng cuốn thì không được mở theo khung của bài trước');
+  });
+  await t('đề không có chữ để đọc (nghe không kèm lời thoại): nói thẳng, không hiện nút Thử lại bấm mãi vẫn hỏng', () => {
+    const ve = (lib, skill) => new Function('ieltsLibByName', 'deAttSum', 'esc', 'I', 'vocabHome',
+      'const DE_BACKFILL = false, DE_JOBS = new Map(), DE_FAIL = new Map();' + lay('deWordsSrc') + lay('ieAttWordsHtml') + 'return ieAttWordsHtml;')(
+      () => lib, () => ({ done: 0, parts: 1, n: 0, tagged: 0, all: false }), x => x, () => '', () => '#/tu-vung')({ id: 'a1', skill, name: 'Đề' });
+    const khong = ve({ pdf: 'de.pdf', transcriptPdf: '' }, 'listening');
+    assert.ok(/chưa có file lời thoại/.test(khong) && !/<button/.test(khong), khong);
+    assert.ok(/chưa có file sách/.test(ve(null, 'reading')));
+    assert.ok(/Web sẽ lấy từ B2–C1/.test(ve({ pdf: 'de.pdf', transcriptPdf: 'loi.pdf' }, 'listening')));
+    assert.ok(/Web sẽ lấy từ B2–C1/.test(ve({ pdf: 'de.pdf' }, 'reading')));
+  });
+  await t('đề không có chữ để đọc thì không xếp việc AI, có chữ thì vẫn xếp', async () => {
+    const lam = async lib => {
+      let goi = 0;
+      await new Function('ieltsState', 'ieltsLibByName', 'deAttSum', 'deWordsBookJob', 'ieAttWordsPaint',
+        'const DE_JOBS = new Map(), DE_FAIL = new Map();' + lay('deWordsSrc') + lay('deWordsFromAttempt') + 'return deWordsFromAttempt;')(
+        () => ({ attempts: [{ id: 'a1', skill: 'listening', name: 'Đề' }] }), () => lib, () => ({ all: false }), async () => { goi++; }, () => {})('a1');
+      return goi;
+    };
+    assert.strictEqual(await lam({ pdf: 'de.pdf', transcriptPdf: '' }), 0);
+    assert.strictEqual(await lam({ pdf: 'de.pdf', transcriptPdf: 'loi.pdf' }), 1);
   });
   process.exitCode = failed ? 1 : 0;
 })();

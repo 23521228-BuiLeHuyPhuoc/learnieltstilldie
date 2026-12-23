@@ -5543,11 +5543,18 @@
     const done = xs.filter(Boolean);
     return { all: done.length === xs.length, done: done.length, parts: xs.length, n: done.reduce((t, x) => t + (x.n || 0), 0), tagged: done.reduce((t, x) => t + (x.tagged || 0), 0), album: (done[0] || {}).album || '' };
   }
+  // Chữ để lấy từ B2–C1: Reading là file đề, Listening là file lời thoại. Không có thì nói thẳng, đừng xếp việc AI rồi báo hỏng
+  function deWordsSrc(a) {
+    const lib = ieltsLibByName(a.skill, a.name);
+    const rd = a.skill === 'reading';
+    const pdf = (lib && (rd ? lib.pdf : lib.transcriptPdf)) || '';
+    return { lib, pdf, why: pdf ? '' : 'Đề này chưa có file ' + (rd ? 'sách' : 'lời thoại') + ' trong Thư viện nên không lấy được từ B2–C1 của bài.' };
+  }
   function deWordsFromAttempt(attId, o) {
     const opt = o || {};
     const key = 'a:' + attId;
     const a0 = ieltsState().attempts.find(x => x.id === attId);
-    if (!a0 || (!opt.force && (deAttSum(a0).all || DE_FAIL.has(key)))) return Promise.resolve(null);
+    if (!a0 || (!opt.force && (deAttSum(a0).all || DE_FAIL.has(key))) || !deWordsSrc(a0).pdf) return Promise.resolve(null);
     const running = DE_JOBS.has(key);
     // bắt đầu, xong từng phần, xong hay hỏng đều vẽ lại thẻ từ vựng ở trang điểm của bài nếu đang mở
     const paint = () => ieAttWordsPaint(attId);
@@ -5567,10 +5574,9 @@
     return deRun(key, async () => {
       const a = ieltsState().attempts.find(x => x.id === attId);
       if (!a) return null;
-      const lib = ieltsLibByName(a.skill, a.name);
+      const { lib, pdf } = deWordsSrc(a);
       const rd = a.skill === 'reading';
-      const pdf = lib ? (rd ? lib.pdf : lib.transcriptPdf) : '';
-      if (!pdf) throw new Error(rd ? 'đề này chưa có file sách trong Thư viện' : 'đề này chưa có file transcript trong Thư viện');
+      if (!pdf) return null;
       const sets = await deSets();
       // Server chưa khởi động lại sau bản 20/12 thì chưa biết loại 'words' (sẽ đọc nhầm sang đề Writing/Speaking): dừng, không ghi là xong
       if (!(WORDLISTS && WORDLISTS.bookWords)) throw new Error('server Trạm học cần khởi động lại (start.bat) để AI đọc được từ trong sách');
@@ -5698,6 +5704,7 @@
     }
     if (busy) body += (body ? '<br>' : '') + `<span class="spinner sm"></span> AI đang đọc ${src} trong sách để lấy từ B2–C1, mỗi ${a.skill === 'reading' ? 'Passage' : 'Part'} khoảng 1 phút…`;
     else if (err) body += (body ? '<br>' : '') + 'Chưa lấy được từ: ' + esc(err) + '.';
+    else if (!sum.done && deWordsSrc(a).why) body = deWordsSrc(a).why;
     else if (!sum.done) body = DE_BACKFILL ? `Đang chờ tới lượt: AI đọc lần lượt từng bài đã làm để lấy từ B2–C1 vào sổ, xong bài trước sẽ tới ${src} của bài này.` : `Web sẽ lấy từ B2–C1 trong ${src} của bài này vào sổ từ.`;
     const btn = err && !busy ? `<button type="button" class="btn sm" data-act="de-retry">${I('refresh-cw')}Thử lại</button>` : sum.done ? `<a class="btn sm ghost" href="${vocabHome()}">${I('layers')}Mở sổ từ</a>` : '';
     return `<b>${I('book-open')}Từ B2–C1 trong bài</b><p class="small${sum.done ? '' : ' muted'}" style="margin:4px 0 ${btn ? '8px' : '0'}">${body}</p>${btn ? `<div class="row">${btn}</div>` : ''}`;
