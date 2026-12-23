@@ -56,7 +56,8 @@ function checkTest(t) {
     const k = key[q], id = ty[q];
     if (!k || !id) return;
     const at = 'câu ' + q + ' (' + id + ')';
-    if (TF[id]) { if (!TF[id].includes(k)) errors.push(at + ': đáp án "' + k + '" phải là ' + TF[id].join(', ')); return; }
+    // 23/12: hai bộ đáp án của đề cộng đồng ghi khác nhau mà cả hai đều có lý thì khai "FALSE / NOT GIVEN", web nhận cả hai
+    if (TF[id]) { if (!alts(k).length || alts(k).length > 2 || !alts(k).every(x => TF[id].includes(x))) errors.push(at + ': đáp án "' + k + '" phải là ' + TF[id].join(', ') + ' (tối đa hai, cách nhau bằng " / ")'); return; }
     if (id === 'headings') { if (!alts(k).every(x => ROMAN.test(x)) && !isLetters(k)) errors.push(at + ': đáp án "' + k + '" không phải số La Mã hay chữ cái'); return; }
     if (LETTER_TYPES[id]) {
       if (!isLetters(k)) { if (id === 'mcq' || id === 'endings' || id === 'match-info') errors.push(at + ': đáp án "' + k + '" không phải chữ cái'); else warns.push(at + ': đáp án "' + k + '" không phải chữ cái'); return; }

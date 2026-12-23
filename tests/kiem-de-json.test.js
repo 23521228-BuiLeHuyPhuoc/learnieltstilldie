@@ -21,6 +21,14 @@ t('đáp án sai kiểu so với dạng câu', () => {
   const e = checkTest(r({ key: k })).errors.join('\n');
   [/câu 1 \(tfng\)/, /câu 14 \(headings\)/, /câu 19 \(match-info\)/, /câu 25 \(ynng\)/].forEach(re => assert.ok(re.test(e), e));
 });
+t('hai bộ đáp án ghi khác nhau thì được khai "FALSE / NOT GIVEN", ba khả năng hoặc chữ lạ thì không', () => {
+  const k = rKey(); k[0] = 'FALSE / NOT GIVEN'; k[24] = 'YES / NOT GIVEN';
+  const r1 = checkTest(r({ key: k }));
+  assert.deepStrictEqual(r1.errors, []);
+  k[0] = 'TRUE / FALSE / NOT GIVEN'; k[1] = 'TRUE / YES'; k[24] = 'YES / FALSE';
+  const e = checkTest(r({ key: k })).errors.join('\n');
+  [/câu 1 \(tfng\)/, /câu 2 \(tfng\)/, /câu 25 \(ynng\)/].forEach(re => assert.ok(re.test(e), e));
+});
 t('thiếu đáp án, thiếu dạng câu, dạng lạ, trang lùi, ngoặc hở', () => {
   const k = rKey(); k[4] = ''; k[5] = ''; k[7] = '(the river';
   const e = checkTest(r({ key: k, types: rTypes.slice(0, 7).concat([[37, 39, 'form']]), secPages: [9, 5, 12] })).errors.join('\n');
