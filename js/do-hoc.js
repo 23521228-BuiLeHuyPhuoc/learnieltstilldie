@@ -44,7 +44,8 @@ window.TramDoHoc = function (K) {
   function setSkill(s) { over = s || ''; }
 
   // ---------- Theo dõi một bài chiến thuật hoặc bài theo dạng đề ----------
-  // o: { root: khối chứa bài đọc, các phần mang data-ls; box: nơi vẽ tiến độ; ex: [{ id, name }] bài tập trong bài; again }
+  // o: { root: khối chứa bài đọc, các phần mang data-ls; box: nơi vẽ tiến độ; ex: [{ id, name }] bài tập trong bài; again;
+  // plan: () → { tasks: C.lessonTasks(…), inDay: bài nằm trong định mức hôm nay } }
   function track(l, o) {
     if (cur) cur.stop();
     const parts = Array.from(o.root.querySelectorAll('[data-ls]')), st = () => C.lessonRunState(K.state(), l, ids());
@@ -52,7 +53,17 @@ window.TramDoHoc = function (K) {
     let ex = o.ex || null, wait = 0, dead = false;
     const ids = () => (ex ? ex.map(x => x.id) : null);
     const open = () => K.put(C.lessonRunOpen(K.state(), l.id, Object.assign({ n: parts.length, need: C.lessonNeedSec(words) }, ex ? { x: ids() } : {}), undefined, o.again || ''));
-    const paint = () => { if (!dead && o.box.isConnected) o.box.innerHTML = panelHtml(l, st(), ex || [], o); };
+    // Đồng hồ đọc làm khối này vẽ lại vài giây một lần: giữ phần đang mở và chỗ đang chọn bằng bàn phím
+    let shown = '';
+    const paint = () => {
+      const html = dead || !o.box.isConnected ? shown : panelHtml(l, st(), ex || [], o);
+      if (html === shown) return;
+      const open = Array.from(o.box.querySelectorAll('details'), x => x.open), foc = Array.from(o.box.querySelectorAll('a, button, summary')).indexOf(document.activeElement);
+      o.box.innerHTML = shown = html;
+      o.box.querySelectorAll('details').forEach((x, i) => { if (open[i]) x.open = true; });
+      if (foc >= 0) { const f = o.box.querySelectorAll('a, button, summary')[foc]; if (f) f.focus({ preventScroll: true }); }
+    };
+    if (o.plan) document.addEventListener('tram:tu-truoc', paint);
     // Phần nào thấy tới dòng cuối trên màn hình thì tính đã xem
     function look() {
       if (dead || !o.root.isConnected) return;
@@ -69,7 +80,7 @@ window.TramDoHoc = function (K) {
       look, paint, open,
       time(sec) { const s = K.state().lessonRun[l.id]; if (!s || s.done || !o.root.isConnected) return; K.put(C.lessonRunAdd(K.state(), l.id, { s: sec })); paint(); },
       setEx(xs) { ex = xs; open(); paint(); },
-      stop() { dead = true; window.removeEventListener('scroll', later); window.removeEventListener('resize', later); if (cur === me) cur = null; },
+      stop() { dead = true; window.removeEventListener('scroll', later); window.removeEventListener('resize', later); document.removeEventListener('tram:tu-truoc', paint); if (cur === me) cur = null; },
     };
     cur = me;
     return me;
@@ -84,13 +95,33 @@ window.TramDoHoc = function (K) {
   const nameOf = (w, ex) => (w.label || (ex.find(x => C.btExOf(x.id).id === w.id) || {}).name || (w.kind === 'mau' ? 'Đề mẫu chính thức' : 'Bài tập trong sách'));
   const workRow = (w, ex) => `<li><span><b>${esc(nameOf(w, ex))}</b> <span class="ls-sc${tone(w)}">${score(w)}</span> · ${day(w.day)}</span>${w.href ? `<a class="btn sm ghost" href="${esc(w.href)}">Xem lại</a>` : w.giay ? '' : `<button type="button" class="btn sm ghost" data-ls-go="${esc(w.id)}">Xem lại</button>`}</li>`;
   const worksHtml = (ws, ex) => (ws.length ? `<ul class="ls-did">${ws.slice(0, 3).map(w => workRow(w, ex)).join('')}</ul>${ws.length > 3 ? `<details class="ls-more"><summary class="small">Xem thêm ${ws.length - 3} bài đã làm</summary><ul class="ls-did">${ws.slice(3).map(w => workRow(w, ex)).join('')}</ul></details>` : ''}` : '');
+  // Kế hoạch riêng của một bài (C.lessonTasks): việc hôm nay đánh số theo thứ tự làm, việc đầu tiên còn dở có nút. Việc để ngày khác
+  // nằm tách ở dưới cho khỏi lẫn. go: khối trong trang, trang tự gắn data-ls-khoi="sach" (doc, sach, mau, de, cau) vào khối đó.
+  const GO = { tu: 'Học từ', doc: '', bt: 'Tới bài tập', bt2: 'Tới bài tập', mau: 'Tới đề mẫu', de: 'Vào luyện' };
+  function planHtml(xs, title, note) {
+    const now = xs.filter(x => x.when === 'hom-nay'), rest = xs.filter(x => x.when !== 'hom-nay' && !x.done), first = now.find(x => !x.done);
+    const name = x => (x.done ? `<b>${esc(x.label)}</b>` : x.href ? `<a href="${esc(x.href)}">${esc(x.label)}</a>` : x.go ? `<button type="button" data-ls-to="${x.go}">${esc(x.label)}</button>` : `<b>${esc(x.label)}</b>`);
+    const btn = x => (x !== first || !GO[x.id] ? '' : x.href ? `<a class="btn sm primary" href="${esc(x.href)}">${GO[x.id]}</a>` : `<button type="button" class="btn sm primary" data-ls-to="${x.go}">${GO[x.id]}</button>`);
+    const li = (x, i) => `<li${x.done ? ' class="ok"' : ''}>${x.done ? I('circle-check-big') : i ? `<i>${i}</i>` : ''}<span>${name(x)}${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</span>${i ? btn(x) : ''}</li>`;
+    return `${now.length ? `<p class="ls-h"><b>${esc(title)}</b></p>${note ? `<p class="small muted ls-note">${esc(note)}</p>` : ''}<ol class="ls-plan">${now.map((x, i) => li(x, i + 1)).join('')}</ol>` : ''}
+      ${rest.length ? `<p class="ls-h ls-rest"><b>Chưa cần làm hôm nay</b></p><ul class="ls-plan is-rest">${rest.map(x => li(x, 0)).join('')}</ul>` : ''}`;
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-ls-to]'), to = b && document.querySelector('[data-ls-khoi="' + b.dataset.lsTo + '"]');
+    if (!to) return;
+    for (let d = to.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true;
+    to.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  });
   function panelHtml(l, s, ex, o) {
-    const aim = o.aim ? o.aim() : '';
+    const aim = o.aim ? o.aim() : '', plan = o.plan(), xs = plan.tasks.map(x => {
+      if (x.done) return x;
+      if (x.id === 'doc') return Object.assign({}, x, { sub: 'Xem ' + s.seen.have + '/' + s.seen.need + ' phần, đọc ' + clock(Math.min(s.time.have, s.time.need)) + ' / ' + clock(s.time.need) });
+      return x;
+    });
     if (s.done) return `<section class="ls is-done" aria-label="Tiến độ bài này"><p class="ls-h">${I('circle-check-big')}<b>${s.how === 'web' ? 'Đã học xong' : 'Bạn đã đánh dấu học xong'} ngày ${viDate(s.day)}</b></p>${worksHtml(s.works, ex)}${aim}
+      ${planHtml(xs.map(x => (x.when === 'hom-nay' && !x.done && x.id !== 'bt2' && x.id !== 'de' ? Object.assign({}, x, { done: true }) : x)).filter(x => !x.done), 'Còn trong định mức hôm nay')}
       ${s.how === 'web' ? '' : '<button type="button" class="ls-link" data-ls-mark="">Bỏ đánh dấu</button>'}</section>`;
-    const li = (ok, name, txt) => `<li class="${ok ? 'ok' : ''}">${I(ok ? 'circle-check-big' : 'circle')}<span><b>${name}</b><small>${txt}</small></span></li>`;
-    return `<section class="ls" aria-label="Tiến độ bài này"><p class="ls-h"><b>${s.again ? 'Lộ trình giao học lại bài này. ' : ''}Đủ ba việc là web tự tính xong bài</b></p>
-      <ol class="ls-3">${li(s.seen.ok, 'Xem hết bài', s.seen.have + '/' + s.seen.need + ' phần')}${li(s.time.ok, 'Đọc đủ lâu', clock(Math.min(s.time.have, s.time.need)) + ' / ' + clock(s.time.need))}${li(s.graded, 'Chấm một bài tập', s.works.length ? score(s.works.find(w => !w.few) || s.works[0]) : 'chưa chấm bài nào')}</ol>
+    return `<section class="ls" aria-label="Kế hoạch của bài này">${planHtml(xs, (s.again ? 'Lộ trình giao học lại bài này, ' : 'Bài này ') + (plan.inDay ? 'hôm nay làm theo thứ tự' : 'làm theo thứ tự'), (plan.inDay ? '' : 'Bài không nằm trong định mức hôm nay, học thêm cũng được. ') + 'Đọc đủ và chấm một bài tập là web tự tính xong.')}
       ${worksHtml(s.works, ex)}${aim}
       <details class="ls-tay"><summary class="small">Học trên giấy?</summary><button type="button" class="btn sm" data-ls-mark="1">Đánh dấu đã học</button></details></section>`;
   }
@@ -126,5 +157,5 @@ window.TramDoHoc = function (K) {
     return `<div class="card pg-table-card"><table class="pg-table ls-week"><thead><tr><th>Kỹ năng</th><th>Hôm nay</th><th>Tuần này</th><th>Đã chấm</th></tr></thead><tbody>${Object.keys(C.STUDY_SKILLS).map(row).join('')}<tr><th scope="row">Tổng</th><td>${sum('today')}</td><td><b>${sum('sec')}</b></td><td></td></tr></tbody></table></div>
       <p class="small muted">Chỉ tính lúc bạn cuộn, gõ, nghe hoặc nói. Quá 1 phút không thao tác thì ngừng đếm (đang bấm vào trang PDF thì 5 phút, vì web không thấy được thao tác bên trong PDF).</p>`;
   }
-  return { leave, setSkill, track, paint: () => { if (cur) cur.paint(); }, reopen: () => { if (cur) cur.open(); }, step, doc, did, score, go, weekHtml, flush };
+  return { leave, setSkill, track, paint: () => { if (cur) cur.paint(); }, reopen: () => { if (cur) cur.open(); }, step, doc, did, score, go, planHtml, weekHtml, flush };
 };

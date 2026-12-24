@@ -8,7 +8,7 @@
 window.TramBaiTap = function (K) {
   'use strict';
   const { C, esc, I, api, runAI, today, toast, viDate } = K;
-  const META = new Map();   // id bài → { id, mau, name, pdf, from, to, page, keys, audios, cd, loi, rel, dups, links, phan, need, ghi }
+  const META = new Map();   // id bài → { id, sid: bài học đang mở, mau, name, pdf, from, to, page, keys, audios, cd, loi, rel, dups, links, phan, need, ghi }
   const VIEW = {};          // id → { open, page, img, zoom, tay: người học đã tự chỉnh cỡ, warn, why: { 'trang#câu' đang mở giải thích }, track: file nghe tự chọn, phuOn: mục gập cuối khối đang mở, them: { trang: 1 } mục gập của trang đang mở }, giữ khi trang vẽ lại
   const READ = {};          // id → { [mã lượt]: kết quả AI đọc }
   const RUN = {};           // mã lượt đang đọc → { t: lúc bắt đầu, p: Promise }
@@ -277,10 +277,20 @@ window.TramBaiTap = function (K) {
       ${shown ? '' : `<div class="row bt-act"><button type="button" class="btn sm" data-bt-cham="${i}">${I('check')}${v.warn === String(i) ? 'Chấm luôn, câu trống tính sai' : 'Chấm bài này'}</button><button type="button" class="btn sm ghost" data-bt-skip="${i}">Bỏ qua</button></div>`}</div>`;
   }
   const waitText = t => { const s = Math.max(0, Math.round((Date.now() - t) / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  // Học từ của bài trước khi làm (js/tu-truoc.js): chỉ khóa ô trả lời của bài chưa làm lần nào, ảnh trang đề vẫn xem được.
+  const begun = m => Object.values(runOf(m)).some(r => r && (Object.keys(r.ans || {}).length || (r.g || []).length || r.done));
+  const lockHtml = m => (K.gate && !K.unit(m.id) && !begun(m) ? K.gate(m) : '');
+  document.addEventListener('tram:tu-truoc', () => document.querySelectorAll('bt-bai').forEach(e => { if (e.btOn && e.btM && e.btM.ready && e.querySelector('.tt-lock')) { drawForm(e); ask(e); } }));
+  // AI làm từng việc một, đọc đề mất 1–3 phút. Đang khóa mà đọc đề ngay thì phần soạn nghĩa từ phải đợi, nên soạn nghĩa xong mới đọc ở nền:
+  // học từ xong quay lại thường đã có ô trả lời.
+  const CHO = new Map();
+  document.addEventListener('tram:ai-ranh', () => { CHO.forEach(([m, part]) => read(m, part, true)); CHO.clear(); });
   function formHtml(el) {
     const m = el.btM, v = VIEW[m.id];
     if (el.btErr) return `<div class="banner bad">${I('circle-x')}<span>Chưa mở được bài tập: ${esc(el.btErr.message)}</span><button type="button" class="btn sm" data-bt="thu">${I('rotate-ccw')}Thử lại</button></div><p><a class="btn sm" href="${esc(K.fileUrl(m.pdf, m.page || 1, 0, true))}" target="_blank" rel="noopener">${I('external-link')}Mở đề ở tab riêng</a></p>`;
     if (!m.ready || !v.page) return '<div class="bt-cho"><span class="spinner sm"></span> Đang mở bài tập…</div>';
+    const khoa = lockHtml(m);
+    if (khoa) return khoa;
     const part = partOf(m, v.page), key = C.btCacheKey(m.id, part), it = itemOf(m, part), main = isMain(m, v.page), next = main ? mainPages(m).find(p => p > v.page) || 0 : firstPage(m);
     const goNext = (cls, label) => (next ? `<button type="button" class="btn ${cls}" data-bt-page="${next}">${label || (main ? 'Sang trang ' + next : 'Về phần chính của bài')}${I('chevron-right')}</button>` : '');
     // Trang ngoài bài học: nói rõ là làm thêm. Trang nghe mà máy không có băng: nói thẳng và cho mở lời thoại.
@@ -382,6 +392,8 @@ window.TramBaiTap = function (K) {
     if (!el.btSeen || !m.ready || !v.page) return;
     const part = partOf(m, v.page);
     if (itemOf(m, part) || ERR[C.btCacheKey(m.id, part)]) return;
+    if (lockHtml(m)) return void CHO.set(m.id, [m, part]);
+    CHO.delete(m.id);
     read(m, part);
     drawForm(el);
   }
@@ -664,7 +676,7 @@ window.TramBaiTap = function (K) {
       if (meta.page) old.page = meta.page;
       // Cùng unit nhưng mở từ bài học khác: phần phải làm khác nên chọn lại trang mở đầu
       if (String(old.need || '') !== String(meta.need || '')) { const v = VIEW[meta.id]; if (v) Object.assign(v, { page: 0, img: 0, warn: '', msg: '', phuOn: false, them: {}, xem: false }); }
-      old.need = meta.need; old.phan = meta.phan;
+      old.need = meta.need; old.phan = meta.phan; old.sid = meta.sid;
     }
     return `<bt-bai k="${esc(meta.id)}"${auto ? ' auto' : ''}></bt-bai>`;
   }

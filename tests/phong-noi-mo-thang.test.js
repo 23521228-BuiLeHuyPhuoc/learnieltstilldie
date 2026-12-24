@@ -16,13 +16,14 @@ const lay = ten => {
 const BO = { ref: 'vol5-s2-01', name: 'Bộ thử', units: [1, 2, 3], done: {}, use: 'luyen', wsPdf: 'noi.pdf', wsPage: 1, has: ['s1', 's2', 's3'] };
 const CAU = { s1: { topic: 'Colour', questions: ['a?', 'b?'] }, s2: { title: 'Describe a book', points: [] }, s3: { topics: ['Reading'], questions: ['c?'] } };
 // Mở trang rồi trả lại: phòng nói đã mở với bộ nào, nút trên trang đang thuộc về ai, có chuyển sang trang khác không
-async function mo(part, de, coSan, pick) {
+// khoa: phần học từ trước còn từ chưa học nên cổng không cho vào phòng nói
+async function mo(part, de, coSan, pick, khoa) {
   const view = { innerHTML: '', onclick: null, querySelectorAll: () => [] };
-  const kq = { phong: null, sang: '', view };
+  const kq = { phong: null, sang: '', view, cong: null, nho: {} };
   const nutPhong = () => {};
   const loc = { hash: '#/ielts/speaking/lam', replace: h => { kq.sang = h; } };
   const gia = {
-    IELTS_S_PARTS: C.IELTS_S_PARTS, IELTS_FM_MIN_BOOK: C.IELTS_FM_MIN_BOOK,
+    IELTS_S_PARTS: C.IELTS_S_PARTS, preJsonText: C.preJsonText, IELTS_FM_MIN_BOOK: C.IELTS_FM_MIN_BOOK,
     ieltsBookWSList: () => [BO], ieltsBookWSNext: () => BO, ieltsBookWSPick: () => pick,
   };
   const chu = x => String(x == null ? '' : x);
@@ -31,8 +32,10 @@ async function mo(part, de, coSan, pick) {
     ieltsScan: async () => {}, ieltsState: () => ({}), api: async () => ({ cache: coSan ? { [BO.ref]: CAU } : {} }), apiAI: async () => ({ item: CAU }), aiCho: () => '',
     ieSrcBadge: () => '', ieRowsBySource: () => '', ieltsFileUrl: () => '',
     ieltsSpeakingSession: o => { kq.phong = o; view.onclick = nutPhong; },
+    WS_CACHE: kq.nho,   // bộ câu hỏi đã đọc, phần học từ trước lấy ở đây
+    tt: () => ({ gate: (job, go) => { kq.cong = job; if (!khoa) go(); } }),
   };
-  await new Function(...Object.keys(thamSo), lay('ieltsSpeakingBookForm') + 'return ieltsSpeakingBookForm;')(...Object.values(thamSo))(part, de);
+  await new Function(...Object.keys(thamSo), lay('ieltsSpeakingOpen') + lay('ieltsSpeakingBookForm') + 'return ieltsSpeakingBookForm;')(...Object.values(thamSo))(part, de);
   await new Promise(r => setTimeout(r, 5));
   kq.nutCuaPhong = view.onclick === nutPhong;
   return kq;
@@ -53,6 +56,16 @@ async function mo(part, de, coSan, pick) {
       });
     }
   }
+  await t('còn từ B2–C1 chưa học thì chưa vào phòng nói; bài đầu vào đo trình độ nên không khóa', async () => {
+    const k = await mo(2, BO.ref, true, BO, true);
+    assert.strictEqual(k.phong, null);
+    assert.deepStrictEqual([k.cong.key, k.cong.kind, k.cong.texts[0].an], ['noi:' + BO.ref + '#2', 'noi', true]);
+    const d = await mo(2, 'dau-vao', true, BO, true);
+    assert.ok(d.phong && d.phong.part === 2 && d.cong === null);
+  });
+  await t('câu hỏi AI vừa đọc thì nhớ lại ngay, phần học từ trước khỏi đọc trang sách lần nữa', async () => {
+    assert.strictEqual((await mo(1, BO.ref, false, BO)).nho[BO.ref], CAU);
+  });
   await t('không chỉ bộ nào: ở lại trang danh sách, bấm một bộ thì vào phòng nói', async () => {
     const k = await mo(2, '', true, BO);
     assert.strictEqual(k.phong, null);

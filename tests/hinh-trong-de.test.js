@@ -65,6 +65,40 @@ t('ieltsBookWPlan: hết đề mới thì viết lại bài Task 1 band thấp n
   const cho = sau.concat([bai({ id: 'b2', bookRef: het[1], type: 'map', redoOf: 'b' })]);
   assert.deepStrictEqual(plan(cho, 1, {}), { redo: 'd' }, 'bài vừa viết lại, còn chờ chấm, thì xếp sau bài cùng band');
 });
+// 24/12: bước Viết của kế hoạch ngày, đề được quét từ trước và đề mà nút mở ra phải là một
+const WS = [{ id: 'w1-map', skill: 'writing', task: 1, type: 'map', title: 'Task 1: Map' }];
+const DANG_LUYEN = { readStrategies: { 'w1-map': '2027-01-04' } };   // vừa học bài bản đồ, chưa có bài nào đạt đích
+const ctxW = o => ({ state: { ielts: Object.assign({}, lib, o) }, lessonIx: { ws: WS }, books: BOOKS, figs: F, wsCache: {} });
+const buocW = o => Object.assign({ id: 'ielts_w', kind: 'ielts_w', target: 1, progress: 0, suggestedKind: 'task1', href: '#/ielts/writing/tiep-theo' }, o);
+const maW = (q, o) => C.stepItems(buocW(q), '2027-01-05', ctxW(o)).map(x => x.key);
+t('ieltsWStepRefs: đúng dạng của bài học đang luyện đi trước, hết dạng thì theo thứ tự kho; không đụng đề thi thử, đề cũ', () => {
+  assert.deepStrictEqual(C.ieltsWStepRefs(1, ctxW({}), 2).map(x => [x.ref, x.label]), [['cam13-t1', ''], ['cam13-t2', '']]);
+  const r = C.ieltsWStepRefs(1, ctxW(DANG_LUYEN), 9);
+  assert.deepStrictEqual(r.map(x => x.ref), ['cam13-t2', 'bm-t1', 'cam13-t1', 'cam14-t1', 'bm-t2']);
+  assert.deepStrictEqual(r.map(x => !!x.label), [true, true, false, false, false]);
+  assert.deepStrictEqual(C.ieltsWStepRefs(1, { state: {}, books: [] }, 3), []);
+});
+t('ieltsWDraftKeep: đang viết dở, viết lại thì luôn mở lại; đề chưa viết chỉ giữ khi đúng Task và không phải đề AI soạn', () => {
+  const g = (d, task) => C.ieltsWDraftKeep({ wDraft: Object.assign({ task: 1, source: 'book', prompt: 'p' }, d) }, task);
+  assert.deepStrictEqual([g({}, 1), g({}, 2), g({ source: 'ai' }, 1), g({ startedAt: 5 }, 2), g({ answer: 'The map' }, 2), g({ source: 'ai', answer: 'x' }, 2), g({ redoOf: 'w1' }, 2), g({ source: 'tu-soan' }, 1)], [true, false, false, true, true, true, true, true]);
+  assert.deepStrictEqual([C.ieltsWDraftKeep({}, 1), C.ieltsWDraftKeep(null, 1)], [false, false]);
+});
+t('bước Viết: quét từ đúng đề sẽ mở, đủ số bài hôm nay, không tính hai lần đề đang mở', () => {
+  assert.deepStrictEqual(maW({}, DANG_LUYEN), ['ws:cam13-t2#1']);
+  assert.deepStrictEqual(maW({ target: 2 }, DANG_LUYEN), ['ws:cam13-t2#1', 'ws:bm-t1#1']);
+  const nhap = o => Object.assign({}, DANG_LUYEN, { wDraft: Object.assign({ task: 1, type: 'map', source: 'book', topic: 'Bản đồ', prompt: 'The maps below', bookRef: 'cam13-t2', startedAt: 0, answer: '' }, o) });
+  assert.deepStrictEqual(maW({ target: 2 }, nhap()), ['ws:cam13-t2#1', 'ws:bm-t1#1']);
+  assert.deepStrictEqual(maW({ target: 2 }, nhap({ startedAt: 9, answer: 'The maps' })), ['ws:bm-t1#1'], 'đang viết dở thì không học từ của đề đó nữa');
+  // Bước hôm nay là Task 2 mà đang mở một đề Task 1 chưa viết: nút mở đề Task 2 nên phải quét đề Task 2
+  assert.deepStrictEqual(maW({ suggestedKind: 'task2' }, nhap()), ['ws:cam13-t1#2']);
+  assert.deepStrictEqual(maW({}, nhap({ source: 'ai', bookRef: '' })), ['ws:cam13-t2#1'], 'đề AI soạn chưa viết thì nhường cho đề trong sách');
+  const it = C.stepItems(buocW({}), '2027-01-05', ctxW(DANG_LUYEN))[0];
+  assert.ok(/Cambridge 13 Test 2/.test(it.name) && /, dạng /.test(it.name), it.name);
+});
+t('bước Nói theo Part: đủ số phần hôm nay, mỗi phần một đề', () => {
+  const q = { id: 'ielts_s', kind: 'ielts_s', target: 2, progress: 0, suggestedKind: 'part2', href: '#/ielts/speaking/tiep-theo' };
+  assert.deepStrictEqual(C.stepItems(q, '2026-12-30', ctxW({})).map(x => x.key), ['noi:cam13-t1#2', 'noi:cam13-t2#2']);
+});
 t('ieltsBookWPlan: Task 2 hết đề đúng dạng thì trả null để bên gọi dùng đề AI soạn', () => {
   const cache = { 'bm-t1': { w2: { type: 'discussion' } } };
   assert.deepStrictEqual(plan([], 2, { type: 'discussion', cache }), { ref: 'bm-t1' });

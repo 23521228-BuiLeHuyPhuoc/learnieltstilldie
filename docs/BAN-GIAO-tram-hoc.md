@@ -4006,3 +4006,59 @@ Chỉ đổi giao diện, tải lại trang là dùng được.
 
 ## Mỗi ngày học bao nhiêu sau khi thêm đề (đo 23/12/2026)
 Từ 04/01/2027 lịch giao 14 Part Nghe và 14 Passage mỗi tuần. Nếu từ nay không học gì thêm thì ngày thứ Hai 04/01 có 14 bước, khoảng 8 giờ 18 phút, trong đó Nghe hoặc Đọc 80 tới 120 phút. Đề tự soạn và đề sách đứng trước, đề cộng đồng sau cùng; khoảng 120 Part Nghe cộng đồng không kịp mốc nên là "làm thêm". Nếu bỏ hết đề cộng đồng khỏi lịch thì còn 7 Part và 5 Passage mỗi tuần. **Người dùng chốt 23/12/2026: giữ đề cộng đồng trong lịch.**
+
+## Học từ trước khi làm bài, định mức mỗi ngày, dồn việc, Tủ sách vào lịch (24/12/2026)
+Người dùng nêu bốn việc:
+1. Vào bài Writing, Listening không hiểu từ nên không làm được. Web phải quét hết từ B2–C1 của các bài trong ngày, bắt học trước, học xong mới cho làm.
+2. Chưa phải cuốn sách nào cũng được dùng hết.
+3. Chưa thấy một ngày cần học mấy bài. Trong một bài Writing có cả bài tập hướng dẫn lẫn luyện đề, không biết làm cái nào.
+4. Việc hôm nay chưa xong thì dồn qua ngày mai.
+
+Làm ở nhánh `viec/hoc-tu-truoc`. Có đổi `server/` nên phải mở lại `start.bat`. Mới bấm F5 mà server còn bản cũ thì web không khóa bài nào, chỉ nhắc mở lại (dấu nhận biết: server mới luôn trả `settings.preVocab` là true hoặc false, server cũ thì không có).
+
+### 1. Học từ trước khi làm bài
+- Bước đầu ngày là "Học trước N từ B2–C1 của bài hôm nay" (`vocab_pre`). Trang riêng `#/tu-vung/truoc-bai`, cũng là một tab trong mục Từ vựng, liệt kê từng bài hôm nay còn mấy từ.
+- **Quét:** `C.preJobs` lấy mọi bài biết trước của các bước hôm nay (`C.stepItems`): bài học, ngữ pháp, unit sách, đề tự soạn, đề trong sách kèm lời thoại, bài đọc, đề Viết, đề Nói, Vá lỗi, Nghe chép. Kết quả nằm ở `state.ielts.pre`, chỉ giữ của hôm nay.
+- **Chữ của trang sách:** `POST /api/ielts/chu-trang` (`server/chu-trang.js`). PDF có lớp chữ thì PyMuPDF lấy thẳng; trang scan thì bộ nhận chữ có sẵn trong Windows đọc (`server/ocr_win.ps1`), khoảng 2 giây một trang, không cần mạng, không tốn lượt AI. Đọc một lần rồi nhớ ở `data/user/chu-trang/`.
+- **Chọn từ:** cùng bảng cấp của kho từ (CEFR-J, Oxford 5000, Octanove, English Vocabulary Profile), lấy từ B2 hoặc C1 chưa học, gồm từ ghép như climate change (`preScan`, `prePairs`). Chính tả Anh và động từ bất quy tắc đưa về dạng gốc.
+- **Học:** lướt 20 từ một màn để bỏ từ đã biết, AI soạn nghĩa cho từ còn lại (`word_pre_batch`, 20 từ một lượt, thường 25–40 giây), xem từng nhóm 8 từ, rồi chọn nghĩa và đặt vào câu. Đúng cả hai lượt là xong từ đó.
+- **Vào sổ từ:** từ vừa học vẫn là từ mới, đứng đầu hàng "Học từ mới" những ngày sau rồi mới vào hộp ôn. Từ bấm biết rồi thì 30–90 ngày sau web hỏi lại.
+- **Khóa:** `tt().gate` (cả trang) và `tt().gateHtml` (phần bài tập trong trang). Phần lý thuyết vẫn đọc được. Câu của đề Nghe, Đọc, Nói không hiện trước (`an: true`).
+- **Không khóa:** bài đang làm dở, phần đã làm rồi, ôn tập, thi thử, giám khảo thử, bài đầu vào, làm cả đề để đo điểm (trừ đề nằm trong kế hoạch hôm nay). Bài web không đọc được chữ thì cũng không khóa và nói lý do.
+- Tắt được trong Cài đặt: "Bắt học từ trước khi làm bài", mặc định bật.
+- **Chưa làm:** cụm động từ và cụm từ (carry out, give up). English Vocabulary Profile xếp cấp theo từng nghĩa, quét theo mặt chữ thì ra toàn cụm dễ. Muốn làm phải cho AI xem câu.
+
+### 2. Tủ sách vào lịch
+- Nguyên nhân: 15 cuốn có bảng unit nhưng unit chỉ là phần đọc thêm cạnh bài học, nên trong 608 unit (khoảng 222 giờ) chưa unit nào được học xong.
+- Bước mới `ielts_sach` "Làm N unit trong sách" (`C.bookStep`, `COVER_RULES.sach`): số phút còn lại của mọi cuốn chia đều tới 31/08/2027, trung bình 53 phút một ngày, tối đa 4 unit; hai tuần khởi động mỗi ngày 1 unit. Unit gắn với bài học và chủ điểm hôm nay đi trước, rồi unit làm dở, rồi cuốn đang đi chậm nhất.
+- Unit tính xong khi đã làm đủ phần làm được (`C.bookUnitList`). Unit chỉ có bài nghe mà máy không có băng thì để làm thêm.
+- Trang Tủ sách có bảng từng cuốn học tới đâu và bảng sách đề; Tiến độ có dòng Tủ sách.
+- Không chia vào lịch: Practical English Usage và Oxford Collocations Dictionary (tra cứu), Cambridge 1–9 (đề cũ), C1 Advanced (kỳ thi khác).
+
+### 3. Định mức hôm nay, kế hoạch của từng bài
+- Trang Hôm nay có khối "Định mức hôm nay" (`C.dayNorm`, `normHtml`): mỗi loại việc cần mấy, xong mấy, tên từng bài, bấm vào tên là mở.
+- Trong mỗi bài học có danh sách đánh số (`C.lessonTasks`, `planHtml` trong `js/do-hoc.js`): học từ, đọc bài, bài tập hướng dẫn, đề mẫu, luyện đề. Việc chưa cần làm hôm nay tách riêng bên dưới.
+- **Đề mà nút của bước mở ra phải đúng là đề đã quét từ.** Bước Viết và Nói từng lệch: nút lấy đề kế tiếp bất kỳ hoặc mở lại đề Task khác, còn phần quét lấy theo dạng của bài học đang luyện. Giờ cả hai dùng chung `C.ieltsWStepRefs` và `C.ieltsWDraftKeep`.
+
+### 4. Dồn việc
+- Phần chưa xong của ngày trước cộng vào ngày sau (`C.planDebt`, `C.carrySteps`), chỉ với bước có định mức cố định (`CARRY_KINDS`). Từ đến hạn, mục ôn, việc lộ trình đếm theo phần còn lại nên vốn đã tự dồn.
+- Mỗi ngày trả thêm nhiều nhất bằng một định mức, tổng nợ tối đa 7 ngày, tính từ 24/12/2026. Ngày thi thử không trả nợ.
+- Bỏ được từng bước ("Bỏ phần dồn") hoặc cả ngày ("Bỏ hết phần dồn" dưới khối Định mức). Đã "Giảm một nửa" thì phần giảm không thành nợ.
+- Áp dụng cho cả khu Sự nghiệp (Kotlin, phỏng vấn, DSA).
+
+### Mỗi ngày dài thêm bao nhiêu
+Đo trên bản sao dữ liệu thật, khu IELTS, phút mỗi ngày, chưa gồm học từ trước:
+
+| Ngày | Trước | Sau |
+|---|---|---|
+| 25/12/2026 | 310 | 379 |
+| 05/01/2027 | 536 | 605 |
+| 07/01/2027 | 577 | 646 |
+| 10/02/2027 | 616 | 685 |
+
+Ngày 24/12 không làm gì thì 25/12 thành 483 phút vì có phần dồn. Học từ trước: ngày giả 05/01 có 281 từ phải lướt trong 18 bài, 236 từ trong đó nằm ở hai bài đọc; web ước 30–60 phút tùy số từ đã biết, giảm dần khi sổ từ dày lên.
+
+### Đã thử
+- 94/94 file trong `tests/` đạt; phép thử mới: `tests/tu-truoc.test.js`, `tests/dinh-muc.test.js`, thêm ở `hai-tab`, `hinh-trong-de`, `phong-noi-mo-thang`, `prompts`, `ielts`.
+- Trình duyệt, trên bản sao dữ liệu thật, cỡ máy tính và 375 px, nền sáng và tối: học hết từ của một unit rồi vào làm; khóa và mở từng loại bài; tắt rồi bật trong Cài đặt; server cũ với giao diện mới; các ngày giả 25/12, 05/01 và 17/01 (ngày thi thử).
+- Chưa thử: điện thoại thật; độ đủ của chữ nhận từ sách scan mờ. "Cambridge Grammar for IELTS" scan mờ nhất nên có thể sót từ.

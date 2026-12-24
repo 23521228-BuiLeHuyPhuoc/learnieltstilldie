@@ -742,6 +742,42 @@ function validateWordGlossBatch(out, input) {
   return items;
 }
 
+// Học từ trước khi làm bài (24/12): nghĩa theo đúng câu của bài, phiên âm và một câu ví dụ mới cho từ người học vừa báo chưa biết.
+// Câu của bài (ctx) chỉ để AI chọn đúng nghĩa; câu ví dụ phải là câu khác vì đề Đọc, Nghe không được lộ câu của bài.
+function wordPreBatchPrompt({ words: wordList }) {
+  const list = arr(wordList).slice(0, 20).map(w => Object.assign({ id: w.id, word: w.word }, w.ctx ? { sentence: String(w.ctx).replace(/\s+/g, ' ').slice(0, 240) } : {}));
+  return `${HEAD}
+A Vietnamese learner preparing for IELTS Academic (now around B1, aiming at 7.5) must learn these words BEFORE doing today's exercises. For EACH item write a small study card.
+Items: ${JSON.stringify(list)}
+Rules:
+- "meaning_vi": natural Vietnamese, the meaning the word has IN "sentence" when it is given (it comes from the exercise, sometimes from a scan with small typos), otherwise its most common meaning in academic English. At most 8 words, 1-2 close senses separated by ", ". Vietnamese only: no English, no brackets, no explanation.
+- "pos": the part of speech with that meaning, one of "noun","verb","adj","adv","prep","conj","pron","det","num","phrase".
+- "ipa": British pronunciation of "word" between slashes.
+- "ex": ONE new sentence, 8-16 words, that uses the word (any inflected form of it) exactly once with that same meaning. Use easy A2-B1 words around it so that the meaning can be guessed from the sentence. NEVER copy or paraphrase "sentence".
+- "ex_vi": natural Vietnamese translation of "ex".
+- Copy every "id" and "word" exactly; one object per item, in the same order. If a "word" is not a real English word, leave it out.
+Return ONLY a JSON array: [{"id": string, "word": string, "pos": string, "ipa": string, "meaning_vi": string, "ex": string, "ex_vi": string}]`;
+}
+function validateWordPreBatch(out, input) {
+  const list = arr(input && input.words), byId = new Map(list.map(w => [String(w.id), w])), byWord = new Map(list.map(w => [Core.normalizeText(w.word), w]));
+  const seen = new Set(), items = [], one = v => (isStr(v) ? v.replace(/\s+/g, ' ').trim() : '');
+  arr(out).forEach(it => {
+    if (!it || typeof it !== 'object') return;
+    const m = (isStr(it.id) && byId.get(it.id.trim())) || (isStr(it.word) && byWord.get(Core.normalizeText(it.word))) || null;
+    if (!m || seen.has(m.id)) return;
+    const meaning = Core.shortSense(one(it.meaning_vi || it.meaning).replace(/["“”]/g, ''), 60), pos = Core.normPos(it.pos), ex = one(it.ex);
+    if (!meaning || meaning.toLowerCase() === String(m.word).toLowerCase()) return;
+    seen.add(m.id);
+    const r = { wordId: m.id, word: m.word, pos: GLOSS_POS.has(pos) ? pos : '', ipa: /^\/[^/]{1,40}\/$/.test(one(it.ipa)) ? one(it.ipa) : '', meaning };
+    // Câu ví dụ phải có đúng từ này và không phải câu của bài
+    const n = ex.split(' ').length;
+    if (n >= 5 && n <= 24 && Core.preFind(ex, m.word) && Core.normalizeText(ex) !== Core.normalizeText(m.ctx)) Object.assign(r, { ex, ex_vi: one(it.ex_vi) });
+    items.push(r);
+  });
+  need(items.length, 'Không có nghĩa từ hợp lệ');
+  return items;
+}
+
 // Kotlin & Android: đoán kết quả code (dùng chung cho kho soạn sẵn BUFFER.kotlin_quiz và task TASKS.kotlin_quiz).
 function kotlinQuizPrompt({ n, module: mod, cards, avoid }) {
   const count = Math.max(1, Math.min(8, Number(n) || 5));
@@ -1138,6 +1174,11 @@ Return a JSON object: {"word": string, "ipa": American IPA between slashes, "pho
     tier: 'fast',
     prompt: wordGlossBatchPrompt,
     validate: validateWordGlossBatch,
+  },
+  word_pre_batch: {
+    tier: 'fast',
+    prompt: wordPreBatchPrompt,
+    validate: validateWordPreBatch,
   },
 
   grade_sentence: {

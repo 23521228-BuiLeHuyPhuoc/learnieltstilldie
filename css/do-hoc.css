@@ -3,12 +3,6 @@
 .ls.is-done { border-color: var(--ok-border); background: color-mix(in srgb, var(--ok-soft) 55%, var(--surface)); }
 .ls-h { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--fs-sm); }
 .ls-h > .i { flex: none; width: 18px; height: 18px; color: var(--ok); }
-.ls-3 { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 16px; margin: 10px 0 0; padding: 0; }
-.ls-3 > li { display: flex; align-items: flex-start; gap: 8px; min-width: 0; color: var(--fg-2); font-size: var(--fs-sm); line-height: 1.4; }
-.ls-3 > li > .i { flex: none; width: 18px; height: 18px; margin-top: 1px; color: var(--muted); }
-.ls-3 > li.ok > .i { color: var(--ok); }
-.ls-3 b { display: block; font-weight: 600; color: var(--fg); }
-.ls-3 small { display: block; font-size: var(--fs-xs); color: var(--muted); font-variant-numeric: tabular-nums; }
 .ls-did { list-style: none; margin: 12px 0 0; padding: 0; border-top: 1px solid var(--border); }
 .ls-did > li { display: flex; align-items: center; gap: 8px 12px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: var(--fs-sm); line-height: 1.45; }
 .ls-did > li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -62,9 +56,6 @@ details.res-sec.ls-step > summary::before { display: none; }
 
 @media (max-width: 640px) {
   .ls { padding: 12px 14px; }
-  .ls-3 { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .ls-3 b, .ls-3 small { display: inline; }
-  .ls-3 small { margin-left: 8px; }
   .rm-task { flex-wrap: wrap; }
   .rm-task .rm-act { flex: 1 0 100%; padding-left: 16px; }
   .pg-table.ls-week { min-width: 0; font-size: var(--fs-sm); }

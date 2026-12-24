@@ -17,6 +17,7 @@ const ItVocab = require('./it-vocab.js');
 const Cambridge = require('./cambridge.js');
 const BookUnits = require('./book-units.js');
 const PdfTrang = require('./pdf-trang');
+const ChuTrang = require('./chu-trang.js');
 const HinhSach = require('./hinh-sach.js');
 const CauSai = require('./cau-sai.js');
 // Ba việc AI đọc sách scan: đề Writing/Speaking, đáp án L/R, dạng câu L/R. Mỗi việc một file cache trong data/user.
@@ -97,6 +98,7 @@ const DEFAULT_SETTINGS = {
   thesisMaxSessions: 4,
   dailyNewWords: 10,     // mức trần từ mới mỗi ngày
   vocabMinutes: 30,      // thời gian cho từ vựng mỗi ngày; kế hoạch tự tính số từ mới vừa sức (core.vocabBudgetPlan)
+  preVocab: true,        // 24/12: bắt học từ B2–C1 của bài trước khi làm bài tập (js/tu-truoc.js)
   // "Dự án của bạn" trong Phòng phỏng vấn: danh sách nhiều dự án (đợt U3) + giữ khóa cũ để tương thích ngược
   projectDir: Proj.DEFAULT_LEGACY_PROJECT_DIR,
   projectFiles: Proj.DEFAULT_LEGACY_PROJECT_FILES,
@@ -149,6 +151,7 @@ settings.projectDirs = Proj.normalizeProjectDirs(rawSettings.projectDirs, settin
 settings.enabledTracks = Core.normalizeEnabledTracks(settings.enabledTracks);
 settings.earlyTracks = settings.earlyTracks === true;
 settings.autoPipFocus = settings.autoPipFocus !== false;
+settings.preVocab = settings.preVocab !== false;
 settings.roadmapProjects = sanitizeRoadmapProjects(settings.roadmapProjects);
 delete settings.toeicTarget;
 delete settings.toeicDate;
@@ -192,6 +195,7 @@ const kokoro = new Tts.Kokoro({ getSettings, root: ROOT, cacheDir: path.join(USE
 const aiNghe = new AiQueue({ getSettings, cwd: path.join(USER, 'agy-cwd-nghe') });
 // Thư mục sách IELTS của người học
 const bookReadDir = () => { const c = String(settings.cambridgeDir || '').trim(); return c ? path.resolve(c) : path.join(USER, 'ielts'); };
+const chuTrang = ChuTrang.createReader({ dir: path.join(USER, 'chu-trang') });   // chữ từng trang sách, để tìm từ học trước khi làm bài
 // ----- 22/12: giải thích câu sai (server/cau-sai.js) -----
 const ngheMoc = new CauSai.NgheMoc({ cacheFile: path.join(USER, 'ielts-nghe-moc.json'), whisper: () => Whisper.findWhisper(settings) });
 const WHY = { file: 'ielts-book-why.json', task: 'ielts_book_why' };
@@ -939,6 +943,7 @@ async function api(req, res, pathname, query) {
     }
     next.dailyNewWords = Math.max(1, Math.min(50, Math.round(Number(next.dailyNewWords) || 10)));
     next.vocabMinutes = Math.max(10, Math.min(120, Math.round(Number(next.vocabMinutes) || 30)));
+    next.preVocab = next.preVocab !== false;
     next.thesisMaxSessions = Math.max(1, Math.min(8, Math.round(Number(next.thesisMaxSessions) || 4)));
     chinhKhoaLuan(next);
     next.gppPath = String(next.gppPath || '').trim();
@@ -1405,6 +1410,18 @@ async function api(req, res, pathname, query) {
       partReading.delete(reading);
       try { fs.unlinkSync(tmp); } catch (e) { /* đã xóa */ }
     }
+  }
+  // 24/12: chữ của các trang sách để web tìm từ B2–C1 phải học trước khi làm bài. Trang scan thì Windows nhận chữ, không gọi AI.
+  // parts: [{ pdf, from, to }] → { parts: [{ pdf, from, to, trang: { số trang: chữ }, loi? }] } theo đúng thứ tự hỏi
+  if (pathname === '/api/ielts/chu-trang' && m === 'POST') {
+    const b = await readBody(req), out = [];
+    for (const x of (Array.isArray(b.parts) ? b.parts : []).slice(0, 12)) {
+      const f = Cambridge.safeResolveFile(bookReadDir(), x && x.pdf);
+      if (!f.ok || f.ext !== '.pdf') { out.push({ pdf: String((x && x.pdf) || ''), trang: {}, loi: f.ok ? 'Chỉ đọc được file PDF' : f.error }); continue; }
+      const r = await chuTrang.read(Object.assign({}, f, { mtime: Math.round(fs.statSync(f.file).mtimeMs) }), x.from, x.to);
+      out.push(Object.assign({ pdf: f.rel }, r));
+    }
+    return send(res, 200, { parts: out });
   }
   // 22/12: số trang của một file PDF và trang đầu tiên in lời thoại/đáp án, để web không hiện đáp án trước khi làm
   if (pathname === '/api/ielts/pdf-info' && m === 'GET') {

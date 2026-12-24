@@ -127,7 +127,7 @@ window.TramLuyen = function (K) {
         ${m.types.length ? `<div class="ly-mod-s">${s.n ? `${pctBar(s.ok, s.n, rateCls(s.ok, s.n))}<span>đúng ${s.ok}/${s.n} câu</span>` : '<span class="muted">Chưa làm câu nào dạng này</span>'}</div>` : ''}
       </div><div class="ly-mod-a">${p ? `<a class="btn" href="${esc(p.href)}" title="${esc(p.name + ' · ' + p.label)}">${I('play')}Luyện</a>` : m.types.length ? `<a class="btn ghost" href="${skHref(skill, 'dang')}">Xem dạng</a>` : `<a class="btn" href="#/ielts/chien-thuat/${encodeURIComponent(m.lessons[0])}">${I('book-open')}Đọc bài</a>`}</div></article>`;
     }).join('');
-    return { html: `<p class="ly-note">Học theo thứ tự hoặc mở thẳng phần bạn cần, không có phần nào bị khóa. Một dạng câu đạt khi đúng từ ${Math.round(C.IELTS_MODULE_PASS.rate * 100)}% trên ít nhất ${C.IELTS_MODULE_PASS.n} câu, mức band ${bt(C.IELTS_TARGET[skill])} theo mốc của ielts.org.</p>${K.trainHtml ? K.trainHtml(skill, 3) : ''}<div class="ly-mods">${html}</div>` };
+    return { html: `<p class="ly-note">Học theo thứ tự hoặc mở thẳng phần bạn cần. Một dạng câu đạt khi đúng từ ${Math.round(C.IELTS_MODULE_PASS.rate * 100)}% trên ít nhất ${C.IELTS_MODULE_PASS.n} câu, mức band ${bt(C.IELTS_TARGET[skill])} theo mốc của ielts.org.</p>${K.trainHtml ? K.trainHtml(skill, 3) : ''}<div class="ly-mods">${html}</div>` };
   }
   function lrTypesTab(skill, rows, bank) {
     const cur = routeQuery().get('dang') || '';
@@ -537,19 +537,25 @@ window.TramLuyen = function (K) {
       const L = test.skill === 'listening';
       const name = test.name + (part === null ? '' : ' · ' + secName(test.skill, part));
       const prev = st().ownRuns.filter(r => r.set === id && (part === null ? r.part === null : r.part === part || r.part === null)).length;
-      view.innerHTML = page(`${head(esc(part === null ? test.name : test.parts[part].title), '', esc(name))}
-        ${d ? `<div class="banner warn" style="margin-bottom:12px">${I('circle-alert')}<span>Bạn đang làm dở ${esc(d.name || 'một bài khác')}. Bắt đầu bài này thì phần đang dở sẽ mất.</span><a class="btn sm" href="#/ielts/de/lam/${encodeURIComponent(d.set)}${d.part === null || d.part === undefined ? '' : '?part=' + d.part}">Làm tiếp bài dở</a></div>` : ''}
-        ${prev ? '<div class="banner">' + I('info') + '<span>Bạn đã làm phần này rồi nên điểm lần này sẽ cao hơn thực lực.</span></div>' : ''}
-        <div class="grid cols-2">
-          <div class="card card-pad ly-mode"><h2>Luyện</h2><p>${L ? 'Dừng, tua lại từng câu và đổi tốc độ được. Không tính giờ.' : 'Không giới hạn giờ, đồng hồ chỉ để bạn biết mình mất bao lâu.'}</p><p class="small muted">Hợp khi học dạng câu mới hoặc khi còn sai nhiều.</p><button type="button" class="btn primary" data-mode="luyen">${I('play')}Bắt đầu luyện</button></div>
-          <div class="card card-pad ly-mode"><h2>Như thi thật</h2><p>${L ? 'Có 30 giây đọc câu hỏi trước mỗi Part, nghe đúng một lần, không dừng được.' + (part === null ? ' Cuối bài có 2 phút soát.' : '') : minutesOf(test.skill, part) + ' phút, hết giờ thì nộp.'}</p><p class="small muted">Hợp khi muốn biết sức mình.</p><button type="button" class="btn" data-mode="thi">${I('timer')}Vào bài thi</button></div>
-        </div>
-        <p class="ly-note">${esc(test.note)} ${L ? 'Giọng đọc là giọng máy, rõ và đều hơn bản ghi trong phòng thi.' : ''} Điểm ở đây chỉ là ước lượng: đề chưa được kiểm chuẩn độ khó, nên không tính vào band của bạn.</p>`);
-      view.onclick = e => {
-        const b = e.target.closest('[data-mode]');
-        if (!b) return;
-        runTest(test, part, b.dataset.mode, null);
-      };
+      // Từng phần chưa làm thì học từ của phần đó trước (js/tu-truoc.js); cả đề và phần làm lại thì không khóa
+      const href = '#/ielts/de/lam/' + encodeURIComponent(id) + '?part=' + part;
+      if (part !== null && !prev) return K.gate({ key: 'own:' + id + '#' + part, kind: 'own', set: id, part, skill: test.skill, name, href }, choose, { what: 'phần này', back: href, href: '#/ielts/ky-nang/' + (L ? 'nghe' : 'doc') + '?tab=kho', label: 'Về kho đề' });
+      choose();
+      function choose() {
+        view.innerHTML = page(`${head(esc(part === null ? test.name : test.parts[part].title), '', esc(name))}
+          ${d ? `<div class="banner warn" style="margin-bottom:12px">${I('circle-alert')}<span>Bạn đang làm dở ${esc(d.name || 'một bài khác')}. Bắt đầu bài này thì phần đang dở sẽ mất.</span><a class="btn sm" href="#/ielts/de/lam/${encodeURIComponent(d.set)}${d.part === null || d.part === undefined ? '' : '?part=' + d.part}">Làm tiếp bài dở</a></div>` : ''}
+          ${prev ? '<div class="banner">' + I('info') + '<span>Bạn đã làm phần này rồi nên điểm lần này sẽ cao hơn thực lực.</span></div>' : ''}
+          <div class="grid cols-2">
+            <div class="card card-pad ly-mode"><h2>Luyện</h2><p>${L ? 'Dừng, tua lại từng câu và đổi tốc độ được. Không tính giờ.' : 'Không giới hạn giờ, đồng hồ chỉ để bạn biết mình mất bao lâu.'}</p><p class="small muted">Hợp khi học dạng câu mới hoặc khi còn sai nhiều.</p><button type="button" class="btn primary" data-mode="luyen">${I('play')}Bắt đầu luyện</button></div>
+            <div class="card card-pad ly-mode"><h2>Như thi thật</h2><p>${L ? 'Có 30 giây đọc câu hỏi trước mỗi Part, nghe đúng một lần, không dừng được.' + (part === null ? ' Cuối bài có 2 phút soát.' : '') : minutesOf(test.skill, part) + ' phút, hết giờ thì nộp.'}</p><p class="small muted">Hợp khi muốn biết sức mình.</p><button type="button" class="btn" data-mode="thi">${I('timer')}Vào bài thi</button></div>
+          </div>
+          <p class="ly-note">${esc(test.note)} ${L ? 'Giọng đọc là giọng máy, rõ và đều hơn bản ghi trong phòng thi.' : ''} Điểm ở đây chỉ là ước lượng: đề chưa được kiểm chuẩn độ khó, nên không tính vào band của bạn.</p>`);
+        view.onclick = e => {
+          const b = e.target.closest('[data-mode]');
+          if (!b) return;
+          runTest(test, part, b.dataset.mode, null);
+        };
+      }
     });
   }
   function runTest(test, part, mode, draft) {
@@ -1007,11 +1013,19 @@ window.TramLuyen = function (K) {
         ${rec && rec.rounds && rec.rounds.length ? `<div class="section-title">Các vòng đã làm</div><div class="ly-rounds">${rec.rounds.slice(-8).map(r => `<span class="badge ${r.score / r.total >= C.IELTS_FIX_PASS ? 'ok' : 'warn'}" title="${viDate(r.day)}">${r.score}/${r.total}</span>`).join('')}</div>` : ''}
         <div class="row ly-foot"><button type="button" class="btn primary" data-go>${I('play')}${cta}</button><a class="btn ghost" href="#/ielts/va-loi">${I('chevron-left')}Về Vá lỗi</a></div>
         ${K.sourcesHtml(bank.sources, 'Quy tắc đối chiếu với')}`, 'ly-page');
-      view.onclick = e => { if (e.target.closest('[data-go]')) runFix(def, bank); };
+      // Vòng này là 5 câu nào thì học từ của 5 câu đó trước
+      const go = () => K.gate({ key: C.ieltsFixKey(st(), id), kind: 'va', id, name: def.label, href: '#/ielts/va-loi/' + encodeURIComponent(id) }, () => runFix(def, bank), { what: 'vòng này', href: '#/ielts/va-loi/' + encodeURIComponent(id), label: 'Xem lại cách làm' });
+      view.onclick = e => { if (e.target.closest('[data-go]')) go(); };
     });
   }
+  // Các câu của vòng kế tiếp, để quét từ trước khi làm (js/tu-truoc.js)
+  async function fixItems(id) {
+    const def = C.ieltsFixDef(id), bank = (await banks()).find(b => b.id === id);
+    return def && bank ? C.ieltsFixPick(st(), id, bank.items, C.IELTS_FIX_ROUND, fixSkill(def)).items : [];
+  }
+  const fixSkill = def => (C.ieltsFixPieces(st()).filter(p => p.pats[def.id]).pop() || {}).skill || '';
   function runFix(def, bank) {
-    const skill = (C.ieltsFixPieces(st()).filter(p => p.pats[def.id]).pop() || {}).skill || '';
+    const skill = fixSkill(def);
     const pick = C.ieltsFixPick(st(), def.id, bank.items, C.IELTS_FIX_ROUND, skill);
     const items = pick.items;
     const results = [];
@@ -1184,13 +1198,18 @@ window.TramLuyen = function (K) {
       if (g0 && g0.id !== id && guideHas(g0) && !confirm('Bạn đang viết dở bài có hướng dẫn "' + g0.topic + '". Mở đề này thì bài dở sẽ mất. Vẫn mở?')) { location.hash = '#/ielts/viet/huong-dan/' + encodeURIComponent(g0.id); return; }
       const p = own.book ? await guideFromBook(own, gone) : own;
       if (!p || gone()) return;
-      let g = st().wGuide;
-      if (!g || g.id !== id) {
-        // Chỉ lưu bài khi bạn gõ chữ hoặc chuyển bước; mở xem đề thì chưa thành bài dở
-        if (g) put(Object.assign({}, st(), { wGuide: null }), true);
-        g = { id, task: p.task, type: p.type, topic: p.topic, prompt: p.prompt, step: 0, mine: '', shown: false, pick: [], own: '', outline: {}, paras: {}, checks: {}, startedAt: Date.now() };
-      }
-      runGuide(p, C.ieltsGuideFrames(ws.frames, p), g);
+      const open = () => {
+        let g = st().wGuide;
+        if (!g || g.id !== id) {
+          // Chỉ lưu bài khi bạn gõ chữ hoặc chuyển bước; mở xem đề thì chưa thành bài dở
+          if (g) put(Object.assign({}, st(), { wGuide: null }), true);
+          g = { id, task: p.task, type: p.type, topic: p.topic, prompt: p.prompt, step: 0, mine: '', shown: false, pick: [], own: '', outline: {}, paras: {}, checks: {}, startedAt: Date.now() };
+        }
+        runGuide(p, C.ieltsGuideFrames(ws.frames, p), g);
+      };
+      const g1 = st().wGuide, href = '#/ielts/viet/huong-dan/' + encodeURIComponent(id);
+      if (g1 && g1.id === id && guideHas(g1)) return open();   // đang viết dở thì vào thẳng
+      K.gate({ key: 'viet:' + id, kind: 'ws', skill: 'writing', name: C.IELTS_W_TASKS[p.task].label + ': ' + p.topic, href, texts: [{ t: C.preJsonText([p.prompt, p.ideas, p.key, (p.att || {}).dataNote]) }] }, open, { what: 'đề này', back: href, href: skHref('writing', 'kho'), label: 'Về kho đề' });
     });
   }
   function runGuide(p, frames, g0) {
@@ -1300,7 +1319,10 @@ window.TramLuyen = function (K) {
       const said = i => st().sOne.find(x => x.id === sayKey(setId, part, i)) || null;
       const want = Number(q.get('cau'));
       const firstNew = list.findIndex((_, i) => !said(i));
-      runSay(set, part, list, Number.isInteger(want) && want >= 0 && want < list.length ? want : Math.max(0, firstNew), said);
+      const open = () => runSay(set, part, list, Number.isInteger(want) && want >= 0 && want < list.length ? want : Math.max(0, firstNew), said);
+      if (list.some((_, i) => said(i))) return open();   // đang nói dở bộ này
+      const href = '#/ielts/noi/cau/' + encodeURIComponent(setId) + '?part=' + part;
+      K.gate({ key: 'noi:' + setId + '#' + part, kind: 'noi', skill: 'speaking', name: C.IELTS_S_PARTS[part].label + ': ' + (part === 1 ? set.part1.theme : set.topic), href, texts: [{ t: C.preJsonText(part === 2 ? set.part2 : list), an: true }] }, open, { what: 'phần nói này', back: href, href: skHref('speaking', 'kho'), label: 'Về kho đề' });
     });
   }
   function runSay(set, part, list, qi, said) {
@@ -1419,5 +1441,5 @@ window.TramLuyen = function (K) {
       <div class="section-title">${I('wrench')}Lỗi hay lặp</div><div class="card card-pad"><div class="ly-fixsum">${[['lap', 'đang lặp'], ['dang-va', 'đang vá'], ['cho-kiem', 'chờ kiểm lại'], ['da-va', 'đã vá'], ['tai-phat', 'tái phát']].map(([k, l]) => `<span><b>${cnt(k)}</b>${l}</span>`).join('')}</div><a class="btn sm" href="#/ielts/va-loi">${I('wrench')}Mở Vá lỗi</a></div>`;
   }
 
-  return { viewSkill, viewRun, viewResult, viewRedo, viewReview, viewCompare, viewFixBoard, viewFix, viewGuide, viewSay, todayFixHtml, progressHtml, ownHistHtml, reviewGroups, wsData, testOf };
+  return { viewSkill, viewRun, viewResult, viewRedo, viewReview, viewCompare, viewFixBoard, viewFix, viewGuide, viewSay, todayFixHtml, progressHtml, ownHistHtml, reviewGroups, wsData, testOf, fixItems };
 };

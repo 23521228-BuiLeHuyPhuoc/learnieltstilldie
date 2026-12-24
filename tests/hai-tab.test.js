@@ -144,5 +144,16 @@ t('bài đầu vào: làm phần nào lần đầu cũng tính cho bước hôm 
   assert.strictEqual(C.ieltsDiagStepHit(undefined, ie, 'writing', 'w1'), false);
 });
 
+t('hai tab cùng quét từ của bài hôm nay: gộp theo mã bài, không lặp, không báo vướng', () => {
+  const b = copy(base), mine = copy(base), theirs = copy(base), w = x => [[x, 'B2', '']];
+  mine.ielts.pre = { day: k, jobs: [{ key: 'bai:a', words: w('ban') }, { key: 'bai:b' }] };
+  theirs.ielts.pre = { day: k, jobs: [{ key: 'bai:a', words: w('ban') }, { key: 'bai:b', words: w('steady') }, { key: 'bai:c', words: [] }] };
+  const m = C.mergeData3(b, mine, theirs);
+  assert.ok(m.ok, m.at);
+  assert.deepStrictEqual(m.data.ielts.pre.jobs, [{ key: 'bai:a', words: w('ban') }, { key: 'bai:b', words: w('steady') }, { key: 'bai:c', words: [] }]);
+  theirs.ielts.pre = { day: '2020-01-01', jobs: [] };
+  assert.strictEqual(C.mergeData3(b, mine, theirs).data.ielts.pre.day, k, 'khác ngày thì lấy ngày mới hơn');
+});
+
 console.log(failed ? '✗ ' + failed + '/' + n + ' test hỏng' : '✓ hai-tab: ' + n + ' test đạt');
 process.exit(failed ? 1 : 0);

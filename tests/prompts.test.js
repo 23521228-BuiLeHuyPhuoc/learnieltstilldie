@@ -1231,6 +1231,30 @@ t('word_gloss_batch: nghĩa ngắn cho cả lô khi lướt album', () => {
   assert.throws(() => spec.validate([], input));
 });
 
+t('word_pre_batch: nghĩa theo câu của bài, câu ví dụ phải có từ đó và không phải câu của bài', () => {
+  const spec = TASKS.word_pre_batch;
+  assert.strictEqual(spec.tier, 'fast');
+  const input = { words: [{ id: 'yield_x', word: 'yield', ctx: 'The crop yield fell sharply in 2010.' }, { id: 'swift_x', word: 'swift' }, { id: 'honk_x', word: 'honk' }] };
+  const p = spec.prompt(input);
+  assert.ok(p.includes('The crop yield fell sharply in 2010.') && p.includes('NEVER copy') && p.includes('"swift_x"'));
+  const many = { words: Array.from({ length: 30 }, (_, i) => ({ id: 'w' + i, word: 'word' + i })) };
+  assert.ok(spec.prompt(many).includes('"w19"') && !spec.prompt(many).includes('"w20"'));
+  const out = spec.validate([
+    { id: 'yield_x', word: 'yield', pos: 'n', ipa: '/jiːld/', meaning_vi: 'sản lượng', ex: 'The crop yield fell sharply in 2010.', ex_vi: 'x' },
+    { word: 'Swift', pos: 'adj', ipa: 'swift', meaning_vi: 'nhanh chóng', ex: 'She gave a swift answer to the first question.', ex_vi: 'Cô ấy trả lời nhanh câu đầu tiên.' },
+    { id: 'swift_x', meaning_vi: 'trùng thì bỏ' },
+    { id: 'la', word: 'lạ', meaning_vi: 'không có trong lô' },
+  ], input);
+  assert.deepStrictEqual(out, [
+    { wordId: 'yield_x', word: 'yield', pos: 'noun', ipa: '/jiːld/', meaning: 'sản lượng' },
+    { wordId: 'swift_x', word: 'swift', pos: 'adj', ipa: '', meaning: 'nhanh chóng', ex: 'She gave a swift answer to the first question.', ex_vi: 'Cô ấy trả lời nhanh câu đầu tiên.' },
+  ]);
+  // Câu không chứa từ, hay AI chép lại chính từ tiếng Anh làm nghĩa thì bỏ
+  assert.strictEqual(spec.validate([{ id: 'honk_x', word: 'honk', meaning_vi: 'bấm còi', ex: 'The car made a very loud noise.' }], input)[0].ex, undefined);
+  assert.throws(() => spec.validate([{ id: 'honk_x', word: 'honk', meaning_vi: 'honk' }], input));
+  assert.throws(() => spec.validate(null, input));
+});
+
 t('grade_flow_retell: tier strong, hỗ trợ nghe audio như grade_ielts_speaking, validate chặt output', () => {
   const spec = TASKS.grade_flow_retell;
   assert.strictEqual(spec.tier, 'strong');
