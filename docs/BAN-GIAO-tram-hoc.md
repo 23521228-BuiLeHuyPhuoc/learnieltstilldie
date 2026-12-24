@@ -4026,7 +4026,7 @@ Làm ở nhánh `viec/hoc-tu-truoc`. Có đổi `server/` nên phải mở lại
 - **Khóa:** `tt().gate` (cả trang) và `tt().gateHtml` (phần bài tập trong trang). Phần lý thuyết vẫn đọc được. Câu của đề Nghe, Đọc, Nói không hiện trước (`an: true`).
 - **Không khóa:** bài đang làm dở, phần đã làm rồi, ôn tập, thi thử, giám khảo thử, bài đầu vào, làm cả đề để đo điểm (trừ đề nằm trong kế hoạch hôm nay). Bài web không đọc được chữ thì cũng không khóa và nói lý do.
 - Tắt được trong Cài đặt: "Bắt học từ trước khi làm bài", mặc định bật.
-- **Chưa làm:** cụm động từ và cụm từ (carry out, give up). English Vocabulary Profile xếp cấp theo từng nghĩa, quét theo mặt chữ thì ra toàn cụm dễ. Muốn làm phải cho AI xem câu.
+- Cụm động từ (carry out, give up) làm ngay sau đó, xem mục 5. **Chưa làm:** các loại cụm khác (in terms of, as a result).
 
 ### 2. Tủ sách vào lịch
 - Nguyên nhân: 15 cuốn có bảng unit nhưng unit chỉ là phần đọc thêm cạnh bài học, nên trong 608 unit (khoảng 222 giờ) chưa unit nào được học xong.
@@ -4046,6 +4046,18 @@ Làm ở nhánh `viec/hoc-tu-truoc`. Có đổi `server/` nên phải mở lại
 - Bỏ được từng bước ("Bỏ phần dồn") hoặc cả ngày ("Bỏ hết phần dồn" dưới khối Định mức). Đã "Giảm một nửa" thì phần giảm không thành nợ.
 - Áp dụng cho cả khu Sự nghiệp (Kotlin, phỏng vấn, DSA).
 
+### 5. Cụm động từ trong bài cũng phải học trước
+Người dùng bấm "Quét cụm động từ" ngay sau bốn việc trên. Có đổi `server/` nên phải mở lại `start.bat`. Server còn bản cũ thì web vẫn chạy, chỉ chưa nhận cụm.
+- **Lấy cụm nào:** `server/cum-dong-tu.js` dựng bảng 297 cụm, gửi xuống trang ở `path.pvs`. Lấy cụm có nghĩa mức B2 hoặc C1 theo English Vocabulary Profile và Oxford Phrase List, thêm cụm chỉ có mức B1 nhưng nằm trong 150 cụm hay gặp nhất của PHaVE List (carry out).
+- **Bỏ cụm nào:** cụm chỉ có mức C2; cụm có nghĩa A1–A2 (trừ pick up, take off); động từ B2–C1 đi với giới từ (rely on, vì web dạy sẵn rely); danh sách `BO` trong file đó (go back, focus on).
+- **Nguồn:** `data/user/import/wordlists/evp/EVP-phrasal-verbs.json`, 728 dòng đủ mọi mức, không đưa lên git. Thiếu file thì tạm dùng phần phrasal verb trong `EVP-B2-C1.json`.
+- **Nhận ra trong câu:** `C.prePvFind` nhận mọi dạng chia và cụm có tân ngữ chen giữa (carry the plan out). Đo trên 141 bài sách và đề: trung bình 2,9 cụm một bài, nhiều nhất 17 (unit 6 của English Phrasal Verbs in Use); đọc từng câu thì khoảng 94% đúng là cụm động từ.
+- **AI xem lại câu:** lúc soạn nghĩa (`word_pre_batch`), gặp chỗ không phải cụm động từ (went through the gate) thì AI trả `real: false`. Bài còn câu khác có cụm đó thì AI xét tiếp câu ấy (`prePvNext`, mỗi cụm giữ tối đa ba câu), hết câu thì cụm rời khỏi bài (`prePvDrop`). Câu đã xét được nhớ ở `pvKo` (`prePvLoose`) để không hỏi lại. Câu có nhiều tên riêng hoặc chữ máy nhận sai thì chỉ đưa AI đọc, không hiện cho người học.
+- **Lúc học:** màn lướt có nhóm "Cụm động từ" riêng, cụm nhiều nghĩa ghi các nghĩa ở dưới. Thẻ học có mẫu dùng (carry out sth / carry sth out). Khi kiểm, cả bốn lựa chọn đều là cụm.
+- Bài đã quét bằng bản cũ trong ngày thì tự quét lại (`pv: 1` là đã quét có cụm).
+- **Sửa thêm về câu mẫu:** câu lấy từ bài tự soạn không còn dính dấu `**` (`preJsonText`); câu bài tập có chỗ trống dạng "(3)" không đem ra cho xem nữa (`preSentOk`).
+- Mô phỏng mỗi ngày 10 bài ngẫu nhiên trong 141 bài đó: ngày đầu khoảng 24 cụm chưa gặp, sau hai tuần còn 5.
+
 ### Mỗi ngày dài thêm bao nhiêu
 Đo trên bản sao dữ liệu thật, khu IELTS, phút mỗi ngày, chưa gồm học từ trước:
 
@@ -4061,4 +4073,5 @@ Ngày 24/12 không làm gì thì 25/12 thành 483 phút vì có phần dồn. H�
 ### Đã thử
 - 94/94 file trong `tests/` đạt; phép thử mới: `tests/tu-truoc.test.js`, `tests/dinh-muc.test.js`, thêm ở `hai-tab`, `hinh-trong-de`, `phong-noi-mo-thang`, `prompts`, `ielts`.
 - Trình duyệt, trên bản sao dữ liệu thật, cỡ máy tính và 375 px, nền sáng và tối: học hết từ của một unit rồi vào làm; khóa và mở từng loại bài; tắt rồi bật trong Cài đặt; server cũ với giao diện mới; các ngày giả 25/12, 05/01 và 17/01 (ngày thi thử).
+- Cụm động từ (`tests/cum-dong-tu.test.js`, 95/95 file đạt): học hết từ và cụm của một bài đọc và một unit sách rồi vào làm; máy nhận nhầm thì AI bỏ đúng, bài khác dùng cụm đó thật thì vẫn dạy; AI thật xét 100 câu lấy từ sách và đề.
 - Chưa thử: điện thoại thật; độ đủ của chữ nhận từ sách scan mờ. "Cambridge Grammar for IELTS" scan mờ nhất nên có thể sót từ.

@@ -208,8 +208,9 @@ t('chính tả Anh trong bài khớp chính tả Mỹ trong bảng', () => {
   assert.strictEqual(C.preFind('They criticised the plan.', 'criticize').hit, 'criticised');
 });
 t('câu mẫu: danh sách từ, chỗ trống, khung từ dính vào câu và đề mục dính vào câu thì không hiện', () => {
-  ['Prices rose sharply in the second year.', '…and then the harbour appears near the end of it all.', 'Intensive farming produces more food quickly, but it often harms the soil.'].forEach(s => assert.ok(C.preSentOk(s), s));
-  ['sharply / dramatically / significantly / a lot', '1 2 3 organic food market', 'There was a gradual decline in ... over the period.', 'There was a fall in ___ that year.', 'Too short here.',
+  ['Prices rose sharply in the second year.', '…and then the harbour appears near the end of it all.', 'Intensive farming produces more food quickly, but it often harms the soil.', '(3) The shop looked into the problem at once.'].forEach(s => assert.ok(C.preSentOk(s), s));
+  assert.strictEqual(C.preMerge([{ t: '(3) The city was steady and the people were happy.' }], sets2)[0][2], 'The city was steady and the people were happy.');
+  ['sharply / dramatically / significantly / a lot', '1 2 3 organic food market', 'There was a gradual decline in ... over the period.', 'There was a fall in ___ that year.', 'Too short here.', 'I want the shop to look into this and (3) my complaint today.', 'The work was put [5] because of the heavy snow.',
     'Write an essay proposing solutions You should spend about 40 minutes on this task.', 'oil spills intensive farming strip mining logging acid rain overgrazing has led to the loss of grasslands.'].forEach(s => assert.ok(!C.preSentOk(s), s));
 });
 t('chỉ có câu không đọc ra câu thì đưa AI hiểu nghĩa, không hiện; có câu đọc được ở chỗ khác thì dùng câu đó', () => {

@@ -12,6 +12,7 @@ const IV = require('./ielts-vocab.js');
 const PV = require('./phrasal-verbs.js');
 const BU = require('./book-units.js');
 const EVP = require('./evp-albums.js');
+const CDT = require('./cum-dong-tu.js');
 
 // Nhóm album trong Kho album. Album đề tài B1–C2 đứng đầu, tiếp theo là Phỏng vấn IT và IELTS 20 chủ đề; các nhóm sau là kho cũ chia theo danh sách nguồn.
 // Tầng 4 của lộ trình từ vựng (Đợt 3): cụm theo chức năng tự soạn, mỗi chức năng một album.
@@ -432,7 +433,13 @@ function loadWordlistCatalog(rootDir, userDir) {
     pvSources: pv.sources,
     wordLevels: topic.wordLevels,
     levelSource: upToC ? 'merged' : lv.from,
+    pvTable: loadPvTable(userDir, pv.albums, albums),
   });
+}
+// Bảng cụm động từ để web nhận ra trong bài hôm nay (mục Học từ trước khi làm bài). Mức của động từ tra trong chính các album vừa nạp.
+function loadPvTable(userDir, pvAlbums, albums) {
+  const src = CDT.loadPvSources(userDir), phave = [].concat(...pvAlbums.filter(a => String(a.album).indexOf(Core.VOCAB_PV_PREFIX + 'PHaVE ') === 0).map(a => a.words));
+  return CDT.pvTable(src.rows, src.oxford, phave, pathWordSets({ albums }).cefr);
 }
 
 // Kho cũ: data/user/import/new-words.json (TSL/BSL/NAWL/NGSL/NGSL 31K), không có thì file mẫu.
@@ -562,7 +569,7 @@ function summarizeCatalog(catalog, vocab) {
     itSource: catalog.itSource || '',
     funcGroup: FUNC_GROUP,
     funcSource: catalog.funcSource || '',
-    path: catalog.pathWords || (catalog.pathWords = pathWordSets(catalog)),
+    path: catalog.pathWords || (catalog.pathWords = Object.assign(pathWordSets(catalog), { pvs: catalog.pvTable || [] })),
     levelSource: catalog.levelSource || '',
     totalAlbums: albums.length,
     totalWords: albums.reduce((sum, a) => sum + a.count, 0),

@@ -385,7 +385,7 @@ function wordLearnPrompt({ words: wordList, etymology }) {
   const pvBlock = hasPv ? `
 Some items are PHRASAL VERBS (they have "kind":"pv"; "pattern" shows where the object goes, e.g. "back sb up"; "senses" lists the most frequent meanings, from the PHaVE List of Garnier & Schmitt (2015) with their share of uses, English Vocabulary Profile guidewords, or the mini dictionary of English Phrasal Verbs in Use Advanced). For each phrasal verb:
 - "pos": "phrasal verb"; "ipa"/"phonetic_vi" cover the whole phrasal verb and mark which part is stressed.
-- "meaning_vi": the 1-2 commonest senses from "senses", in that order, joined by "; " (do not add senses that are not listed).
+- "meaning_vi": the 1-2 commonest senses from "senses", in that order, joined by "; " (do not add senses that are not listed). An item without "senses" was met in an exercise: teach exactly the sense in "meaning_hint" and "context", here and in every field below.
 - "definition_en": the first listed sense in plain English.
 - "explain_vi": say whether it is separable (object between verb and particle) and whether a pronoun object must go in the middle, its register (thân mật / trung tính / trang trọng), a more formal one-word equivalent for a Writing essay when one exists (e.g. "find out" ~ "discover"), and the commonest mistake Vietnamese learners make with it.
 - "mnemonic_vi": tie memory to the literal image of the particle (up = lên/xong hẳn, out = ra ngoài/hết, off = rời ra...); do NOT invent Latin roots. "etymology_vi" may be "" and "word_family" may be [].
@@ -744,8 +744,11 @@ function validateWordGlossBatch(out, input) {
 
 // Học từ trước khi làm bài (24/12): nghĩa theo đúng câu của bài, phiên âm và một câu ví dụ mới cho từ người học vừa báo chưa biết.
 // Câu của bài (ctx) chỉ để AI chọn đúng nghĩa; câu ví dụ phải là câu khác vì đề Đọc, Nghe không được lộ câu của bài.
+// Cụm động từ (pv): máy chỉ so mặt chữ nên AI xem câu có đúng là cụm đó không. easy: các nghĩa dễ, bài chỉ dùng nghĩa này thì cũng bỏ.
 function wordPreBatchPrompt({ words: wordList }) {
-  const list = arr(wordList).slice(0, 20).map(w => Object.assign({ id: w.id, word: w.word }, w.ctx ? { sentence: String(w.ctx).replace(/\s+/g, ' ').slice(0, 240) } : {}));
+  const list = arr(wordList).slice(0, 20).map(w => Object.assign({ id: w.id, word: w.word }, w.pv ? { pv: true } : {}, w.pv && arr(w.easy).length ? { easy: arr(w.easy).slice(0, 6).map(String) } : {}, w.ctx ? { sentence: String(w.ctx).replace(/\s+/g, ' ').slice(0, 240) } : {}));
+  const pvBlock = list.some(w => w.pv) ? `
+- Items with "pv": true are PHRASAL VERBS that a program found by comparing letters only, so check "sentence" first. Answer {"id", "word", "real": false} and nothing else for that item when, in "sentence", the words are not this phrasal verb: the second word is an ordinary preposition or adverb with its literal meaning (go through a gate, turn to page 5, taken on Monday), the first word is a noun, the words belong to another expression, or the only meaning is one of the basic ones listed in "easy". A figurative or idiomatic use is a real phrasal verb. For the others add "real": true, use "pos": "phrasal verb", and in "ex" write the verb and its particle(s) next to each other, never with the object between them.` : '';
   return `${HEAD}
 A Vietnamese learner preparing for IELTS Academic (now around B1, aiming at 7.5) must learn these words BEFORE doing today's exercises. For EACH item write a small study card.
 Items: ${JSON.stringify(list)}
@@ -755,8 +758,8 @@ Rules:
 - "ipa": British pronunciation of "word" between slashes.
 - "ex": ONE new sentence, 8-16 words, that uses the word (any inflected form of it) exactly once with that same meaning. Use easy A2-B1 words around it so that the meaning can be guessed from the sentence. NEVER copy or paraphrase "sentence".
 - "ex_vi": natural Vietnamese translation of "ex".
-- Copy every "id" and "word" exactly; one object per item, in the same order. If a "word" is not a real English word, leave it out.
-Return ONLY a JSON array: [{"id": string, "word": string, "pos": string, "ipa": string, "meaning_vi": string, "ex": string, "ex_vi": string}]`;
+- Copy every "id" and "word" exactly; one object per item, in the same order. If a "word" is not a real English word, leave it out.${pvBlock}
+Return ONLY a JSON array: [{"id": string, "word": string, "pos": string, "ipa": string, "meaning_vi": string, "ex": string, "ex_vi": string${pvBlock ? ', "real": boolean (only for "pv" items)' : ''}}]`;
 }
 function validateWordPreBatch(out, input) {
   const list = arr(input && input.words), byId = new Map(list.map(w => [String(w.id), w])), byWord = new Map(list.map(w => [Core.normalizeText(w.word), w]));
@@ -765,13 +768,14 @@ function validateWordPreBatch(out, input) {
     if (!it || typeof it !== 'object') return;
     const m = (isStr(it.id) && byId.get(it.id.trim())) || (isStr(it.word) && byWord.get(Core.normalizeText(it.word))) || null;
     if (!m || seen.has(m.id)) return;
+    if (m.pv && (it.real === false || it.real === 'false')) { seen.add(m.id); items.push({ wordId: m.id, word: m.word, no: true }); return; }
     const meaning = Core.shortSense(one(it.meaning_vi || it.meaning).replace(/["“”]/g, ''), 60), pos = Core.normPos(it.pos), ex = one(it.ex);
     if (!meaning || meaning.toLowerCase() === String(m.word).toLowerCase()) return;
     seen.add(m.id);
-    const r = { wordId: m.id, word: m.word, pos: GLOSS_POS.has(pos) ? pos : '', ipa: /^\/[^/]{1,40}\/$/.test(one(it.ipa)) ? one(it.ipa) : '', meaning };
-    // Câu ví dụ phải có đúng từ này và không phải câu của bài
-    const n = ex.split(' ').length;
-    if (n >= 5 && n <= 24 && Core.preFind(ex, m.word) && Core.normalizeText(ex) !== Core.normalizeText(m.ctx)) Object.assign(r, { ex, ex_vi: one(it.ex_vi) });
+    const r = { wordId: m.id, word: m.word, pos: m.pv ? 'phrasal verb' : GLOSS_POS.has(pos) ? pos : '', ipa: /^\/[^/]{1,40}\/$/.test(one(it.ipa)) ? one(it.ipa) : '', meaning };
+    // Câu ví dụ phải có đúng từ này (cụm động từ thì viết liền, để che được bằng một chỗ trống) và không phải câu của bài
+    const n = ex.split(' ').length, at = Core.preFind(ex, m.word);
+    if (n >= 5 && n <= 24 && at && !at.split && Core.normalizeText(ex) !== Core.normalizeText(m.ctx)) Object.assign(r, { ex, ex_vi: one(it.ex_vi) });
     items.push(r);
   });
   need(items.length, 'Không có nghĩa từ hợp lệ');

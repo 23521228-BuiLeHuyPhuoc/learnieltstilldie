@@ -10963,7 +10963,7 @@
     const mk = a => new Set((Array.isArray(a) ? a : []).map(x => normalizeText(x)).filter(Boolean));
     const cefr = new Map();
     if (p.cefr && typeof p.cefr === 'object') Object.keys(p.cefr).forEach(w => { const k = normalizeText(w); const L = String(p.cefr[w] || ''); if (k && VOCAB_CEFR_RANK[L]) cefr.set(k, L); });
-    return { ngsl: mk(p.ngsl), nawl: mk(p.nawl), ielts: mk(p.ielts), func: mk(p.func), pv: mk(p.pv), cum: mk(p.cum), cefr };
+    return { ngsl: mk(p.ngsl), nawl: mk(p.nawl), ielts: mk(p.ielts), func: mk(p.func), pv: mk(p.pv), cum: mk(p.cum), cefr, pvs: prePvTable(p.pvs) };
   }
   function vocabTierOf(w, sets) {
     if (!w) return VOCAB_TIER_KHO;
@@ -11239,6 +11239,8 @@
       };
       // Từ ghép ("long-term", "climate change") lấy cả cụm, không tách ra thành hai từ rời
       (o.pairs || []).forEach(q => { str = str.replace(q.re, m => { put({ word: q.plain(m), level: q.level }); return ' '; }); });
+      // Cụm động từ ("sum up"): tính cả cụm, động từ của nó không tính thêm lần nữa
+      (o.pv ? o.pv(str) : []).forEach(h => { put({ word: h.e.k, level: h.e.lv[0] }); str = str.slice(0, h.i) + ' '.repeat(h.v - h.i) + str.slice(h.v); });
       const toks = str.match(/[A-Za-z][A-Za-z'’-]*[A-Za-z]|[A-Za-z]/g) || [];
       toks.forEach((tk, j) => {
         if (j > 0 && /^[A-Z]/.test(tk) && !/^[A-Z]+$/.test(tk)) return;
@@ -11396,7 +11398,7 @@
     return { quoted, loose: loose.join(' ') };
   }
   // Có đọc ra một câu không. Danh sách từ ("sharply / dramatically / significantly"), khung bài nối ("1 2 3 organic food … a b c"), câu mẫu còn
-  // chỗ trống ("a gradual decline in ...") thì không: chỉ đưa cho AI để hiểu nghĩa, không hiện cho người học và không đem ra hỏi.
+  // chỗ trống ("a gradual decline in ...", "and (3) this complaint") thì không: chỉ đưa cho AI để hiểu nghĩa, không hiện cho người học và không đem ra hỏi.
   // Khung từ dính vào câu ("oil spills intensive farming strip mining logging acid rain … has led to") nhận ra ở chỗ 9 chữ liền không có chữ nối nào;
   // đề mục dính vào câu ("proposing solutions You should spend") nhận ra ở chữ đầu câu viết hoa nằm giữa dòng.
   const PRE_GLUE = new Set(('the a an of in to and is are was were be been being has have had that this these those for with on at by as from or it they he she we you i his her their its our my your me him them us not no but if when while where which who whom '
@@ -11404,14 +11406,14 @@
     + 'through during against without within per too even still yet nor one two three often always usually never sometimes alongside').split(' '));
   function preSentOk(s) {
     const t = String(s || '').replace(/^\s*(?:\.{3}|…)\s*/, '').replace(/\s*…\s*$/, '').trim();
-    if (t.split(/\s+/).length < 5 || / \/ .* \/ /.test(t) || /(?:^|\s)(?:[A-Za-z0-9][.)]?\s+){3}/.test(t) || /\.{3}|…|_{2,}/.test(t)) return false;
+    if (t.split(/\s+/).length < 5 || / \/ .* \/ /.test(t) || /(?:^|\s)(?:[A-Za-z0-9][.)]?\s+){3}/.test(t) || /\.{3}|…|_{2,}|\S\s*[([{]\d{1,2}[)\]}]/.test(t)) return false;
     if (/[a-z] (?:You|The|This|These|There|We|They|It|In|On|At|If|When|What|How|Which|Read|Write|Look|Choose|Complete|Match|Answer|Listen|Underline|Discuss) [a-z]/.test(t)) return false;
     let run = 0;
     return !t.split(/\s+/).some(x => { const w = x.toLowerCase().replace(/[^a-z'’]/g, ''); run = !w || PRE_GLUE.has(w) || /[,;:()]$/.test(x) ? 0 : run + 1; return run >= 9; });
   }
   // Câu gốc để hiện cạnh từ: đủ dài để hiểu nghĩa; câu quá dài thì cắt một đoạn quanh từ đó
   function preCtx(s, word) {
-    const t = String(s || '').replace(/\s+/g, ' ').trim().replace(/^\d{1,2}[.)]?\s+(?=[A-Z][a-z]* [a-z])/, '');   // bỏ số thứ tự câu
+    const t = String(s || '').replace(/\s+/g, ' ').trim().replace(/^\(?\d{1,2}[.)]?\s+(?=[A-Z][a-z]* [a-z])/, '');   // bỏ số thứ tự câu
     if (t.split(' ').length < 5) return '';
     if (t.length <= VOCAB_DE_CTX_MAX) return t;
     const at = preFind(t, word);
@@ -11422,22 +11424,135 @@
     return (a ? '…' : '') + t.slice(a, b) + (b < t.length ? '…' : '');
   }
   // Chỗ đầu tiên từ này xuất hiện trong câu, kể cả dạng chia: { i, hit } hoặc null. Cụm từ thì tìm nguyên cụm, chữ đầu được chia.
+  // Cụm động từ có tân ngữ chen giữa thì hit gồm cả tân ngữ, kèm split: true.
   function preFind(s, word) {
     const t = String(s || ''), w = normalizeText(word);
     if (!w) return null;
-    const first = w.split(' ')[0], tail = w.split(' ').slice(1);
+    const first = w.split(' ')[0], tail = w.split(' ').slice(1), end = tail.map(escapeRe).join('[\\s-]+') + 's?\\b';
     const re = /[A-Za-z][A-Za-z'’]*/g;
-    let m;
+    let m, far = null;
     while ((m = re.exec(t))) {
       const k = normalizeText(m[0]);
-      if (k !== first && !vocabLemmaCands(m[0]).some(c => normalizeText(c) === first || normalizeText(vocabUs(c)) === first) && VOCAB_IRREG[k] !== first) continue;
+      if (k !== first && !vocabLemmaCands(m[0]).some(c => normalizeText(c) === first || normalizeText(vocabUs(c)) === first) && VOCAB_IRREG[k] !== first && !(tail.length && PV_IRREG[k] === first)) continue;
       if (!tail.length) return { i: m.index, hit: m[0] };
-      const rest = t.slice(m.index + m[0].length).match(new RegExp('^[\\s-]+' + tail.map(escapeRe).join('[\\s-]+') + 's?\\b', 'i'));
+      const after = t.slice(m.index + m[0].length), rest = after.match(new RegExp('^[\\s-]+' + end, 'i'));
       if (rest) return { i: m.index, hit: m[0] + rest[0] };
+      // Cụm động từ bị tách ("carry the work out"): chỉ nhận khi cả câu không có chỗ nào viết liền
+      const gap = !far && after.match(new RegExp("^(?:\\s+[\\w'’-]+){1,5}?\\s+" + end, 'i'));
+      if (gap) far = { i: m.index, hit: m[0] + gap[0], split: true };
     }
-    return null;
+    return far;
   }
   function escapeRe(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  // ----- Cụm động từ trong bài (24/12): carry out, turn down -----
+  // Bảng do server dựng từ English Vocabulary Profile, Oxford Phrase List và PHaVE List (server/cum-dong-tu.js):
+  // [[cụm, cờ, [mức], [gợi ý nghĩa], [nghĩa dễ], mẫu]], cờ: 1 tân ngữ chen giữa được, 2 viết liền được, 4 có tân ngữ, 8 chen giữa chỉ nhận
+  // chữ đuôi -self, 16 tân ngữ đứng sau tiểu từ đầu. Máy chỉ so mặt chữ và vài chữ đứng cạnh, nên AI xem lại câu lúc soạn nghĩa.
+  const PV_IRREG = {};
+  ('come:came|go:goes,going,went,gone|do:does,doing,did,done|get:got,gotten|give:gave|take:took|make:made|run:ran|fall:fell|see:saw,seen|send:sent|break:broke|blow:blew,blown|draw:drew|dwell:dwelt|eat:ate,eaten|hang:hung'
+    + '|shake:shook|speak:spoke|stick:stuck|throw:threw|wear:wore|write:wrote|lie:lay,lain|burn:burnt|beat:beaten').split('|').forEach(x => { const [b, f] = x.split(':'); f.split(',').forEach(y => { PV_IRREG[y] = b; }); });
+  function prePvTable(rows) {
+    const by = new Map(), verb = new Map();
+    (Array.isArray(rows) ? rows : []).forEach(r => {
+      const k = normalizeText(r && r[0]), w = k.split(' ');
+      if (w.length < 2 || !Array.isArray(r[2]) || !r[2].length) return;
+      const e = { k, w, flag: Number(r[1]) || 2, lv: r[2], goi: r[3] || [], de: r[4] || [], mau: r[5] || '' };
+      by.set(k, e);
+      verb.set(w[0], (verb.get(w[0]) || []).concat([e]).sort((a, b) => b.w.length - a.w.length));   // "look up to" xét trước "look up"
+    });
+    return { by, verb };
+  }
+  const setOf = s => new Set(s.split(' '));
+  // Đứng ngay trước mà là các chữ này thì chữ sau là danh từ: "the work on", "strongest calls for"
+  const PV_DET = setOf('a an the my your his its our their this each every no any another other first last next same own');
+  const PV_DETS = setOf('a an the my your his her its our their these those some many most both few all several other such no any new recent more two three four five better good poor similar different final early test exam');   // "better results in the exam"
+  const PV_PREP = setOf('of for in by with from at on into about without');
+  // Các động từ hay làm danh từ: đi với giới từ ("care for", "lead to") mà đứng ngay sau danh từ số ít thì chính nó là danh từ ("health care for the old"),
+  // trừ khi trước đó có trợ động từ ("can in turn lead to") hay chủ ngữ số nhiều ("coins in Europe date from").
+  const PV_NOUNY = setOf('account act back call care check count cut date deal draw fall lead look pick pull result run rush stand stick turn');
+  const PV_AUX = setOf('do does did can could will would shall should may might must to let lets make makes made making help helps helped helping see saw watch hear heard');
+  const PV_VB = setOf("to can could will would shall should may might must cannot can't couldn't won't wouldn't shouldn't don't doesn't didn't do does did i you we they who which that and or but then not never always often usually sometimes generally also just "
+    + "still even only please let's let help helps helped make makes made people men women children police he she him her them me us it both all many most some few those these others either ever rarely seldom hardly better rather soon now");
+  const PV_SAME = setOf('set put cut let shut spread read burst beat hit'), PV_HAVE = setOf("have has had having i've you've we've they've he'd she'd they'd i'd we'd be been is are was were being get got");
+  const PV_ART = setOf('a an the my your his her its our their this that these those'), PV_BIT = setOf('bit little lot few next last first same other following minute second moment day week month year time');
+  const PV_PRON = setOf('it them him me us you i he she we they everything something anything nothing everyone someone anyone himself herself itself themselves yourself yourselves ourselves myself');
+  const PV_STOP = setOf("and or but nor if when while where which who whom whose that because so than as is am are was were be been being has have had do does did will would can could may might must shall should not then there what how why to of in on at by for from with into onto "
+    + "about over under up down out off away back through across along around round together forward apart aside i he she we they");
+  // Tiểu từ vừa là trạng từ vừa là giới từ: tách khỏi động từ ("put your coat on") thì sau nó phải hết ý, không thì là giới từ ("put money on the table")
+  const PV_TWO = setOf('in on over through around round about across along by'), PV_END = setOf('and or but when while if as because so before after until since at with by from for during again now later soon today immediately completely properly too either yet then tomorrow');
+  const PV_NUM = setOf('two three four five six seven eight nine ten twenty thirty fifty hundred half');
+  const PV_DAY = 'monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september october november december which whom whose ';
+  // "taken on arrival", "come in contact with", "go by bus": tiểu từ đi với danh từ đứng sau chứ không đi với động từ
+  const PV_NEXT = { on: setOf(PV_DAY + 'average time top foot purpose behalf account demand sale holiday trial track arrival board hold strike duty tour stage earth'),
+    in: setOf(PV_DAY + 'time order front case charge addition fact general particular terms turn place response favour favor public advance touch line common person danger contact total part detail return exercise exercises'),
+    by: setOf(PV_DAY + 'bus train car plane air sea boat bike road foot hand') };
+  const PV_ADV = /^(?:also|only|just|mainly|even|largely|still|often|always|further|right|straight|[a-z]{3,}ly)$/, PV_TAT = /(?:'(?:ll|d|ve|re|m)|n't)$/;
+  const pvBases = w => Array.from(new Set([w].concat(PV_IRREG[w] || [], VOCAB_IRREG[w] || [], vocabLemmaCands(w))));
+  // Cụm động từ trong một câu → [{ e: mục trong bảng, i: đầu động từ, v: cuối động từ, j: cuối cụm, split: bị tân ngữ tách }]
+  function prePvFind(text, pvs) {
+    if (!pvs || !pvs.by || !pvs.by.size) return [];
+    const t = [], re = /\p{L}[\p{L}'’-]*|\d[\d.,:%]*|[^\s\p{L}\d]/gu, out = [];
+    let m;
+    while ((m = re.exec(String(text || '')))) t.push({ w: m[0].toLowerCase().replace(/’/g, "'"), i: m.index, j: m.index + m[0].length });
+    const at = n => (t[n] ? t[n].w : ''), isW = w => /^\p{L}/u.test(w), num = w => /^\d/.test(w) || PV_NUM.has(w);
+    const back = (n, k, f) => { for (let q = n - 1; q >= 0 && q >= n - k && isW(at(q)); q--) if (f(at(q), at(q + 1))) return true; return false; };
+    const noun = (n, b, e) => {
+      const w = at(n), p = at(n - 1);
+      if (/(?:ed|ting)$/.test(b)) return false;   // "aimed at", "getting at": dạng này không làm danh từ
+      if (w !== b) return /s$/.test(w) && (PV_DETS.has(p) || PV_PREP.has(p) || /[a-z]{3}est$/.test(p));
+      if (PV_DET.has(p) || PV_PREP.has(p) || (p === 'only' && PV_DET.has(at(n - 2)))) return true;
+      if (!PV_NOUNY.has(b) || (b !== 'back' && /^(?:up|down|out|off|away|back|together|forward|aside|apart)$/.test(e.w[1]))) return false;
+      return !(!isW(p) || PV_VB.has(p) || PV_ADV.test(p) || PV_TAT.test(p) || /[^s']s$/.test(p) || (PV_HAVE.has(p) && (PV_SAME.has(b) || b === 'run')) || back(n, 7, x => PV_AUX.has(x)) || back(n, 6, (x, y) => /[^s']s$/.test(x) && PV_PREP.has(y)));
+    };
+    // Chữ đứng sau cụm viết liền cho biết đó là nghĩa thường
+    const plain = (e, n, end) => {
+      const last = e.w[e.w.length - 1], x = at(end), y = at(end + 1);
+      if (num(x) && (/^(?:over|around|about|in|on|by)$/.test(last) || /^(?:fall|go) for$/.test(e.k))) return true;   // "takes over 3 hours", "has fallen for thirty years"
+      if (x === 'to' && num(y) && /^(?:up|down)$/.test(last)) return true;                  // "take up to 5 minutes"
+      if (x === 'of' && last === 'out' && !/^(?:run|pull|sell|leave|cut)$/.test(e.w[0])) return true;   // "made out of wood"
+      if (PV_NEXT[last] && PV_NEXT[last].has(x)) return true;
+      if (last === 'in' && x === 'the' && /^(?:morning|afternoon|evening|past|future|end|middle|world)$/.test(y)) return true;
+      if (e.k === 'act as' && /^(?:if|though)$/.test(x)) return true;
+      if (!(e.flag & 4) && PV_TWO.has(last) && PV_ART.has(x) && !PV_BIT.has(y)) return true;   // "go on a cruise", "hang on the wall"
+      return at(n) === 'given' && last === 'in' && ![1, 2, 3].some(k => /^(?:have|has|had|having)$/.test(at(n - k)));   // "the words given in A"
+    };
+    const okFar = (e, rest, end) => {
+      const last = rest[rest.length - 1], x = at(end);
+      if (PV_TWO.has(last)) return !isW(x) && !num(x) || PV_END.has(x) || (last === 'on' && x === 'to');
+      if (/^(?:up|down|off)$/.test(last)) return !(PV_ART.has(x) && !PV_BIT.has(at(end + 1))) && !(x === 'to' && num(at(end + 1)));
+      if (last === 'out') return x !== 'of' || /^(?:cut|leave)$/.test(e.w[0]);
+      if (last === 'from') return /ing$/.test(x);
+      return /^(?:into|as|to|with|for)$/.test(last) ? isW(x) || num(x) : true;
+    };
+    for (let n = 0; n < t.length; n++) {
+      if (!isW(at(n))) continue;
+      const list = [].concat(...pvBases(at(n)).map(b => (pvs.verb.get(b) || []).filter(e => !noun(n, b, e)))).sort((a, b) => b.w.length - a.w.length);
+      for (const e of list) {
+        const tail = e.w.slice(1), same = (from, xs) => xs.every((x, k) => at(from + k) === x);
+        let end = 0, split = false;
+        if (e.flag & 2) {
+          const s = at(n + 1) !== tail[0] && PV_ADV.test(at(n + 1)) ? n + 2 : n + 1;
+          if (same(s, tail) && !plain(e, n, s + tail.length)) end = s + tail.length;
+        }
+        const mid = e.flag & 16 ? 1 : 0, s = n + 1 + mid, rest = tail.slice(mid);
+        if (!end && (e.flag & 1) && (!mid || at(n + 1) === tail[0])) {
+          for (let g = 1; g <= 5; g++) {
+            const x = at(s + g - 1);   // chữ thứ g của tân ngữ
+            if (!(isW(x) || num(x)) || PV_STOP.has(x) || (g > 1 && PV_PRON.has(at(s)))) break;
+            if (g > 1 && pvBases(x).some(b => (pvs.verb.get(b) || []).some(z => z.w[1] === rest[0]))) break;   // "make his hair fall out" là fall out
+            if (!same(s + g, rest)) continue;
+            if (!PV_DET.has(x) && (!(e.flag & 8) || /sel(?:f|ves)$/.test(x)) && okFar(e, rest, s + g + rest.length)) { end = s + g + rest.length; split = true; }
+            break;
+          }
+        }
+        if (!end) continue;
+        out.push({ e, i: t[n].i, v: t[n].j, j: t[end - 1].j, split });
+        n = end - 1;
+        break;
+      }
+    }
+    return out;
+  }
   // Một file chứa cả đề (hay cả cuốn): chỉ lấy đoạn của một Part, từ dòng "PART n" (sách cũ ghi "SECTION n") tới dòng của Part sau; đề Đọc
   // theo dòng "READING PASSAGE n", đề Viết theo dòng "WRITING TASK n". o.test: file lời thoại chung cả cuốn thì cắt đúng Test trước.
   // Không thấy dòng nào thì trả nguyên, thà thừa còn hơn thiếu.
@@ -11471,12 +11586,12 @@
     }
     return out.join('\n\n');
   }
-  // Mọi chữ đọc được trong một bài JSON (bài học, đề tự soạn), bỏ mã, nguồn và phần giải thích
+  // Mọi chữ đọc được trong một bài JSON (bài học, đề tự soạn), bỏ mã, nguồn, phần giải thích và dấu in đậm ("**en**courage" phải ra encourage)
   const PRE_JSON_SKIP = new Set(['id', 'ids', 'url', 'sources', 'facts', 'href', 'level', 'type', 'kind', 'skill', 'why', 'why_vi', 'ev', 'pair', 'trap', 'voices', 'a', 'answer', 'k', 'l', 'topic', 'theme_vi', 'note', 'min', 'file', 'src']);
   function preJsonText(x) {
     const out = [];
     (function go(v) {
-      if (typeof v === 'string') { if (/[A-Za-z]{2}/.test(v)) out.push(v); } else if (Array.isArray(v)) v.forEach(go);
+      if (typeof v === 'string') { if (/[A-Za-z]{2}/.test(v)) out.push(v.replace(/\*\*/g, '')); } else if (Array.isArray(v)) v.forEach(go);
       else if (v && typeof v === 'object') Object.keys(v).forEach(k => { if (!PRE_JSON_SKIP.has(k)) go(v[k]); });
     })(x);
     return out.join('\n\n');
@@ -11506,9 +11621,11 @@
   }
   const preOwn = sets => { const m = new Map(); PRE_OWN.forEach(w => { const lv = sets && sets.cefr && sets.cefr.get(w); if (VOCAB_DE_LEVELS.includes(lv)) m.set(w, lv); }); return m; };
   // texts: [chữ của từng phần]. o.scan: chữ lấy từ PDF, trang mờ thì chỉ nhận từ ở câu đọc được rõ (chữ máy nhận sai cũng có thể trùng
-  // một từ thật như "honk", "ward"). → [{ word, level, ctx, raw? }], mỗi từ một lần, theo thứ tự gặp trong bài. raw: ctx không ra câu (preSentOk).
+  // một từ thật như "honk", "ward"). → [{ word, level, ctx, raw?, pv? }], mỗi từ một lần, theo thứ tự gặp trong bài. raw: ctx không ra câu (preSentOk).
+  // pv: đây là cụm động từ, kèm điều cần cho người học và AI (prePvInfo).
   function preScan(texts, sets, opts) {
-    const o = opts || {}, sents = [], loose = [], easy = { skip: PRE_EASY, own: preOwn(sets), pairs: prePairs(sets) };
+    const o = opts || {}, sents = [], loose = [], easy = { skip: PRE_EASY, own: preOwn(sets), pairs: prePairs(sets), pv: s => prePvFind(s, sets && sets.pvs) };
+    const pv = w => { const e = sets && sets.pvs && sets.pvs.by.get(w); return e ? { pv: prePvInfo(e) } : {}; };
     (Array.isArray(texts) ? texts : [texts]).map(t => (o.scan ? preJoin(t, sets) : t)).forEach(t => { const blur = !!o.scan && preBlur(t, sets); preParas(t).forEach(p => {
       // Trang mờ: câu rõ thì lấy hết, câu hỏng chỉ lấy chữ từ 6 ký tự (máy nhận sai ít khi ra đúng một từ dài có thật)
       if (blur) return vocabSentences(p).forEach(s => { const x = preRatio(s, sets); if (preIsVi(s)) return; if (x.n >= 4 && x.r >= PRE_BLUR) sents.push(s); else loose.push((s.match(/[a-z]{6,}/g) || []).join(' ')); });
@@ -11527,14 +11644,22 @@
     // Trang scan: máy nhận sai một chữ là câu mẫu hỏng ("fumaces" thay vì furnaces), nên chỉ hiện câu gần như chữ nào cũng có trong bảng từ
     const end = s => /[.!?]["”’')]*$/.test(s), nice = good.filter(s => preSentOk(s) && (!o.scan || (preRatio(s, sets).r >= 0.95 && !/[^\x20-\x7e‘’“”–—é£€°]/.test(s))));
     [nice.filter(end), o.scan ? [] : nice, good].forEach((xs, i) => xs.forEach(s => vocabDeScan([s], sets, easy).forEach(x => { const k = normalizeText(x.word); if (ctx.has(k)) return; ctx.set(k, s); if (i > 1) raw.add(k); })));
-    const seen = new Set(), out = [];
+    // Cụm động từ phải có câu thì AI mới xét được, nên câu có tên riêng hay chữ máy nhận sai cũng lấy, chỉ để AI đọc. Cụm gặp ở nhiều câu thì
+    // giữ thêm hai câu: câu đầu chỉ là hai chữ đứng cạnh nhau thì AI xét tiếp câu sau (prePvNext).
+    const seen = new Set(), out = [], cau = new Map();
+    sents.filter(s => s.split(' ').length >= 5).forEach(s => easy.pv(s).forEach(h => { const k = normalizeText(h.e.k), a = cau.get(k) || []; if (!a.includes(s)) cau.set(k, a.concat([s])); }));
     vocabDeScan(sents, sets, easy).forEach(x => {
-      const k = normalizeText(x.word);
+      const k = normalizeText(x.word), cum = pv(x.word), ys = cau.get(k) || [];
       if (seen.has(k)) return;
       seen.add(k);
-      out.push(Object.assign({ word: x.word, level: x.level, ctx: ctx.has(k) ? preCtx(ctx.get(k), x.word) : '' }, raw.has(k) ? { raw: true } : {}));
+      if (cum.pv && ys.length) {
+        if (!ctx.has(k)) { ctx.set(k, ys[0]); raw.add(k); }
+        const con = ys.filter(y => y !== ctx.get(k)).map(y => preCtx(y, x.word)).filter(Boolean).slice(0, 2);
+        if (con.length) cum.pv.c = con;
+      }
+      out.push(Object.assign({ word: x.word, level: x.level, ctx: ctx.has(k) ? preCtx(ctx.get(k), x.word) : '' }, raw.has(k) ? { raw: true } : {}, cum));
     });
-    vocabDeScan(loose, sets, easy).forEach(x => {
+    vocabDeScan(loose, sets, Object.assign({}, easy, { pv: null })).forEach(x => {   // chữ rời, không có câu thì không nhận cụm động từ được
       const k = normalizeText(x.word);
       if (seen.has(k)) return;
       seen.add(k);
@@ -11544,15 +11669,25 @@
   }
   // Gộp từ của các phần trong một bài. list: [{ t: chữ, an: câu gốc không cho người học xem, scan: chữ từ PDF }]. Đề Nghe, Đọc và lời thoại
   // là phần an: đọc trước câu của bài thì khi làm không còn là đọc lần đầu, câu đó chỉ để AI chọn đúng nghĩa, cũng như chữ không ra câu.
-  // → [[từ, cấp, câu, 1 nếu không hiện câu đó]]
+  // → [[từ, cấp, câu, 1 nếu không hiện câu đó, prePvInfo nếu là cụm động từ]]
   function preMerge(list, sets) {
     const by = new Map();
     (Array.isArray(list) ? list : []).filter(x => x && x.t).forEach(x => preScan(x.t, sets, { scan: x.scan }).forEach(w => {
       const k = normalizeText(w.word), o = by.get(k), an = !!((x.an || w.raw) && w.ctx);
-      if (!o) by.set(k, { word: w.word, level: w.level, ctx: w.ctx, an });
-      else if (w.ctx && !an && (!o.ctx || o.an)) Object.assign(o, { ctx: w.ctx, an });
+      if (!o) return by.set(k, { word: w.word, level: w.level, ctx: w.ctx, an, pv: w.pv });
+      const cau = w.pv && o.pv ? [o.ctx, w.ctx].concat(o.pv.c || [], w.pv.c || []) : [];
+      if (w.ctx && !an && (!o.ctx || o.an)) Object.assign(o, { ctx: w.ctx, an });
+      const con = cau.filter((s, i) => s && s !== o.ctx && cau.indexOf(s) === i).slice(0, 2);
+      if (con.length) o.pv.c = con;
     }));
-    return Array.from(by.values()).map(w => (w.an ? [w.word, w.level, w.ctx, 1] : [w.word, w.level, w.ctx]));
+    // Cụm động từ xếp sau cùng: lướt, soạn nghĩa và kiểm cùng một lượt thì đáp án nhiễu của chúng cũng là cụm vừa học
+    const xs = Array.from(by.values()), cum = xs.filter(w => w.pv && w.ctx);
+    return xs.filter(w => !w.pv).map(w => (w.an ? [w.word, w.level, w.ctx, 1] : [w.word, w.level, w.ctx])).concat(cum.map(w => [w.word, w.level, w.ctx, w.an ? 1 : 0, w.pv]));
+  }
+  // Điều đi kèm một cụm động từ trong danh sách từ của bài: l mức ("B1–C1", khi nguồn xếp nhiều mức), g các nghĩa theo English Vocabulary Profile
+  // (khi có từ hai nghĩa), d nghĩa dễ A1–A2 (bài dùng nghĩa này thì bỏ), m mẫu dùng; preScan thêm c: câu khác trong bài có cùng cụm, không hiện
+  function prePvInfo(e) {
+    return Object.assign({}, e.lv.length > 1 ? { l: e.lv[0] + '–' + e.lv[e.lv.length - 1] } : {}, e.goi.length > 1 || (e.goi.length && e.de.length) ? { g: e.goi } : {}, e.de.length ? { d: e.de } : {}, e.mau ? { m: e.mau } : {});
   }
   // Sổ từ tra theo mặt chữ: Map từ → mục trong sổ. Trùng mặt chữ thì lấy mục đã học; từ Phỏng vấn IT không tính (nghĩa khác).
   function preIndex(vocab) {
@@ -11576,7 +11711,7 @@
       const words = Array.isArray(j.words) ? j.words : null, left = [];
       (words || []).forEach(x => {
         const key = normalizeText(x[0]), e = ix.get(key);
-        if (!preOpen(e)) return;
+        if (!preNeed(x, e)) return;
         left.push(x);
         if (all.has(key)) return;
         all.add(key);
@@ -11606,8 +11741,9 @@
     const n = Math.max(0, Number(left) || 0), a = Math.min(n, Math.max(0, Number(ask) || 0)), u = clampNum(Number(unk) || 0.6, 0.1, 1);
     return n ? Math.max(1, Math.round((a * PRE_SKIM_SEC + (n - a + a * u) * PRE_LEARN_SEC) / 60)) : 0;
   }
-  // Ghi kết quả một màn lướt vào sổ. rows: [{ word, level, ctx, known }]; o: { album, ref, skill, today, t }.
+  // Ghi kết quả một màn lướt vào sổ. rows: [{ word, level, ctx, known, pv? }]; o: { album, ref, skill, today, t }.
   // Từ biết rồi: vào hộp 4, hẹn kiểm lại sau 30–90 ngày. Từ chưa biết: vào sổ (hoặc gắn cờ de nếu đã có), ghi qc để không hỏi lại.
+  // Cụm động từ mới vào sổ mang kind 'pv' như album phrasal verb, để tầng học và thẻ học hiểu đúng.
   function preTake(vocab, rows, o) {
     const opt = o || {}, k = opt.today || dayKey();
     const list = (Array.isArray(rows) ? rows : []).filter(x => x && x.word);
@@ -11615,8 +11751,9 @@
     const ix = new Map();
     r.vocab.forEach((w, i) => { if (w && !isTechWord(w)) { const key = normalizeText(w.word); if (!ix.has(key) || (isPendingNewWord(r.vocab[ix.get(key)]) && !isPendingNewWord(w))) ix.set(key, i); } });
     list.forEach(x => {
-      const i = ix.get(normalizeText(x.word)), w = r.vocab[i];
-      if (!w || !isPendingNewWord(w)) return;
+      const i = ix.get(normalizeText(x.word)), old = r.vocab[i];
+      if (!old || !isPendingNewWord(old)) return;
+      const w = x.pv && !old.kind ? Object.assign({}, old, { kind: 'pv', pos: 'phrasal verb' }, x.pv.m ? { pattern: x.pv.m } : {}) : old;
       if (x.known) {
         const n = markWordKnown(w, k), [a, b] = PRE_KNOWN_DAYS;
         n.due = addDays(k, a + (hashStr(normalizeText(x.word)) % (b - a + 1)));
@@ -11642,15 +11779,45 @@
     return n;
   }
   const preDone = (w, today) => Object.assign({}, w, { pre: today || dayKey() });
+  // ----- Cụm động từ mà AI đọc câu thấy không phải (động từ cộng giới từ nghĩa thường, hoặc chỉ mang nghĩa dễ) -----
+  const prePvHash = s => hashStr(normalizeText(s));
+  // Dòng x của một cụm mà câu của nó AI đã xét là không phải (w.pvKo): chuyển sang câu khác trong bài có cùng cụm, hết câu thì null. Câu chưa xét thì giữ nguyên x.
+  function prePvNext(x, w) {
+    const ko = (x && x[4] && w && Array.isArray(w.pvKo) && w.pvKo) || [];
+    if (!ko.length || !ko.includes(prePvHash(x[2]))) return x;
+    const c = (x[4].c || []).filter(s => !ko.includes(prePvHash(s))), pv = Object.assign({}, x[4]);
+    delete pv.c;
+    return c.length ? [x[0], x[1], c[0], 1, c.length > 1 ? Object.assign(pv, { c: c.slice(1) }) : pv] : null;
+  }
+  // Mọi bài của hôm nay thôi đòi các cụm vừa bị bỏ. ws: mục trong sổ, đã ghi pvKo
+  function prePvDrop(pre, ws) {
+    const by = new Map((ws || []).filter(Boolean).map(w => [normalizeText(w.word), w]));
+    if (!pre || !by.size) return pre;
+    return Object.assign({}, pre, { jobs: (pre.jobs || []).map(j => {
+      if (!j || !Array.isArray(j.words)) return j;
+      const words = j.words.map(x => prePvNext(x, by.get(normalizeText(x[0])))).filter(Boolean);
+      return words.length === j.words.length && words.every((x, i) => x === j.words[i]) ? j : Object.assign({}, j, { words });
+    }) });
+  }
+  // Cụm vẫn ở trong sổ chờ học, nhưng thôi đứng đầu hàng vì bài không cần; nhớ câu đã xét (pvKo) để lần sau quét lại bài này không hỏi nữa
+  function prePvLoose(w, ctx) {
+    const n = Object.assign({}, w, { pvKo: (Array.isArray(w.pvKo) ? w.pvKo : []).concat([prePvHash(ctx)]).slice(-30) });
+    if (n.src === 'truoc-bai') delete n.de;
+    if (n.context && prePvHash(n.context) === prePvHash(ctx)) delete n.context;
+    return n;
+  }
+  // Còn phải học trước không, với một dòng trong danh sách từ của bài: x = [từ, cấp, câu, giấu, cụm động từ]
+  const preNeed = (x, w) => preOpen(w) && !(x && x[4] && w && Array.isArray(w.pvKo) && w.pvKo.includes(prePvHash(x[2])));
   // Sổ có nghĩa viết hoa chữ đầu, có nghĩa không: đưa về cùng kiểu, không thì chữ hoa chỉ ra đáp án
   const preMeaning = w => { const t = shortSense(vtMeaning(w) || '', 60); return /\p{Lu}/u.test(t.slice(1)) ? t : t.charAt(0).toLowerCase() + t.slice(1); };
-  // Câu để điền từ: câu đi với nghĩa, câu của bài, rồi câu ví dụ; che từ đi. → { before, after, hit, vi } hoặc null khi không câu nào dùng được
+  // Câu để điền từ: câu đi với nghĩa, câu của bài, rồi câu ví dụ; che từ đi. → { before, after, hit, vi } hoặc null khi không câu nào dùng được.
+  // Cụm động từ có tân ngữ chen giữa ("carry the plan out") thì không che được bằng một chỗ trống, dùng câu khác.
   function preBlank(w) {
     const ex = (Array.isArray(w && w.examples) ? w.examples : []).map(e => (typeof e === 'string' ? { en: e } : e || {}));
     const list = (w && w.cau ? [w.cau] : []).concat(w && w.context ? [{ en: w.context }] : [], ex);
     for (const e of list) {
       const s = String(e.en || '').trim(), at = preSentOk(s) ? preFind(s, w.word) : null;
-      if (at) return { before: s.slice(0, at.i), after: s.slice(at.i + at.hit.length), hit: at.hit, vi: e.vi || '' };
+      if (at && !at.split) return { before: s.slice(0, at.i), after: s.slice(at.i + at.hit.length), hit: at.hit, vi: e.vi || '' };
     }
     return null;
   }
@@ -11658,27 +11825,45 @@
   // Từ nhiễu ưu tiên cùng từ loại, không lấy từ cùng gốc với đáp án (nhìn mặt chữ là đoán ra) hay từ gần nghĩa: hai nghĩa có chung một tiếng
   // mang nghĩa ("giảm xuống" và "suy giảm") thì coi là gần nghĩa. Nghĩa nhiễu dài gần bằng đáp án. mates: các từ học cùng nhóm, lấy làm nhiễu
   // trước, vì đứng cạnh toàn từ lạ thì từ vừa học lộ ra ngay.
+  // Cụm động từ: chọn nghĩa thì nhiễu là nghĩa của động từ khác; chọn cụm cho chỗ trống thì cả bốn đều là cụm, ưu tiên cụm chung động từ hay
+  // chung tiểu từ. Cụm lấy từ bảng không có nghĩa tiếng Việt để so, nên cụm gần nghĩa ghi sẵn ở PV_GAN.
+  const PV_GAN = ('figure out,work out,make out,sort out|give up,give in,do without|take on,take up,take over|put off,call off,break off|go on,carry on,keep on,move on,go ahead,keep up,stay on|turn up,show up,come along,come over|set off,set out,start out'
+    + '|set up,open up,put together,draw up,make up|get over,get through,go through,see through|look into,go into,check out,check up on,look through|put forward,come up with,bring up|break down,fall apart,fall through|break up,fall out'
+    + '|cut down,slow down,keep down|bring about,lead to,result in|account for,make up|deal with,care for,face up to,stand up to|build up,pile up,store up,put aside|die out,fade away,wear off,wear out,burn out,do away with|close down,shut down,close off'
+    + '|refer to,relate to,apply to|leave out,miss out,cut out,rub out|give out,hand over,pass around,pass round,pass on,give away|put up with,stand for,stand by|end up,turn out,turn into|run out,use up,sell out,eat up|hold on,hang on'
+    + '|come across,run into,bump into,come up against|throw out,clear away,take away,take out|hang out,mess about,mess around,chill out|stay over,stop over|knock down,pull down,take down,burn down,knock over,run over|set back,hold back,hold up,keep back,keep from,stand back'
+    + '|keep up,keep up with,catch up,catch up on,catch up with|date back,date from|look back,turn back|get away,run away,get away with,keep away,stay away from,keep off|point out,bring out|back up,stand up for,stand by,stick with,stick together,help out,stick to'
+    + '|stand out,stick out|come out,let out,bring out|lay out,set out,line up|settle in,settle down,fit in,fit in with|write up,note down,put down,take down|count on,call on,draw on,turn to|go off,blow up,burst out,break out|log in,log on|log off,log out'
+    + '|calm down,cool down,cool off,settle down|scare away,scare off|see off,send off|talk over,think over,go over,look through,read over,read through,think through|pull in,pull over,pull into,pull up|get across,get through to,point out|get on with,get down to,get round to,hit it off'
+    + '|mess up,mix up|brush up,brush up on,read up on|dwell on,dwell upon,go on|look out,look out for,watch out|clean up,clear up,clear away|knock out,pass out|rush into,burst into|cut off,close off|catch on,get at|squeeze in,squeeze into,fit in'
+    + '|look on as,look upon as,look up to|come up,bring up|kick in,kick off,start out|do up,fix up|finish off,use up,end up').split('|').map(x => x.split(','));
+  const isPv = w => !!w && (w.kind === 'pv' || normPos(w.pos) === 'phrasal verb'), prePos = w => (isPv(w) ? 'verb' : normPos(w.pos));
   const PRE_VN_STOP = new Set('sự việc cái con các những một cách tính người điều làm bị được có không ra vào lên xuống đi lại cho hơn và hoặc của để với trong từ về khi rất nhiều hay thể gì đó ai ở theo'.split(' '));
   const vnWords = m => String(m || '').toLowerCase().split(/[^\p{L}]+/u).filter(x => x.length > 1 && !PRE_VN_STOP.has(x));
   function preChoices(w, pool, kind, rand, mates) {
     const long = /^một cách /i.test(preMeaning(w)), val = x => (kind === 'nghia' ? (long ? preMeaning(x) : preMeaning(x).replace(/^một cách /i, '')) : String(x.word));
     const mine = val(w), mySense = new Set(vnWords(preMeaning(w))), clash = x => normalizeText(preMeaning(x)) === normalizeText(mine) || vnWords(preMeaning(x)).some(t => mySense.has(t));
     const odd = x => kind !== 'nghia' && !/[\sA-Z]/.test(w.word) && /[\sA-Z]/.test(x.word);   // cụm từ hay chữ hoa đứng cạnh từ đơn thì loại được ngay
-    const stem = s => normalizeText(s).slice(0, 5);
+    const stem = s => normalizeText(s).slice(0, 5), pv = isPv(w), me = normalizeText(w.word), mw = me.split(' ');
+    const twin = x => { const k = normalizeText(x.word); return k === me || (pv && isPv(x) ? PV_GAN.some(g => g.includes(k) && g.includes(me)) : stem(k) === stem(me)); };
+    const fits = x => (kind === 'nghia' || !pv ? !!preMeaning(x) && !clash(x) : isPv(x) && !(preMeaning(x) && clash(x)));
     const seen = new Set([normalizeText(mine) || mine]);
-    const ok = shuffle((Array.isArray(pool) ? pool : []).filter(x => x && x.id !== w.id && val(x) && preMeaning(x) && !odd(x) && !clash(x) && stem(x.word) !== stem(w.word)), rand)
+    const ok = shuffle((Array.isArray(pool) ? pool : []).filter(x => x && x.id !== w.id && val(x) && !odd(x) && !twin(x) && fits(x)), rand)
       .filter(x => { const v = kind === 'nghia' ? val(x).toLowerCase() : normalizeText(val(x)); if (seen.has(v)) return false; seen.add(v); return true; });
-    const same = ok.filter(x => normPos(x.pos) && normPos(x.pos) === normPos(w.pos));
-    const near = xs => (kind === 'nghia' ? xs.slice(0, 24).map(x => ({ x, d: Math.abs(val(x).length - mine.length) })).sort((a, b) => a.d - b.d).map(o => o.x) : xs);
+    const same = ok.filter(x => prePos(x) && prePos(x) === prePos(w));
+    const share = x => { const p = normalizeText(x.word).split(' '); return (p[0] === mw[0] || p.slice(1).join(' ') === mw.slice(1).join(' ') ? 1 : 0) + (p.length === mw.length ? 1 : 0); };
+    const near = xs => (kind === 'nghia' ? xs.slice(0, 24).map(x => ({ x, d: Math.abs(val(x).length - mine.length) })).sort((a, b) => a.d - b.d).map(o => o.x) : pv ? xs.slice().sort((a, b) => share(b) - share(a)) : xs);
     const mate = same.filter(x => (mates || []).some(m => m.id === x.id)).slice(0, kind === 'nghia' ? 1 : 3);
     const pick = mate.concat(near(same.filter(x => !mate.includes(x))), near(ok.filter(x => !same.includes(x)))).slice(0, 3).map(val);
     return shuffle(pick.concat([mine]), rand);
   }
-  // Từ lấy thêm trong sổ để làm đáp án nhiễu cho một nhóm: mỗi từ loại trong nhóm tối đa n từ, để từ nào cũng có đủ ba từ cùng loại mà nhiễu
-  function prePool(vocab, group, n, rand) {
-    const ids = new Set((group || []).map(w => w.id)), pos = new Set((group || []).map(w => normPos(w.pos))), by = {};
-    return (group || []).concat(shuffle((Array.isArray(vocab) ? vocab : []).filter(w => w && w.meaning && !isTechWord(w) && !ids.has(w.id) && pos.has(normPos(w.pos))), rand)
-      .filter(w => { const p = normPos(w.pos); by[p] = (by[p] || 0) + 1; return by[p] <= (n || 25); }));
+  // Từ lấy thêm trong sổ để làm đáp án nhiễu cho một nhóm: mỗi từ loại trong nhóm tối đa n từ, để từ nào cũng có đủ ba từ cùng loại mà nhiễu.
+  // pvs: bảng cụm động từ. Nhóm có cụm động từ thì thêm cụm trong bảng (chỉ có mặt chữ), vì sổ lúc đầu chưa có cụm nào.
+  function prePool(vocab, group, n, rand, pvs) {
+    const g = group || [], ids = new Set(g.map(w => w.id)), has = g.some(isPv), bin = w => (isPv(w) ? 'pv' : normPos(w.pos)), pos = new Set(g.map(bin).concat(has ? ['verb'] : [])), by = {};
+    const book = (Array.isArray(vocab) ? vocab : []).filter(w => w && w.meaning && !isTechWord(w) && !ids.has(w.id) && pos.has(bin(w)));
+    const bare = has && pvs && pvs.by ? Array.from(pvs.by.values()).filter(e => e.w.length < 4).map(e => ({ id: 'bang:' + e.k, word: e.k, kind: 'pv', pos: 'phrasal verb' })) : [];
+    return g.concat(shuffle(book, rand).filter(w => { const p = bin(w); by[p] = (by[p] || 0) + 1; return by[p] <= (n || 25); }), bare);
   }
   // Dạng câu kiểm của một từ: lượt 1 chọn nghĩa, lượt 2 đặt vào câu; không có câu nào dùng được thì lượt 2 là từ nghĩa chọn từ
   const preKinds = w => ['nghia', preBlank(w) ? 'cau' : 'tu'];
@@ -17680,7 +17865,7 @@
     IELTS_FM_SLOTS, ieltsFMFilled, ieltsFMFind, ieltsFMOpen, ieltsFMStart, ieltsFMAttach, ieltsFMResult, ieltsFMDue,
     IELTS_RT, ieltsRTValid, ieltsRTPhases, ieltsRTCandidates, ieltsRTPick, ieltsRTStart, ieltsRTAudioEnd, ieltsRTDeadline, ieltsRTAudioPos, ieltsRTWTab, ieltsRTSubmit, ieltsRTAdvance, ieltsRTBlank, ieltsRTTrim, ieltsRTStop, ieltsRTWCandidates, ieltsRTPickW, ieltsRTToGrade, ieltsRTWritingAtts, ieltsFMReport,
     ieltsBandHistory, ieltsExpectedBand, IELTS_TRACK_WARN, ieltsSkillTrack, IELTS_WEEK_MIN, IELTS_FLOOR_IDS, ieltsWeekReport, ieltsWeekMoveHint, ieltsWeekFocus, ieltsFocusNote, IELTS_SKILL_VI, ieltsMainSkill, ieltsTodaySkill,
-    ieltsCoachLevel, ieltsAim, IELTS_R_FOCUS, IELTS_R_HUNT_LABEL, ieltsRFocusOk, ieltsBufKey, dedupeByKey, ieltsRGapOk, ieltsRFocusPlan, ieltsBaseline, IELTS_ERR_CRIT, IELTS_WK, ieltsWeaknesses, ieltsWeakLinks, IELTS_RM_WEEKS, IELTS_RM_WEEK_TASKS, STUDY_SKILLS, STUDY_IDLE, STUDY_IDLE_PDF, studyActive, studySkillOf, studyTimeAdd, studyWeek, studyTimeText, lessonNeedSec, lessonRunOpen, lessonRunAdd, lessonRunState, lessonWork, lessonMark, lessonsReady, btRunSum, ieltsMockIds, ieltsRoadmapKind, ieltsRoadmapOnPool, ieltsRoadmapBy, ieltsRoadmapHand, ieltsRoadmapOpen, ieltsRoadmapTaskState, ieltsRoadmapSync, ieltsRoadmapFinish, ieltsRoadmapDoneInfo, ieltsRoadmapTasks, ieltsRoadmapDraft, ieltsRoadmapValid, vocabDeOrder, vocabLemmaCands, vocabDeLevel, vocabSentences, vocabDeScan, vocabDeFromBook, vocabDeMerge, vocabDeAlbum, VOCAB_DE_PREFIX, PRE_SKIM, PRE_GROUP, PRE_BATCH, preKnownWord, preJoin, preRatio, preBlur, CARRY_KINDS, bookUnitList, bookOrder, bookProgress, bookTestProgress, bookSlim, bookStep, syncBookStep, lessonGuide, lessonUnitsToday, stepItems, ieltsTrainType, ieltsWDraftJob, ieltsWDraftKeep, ieltsWStepRefs, ieltsSSetJob, dayNorm, lessonTasks, planDebt, carrySteps, dropCarry, preStep, preUnkRate, syncPreStep, preJobs, preKeep, preIsVi, preParas, preMixed, preSentOk, prePool, preCtx, preFind, preCutPart, preUnitScript, preJsonText, preScan, preMerge, preIndex, preOpen, preStats, preLeft, preMinutes, preTake, preGloss, preDone, preMeaning, preBlank, preChoices, preKinds, VOCAB_DE_LEVELS, VOCAB_DE_SHARE, ieltsRoadmapApply, ieltsRoadmapAutoKeep, ieltsRoadmapPerDay, IELTS_RM_MIN_PER, ieltsRoadmapToggle, ieltsRoadmapFixRedo, ieltsRoadmapNow, ieltsRoadmapProgress, ieltsRoadmapWritingMatch,
+    ieltsCoachLevel, ieltsAim, IELTS_R_FOCUS, IELTS_R_HUNT_LABEL, ieltsRFocusOk, ieltsBufKey, dedupeByKey, ieltsRGapOk, ieltsRFocusPlan, ieltsBaseline, IELTS_ERR_CRIT, IELTS_WK, ieltsWeaknesses, ieltsWeakLinks, IELTS_RM_WEEKS, IELTS_RM_WEEK_TASKS, STUDY_SKILLS, STUDY_IDLE, STUDY_IDLE_PDF, studyActive, studySkillOf, studyTimeAdd, studyWeek, studyTimeText, lessonNeedSec, lessonRunOpen, lessonRunAdd, lessonRunState, lessonWork, lessonMark, lessonsReady, btRunSum, ieltsMockIds, ieltsRoadmapKind, ieltsRoadmapOnPool, ieltsRoadmapBy, ieltsRoadmapHand, ieltsRoadmapOpen, ieltsRoadmapTaskState, ieltsRoadmapSync, ieltsRoadmapFinish, ieltsRoadmapDoneInfo, ieltsRoadmapTasks, ieltsRoadmapDraft, ieltsRoadmapValid, vocabDeOrder, vocabLemmaCands, vocabDeLevel, vocabSentences, vocabDeScan, vocabDeFromBook, vocabDeMerge, vocabDeAlbum, VOCAB_DE_PREFIX, PRE_SKIM, PRE_GROUP, PRE_BATCH, preKnownWord, preJoin, preRatio, preBlur, CARRY_KINDS, bookUnitList, bookOrder, bookProgress, bookTestProgress, bookSlim, bookStep, syncBookStep, lessonGuide, lessonUnitsToday, stepItems, ieltsTrainType, ieltsWDraftJob, ieltsWDraftKeep, ieltsWStepRefs, ieltsSSetJob, dayNorm, lessonTasks, planDebt, carrySteps, dropCarry, preStep, preUnkRate, syncPreStep, preJobs, preKeep, preIsVi, preParas, preMixed, preSentOk, prePool, preCtx, preFind, prePvTable, prePvFind, prePvInfo, prePvDrop, prePvNext, prePvLoose, preNeed, preCutPart, preUnitScript, preJsonText, preScan, preMerge, preIndex, preOpen, preStats, preLeft, preMinutes, preTake, preGloss, preDone, preMeaning, preBlank, preChoices, preKinds, VOCAB_DE_LEVELS, VOCAB_DE_SHARE, ieltsRoadmapApply, ieltsRoadmapAutoKeep, ieltsRoadmapPerDay, IELTS_RM_MIN_PER, ieltsRoadmapToggle, ieltsRoadmapFixRedo, ieltsRoadmapNow, ieltsRoadmapProgress, ieltsRoadmapWritingMatch,
     IELTS_DEFAULT_DATE, ieltsExamDate, IELTS_TARGET, IELTS_READY_DEFAULT, IELTS_WARMUP, ieltsReadyDate, ieltsInWarmup, IELTS_DIAG_ORDER, IELTS_DIAG_STEP, ieltsDiagnostic, ieltsDiagStepHit, IELTS_FAR_GAP, monthEndBefore, ieltsMilestones, ieltsCurrentQuarter,
     IELTS_ERR_CATS, IELTS_ERR_KEYS, IELTS_ERR_LESSONS, ieltsErrCat, ieltsErrPieces, IELTS_ERR_WINDOW, ieltsErrorLog, ieltsErrRecurring, ieltsErrPracticeRecord,
     ieltsNormSent, ieltsHasPhrase, ieltsSentCheckFix, ieltsSentenceOf, ieltsApplyFix, ieltsMustFix, ieltsWRewriteSave, ieltsWSRewriteSave,

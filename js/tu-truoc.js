@@ -1,7 +1,8 @@
 /* Học từ trước khi làm bài (24/12/2026).
    Người học: "vào các bài writing, bài listening đồ tui chả hiểu từ vựng là gì xong tui làm hong được luôn. Kiểu scan hết từ vựng B2 C1
    trong bài đó rồi bắt học trước trong ngày hôm đó xong mới cho làm bài tập".
-   - Quét: lấy chữ của từng bài hôm nay (bài học, unit sách, đề, lời thoại), lọc từ B2–C1 chưa học, ghi vào state.ielts.pre.
+   - Quét: lấy chữ của từng bài hôm nay (bài học, unit sách, đề, lời thoại), lọc từ B2–C1 và cụm động từ chưa học, ghi vào state.ielts.pre.
+     Cụm động từ (carry out) máy nhận theo mặt chữ, nên lúc soạn nghĩa AI đọc lại câu; chỗ nào không phải cụm đó thì bỏ khỏi bài.
    - Cổng: bài còn từ chưa học thì trang làm bài hiện khối khóa (gate cho cả trang, gateHtml cho phần bài tập nằm trong trang).
    - Màn học: lướt từ đã biết, xem nghĩa từng nhóm 8 từ, chọn nghĩa rồi đặt vào câu. Đúng cả hai lượt là xong một từ.
    Luật nằm ở js/core.js (nhóm pre*). app.js gọi TramTuTruoc(K) một lần. */
@@ -19,7 +20,7 @@ window.TramTuTruoc = function (K) {
   const FULL = new Map();    // mã bài → đủ thông tin để lấy chữ (state chỉ giữ mã, tên, đường dẫn)
   const RUN = new Map();     // mã bài đang chờ quét → { p, done }
   const FRESH = new Set();   // bài đọc lỗi đã thử lại trong lần mở web này
-  let queue = [], working = false, onChange = null;
+  let queue = [], working = false, onChange = null, PVS = null;   // PVS: bảng cụm động từ, server bản cũ chưa có thì rỗng
   const changed = () => { if (onChange) onChange(); document.dispatchEvent(new CustomEvent('tram:tu-truoc')); };
   // Quét lần lượt từng bài: đọc trang sách tốn máy, và chỉ có 6 kết nối tới server. first: bài người học đang mở, quét trước
   function scan(job, first) {
@@ -50,16 +51,19 @@ window.TramTuTruoc = function (K) {
       changed();
     }
     working = false;
+    recheck();
   }
   async function wordsOf(job) {
     const [sets, list] = await Promise.all([K.sets(), textsOf(job)]);
     if (!sets) throw new Error('chưa tải được bảng từ B2–C1');
+    PVS = sets.pvs;
     const ix = C.preIndex(K.vocab());
-    return C.preMerge(list, sets).filter(x => C.preOpen(ix.get(norm(x[0]))));
+    return C.preMerge(list, sets).map(x => C.prePvNext(x, ix.get(norm(x[0])))).filter(x => x && C.preNeed(x, ix.get(norm(x[0]))));
   }
+  const hasPv = () => !!(PVS && PVS.by.size);
   function keep(job, words, err) {
     const k = today(), cur = K.pre(), jobs = cur && cur.day === k ? cur.jobs : [], old = jobs.find(j => j.key === job.key);
-    const row = Object.assign({ key: job.key, kind: job.kind, name: job.name, href: job.href }, old && old.plan ? { plan: 1 } : {}, { words }, err ? { err } : {});
+    const row = Object.assign({ key: job.key, kind: job.kind, name: job.name, href: job.href }, old && old.plan ? { plan: 1 } : {}, { words }, err ? { err } : {}, hasPv() ? { pv: 1 } : {});
     K.putPre({ day: k, jobs: old ? jobs.map(j => (j === old ? row : j)) : jobs.concat([row]) });
   }
 
@@ -162,6 +166,10 @@ window.TramTuTruoc = function (K) {
     pre.jobs = pre.jobs.map(j => { if (!j.err || FRESH.has(j.key) || !FULL.has(j.key)) return j; FRESH.add(j.key); const n = Object.assign({}, j); delete n.err; delete n.words; return n; });
     if (!C.sameData(pre, was)) { K.putPre(pre); K.tick(); changed(); }
     pre.jobs.filter(j => !Array.isArray(j.words) && FULL.has(j.key)).forEach(j => scan(FULL.get(j.key)));
+    // Bài quét từ lúc chưa có bảng cụm động từ (web vừa cập nhật trong ngày): quét lại một lần cho đủ cụm
+    const old = pre.jobs.filter(j => Array.isArray(j.words) && !j.err && !j.pv && FULL.has(j.key));
+    if (!working) recheck();
+    if (old.length) K.sets().then(s => { PVS = s && s.pvs; if (hasPv()) old.forEach(j => scan(FULL.get(j.key))); }).catch(e => console.warn('Chưa quét lại được cụm động từ:', e));
   }
   function start() { ready = true; refresh(); }
 
@@ -174,13 +182,14 @@ window.TramTuTruoc = function (K) {
     const ix = C.preIndex(K.vocab()), ask = left.filter(x => { const w = ix.get(norm(x[0])); return !(w && (w.qc || w.wantLearn)); }).length;
     return C.preMinutes(left.length, ask, C.preUnkRate(K.vocab()));
   }
+  const countVi = left => { const n = left.filter(x => x[4]).length, m = left.length - n; return [m ? m + ' từ B2–C1' : '', n ? n + ' cụm động từ' : ''].filter(Boolean).join(' và '); };
   const studyHref = (keys, back) => HOME + '?bai=' + encodeURIComponent(keys.join('|')) + (back ? '&ve=' + encodeURIComponent(back) : '');
   const chips = (left, max) => `<p class="tt-chips" lang="en">${left.slice(0, max).map(x => `<span>${esc(x[0])}</span>`).join('')}${left.length > max ? `<span class="more" lang="vi">và ${left.length - max} từ nữa</span>` : ''}</p>`;
   // o: { name: tên bài, what: phần đang khóa ("phần bài tập", "đề này"), back: đường quay lại, max }
   function lockHtml(keys, left, o) {
     const what = o.what || 'bài này';
     return `<div class="tt-lock"><p class="tt-lock-h">${I('lock')}<b>Học ${left.length} từ trước rồi mới làm ${esc(what)}</b></p>
-      <p class="muted">${left.length} từ B2–C1 trong bài bạn chưa học. Mất khoảng ${minutesOf(left)} phút, từ nào biết rồi thì lướt qua. Học xong là mở khóa.</p>
+      <p class="muted">${countVi(left)} trong bài bạn chưa học. Mất khoảng ${minutesOf(left)} phút, từ nào biết rồi thì lướt qua. Học xong là mở khóa.</p>
       ${chips(left, o.max || 40)}<a class="btn primary" href="${esc(studyHref(keys, o.back || location.hash))}">${I('graduation-cap')}Học ${left.length} từ</a></div>`;
   }
   const waitHtml = what => `<div class="tt-lock is-wait"><p class="tt-lock-h"><span class="spinner sm"></span><b>Đang tìm từ B2–C1 trong ${esc(what || 'bài này')}</b></p><p class="muted">Lần đầu web phải đọc từng trang sách nên mất chừng 10–30 giây.</p></div>`;
@@ -218,20 +227,34 @@ window.TramTuTruoc = function (K) {
   const tries = w => AI.tried.get(w.id) || 0;
   const needMeaning = w => !C.preMeaning(w) && tries(w) < 2;
   const needSent = w => !!C.preMeaning(w) && !C.preBlank(w) && tries(w) < 1;
-  // ctxOf(w): câu đưa cho AI để chọn đúng nghĩa; showOf(w): câu đó nếu được hiện cho người học, không thì ''
-  async function askAI(entries, ctxOf, showOf) {
+  // rowOf(w): dòng của từ đó trong bài, [từ, cấp, câu, 1 nếu giấu câu, cụm động từ]. Câu của bài đưa cho AI để chọn đúng nghĩa, chỉ hiện cho người học
+  // khi không phải câu của đề.
+  const ctxOf = (w, x) => (x && x[2]) || w.context || '', showOf = (w, x) => (x && x[2] ? (x[3] ? '' : x[2]) : w.context || '');
+  async function askAI(entries, rowOf) {
     if (AI.run || AI.err) return;
     const list = entries.filter(needMeaning).concat(entries.filter(needSent)).slice(0, C.PRE_BATCH);
     if (!list.length) return;
     Object.assign(AI, { run: true, t0: Date.now(), n: list.length });
+    const rows = new Map(list.map(w => [w.id, rowOf(w)])), no = [];
     try {
-      const rs = await runAI('word_pre_batch', { words: list.map(w => ({ id: w.id, word: w.word, ctx: ctxOf(w) })) }), by = new Map((rs || []).map(x => [x.wordId, x]));
-      list.forEach(w => AI.tried.set(w.id, tries(w) + 1));
-      K.patchWords(Array.from(by.keys()), w => C.preGloss(w, by.get(w.id), showOf(w)));
+      const ask = list.map(w => { const x = rows.get(w.id), pv = x && x[4]; return Object.assign({ id: w.id, word: w.word, ctx: ctxOf(w, x) }, pv ? { pv: true } : {}, pv && pv.d ? { easy: pv.d } : {}); });
+      const by = new Map(((await runAI('word_pre_batch', { words: ask })) || []).map(x => [x.wordId, x]));
+      list.forEach(w => { if ((by.get(w.id) || {}).no) { no.push(w); AI.tried.delete(w.id); } else AI.tried.set(w.id, tries(w) + 1); });
+      K.patchWords(Array.from(by.keys()), w => { const g = by.get(w.id), x = rows.get(w.id); return g.no ? C.prePvLoose(w, x[2]) : C.preGloss(w, g, showOf(w, x)); });
+      if (no.length && K.pre()) { const ix = C.preIndex(K.vocab()); K.putPre(C.prePvDrop(K.pre(), no.map(w => ix.get(norm(w.word))))); }
       K.waited('tu-truoc', AI.t0);
     } catch (e) { AI.err = String((e && e.message) || e).replace(/\.+$/, ''); }
     AI.run = false;
-    if (AI.on) AI.on();
+    if (no.length) { K.tick(); changed(); }
+    if (AI.on) AI.on(no);
+    if (no.length) recheck();   // hôm nay còn câu khác có cụm vừa bị bỏ
+  }
+  // Cụm động từ đã báo chưa biết mà chưa có nghĩa (lần trước AI thấy bài đó không dùng cụm này): cho AI đọc câu của bài hôm nay ngay khi quét xong,
+  // để bài không bị khóa vì một chỗ máy nhận nhầm.
+  function recheck() {
+    const ix = C.preIndex(K.vocab()), by = new Map();
+    ((K.pre() || {}).jobs || []).forEach(j => (j.words || []).forEach(x => { const w = x[4] && ix.get(norm(x[0])); if (w && w.qc && C.preNeed(x, w) && !by.has(w.id)) by.set(w.id, { w, x }); }));
+    if (by.size) askAI(Array.from(by.values()).map(o => o.w).filter(needMeaning), w => by.get(w.id).x);
   }
 
   // ---------- Trang #/tu-vung/truoc-bai ----------
@@ -269,7 +292,7 @@ window.TramTuTruoc = function (K) {
           <p>Web đọc hết chữ của từng bài: bài học, unit sách, đề, lời thoại. Từ nào cấp B2 hoặc C1 theo các bảng CEFR-J, Oxford 5000, Octanove và English Vocabulary Profile mà bạn chưa học thì vào danh sách.</p>
           <p>Đúng cả hai lượt (chọn nghĩa, đặt vào câu) là đủ để làm bài. Để nhớ lâu, các từ này đứng đầu hàng "Học từ mới" những ngày sau rồi mới vào hộp ôn.</p>
           <p>Câu của đề Nghe, Đọc không hiện ở đây, để lúc làm bài vẫn là lần đọc đầu. Trang sách scan mờ có thể sót vài từ.</p>
-          <p>Web tìm từ đơn và từ ghép như climate change. Cụm động từ như carry out thì chưa: một cụm có cả nghĩa dễ lẫn nghĩa khó, nhìn mặt chữ không biết bài dùng nghĩa nào.</p></div></details>`, 'tt-page');
+          <p>Cụm động từ như carry out, give up lấy theo English Vocabulary Profile và Oxford Phrase List: cụm có nghĩa mức B2 hoặc C1, thêm cụm mức B1 nằm trong 150 cụm hay gặp nhất của PHaVE List. Máy nhận cụm theo mặt chữ, nên lúc soạn nghĩa AI đọc lại câu của bài. Chỗ nào chỉ là động từ đi với giới từ theo nghĩa thường (go through the wood) thì bỏ ra khỏi bài.</p></div></details>`, 'tt-page');
     };
     onChange = draw;
     draw();
@@ -292,14 +315,12 @@ window.TramTuTruoc = function (K) {
     let dead = false, timer = 0;
     onCleanup(() => { dead = true; clearInterval(timer); });
     const title = keys.map(nameOf).filter(Boolean)[0] || 'Bài hôm nay';
-    const info = new Map();   // từ → [từ, cấp, câu, 1 nếu câu phải giấu]
+    const info = new Map();   // từ → [từ, cấp, câu, 1 nếu câu phải giấu, cụm động từ]
     let total = 0, phase = '', known = new Set(), nSkim = 0, atSkim = 0, onKey = null;
-    const news = [], knew = [], lost = [];   // học mới, bấm biết rồi, AI không soạn được nghĩa
+    const news = [], knew = [], lost = [], gone = [];   // học mới, bấm biết rồi, AI không soạn được nghĩa, cụm mà bài chỉ dùng nghĩa thường
     const entry = (ix, x) => ix.get(norm(x[0]));
-    const left = () => { const ix = C.preIndex(K.vocab()); return Array.from(info.values()).filter(x => C.preOpen(entry(ix, x))).map(x => ({ x, w: entry(ix, x) || null })); };
-    const asked = w => !!(w && (w.qc || w.wantLearn));
-    const ctxOf = w => (info.get(norm(w.word)) || [])[2] || w.context || '';
-    const showOf = w => { const x = info.get(norm(w.word)); return x && x[2] ? (x[3] ? '' : x[2]) : w.context || ''; };
+    const left = () => { const ix = C.preIndex(K.vocab()); return Array.from(info.values()).filter(x => C.preNeed(x, entry(ix, x))).map(x => ({ x, w: entry(ix, x) || null })); };
+    const asked = w => !!(w && (w.qc || w.wantLearn)), rowOf = w => info.get(norm(w.word));
     const paint = html => {
       const n = total - left().length;
       view.innerHTML = page(`<div class="tt-top"><a class="btn sm ghost" href="${esc(back || HOME)}">${I('chevron-left')}${back ? 'Về bài' : 'Danh sách'}</a><span class="tt-name">${esc(title)}</span><span class="small muted">${n}/${total} từ</span></div>
@@ -317,8 +338,11 @@ window.TramTuTruoc = function (K) {
         view.innerHTML = page(`${head(esc(title))}<div class="card card-pad">${waitHtml('bài này')}</div>`, 'tt-page');
         return void Promise.all(miss.map(k => scan(FULL.get(k), true))).then(begin);
       }
-      s.left.forEach(x => { const k = norm(x[0]), o = info.get(k); if (!o || (o[3] && x[2] && !x[3])) info.set(k, x); });
+      // Cụm động từ để sau cùng: lướt một lượt, học chung một nhóm, làm đáp án nhiễu cho nhau
+      s.left.filter(x => !x[4]).concat(s.left.filter(x => x[4])).forEach(x => { const k = norm(x[0]), o = info.get(k); if (!o || (o[3] && x[2] && !x[3])) info.set(k, x); });
       total = info.size;
+      if (!AI.run) AI.err = '';   // lỗi của lần trước thì thử lại
+      if (!PVS) K.sets().then(v => { PVS = v && v.pvs; }).catch(() => {});
       nSkim = Math.ceil(left().filter(x => !asked(x.w)).length / C.PRE_SKIM);
       next();
     }
@@ -330,7 +354,7 @@ window.TramTuTruoc = function (K) {
       const xs = left(), sk = xs.filter(x => !asked(x.w)).map(x => x.x);
       if (sk.length) return skim(sk.slice(0, C.PRE_SKIM));
       const ws = xs.map(x => x.w);
-      askAI(ws, ctxOf, showOf);
+      askAI(ws, rowOf);
       aiFree();
       const has = ws.filter(w => C.preMeaning(w)), wait = ws.filter(needMeaning), bad = ws.filter(w => !C.preMeaning(w) && !needMeaning(w));
       if (bad.length) {   // AI hai lần không trả nghĩa: cho qua để khỏi kẹt, cuối buổi nói rõ từ nào
@@ -349,11 +373,13 @@ window.TramTuTruoc = function (K) {
       known = new Set();
       const last = left().filter(x => !asked(x.w)).length <= xs.length;
       const label = () => { const n = xs.length - known.size; return n ? (last ? 'Xong, học từ chưa biết' : 'Tiếp') : 'Biết hết'; };
-      paint(`<h1 class="tt-h">Bấm vào từ bạn đã biết nghĩa</h1><p class="muted">Từ để nguyên là chưa biết, web sẽ dạy.</p>
-        <div class="tt-grid" lang="en">${xs.map(x => `<button type="button" class="tt-w" aria-pressed="false" data-w="${esc(norm(x[0]))}"><b>${esc(x[0])}</b><small>${esc(x[1] || '')}</small></button>`).join('')}</div>
+      const tile = x => { const p = x[4] || {}; return `<button type="button" class="tt-w${p.g ? ' is-pv' : ''}" aria-pressed="false" data-w="${esc(norm(x[0]))}"><b>${esc(x[0])}</b><small>${esc(p.l || x[1] || '')}</small>${p.g ? `<em>${esc(p.g.slice(0, 5).join('; '))}</em>` : ''}</button>`; };
+      const grid = ys => `<div class="tt-grid" lang="en">${ys.map(tile).join('')}</div>`, one = xs.filter(x => !x[4]), pvs = xs.filter(x => x[4]);
+      paint(`<h1 class="tt-h">Bấm vào ${one.length ? 'từ' : 'cụm'} bạn đã biết nghĩa</h1><p class="muted">${one.length ? 'Từ' : 'Cụm'} để nguyên là chưa biết, web sẽ dạy.</p>
+        ${one.length ? grid(one) : ''}${pvs.length ? `<p class="tt-pv-h"><b>Cụm động từ</b>${pvs.some(x => (x[4] || {}).g) ? '. Cụm nhiều nghĩa có ghi các nghĩa ở dưới, biết hết thì mới bấm.' : ''}</p>${grid(pvs)}` : ''}
         <div class="row tt-foot"><button type="button" class="btn primary" data-go><span>${label()}</span>${I('chevron-right')}</button><span class="small muted">${nSkim > 1 ? 'Màn ' + atSkim + '/' + nSkim + ', ' : ''}<span data-n>${xs.length}</span> từ chưa biết</span></div>`);
       const commit = () => {
-        const rows = xs.map(x => ({ word: x[0], level: x[1], ctx: x[3] ? '' : x[2], known: known.has(norm(x[0])) }));
+        const rows = xs.map(x => ({ word: x[0], level: x[1], ctx: x[3] ? '' : x[2], known: known.has(norm(x[0])), pv: x[4] }));
         rows.filter(r => r.known).forEach(r => knew.push(r.word));
         const job = FULL.get(keys[0]) || {};
         K.setVocab(C.preTake(K.vocab(), rows, { album: ALBUM, ref: keys[0], skill: job.skill || '', today: today() }));
@@ -397,10 +423,15 @@ window.TramTuTruoc = function (K) {
         }
       };
     }
-    AI.on = () => {
+    AI.on = no => {
       if (dead) return;
+      (no || []).forEach(w => {   // cụm vừa bị bỏ: lượt học này còn câu khác có cụm đó thì xét tiếp câu ấy
+        const k = norm(w.word), x = info.has(k) && lib(keys).left.find(y => norm(y[0]) === k);
+        if (x) info.set(k, x); else if (info.delete(k)) gone.push(w.word);
+      });
+      if ((no || []).length) total = Math.max(info.size, 1);
       if (phase === 'cho') { clearInterval(timer); if (AI.err) return waiting(0); return next(); }
-      if (!AI.err) askAI(left().map(x => x.w).filter(asked), ctxOf, showOf);   // đang học nhóm trước thì soạn sẵn lô sau
+      if (!AI.err) askAI(left().map(x => x.w).filter(asked), rowOf);   // đang học nhóm trước thì soạn sẵn lô sau
       aiFree();
     };
     const fresh = w => K.vocab().find(x => x.id === w.id) || w;
@@ -411,7 +442,7 @@ window.TramTuTruoc = function (K) {
       phase = 'xem';
       const ws = group.map(fresh);
       paint(`<h1 class="tt-h">${ws.length} từ, xem rồi kiểm tra</h1>
-        <div class="tt-cards">${ws.map(w => `<div class="tt-card"><div class="tt-card-h"><button type="button" class="icon-btn" data-say="${esc(w.word)}" aria-label="Nghe ${esc(w.word)}">${I('volume-2')}</button><b lang="en">${esc(w.word)}</b>${w.pos ? `<i>${esc(w.pos)}</i>` : ''}${w.ipa ? `<span class="muted">/${esc(String(w.ipa).replace(/^\/|\/$/g, ''))}/</span>` : ''}</div><p class="tt-mean">${esc(C.preMeaning(w))}</p>${sentHtml(w)}</div>`).join('')}</div>
+        <div class="tt-cards">${ws.map(w => `<div class="tt-card"><div class="tt-card-h"><button type="button" class="icon-btn" data-say="${esc(w.word)}" aria-label="Nghe ${esc(w.word)}">${I('volume-2')}</button><b lang="en">${esc(w.word)}</b>${w.pos ? `<i>${esc(w.pos)}</i>` : ''}${w.ipa ? `<span class="muted">/${esc(String(w.ipa).replace(/^\/|\/$/g, ''))}/</span>` : ''}</div>${w.pattern ? `<p class="tt-mau" lang="en">${esc(w.pattern)}</p>` : ''}<p class="tt-mean">${esc(C.preMeaning(w))}</p>${sentHtml(w)}</div>`).join('')}</div>
         <div class="row tt-foot"><button type="button" class="btn primary" data-go>${I('play')}Kiểm tra ${ws.length} từ này</button><span class="small muted">Enter</span></div>`);
       window.scrollTo(0, 0);
       view.onclick = e => { const s = e.target.closest('[data-say]'); if (s) speak(s.dataset.say); else if (e.target.closest('[data-go]')) quiz(ws); };
@@ -421,20 +452,20 @@ window.TramTuTruoc = function (K) {
     // ----- Hỏi: lượt 1 chọn nghĩa, lượt 2 đặt vào câu. Sai thì hỏi lại sau tới khi đúng -----
     function quiz(group) {
       phase = 'hoi';
-      const ws = group.map(fresh), pool = C.prePool(K.vocab(), ws);
+      const ws = group.map(fresh), pool = C.prePool(K.vocab(), ws, 0, null, PVS);
       const row = i => C.shuffle(ws.map(w => ({ w, kind: C.preKinds(w)[i], lan: i })));
       const q = row(0).concat(row(1)), passed = new Map(ws.map(w => [w.id, new Set()]));
       let at = 0;
       const ask = () => {
         if (dead) return;
         if (at >= q.length) return next();
-        const it = q[at], w = it.w, b = it.kind === 'cau' ? C.preBlank(w) : null, ch = C.preChoices(w, pool, it.kind, null, ws), good = it.kind === 'nghia' ? C.preMeaning(w) : w.word;
+        const it = q[at], w = it.w, ten = w.kind === 'pv' ? 'cụm' : 'từ', b = it.kind === 'cau' ? C.preBlank(w) : null, ch = C.preChoices(w, pool, it.kind, null, ws), good = it.kind === 'nghia' ? C.preMeaning(w) : w.word;
         let picked = false;
         // Trước chỗ trống là "a" hay "an" thì lộ chữ đầu của đáp án
         const lead = b ? b.before.replace(/\b(a|an)\s+$/i, m => (/^A/.test(m) ? 'A/an ' : 'a/an ')) : '';
-        paint(`<div class="tt-q"><p class="small muted">${it.kind === 'nghia' ? 'Từ này nghĩa là gì?' : it.kind === 'cau' ? 'Chọn từ cho chỗ trống' : 'Từ nào có nghĩa này?'}</p>
+        paint(`<div class="tt-q"><p class="small muted">${it.kind === 'cau' ? 'Chọn ' + ten + ' cho chỗ trống' : it.kind === 'nghia' ? (ten === 'cụm' ? 'Cụm' : 'Từ') + ' này nghĩa là gì?' : (ten === 'cụm' ? 'Cụm' : 'Từ') + ' nào có nghĩa này?'}</p>
           ${it.kind === 'nghia' ? `<p class="tt-big" lang="en">${esc(w.word)} <button type="button" class="icon-btn" data-say="${esc(w.word)}" aria-label="Nghe">${I('volume-2')}</button></p>`
-            : it.kind === 'cau' ? `<p class="tt-sent" lang="en">${esc(lead)}<span class="tt-gap">_____</span>${esc(b.after)}</p><p class="muted">Nghĩa của từ cần điền: <b>${esc(C.preMeaning(w))}</b></p>`
+            : it.kind === 'cau' ? `<p class="tt-sent" lang="en">${esc(lead)}<span class="tt-gap">_____</span>${esc(b.after)}</p><p class="muted">Nghĩa của ${ten} cần điền: <b>${esc(C.preMeaning(w))}</b></p>`
               : `<p class="tt-big">${esc(C.preMeaning(w))}</p>`}
           <div class="opts"${it.kind === 'nghia' ? '' : ' lang="en"'}>${ch.map((c, i) => `<button type="button" class="opt" data-i="${i}"><span class="key">${i + 1}</span><span class="txt">${esc(c)}</span></button>`).join('')}</div>
           <div class="tt-after" aria-live="polite"></div></div>`);
@@ -453,7 +484,7 @@ window.TramTuTruoc = function (K) {
             return;
           }
           q.splice(Math.min(q.length, at + 4), 0, it);   // hỏi lại sau vài câu, thứ tự lựa chọn đổi
-          $('.tt-after').innerHTML = `<div class="tt-fix"><p><b lang="en">${esc(w.word)}</b>: ${esc(C.preMeaning(w))}</p>${sentHtml(w)}<div class="row"><button type="button" class="btn primary" data-next>Tiếp${I('chevron-right')}</button><span class="small muted">Lát nữa hỏi lại từ này</span></div></div>`;
+          $('.tt-after').innerHTML = `<div class="tt-fix"><p><b lang="en">${esc(w.word)}</b>: ${esc(C.preMeaning(w))}</p>${sentHtml(w)}<div class="row"><button type="button" class="btn primary" data-next>Tiếp${I('chevron-right')}</button><span class="small muted">Lát nữa hỏi lại ${ten} này</span></div></div>`;
           if (it.kind !== 'nghia') speak(w.word);
           onKey = k => { if (k !== 'Enter' && k !== ' ') return false; go(); return true; };
         };
@@ -474,6 +505,7 @@ window.TramTuTruoc = function (K) {
       const say = [ws.length ? 'Học mới ' + ws.length + ' từ' : '', knew.length ? knew.length + ' từ bạn đã biết sẵn' : ''].filter(Boolean).join(', ');
       total = Math.max(total, info.size);
       paint(`<div class="tt-end"><h1 class="tt-h">Xong từ của bài này</h1><p class="muted">${say ? say + '. ' : ''}Giờ vào làm bài được rồi.</p>
+        ${gone.length ? `<p class="muted">Bỏ qua <b lang="en">${esc(gone.join(', '))}</b>: AI đọc lại câu trong bài, thấy không phải cụm động từ.</p>` : ''}
         ${lost.length ? `<div class="banner">${I('circle-alert')}<span>AI chưa soạn được nghĩa cho: <b lang="en">${esc(lost.join(', '))}</b>. Gặp trong bài thì tra từ điển.</span></div>` : ''}
         <div class="row"><a class="btn primary" href="${esc(to)}">Vào làm bài${I('chevron-right')}</a>${nx ? `<a class="btn" href="${esc(studyHref([nx.key]))}">Học tiếp ${nx.left.length} từ của ${esc(nx.name)}</a>` : ''}</div>
         ${ws.length ? `<div class="section-title">Từ vừa học</div>${wordRows(ws)}` : ''}</div>`);
